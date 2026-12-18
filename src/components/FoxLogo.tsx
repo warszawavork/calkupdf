@@ -14,7 +14,7 @@ export function FoxLogo({ className = "h-11 w-11" }: FoxLogoProps) {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/assets/fox-logo-3d.jpg?v=2"
+        src="/assets/fox-logo-3d.jpg?v=3"
         alt="CalcuPDF 3D Fox Logo"
         className="h-full w-full object-cover scale-110"
       />

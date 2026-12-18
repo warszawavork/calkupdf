@@ -25,7 +25,7 @@ export function FoxMascot({ lang }: FoxMascotProps) {
           <div className="animate-fox-float relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-2xl border border-amber-400/40 bg-white shadow-lg ring-2 ring-amber-500/20">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/assets/fox-logo-3d.jpg?v=2"
+              src="/assets/fox-logo-3d.jpg?v=3"
               alt="Maskotka 3D Lisek-Origami CalcuPDF"
               className="h-full w-full object-cover"
             />
