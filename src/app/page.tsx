@@ -9,6 +9,9 @@ import {
   InvoiceSubtypeId,
 } from "@/components/InvoiceGenerator";
 import { CmrGenerator } from "@/components/CmrGenerator";
+import { ProtocolGenerator } from "@/components/ProtocolGenerator";
+import { PaintCalculator } from "@/components/PaintCalculator";
+import { FlooringCalculator } from "@/components/FlooringCalculator";
 import { MarginVatCalculator } from "@/components/MarginVatCalculator";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
@@ -186,29 +189,34 @@ export default function Home() {
                     </div>
                   </button>
 
-                  {/* Coming soon: Protokół Odbioru / Rachunek */}
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 opacity-80">
+                  {/* LIVE: Protokół Odbioru Prac */}
+                  <button
+                    type="button"
+                    onClick={() => setSection("protocol-editor")}
+                    className="group w-full rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-slate-900 hover:bg-slate-50/80"
+                  >
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex items-start gap-3.5">
-                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-600">
+                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-white">
                           <ClipboardCheck className="h-5 w-5" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-base font-bold text-slate-800">
-                              Protokół Odbioru Prac / Rachunek
+                            <span className="text-base font-bold text-slate-900 group-hover:text-amber-700">
+                              Protokół Odbioru Prac
                             </span>
-                            <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
-                              Wkrótce
+                            <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                              Aktywne
                             </span>
                           </div>
                           <p className="mt-1 text-xs text-slate-500">
-                            Gotowe druki dla wykonawców, budowlańców i freelancerów.
+                            Gotowy druk odbioru robót budowlanych, remontowych i zleceń usługowych.
                           </p>
                         </div>
                       </div>
+                      <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-slate-900" />
                     </div>
-                  </div>
+                  </button>
                 </div>
               </section>
 
@@ -283,45 +291,53 @@ export default function Home() {
                     </div>
                   </button>
 
-                  {[
-                    {
-                      icon: PaintBucket,
-                      title: "Kalkulator Farby",
-                      desc: "Powierzchnia ścian, liczba warstw i litry farby.",
-                      tag: "Wkrótce",
-                    },
-                    {
-                      icon: Layers,
-                      title: "Kalkulator Paneli",
-                      desc: "Metraż, zapas na docinki i liczba opakowań.",
-                      tag: "Wkrótce",
-                    },
-                  ].map((calc) => {
-                    const Icon = calc.icon;
-                    return (
-                      <div
-                        key={calc.title}
-                        className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between mb-2.5">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-700">
-                              <Icon className="h-4 w-4" />
-                            </div>
-                            <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
-                              {calc.tag}
-                            </span>
-                          </div>
-                          <h3 className="text-sm font-bold text-slate-900">
-                            {calc.title}
-                          </h3>
-                          <p className="mt-1 text-xs text-slate-500 leading-relaxed">
-                            {calc.desc}
-                          </p>
+                  {/* Active: Kalkulator Farby */}
+                  <button
+                    type="button"
+                    onClick={() => setSection("calc-paint")}
+                    className="group rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-slate-900 hover:bg-slate-50/80 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-2.5">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white">
+                          <PaintBucket className="h-4 w-4" />
                         </div>
+                        <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                          Aktywne
+                        </span>
                       </div>
-                    );
-                  })}
+                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
+                        Kalkulator Farby
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                        Ściany, sufit, warstwy, litry i wiadra → PDF/JPG lub oferta.
+                      </p>
+                    </div>
+                  </button>
+
+                  {/* Active: Kalkulator Paneli */}
+                  <button
+                    type="button"
+                    onClick={() => setSection("calc-flooring")}
+                    className="group rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-slate-900 hover:bg-slate-50/80 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-2.5">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white">
+                          <Layers className="h-4 w-4" />
+                        </div>
+                        <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                          Aktywne
+                        </span>
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
+                        Kalkulator Paneli
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                        Metraż, zapas %, paczki, podkład i listwy → PDF/JPG lub oferta.
+                      </p>
+                    </div>
+                  </button>
                 </div>
               </section>
             </div>
@@ -521,9 +537,30 @@ export default function Home() {
           <CmrGenerator onBack={() => setSection("home")} />
         )}
 
+        {/* 4D. LIVE PROTOCOL GENERATOR */}
+        {section === "protocol-editor" && (
+          <ProtocolGenerator onBack={() => setSection("home")} />
+        )}
+
         {/* 5. LIVE TILE CALCULATOR -> PDF/JPG & TRANSFER TO OFFER */}
         {section === "calculators" && (
           <TileCalculator
+            onBack={() => setSection("home")}
+            onTransferToOffer={(items) => openOfferEditor("custom", items)}
+          />
+        )}
+
+        {/* 5B. LIVE PAINT CALCULATOR */}
+        {section === "calc-paint" && (
+          <PaintCalculator
+            onBack={() => setSection("home")}
+            onTransferToOffer={(items) => openOfferEditor("custom", items)}
+          />
+        )}
+
+        {/* 5C. LIVE FLOORING CALCULATOR */}
+        {section === "calc-flooring" && (
+          <FlooringCalculator
             onBack={() => setSection("home")}
             onTransferToOffer={(items) => openOfferEditor("custom", items)}
           />

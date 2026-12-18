@@ -10,7 +10,10 @@ export type ActiveSection =
   | "invoices-hub"
   | "invoices-editor"
   | "cmr-editor"
+  | "protocol-editor"
   | "calculators"
+  | "calc-paint"
+  | "calc-flooring"
   | "calc-margin";
 
 interface NavbarProps {
