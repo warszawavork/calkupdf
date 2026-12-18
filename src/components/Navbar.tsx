@@ -15,7 +15,8 @@ export type ActiveSection =
   | "calculators"
   | "calc-paint"
   | "calc-flooring"
-  | "calc-margin";
+  | "calc-margin"
+  | "calc-fuel";
 
 interface NavbarProps {
   activeSection: ActiveSection;

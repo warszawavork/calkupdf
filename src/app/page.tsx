@@ -13,6 +13,7 @@ import { ProtocolGenerator } from "@/components/ProtocolGenerator";
 import { PaintCalculator } from "@/components/PaintCalculator";
 import { FlooringCalculator } from "@/components/FlooringCalculator";
 import { MarginVatCalculator } from "@/components/MarginVatCalculator";
+import { FuelCalculator } from "@/components/FuelCalculator";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { FoxMascot } from "@/components/FoxMascot";
@@ -30,6 +31,7 @@ import {
   PaintBucket,
   Layers,
   Percent,
+  Fuel,
   ArrowRight,
   ArrowLeft,
   Zap,
@@ -412,6 +414,37 @@ export default function Home() {
                     </div>
                   </button>
                   )}
+
+                  {/* Active: Kalkulator Spalania & Dziennik Tankowań (Benzyna / Diesel / EV) */}
+                  <button
+                    type="button"
+                    onClick={() => navigateTo("calc-fuel")}
+                    className="group sm:col-span-2 rounded-2xl border border-amber-200/90 bg-amber-50/40 p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500 hover:bg-white hover:shadow-md flex items-center justify-between gap-4"
+                  >
+                    <div className="flex items-start gap-3.5">
+                      <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-600 text-white shadow-xs transition-transform group-hover:scale-105">
+                        <Fuel className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
+                            {lang === "pl"
+                              ? "Kalkulator Spalania i Dziennik Tankowań (Benzyna / Diesel / EV)"
+                              : "Fuel & EV Consumption Calculator + Monthly Log PDF"}
+                          </span>
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                            {lang === "pl" ? "Nowość" : "New"}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-600">
+                          {lang === "pl"
+                            ? "Zapisuj tankowania dla swojego auta w przeglądarce i raz w miesiącu pobierz raport PDF/JPG."
+                            : "Save refuels & EV charges for your car in the browser and export a monthly A4 PDF report."}
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="h-5 w-5 shrink-0 text-amber-600 transition-transform group-hover:translate-x-1" />
+                  </button>
                 </div>
               </section>
             </div>
@@ -761,7 +794,12 @@ export default function Home() {
 
         {/* 6. LIVE MARGIN & VAT CALCULATOR */}
         {section === "calc-margin" && (
-          <MarginVatCalculator onBack={() => setSection("home")} />
+          <MarginVatCalculator onBack={() => navigateTo("home")} />
+        )}
+
+        {/* 7. LIVE FUEL & EV CONSUMPTION CALCULATOR + MONTHLY LOG */}
+        {section === "calc-fuel" && (
+          <FuelCalculator onBack={() => navigateTo("home")} />
         )}
       </main>
 
