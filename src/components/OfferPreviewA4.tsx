@@ -1,0 +1,703 @@
+"use client";
+
+import React, { forwardRef } from "react";
+import { OfferData, OfferStyle } from "@/types/offer";
+
+interface OfferPreviewA4Props {
+  data: OfferData;
+  style: OfferStyle;
+}
+
+function formatMoney(value: number, currency: string): string {
+  const rounded = Math.round(value * 100) / 100;
+  const isWhole = Math.abs(rounded - Math.round(rounded)) < 0.001;
+  const formatted = rounded.toLocaleString("pl-PL", {
+    minimumFractionDigits: isWhole ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+  return `${formatted} ${currency}`;
+}
+
+export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
+  function OfferPreviewA4({ data, style }, ref) {
+    const calculatedItems = data.items.map((item) => {
+      const net = Number(item.netPrice) || 0;
+      const vatRate = Number(item.vatRate) || 0;
+      const vatAmount = (net * vatRate) / 100;
+      const gross = net + vatAmount;
+      return { ...item, net, vatRate, vatAmount, gross };
+    });
+
+    const totalNet = calculatedItems.reduce((sum, i) => sum + i.net, 0);
+    const totalVat = calculatedItems.reduce((sum, i) => sum + i.vatAmount, 0);
+    const totalGross = totalNet + totalVat;
+
+    // Group VAT by rate
+    const vatBreakdown = calculatedItems.reduce<Record<number, number>>(
+      (acc, item) => {
+        if (item.vatAmount > 0) {
+          acc[item.vatRate] = (acc[item.vatRate] || 0) + item.vatAmount;
+        }
+        return acc;
+      },
+      {}
+    );
+
+    return (
+      <div
+        ref={ref}
+        style={{
+          width: "794px",
+          minHeight: "1123px",
+          backgroundColor: "#FFFFFF",
+          color: "#0F172A",
+          fontFamily:
+            'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          boxSizing: "border-box",
+          overflow: "hidden",
+        }}
+      >
+        {/* Optional Diagonal Watermark */}
+        {style.showWatermark && style.watermarkText.trim() !== "" && (
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              pointerEvents: "none",
+              zIndex: 1,
+              overflow: "hidden",
+            }}
+          >
+            <span
+              style={{
+                fontSize: "88px",
+                fontWeight: 800,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                color: style.accentColor,
+                opacity: style.watermarkOpacity,
+                transform: "rotate(-32deg)",
+                whiteSpace: "nowrap",
+                userSelect: "none",
+              }}
+            >
+              {style.watermarkText}
+            </span>
+          </div>
+        )}
+
+        {/* Top Accent Strip */}
+        <div
+          style={{
+            height: "6px",
+            width: "100%",
+            backgroundColor: style.accentColor,
+            flexShrink: 0,
+          }}
+        />
+
+        {/* Main Content Area */}
+        <div
+          style={{
+            padding: "32px 44px 24px 44px",
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            position: "relative",
+            zIndex: 2,
+          }}
+        >
+          {/* Header Row */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              gap: "24px",
+              paddingBottom: "18px",
+              borderBottom: "1px solid #E2E8F0",
+            }}
+          >
+            {/* Left: Optional Logo + Company Name */}
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "14px", maxWidth: "62%" }}>
+              {style.showLogo && (
+                <div
+                  style={{
+                    width: "48px",
+                    height: "48px",
+                    borderRadius: "8px",
+                    overflow: "hidden",
+                    flexShrink: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: style.logoDataUrl ? "transparent" : `${style.accentColor}18`,
+                    border: style.logoDataUrl ? "none" : `1.5px solid ${style.accentColor}40`,
+                  }}
+                >
+                  {style.logoDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={style.logoDataUrl}
+                      alt="Logo"
+                      style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                    />
+                  ) : (
+                    <span
+                      style={{
+                        fontWeight: 800,
+                        fontSize: "20px",
+                        color: style.accentColor,
+                      }}
+                    >
+                      {(data.companyName || "C").trim().charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <div
+                  style={{
+                    fontSize: "20px",
+                    fontWeight: 800,
+                    letterSpacing: "-0.02em",
+                    color: "#0F172A",
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {data.companyName || "Nazwa Twojej Firmy"}
+                </div>
+                {style.showCompanySubtitle && data.companySubtitle && (
+                  <div
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      color: style.accentColor,
+                      marginTop: "3px",
+                    }}
+                  >
+                    {data.companySubtitle}
+                  </div>
+                )}
+                {style.showGuaranteeLine && data.guaranteeLine && (
+                  <div
+                    style={{
+                      fontSize: "10.5px",
+                      fontWeight: 600,
+                      color: "#15803D",
+                      marginTop: "3px",
+                    }}
+                  >
+                    {data.guaranteeLine}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right: Badge + Doc Meta */}
+            <div style={{ textAlign: "right", flexShrink: 0 }}>
+              {data.docBadge && (
+                <div
+                  style={{
+                    display: "inline-block",
+                    backgroundColor: style.badgeBg,
+                    color: style.badgeText,
+                    fontSize: "10px",
+                    fontWeight: 700,
+                    letterSpacing: "0.08em",
+                    textTransform: "uppercase",
+                    padding: "6px 14px",
+                    borderRadius: "4px",
+                    marginBottom: "8px",
+                  }}
+                >
+                  {data.docBadge}
+                </div>
+              )}
+              {data.docNumber && (
+                <div
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    color: "#0F172A",
+                  }}
+                >
+                  Nr oferty: {data.docNumber}
+                </div>
+              )}
+              <div style={{ fontSize: "10.5px", color: "#64748B", marginTop: "2px" }}>
+                {data.issueDate && (
+                  <>
+                    Data wystawienia:{" "}
+                    <strong style={{ color: "#334155" }}>{data.issueDate}</strong>
+                  </>
+                )}
+                {data.issueDate && data.validityText && " · "}
+                {data.validityText && (
+                  <>
+                    Ważność:{" "}
+                    <strong style={{ color: "#334155" }}>{data.validityText}</strong>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Contact Bar */}
+          {style.showContactBar &&
+            (data.contactAddress || data.contactPhone || data.contactEmail) && (
+              <div
+                style={{
+                  marginTop: "14px",
+                  padding: "8px 14px",
+                  backgroundColor: "#F8FAFC",
+                  border: "1px solid #E2E8F0",
+                  borderRadius: "6px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "8px",
+                  fontSize: "10.5px",
+                  color: "#475569",
+                }}
+              >
+                {data.contactAddress && (
+                  <span>
+                    Adres: <strong style={{ color: "#0F172A" }}>{data.contactAddress}</strong>
+                  </span>
+                )}
+                {data.contactPhone && (
+                  <span>
+                    Tel.: <strong style={{ color: "#0F172A" }}>{data.contactPhone}</strong>
+                  </span>
+                )}
+                {data.contactEmail && (
+                  <span>
+                    E-mail: <strong style={{ color: "#0F172A" }}>{data.contactEmail}</strong>
+                  </span>
+                )}
+              </div>
+            )}
+
+          {/* Two Info Cards: Client & Optional Parameters */}
+          {(style.showClientCard || style.showParamsCard) && (
+            <div
+              style={{
+                marginTop: "18px",
+                display: "grid",
+                gridTemplateColumns:
+                  style.showClientCard && style.showParamsCard ? "1fr 1fr" : "1fr",
+                gap: "16px",
+              }}
+            >
+              {style.showClientCard && (
+                <div
+                  style={{
+                    border: "1px solid #E2E8F0",
+                    borderRadius: "8px",
+                    padding: "14px 16px",
+                    backgroundColor: "#FFFFFF",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                      color: style.accentColor,
+                    }}
+                  >
+                    {data.clientSectionTitle || "DANE KLIENTA"}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "15px",
+                      fontWeight: 800,
+                      color: "#0F172A",
+                      marginTop: "4px",
+                      marginBottom: "10px",
+                    }}
+                  >
+                    {data.clientName || "—"}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "11px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "#64748B" }}>Telefon kontaktowy:</span>
+                      <strong style={{ color: "#0F172A" }}>{data.clientPhone || "—"}</strong>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "#64748B" }}>Adres e-mail:</span>
+                      <strong style={{ color: "#0F172A" }}>{data.clientEmail || "—"}</strong>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "#64748B" }}>Lokalizacja:</span>
+                      <strong style={{ color: "#0F172A" }}>{data.clientLocation || "—"}</strong>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {style.showParamsCard && (
+                <div
+                  style={{
+                    border: "1px solid #E2E8F0",
+                    borderRadius: "8px",
+                    padding: "14px 16px",
+                    backgroundColor: "#FFFFFF",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                      color: style.accentColor,
+                    }}
+                  >
+                    {data.paramsSectionTitle || "PARAMETRY REALIZACJI"}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "15px",
+                      fontWeight: 800,
+                      color: "#0F172A",
+                      marginTop: "4px",
+                      marginBottom: "10px",
+                    }}
+                  >
+                    {data.paramsHighlight || "—"}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "11px" }}>
+                    {data.params.map((p) => (
+                      <div key={p.id} style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "#64748B" }}>{p.label}:</span>
+                        <strong style={{ color: "#0F172A" }}>{p.value}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Table Title */}
+          <div style={{ marginTop: "22px" }}>
+            <div
+              style={{
+                fontSize: "12.5px",
+                fontWeight: 700,
+                color: "#0F172A",
+                marginBottom: "8px",
+              }}
+            >
+              {data.tableTitle || "Szczegółowe zestawienie zakresu prac i kosztów"}
+            </div>
+
+            {/* Line Items Table */}
+            <table
+              style={{
+                width: "100%",
+                borderCollapse: "collapse",
+                fontSize: "11px",
+                border: "1px solid #CBD5E1",
+              }}
+            >
+              <thead>
+                <tr style={{ backgroundColor: "#F8FAFC", borderBottom: "1.5px solid #CBD5E1" }}>
+                  <th
+                    style={{
+                      padding: "8px 6px",
+                      textAlign: "center",
+                      width: "34px",
+                      fontWeight: 700,
+                      color: "#334155",
+                      borderRight: "1px solid #E2E8F0",
+                    }}
+                  >
+                    Lp.
+                  </th>
+                  <th
+                    style={{
+                      padding: "8px 10px",
+                      textAlign: "left",
+                      fontWeight: 700,
+                      color: "#334155",
+                      borderRight: "1px solid #E2E8F0",
+                    }}
+                  >
+                    Pozycja kosztorysowa / Zakres prac
+                  </th>
+                  <th
+                    style={{
+                      padding: "8px 10px",
+                      textAlign: "right",
+                      width: "108px",
+                      fontWeight: 700,
+                      color: "#334155",
+                      borderRight: "1px solid #E2E8F0",
+                    }}
+                  >
+                    Wartość Netto
+                  </th>
+                  <th
+                    style={{
+                      padding: "8px 6px",
+                      textAlign: "center",
+                      width: "48px",
+                      fontWeight: 700,
+                      color: "#334155",
+                      borderRight: "1px solid #E2E8F0",
+                    }}
+                  >
+                    VAT
+                  </th>
+                  <th
+                    style={{
+                      padding: "8px 10px",
+                      textAlign: "right",
+                      width: "96px",
+                      fontWeight: 700,
+                      color: "#334155",
+                      borderRight: "1px solid #E2E8F0",
+                    }}
+                  >
+                    Kwota VAT
+                  </th>
+                  <th
+                    style={{
+                      padding: "8px 10px",
+                      textAlign: "right",
+                      width: "114px",
+                      fontWeight: 700,
+                      color: "#334155",
+                    }}
+                  >
+                    Wartość Brutto
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {calculatedItems.map((item, idx) => (
+                  <tr
+                    key={item.id}
+                    style={{
+                      borderBottom: "1px solid #E2E8F0",
+                      backgroundColor: idx % 2 === 1 ? "#FCFDFE" : "#FFFFFF",
+                    }}
+                  >
+                    <td
+                      style={{
+                        padding: "8px 6px",
+                        textAlign: "center",
+                        color: "#64748B",
+                        borderRight: "1px solid #E2E8F0",
+                        verticalAlign: "top",
+                      }}
+                    >
+                      {idx + 1}
+                    </td>
+                    <td
+                      style={{
+                        padding: "8px 10px",
+                        borderRight: "1px solid #E2E8F0",
+                        verticalAlign: "top",
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, color: "#0F172A" }}>
+                        {item.title || "Pozycja bez nazwy"}
+                      </div>
+                      {item.description && (
+                        <div
+                          style={{
+                            fontSize: "10px",
+                            color: "#64748B",
+                            marginTop: "2px",
+                            lineHeight: 1.35,
+                          }}
+                        >
+                          {item.description}
+                        </div>
+                      )}
+                    </td>
+                    <td
+                      style={{
+                        padding: "8px 10px",
+                        textAlign: "right",
+                        fontWeight: 700,
+                        color: "#0F172A",
+                        borderRight: "1px solid #E2E8F0",
+                        whiteSpace: "nowrap",
+                        verticalAlign: "top",
+                      }}
+                    >
+                      {formatMoney(item.net, data.currency)}
+                    </td>
+                    <td
+                      style={{
+                        padding: "8px 6px",
+                        textAlign: "center",
+                        color: "#475569",
+                        borderRight: "1px solid #E2E8F0",
+                        verticalAlign: "top",
+                      }}
+                    >
+                      {item.vatRate}%
+                    </td>
+                    <td
+                      style={{
+                        padding: "8px 10px",
+                        textAlign: "right",
+                        color: "#475569",
+                        borderRight: "1px solid #E2E8F0",
+                        whiteSpace: "nowrap",
+                        verticalAlign: "top",
+                      }}
+                    >
+                      {formatMoney(item.vatAmount, data.currency)}
+                    </td>
+                    <td
+                      style={{
+                        padding: "8px 10px",
+                        textAlign: "right",
+                        fontWeight: 700,
+                        color: style.accentDark,
+                        whiteSpace: "nowrap",
+                        verticalAlign: "top",
+                      }}
+                    >
+                      {formatMoney(item.gross, data.currency)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Summary Box */}
+          <div
+            style={{
+              marginTop: "24px",
+              border: `1.5px solid ${style.badgeBg}`,
+              borderRadius: "6px",
+              padding: "14px 18px",
+              backgroundColor: "#FFFFFF",
+            }}
+          >
+            <div style={{ display: "flex", flexDirection: "column", gap: "5px", fontSize: "11.5px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#334155" }}>Łączna wartość netto:</span>
+                <strong style={{ color: "#0F172A" }}>{formatMoney(totalNet, data.currency)}</strong>
+              </div>
+              {Object.entries(vatBreakdown).map(([rate, amount]) => (
+                <div
+                  key={rate}
+                  style={{ display: "flex", justifyContent: "space-between", fontSize: "10.5px", color: "#64748B" }}
+                >
+                  <span>• Podatek VAT {rate}%:</span>
+                  <span>{formatMoney(amount, data.currency)}</span>
+                </div>
+              ))}
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#334155" }}>Suma podatku VAT:</span>
+                <strong style={{ color: "#0F172A" }}>{formatMoney(totalVat, data.currency)}</strong>
+              </div>
+            </div>
+
+            <div
+              style={{
+                marginTop: "10px",
+                paddingTop: "10px",
+                borderTop: `1.5px solid ${style.accentColor}`,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "baseline",
+              }}
+            >
+              <span
+                style={{
+                  fontSize: "14px",
+                  fontWeight: 800,
+                  color: style.accentColor,
+                  letterSpacing: "0.02em",
+                }}
+              >
+                ŁĄCZNIE BRUTTO:
+              </span>
+              <span
+                style={{
+                  fontSize: "18px",
+                  fontWeight: 800,
+                  color: style.accentColor,
+                }}
+              >
+                {formatMoney(totalGross, data.currency)}
+              </span>
+            </div>
+          </div>
+
+          {/* Spacer to push signatures to bottom */}
+          <div style={{ flex: 1, minHeight: "32px" }} />
+
+          {/* Optional Signatures */}
+          {style.showSignatures && (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: "80px",
+                paddingTop: "24px",
+                paddingBottom: "8px",
+              }}
+            >
+              <div style={{ textAlign: "center" }}>
+                <div style={{ borderTop: "1px solid #94A3B8", paddingTop: "6px", fontSize: "10.5px", fontWeight: 600, color: "#475569" }}>
+                  {data.issuerSignatureLabel || "Podpis i pieczęć wystawcy"}
+                </div>
+              </div>
+              <div style={{ textAlign: "center" }}>
+                <div style={{ borderTop: "1px solid #94A3B8", paddingTop: "6px", fontSize: "10.5px", fontWeight: 600, color: "#475569" }}>
+                  {data.clientSignatureLabel || "Akceptacja oferty przez Klienta"}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div
+          style={{
+            padding: "10px 44px 16px 44px",
+            borderTop: "1px solid #E2E8F0",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            fontSize: "9.5px",
+            color: "#64748B",
+            position: "relative",
+            zIndex: 2,
+          }}
+        >
+          <span>
+            {[data.companyName, data.contactAddress, data.contactPhone]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          <span style={{ color: style.accentColor, fontWeight: 600 }}>
+            Strona 1 z 1 {data.contactEmail ? `· ${data.contactEmail}` : ""}
+          </span>
+        </div>
+      </div>
+    );
+  }
+);

@@ -1,0 +1,208 @@
+export interface OfferItem {
+  id: string;
+  title: string;
+  description: string;
+  netPrice: number;
+  vatRate: number; // e.g. 23, 8, 5, 0
+}
+
+export interface ExtraParam {
+  id: string;
+  label: string;
+  value: string;
+}
+
+export interface OfferStyle {
+  paletteId: string;
+  accentColor: string;
+  accentDark: string;
+  badgeBg: string;
+  badgeText: string;
+  showLogo: boolean;
+  logoDataUrl: string | null;
+  showCompanySubtitle: boolean;
+  showGuaranteeLine: boolean;
+  showContactBar: boolean;
+  showClientCard: boolean;
+  showParamsCard: boolean;
+  showSignatures: boolean;
+  showWatermark: boolean;
+  watermarkText: string;
+  watermarkOpacity: number; // 0.04 to 0.25
+}
+
+export interface OfferData {
+  // Company
+  companyName: string;
+  companySubtitle: string;
+  guaranteeLine: string;
+  contactAddress: string;
+  contactPhone: string;
+  contactEmail: string;
+
+  // Document meta
+  docBadge: string;
+  docNumber: string;
+  issueDate: string;
+  validityText: string;
+
+  // Client
+  clientSectionTitle: string;
+  clientName: string;
+  clientPhone: string;
+  clientEmail: string;
+  clientLocation: string;
+
+  // Optional right card (parameters)
+  paramsSectionTitle: string;
+  paramsHighlight: string;
+  params: ExtraParam[];
+
+  // Table
+  tableTitle: string;
+  currency: string;
+  items: OfferItem[];
+
+  // Signatures
+  issuerSignatureLabel: string;
+  clientSignatureLabel: string;
+}
+
+export interface StylePalette {
+  id: string;
+  name: string;
+  accentColor: string;
+  accentDark: string;
+  badgeBg: string;
+  badgeText: string;
+}
+
+export const STYLE_PALETTES: StylePalette[] = [
+  {
+    id: "norvil-orange",
+    name: "Amber Business",
+    accentColor: "#D97706",
+    accentDark: "#B45309",
+    badgeBg: "#0F172A",
+    badgeText: "#FFFFFF",
+  },
+  {
+    id: "executive-navy",
+    name: "Executive Navy",
+    accentColor: "#1D4ED8",
+    accentDark: "#1E3A8A",
+    badgeBg: "#0F172A",
+    badgeText: "#FFFFFF",
+  },
+  {
+    id: "emerald-pro",
+    name: "Emerald Pro",
+    accentColor: "#059669",
+    accentDark: "#065F46",
+    badgeBg: "#064E3B",
+    badgeText: "#FFFFFF",
+  },
+  {
+    id: "slate-minimal",
+    name: "Slate Minimal",
+    accentColor: "#334155",
+    accentDark: "#0F172A",
+    badgeBg: "#1E293B",
+    badgeText: "#FFFFFF",
+  },
+  {
+    id: "burgundy-classic",
+    name: "Burgundy Classic",
+    accentColor: "#BE123C",
+    accentDark: "#881337",
+    badgeBg: "#18181B",
+    badgeText: "#FFFFFF",
+  },
+  {
+    id: "teal-modern",
+    name: "Teal Modern",
+    accentColor: "#0D9488",
+    accentDark: "#115E59",
+    badgeBg: "#134E4A",
+    badgeText: "#FFFFFF",
+  },
+];
+
+export const DEFAULT_OFFER_STYLE: OfferStyle = {
+  paletteId: "norvil-orange",
+  accentColor: "#D97706",
+  accentDark: "#B45309",
+  badgeBg: "#0F172A",
+  badgeText: "#FFFFFF",
+  showLogo: true,
+  logoDataUrl: null,
+  showCompanySubtitle: true,
+  showGuaranteeLine: true,
+  showContactBar: true,
+  showClientCard: true,
+  showParamsCard: true,
+  showSignatures: true,
+  showWatermark: false,
+  watermarkText: "OFERTA",
+  watermarkOpacity: 0.08,
+};
+
+export const DEFAULT_OFFER_DATA: OfferData = {
+  companyName: "TWOJA FIRMA SP. Z O.O.",
+  companySubtitle: "Profesjonalne Usługi Budowlane i Wykończeniowe",
+  guaranteeLine: "✓ Gwarancja jakości i terminowej realizacji",
+  contactAddress: "ul. Przykładowa 12, 00-001 Warszawa",
+  contactPhone: "+48 500 000 000",
+  contactEmail: "kontakt@twojafirma.pl",
+
+  docBadge: "OFERTA HANDLOWA",
+  docNumber: "OF/2026/12/001",
+  issueDate: new Date().toISOString().slice(0, 10),
+  validityText: "7 dni",
+
+  clientSectionTitle: "DANE KLIENTA",
+  clientName: "Jan Kowalski",
+  clientPhone: "+48 600 123 456",
+  clientEmail: "jan.kowalski@email.pl",
+  clientLocation: "Warszawa",
+
+  paramsSectionTitle: "PARAMETRY REALIZACJI",
+  paramsHighlight: "Zakres: Kompleksowy",
+  params: [
+    { id: "p1", label: "Termin rozpoczęcia", value: "Do ustalenia" },
+    { id: "p2", label: "Czas realizacji", value: "14 dni roboczych" },
+    { id: "p3", label: "Warunki płatności", value: "Przelew 7 dni" },
+  ],
+
+  tableTitle: "Szczegółowe zestawienie zakresu prac i kosztów",
+  currency: "zł",
+  items: [
+    {
+      id: "1",
+      title: "Przygotowanie podłoża i gruntowanie",
+      description: "Wyrównanie powierzchni oraz aplikacja gruntu głęboko penetrującego",
+      netPrice: 2400,
+      vatRate: 23,
+    },
+    {
+      id: "2",
+      title: "Układanie płytek gresowych (60×60 cm)",
+      description: "Montaż na klej elastyczny klasy C2TE S1, fugowanie epoksydowe",
+      netPrice: 6800,
+      vatRate: 23,
+    },
+    {
+      id: "3",
+      title: "Materiały pomocnicze i transport",
+      description: "Kleje, fugi, silikony, listwy wykończeniowe oraz dostawa na miejsce",
+      netPrice: 1500,
+      vatRate: 23,
+    },
+  ],
+
+  issuerSignatureLabel: "Podpis i pieczęć wystawcy",
+  clientSignatureLabel: "Akceptacja oferty przez Klienta",
+};
+
+export const STORAGE_KEY_STYLE = "calkupdf_offer_style_v1";
+export const STORAGE_KEY_COMPANY = "calkupdf_offer_company_v1";
