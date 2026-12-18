@@ -1468,6 +1468,57 @@ export function OfferGenerator({
         </aside>
       </div>
 
+      {/* A4 Overflow Hint when many items */}
+      {data.items.length > 10 && (
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+          Masz już <strong>{data.items.length} pozycji</strong> w ofercie —
+          sprawdź na <strong>Podglądzie A4</strong>, czy całość mieści się
+          wygodnie na jednej stronie (możesz skrócić opisy lub ukryć niepotrzebne
+          sekcje w prawym panelu).
+        </div>
+      )}
+
+      {/* SEO & AdSense Value Guide + FAQ below Offer Generator */}
+      <section className="mt-10 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs">
+        <h2 className="text-lg font-bold text-slate-900 mb-4">
+          Jak stworzyć skuteczną ofertę handlową A4? (Poradnik i FAQ)
+        </h2>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3 text-xs text-slate-600 leading-relaxed">
+          <div>
+            <h3 className="font-bold text-slate-900 mb-1.5">
+              1. Co musi zawierać dobra oferta?
+            </h3>
+            <p>
+              Czytelny numer oferty, datę wystawienia i termin ważności (np. 7
+              lub 14 dni), dane kontaktowe wykonawcy, przejrzystą tabelę z
+              rozbiciem na Netto, VAT i Brutto oraz warunki płatności lub
+              zaliczki.
+            </p>
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-900 mb-1.5">
+              2. Dlaczego warto dodać logo i własny styl?
+            </h3>
+            <p>
+              Spójna kolorystyka, logo firmy i dyskretny znak wodny zwiększają
+              wiarygodność wyceny w oczach klienta. W CalkuPDF zapisujesz swój
+              styl raz w przeglądarce i korzystasz z niego przy każdej kolejnej
+              ofercie.
+            </p>
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-900 mb-1.5">
+              3. Prywatność 100% w przeglądarce
+            </h3>
+            <p>
+              Wszystkie kwoty, dane klientów i wgrane pliki graficzne zostają
+              wyłącznie na Twoim komputerze lub telefonie. Pliki PDF i JPG są
+              generowane lokalnie bez wysyłania danych na zewnętrzne serwery.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Off-screen A4 node used for instant PDF/JPG export regardless of active tab */}
       <div
         aria-hidden="true"

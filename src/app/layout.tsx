@@ -13,6 +13,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://calkupdf.vercel.app"),
+  alternates: {
+    canonical: "/",
+  },
   title: "CalkuPDF — Darmowy Generator Ofert PDF/JPG, Faktur i Kalkulatory",
   description:
     "Twórz profesjonalne oferty handlowe A4, faktury, kosztorysy i kalkulacje budowlane z natychmiastowym eksportem do PDF i JPG. Własne logo, znak wodny, 10 stylów — 100% w przeglądarce bez rejestracji.",
@@ -61,6 +65,37 @@ const jsonLd = {
     "Darmowy generator ofert A4 PDF/JPG z własnym logo, znakiem wodnym i paletą stylów oraz kalkulatory budowlane i biznesowe działające w 100% w przeglądarce.",
 };
 
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: [
+    {
+      "@type": "Question",
+      name: "Czy generator ofert CalkuPDF jest całkowicie darmowy?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Tak, korzystanie z generatora ofert A4 (PDF i JPG) oraz kalkulatorów w CalkuPDF jest w 100% bezpłatne i nie wymaga zakładania konta.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "Czy moje logo firmy i dane klientów są wysyłane na serwer?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Nie. Całe generowanie PDF i JPG oraz zapis własnego stylu (logo, kolory, znak wodny, historia ofert) odbywa się lokalnie w Twojej przeglądarce (localStorage).",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "Jak zapisać własny szablon oferty na kolejne wyceny?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "W trybie Indywidualny Design wybierz paletę kolorów, wgraj logo i znak wodny, a następnie kliknij 'Zapisz mój styl w przeglądarce'. Przy kolejnej wizycie Twój styl wczyta się automatycznie.",
+      },
+    },
+  ],
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -71,6 +106,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
         />
       </head>
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">
