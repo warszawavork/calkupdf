@@ -15,6 +15,7 @@ import { FlooringCalculator } from "@/components/FlooringCalculator";
 import { MarginVatCalculator } from "@/components/MarginVatCalculator";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
+import { FoxMascot } from "@/components/FoxMascot";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
 import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
 import { OfferItem } from "@/types/offer";
@@ -89,18 +90,37 @@ export default function Home() {
         {/* 1. WELCOME PAGE (STRONA GŁÓWNA) — SPLIT INTO 2 MAIN COLUMNS */}
         {section === "home" && (
           <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-8 sm:py-14">
-            {/* Hero Intro */}
+            {/* Hero Intro with Origami-PDF Fox Mascot & Stats Display */}
             <div className="mx-auto max-w-3xl text-center mb-12">
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1 text-xs font-semibold text-amber-800 mb-4">
-                {t.heroBadge}
-              </div>
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
+              <FoxMascot lang={lang} />
+              <h1 className="mt-4 text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
                 {t.heroTitle1}
                 <span className="text-amber-600">{t.heroTitleAccent}</span>
               </h1>
               <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
                 {t.heroSubtitle}
               </p>
+
+              {/* Crisp Stats Display Strip */}
+              <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 shadow-xs">
+                <span>
+                  <strong className="text-amber-600">12</strong>{" "}
+                  {lang === "pl" ? "narzędzi A4" : "A4 tools"}
+                </span>
+                <span className="text-slate-300">•</span>
+                <span>
+                  <strong className="text-amber-600">10</strong>{" "}
+                  {lang === "pl" ? "palet stylów" : "brand palettes"}
+                </span>
+                <span className="text-slate-300">•</span>
+                <span>
+                  <strong className="text-slate-900">PDF + JPG</strong>
+                </span>
+                <span className="text-slate-300">•</span>
+                <span className="text-emerald-700">
+                  {lang === "pl" ? "100% w przeglądarce" : "100% Client-Side"}
+                </span>
+              </div>
             </div>
 
             {/* 2 Main Columns: Left = Generators, Right = Calculators */}
