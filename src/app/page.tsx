@@ -6,6 +6,7 @@ import { OfferGenerator, OfferMode } from "@/components/OfferGenerator";
 import {
   FileText,
   Receipt,
+  Truck,
   ClipboardCheck,
   Calculator,
   Grid2x2,
@@ -123,6 +124,30 @@ export default function Home() {
                           </div>
                           <p className="mt-1 text-xs text-slate-500">
                             Szybkie wystawianie faktur VAT i bez VAT z eksportem do PDF.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Coming soon: Generator CMR (Logistyka / Transport) */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 opacity-80">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-start gap-3.5">
+                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-600">
+                          <Truck className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-base font-bold text-slate-800">
+                              Generator CMR (List Przewozowy)
+                            </span>
+                            <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-blue-700">
+                              Logistyka
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500">
+                            Międzynarodowy list przewozowy CMR dla transportu i spedycji gotowy do druku PDF.
                           </p>
                         </div>
                       </div>

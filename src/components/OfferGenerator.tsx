@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { toJpeg, toPng } from "html-to-image";
-import { jsPDF } from "jspdf";
+import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import {
   Download,
   Image as ImageIcon,
@@ -223,23 +222,7 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
     if (!exportRef.current) return;
     setExporting("pdf");
     try {
-      const dataUrl = await toPng(exportRef.current, {
-        pixelRatio: 2,
-        backgroundColor: "#ffffff",
-        cacheBust: true,
-      });
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
-      });
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      pdf.addImage(dataUrl, "PNG", 0, 0, pageWidth, pageHeight);
-      const safeName = (data.docNumber || "oferta")
-        .replace(/[^a-zA-Z0-9-_]/g, "_")
-        .toLowerCase();
-      pdf.save(`calkupdf_${safeName}.pdf`);
+      await exportElementToPdf(exportRef.current, data.docNumber || "oferta");
     } catch (err) {
       console.error(err);
       alert("Wystąpił błąd podczas generowania PDF. Spróbuj ponownie.");
@@ -252,19 +235,7 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
     if (!exportRef.current) return;
     setExporting("jpg");
     try {
-      const dataUrl = await toJpeg(exportRef.current, {
-        quality: 0.95,
-        pixelRatio: 2,
-        backgroundColor: "#ffffff",
-        cacheBust: true,
-      });
-      const link = document.createElement("a");
-      const safeName = (data.docNumber || "oferta")
-        .replace(/[^a-zA-Z0-9-_]/g, "_")
-        .toLowerCase();
-      link.download = `calkupdf_${safeName}.jpg`;
-      link.href = dataUrl;
-      link.click();
+      await exportElementToJpg(exportRef.current, data.docNumber || "oferta");
     } catch (err) {
       console.error(err);
       alert("Wystąpił błąd podczas generowania JPG. Spróbuj ponownie.");
