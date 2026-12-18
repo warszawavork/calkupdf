@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Download, Image as ImageIcon } from "lucide-react";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 
@@ -9,9 +9,12 @@ interface ProtocolGeneratorProps {
 }
 
 export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
-  const today = new Date().toISOString().slice(0, 10);
   const [protocolNo, setProtocolNo] = useState("PO/2026/12/001");
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState("2026-12-18");
+
+  useEffect(() => {
+    setDate(new Date().toISOString().slice(0, 10));
+  }, []);
   const [location, setLocation] = useState("Warszawa, ul. Przykładowa 12");
   const [contractor, setContractor] = useState("TWOJA FIRMA SP. Z O.O., NIP: 123-456-78-90");
   const [client, setClient] = useState("Jan Kowalski");
