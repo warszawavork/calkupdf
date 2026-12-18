@@ -27,6 +27,10 @@ export function FoxMascot({ lang }: FoxMascotProps) {
             <img
               src="/assets/fox-logo-3d.jpg?v=3"
               alt="Maskotka 3D Lisek-Origami CalcuPDF"
+              width={96}
+              height={96}
+              loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover"
             />
           </div>

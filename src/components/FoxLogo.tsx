@@ -16,6 +16,9 @@ export function FoxLogo({ className = "h-11 w-11" }: FoxLogoProps) {
       <img
         src="/assets/fox-logo-3d.jpg?v=3"
         alt="CalcuPDF 3D Fox Logo"
+        width={44}
+        height={44}
+        decoding="async"
         className="h-full w-full object-cover scale-110"
       />
     </div>
