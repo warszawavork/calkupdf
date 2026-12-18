@@ -32,7 +32,7 @@ export function FoxMascot({ lang }: FoxMascotProps) {
           viewBox="0 0 180 140"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="relative h-32 w-44 sm:h-36 sm:w-48 drop-shadow-md transition-transform duration-500 hover:scale-105"
+          className="animate-fox-float relative h-32 w-44 sm:h-36 sm:w-48 drop-shadow-md transition-transform duration-500 hover:scale-105"
           aria-label="Maskotka Lisek-Origami CalkuPDF"
         >
           <defs>

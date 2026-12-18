@@ -34,10 +34,14 @@ import {
   Zap,
   Palette,
   SlidersHorizontal,
+  Search,
+  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 
 export default function Home() {
   const [lang, setLang] = useState<Lang>("pl");
+  const [searchQuery, setSearchQuery] = useState("");
   const [section, setSection] = useState<ActiveSection>("home");
   const [offerMode, setOfferMode] = useState<OfferMode>("custom");
   const [invoiceSubtype, setInvoiceSubtype] =
@@ -87,22 +91,35 @@ export default function Home() {
       />
 
       <main className="flex-1">
-        {/* 1. WELCOME PAGE (STRONA GŁÓWNA) — SPLIT INTO 2 MAIN COLUMNS */}
+        {/* 1. WELCOME PAGE (STRONA GŁÓWNA) — MODERN SAAS BENTO DESIGN */}
         {section === "home" && (
-          <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-8 sm:py-14">
+          <div className="relative overflow-hidden">
+            {/* Subtle architectural dot grid + soft top radial glow */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-saas-grid [mask-image:linear-gradient(to_bottom,white,transparent)]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 h-[320px] w-[720px] rounded-full bg-amber-400/10 blur-3xl"
+            />
+
+            <div className="relative mx-auto max-w-[1440px] px-4 py-10 sm:px-8 sm:py-14">
             {/* Hero Intro with Origami-PDF Fox Mascot & Stats Display */}
             <div className="mx-auto max-w-3xl text-center mb-12">
               <FoxMascot lang={lang} />
               <h1 className="mt-4 text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
                 {t.heroTitle1}
-                <span className="text-amber-600">{t.heroTitleAccent}</span>
+                <span className="bg-gradient-to-r from-amber-600 to-orange-500 bg-clip-text text-transparent">
+                  {t.heroTitleAccent}
+                </span>
               </h1>
               <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
                 {t.heroSubtitle}
               </p>
 
               {/* Crisp Stats Display Strip */}
-              <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 shadow-xs">
+              <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-slate-200/80 bg-white/90 px-5 py-2.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur">
                 <span>
                   <strong className="text-amber-600">12</strong>{" "}
                   {lang === "pl" ? "narzędzi A4" : "A4 tools"}
@@ -120,6 +137,22 @@ export default function Home() {
                 <span className="text-emerald-700">
                   {lang === "pl" ? "100% w przeglądarce" : "100% Client-Side"}
                 </span>
+              </div>
+
+              {/* Modern Instant Tool Search Bar */}
+              <div className="mx-auto mt-6 max-w-md relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={
+                    lang === "pl"
+                      ? "Szukaj narzędzia (np. oferta, faktura, CMR, płytki, farba)..."
+                      : "Search tools (e.g. quote, invoice, CMR, tiles, paint)..."
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-white/95 py-2.5 pl-10 pr-4 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                />
               </div>
             </div>
 
@@ -388,22 +421,72 @@ export default function Home() {
               </section>
             </div>
 
+            {/* 3-Card Trust / Why CalkuPDF Feature Strip */}
+            <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                  <Sparkles className="h-4 w-4" />
+                </div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  {lang === "pl"
+                    ? "Własny branding na każdym PDF"
+                    : "Your Own Brand on Every PDF"}
+                </h3>
+                <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                  {lang === "pl"
+                    ? "Wgraj logo, znak wodny i podpis odręczny raz — przeglądarka zapamięta Twój styl na kolejne dokumenty."
+                    : "Upload your logo, watermark, and handwritten signature once — saved automatically in your browser."}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white">
+                  <Zap className="h-4 w-4" />
+                </div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  {lang === "pl"
+                    ? "Z kalkulatora prosto do oferty"
+                    : "Calculator Straight to Quote"}
+                </h3>
+                <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                  {lang === "pl"
+                    ? "Policz płytki, farbę lub panele i jednym kliknięciem przenieś gotowe pozycje do oferty PDF."
+                    : "Calculate tiles, paint, or flooring and transfer the items into a client-ready PDF quote in 1 click."}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                  <ShieldCheck className="h-4 w-4" />
+                </div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  {lang === "pl"
+                    ? "100% prywatności (Local-First)"
+                    : "100% Privacy (Local-First)"}
+                </h3>
+                <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                  {lang === "pl"
+                    ? "Bez konta i bez wysyłania danych firmy na serwer — wszystko dzieje się lokalnie u Ciebie."
+                    : "No signup, no server uploads — all documents and calculations stay strictly on your device."}
+                </p>
+              </div>
+            </div>
+
             {/* Subtle Future Option #3: Konfiguratory */}
-            <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-white/60 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <SlidersHorizontal className="h-5 w-5 text-slate-400" />
                 <div>
                   <span className="text-sm font-bold text-slate-700">
-                    Opcja #3: Konfiguratory branżowe
+                    {t.option3Title}
                   </span>
                   <span className="ml-2 text-xs text-slate-500">
-                    Zaawansowane konfiguratory produktów i usług połączone z generatorem ofert — w planach na kolejny etap.
+                    {t.option3Desc}
                   </span>
                 </div>
               </div>
               <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-500">
-                W planach
+                {t.option3Badge}
               </span>
+            </div>
             </div>
           </div>
         )}
