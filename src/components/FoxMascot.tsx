@@ -8,7 +8,7 @@ interface FoxMascotProps {
 }
 
 /**
- * Full CalkuPDF Origami-PDF Fox Mascot for the Hero Display.
+ * Full CalcuPDF Origami-PDF Fox Mascot for the Hero Display.
  * Clever geometric fox peeking over a crisp A4 PDF sheet with subtle floating animation.
  */
 export function FoxMascot({ lang }: FoxMascotProps) {
@@ -33,7 +33,7 @@ export function FoxMascot({ lang }: FoxMascotProps) {
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           className="animate-fox-float relative h-32 w-44 sm:h-36 sm:w-48 drop-shadow-md transition-transform duration-500 hover:scale-105"
-          aria-label="Maskotka Lisek-Origami CalkuPDF"
+          aria-label="Maskotka Lisek-Origami CalcuPDF"
         >
           <defs>
             <linearGradient id="mAmber" x1="50" y1="18" x2="130" y2="100" gradientUnits="userSpaceOnUse">

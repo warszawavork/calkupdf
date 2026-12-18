@@ -15,7 +15,7 @@ export function SiteFooter() {
           <div className="flex items-center gap-2.5 text-xs text-slate-500">
             <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
             <span>
-              <strong className="text-slate-800">CalkuPDF</strong> · 100%
+              <strong className="text-slate-800">CalcuPDF</strong> · 100%
               lokalnie w Twojej przeglądarce (Twoje logo i oferty nie trafiają
               na serwer).
             </span>
@@ -44,7 +44,7 @@ export function SiteFooter() {
               Kontakt
             </button>
             <span className="text-slate-400">
-              © 2026 CalkuPDF
+              © 2026 CalcuPDF
             </span>
           </div>
         </div>
@@ -62,8 +62,8 @@ export function SiteFooter() {
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-bold text-slate-900">
                 {modal === "privacy" && "Polityka Prywatności (Local-First)"}
-                {modal === "terms" && "Regulamin serwisu CalkuPDF"}
-                {modal === "contact" && "Kontakt — CalkuPDF"}
+                {modal === "terms" && "Regulamin serwisu CalcuPDF"}
+                {modal === "contact" && "Kontakt — CalcuPDF"}
               </h2>
               <button
                 type="button"
@@ -77,7 +77,7 @@ export function SiteFooter() {
             {modal === "privacy" && (
               <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
                 <p>
-                  Serwis <strong>CalkuPDF</strong> działa w architekturze{" "}
+                  Serwis <strong>CalcuPDF</strong> działa w architekturze{" "}
                   <strong>100% client-side</strong>. Wszystkie dane wpisywane
                   do generatorów ofert, faktur i kalkulatorów, w tym wgrywane
                   logo firmy i znak wodny, są przetwarzane wyłącznie w pamięci
@@ -100,7 +100,7 @@ export function SiteFooter() {
               <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
                 <p>
                   Korzystanie z narzędzi dostępnych w serwisie{" "}
-                  <strong>CalkuPDF</strong> jest bezpłatne i nie wymaga
+                  <strong>CalcuPDF</strong> jest bezpłatne i nie wymaga
                   rejestracji.
                 </p>
                 <p>
@@ -119,14 +119,14 @@ export function SiteFooter() {
               <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
                 <p>
                   Masz pomysł na nowy kalkulator, generator dokumentów lub
-                  zauważyłeś błąd w <strong>CalkuPDF</strong>?
+                  zauważyłeś błąd w <strong>CalcuPDF</strong>?
                 </p>
                 <p>
                   Napisz do nas — chętnie dodamy narzędzie, które oszczędzi Twój
                   czas w codziennej pracy.
                 </p>
                 <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700">
-                  E-mail kontaktowy: <strong>kontakt@calkupdf.com</strong>
+                  E-mail kontaktowy: <strong>kontakt@calcupdf.com</strong>
                 </div>
               </div>
             )}

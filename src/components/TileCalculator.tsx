@@ -640,7 +640,7 @@ export function TileCalculator({
                   borderRadius: "4px",
                 }}
               >
-                CALKUPDF.COM
+                CALCUPDF.COM
               </div>
             </div>
 
@@ -781,7 +781,7 @@ export function TileCalculator({
               justifyContent: "space-between",
             }}
           >
-            <span>Wygenerowano bezpłatnie w CalkuPDF</span>
+            <span>Wygenerowano bezpłatnie w CalcuPDF</span>
             <span>Strona 1 z 1</span>
           </div>
         </div>

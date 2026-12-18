@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
-  title: "CalkuPDF — Darmowy Generator Ofert PDF/JPG, Faktur i Kalkulatory",
+  title: "CalcuPDF — Darmowy Generator Ofert PDF/JPG, Faktur i Kalkulatory",
   description:
     "Twórz profesjonalne oferty handlowe A4, faktury, kosztorysy i kalkulacje budowlane z natychmiastowym eksportem do PDF i JPG. Własne logo, znak wodny, 10 stylów — 100% w przeglądarce bez rejestracji.",
   keywords: [
@@ -33,14 +33,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "pl_PL",
-    siteName: "CalkuPDF",
-    title: "CalkuPDF — Generator Ofert PDF/JPG i Kalkulatory",
+    siteName: "CalcuPDF",
+    title: "CalcuPDF — Generator Ofert PDF/JPG i Kalkulatory",
     description:
       "Darmowe narzędzia biznesowe 100% w przeglądarce: oferty A4 z własnym logo i znakiem wodnym, faktury oraz kalkulatory z eksportem do PDF i JPG.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "CalkuPDF — Generator Ofert PDF/JPG i Kalkulatory",
+    title: "CalcuPDF — Generator Ofert PDF/JPG i Kalkulatory",
     description:
       "Twórz oferty A4 z własnym logo i znakiem wodnym oraz kalkulacje prosto do PDF i JPG — bez rejestracji.",
   },
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  name: "CalkuPDF",
+  name: "CalcuPDF",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Any",
   offers: {
@@ -71,10 +71,10 @@ const faqJsonLd = {
   mainEntity: [
     {
       "@type": "Question",
-      name: "Czy generator ofert CalkuPDF jest całkowicie darmowy?",
+      name: "Czy generator ofert CalcuPDF jest całkowicie darmowy?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Tak, korzystanie z generatora ofert A4 (PDF i JPG) oraz kalkulatorów w CalkuPDF jest w 100% bezpłatne i nie wymaga zakładania konta.",
+        text: "Tak, korzystanie z generatora ofert A4 (PDF i JPG) oraz kalkulatorów w CalcuPDF jest w 100% bezpłatne i nie wymaga zakładania konta.",
       },
     },
     {

@@ -799,7 +799,7 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
               {style.showFooterEmail && data.contactEmail
                 ? ` · ${data.contactEmail}`
                 : ""}
-              {style.showPoweredBy ? " · CalkuPDF.com" : ""}
+              {style.showPoweredBy ? " · CalcuPDF.com" : ""}
             </span>
           </div>
         )}

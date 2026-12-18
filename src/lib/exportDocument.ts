@@ -12,7 +12,7 @@ function sanitizeFilename(name: string): string {
 }
 
 /**
- * Shared client-side A4 PDF export engine for all CalkuPDF generators & calculators.
+ * Shared client-side A4 PDF export engine for all CalcuPDF generators & calculators.
  */
 export async function exportElementToPdf(
   element: HTMLElement,
@@ -33,11 +33,11 @@ export async function exportElementToPdf(
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
   pdf.addImage(dataUrl, "PNG", 0, 0, pageWidth, pageHeight);
-  pdf.save(`calkupdf_${sanitizeFilename(filenameBase)}.pdf`);
+  pdf.save(`calcupdf_${sanitizeFilename(filenameBase)}.pdf`);
 }
 
 /**
- * Shared client-side high-res JPG export engine for all CalkuPDF generators & calculators.
+ * Shared client-side high-res JPG export engine for all CalcuPDF generators & calculators.
  */
 export async function exportElementToJpg(
   element: HTMLElement,
@@ -51,7 +51,7 @@ export async function exportElementToJpg(
   });
 
   const link = document.createElement("a");
-  link.download = `calkupdf_${sanitizeFilename(filenameBase)}.jpg`;
+  link.download = `calcupdf_${sanitizeFilename(filenameBase)}.jpg`;
   link.href = dataUrl;
   link.click();
 }

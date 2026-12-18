@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Cookie, X } from "lucide-react";
 
-const CONSENT_KEY = "calkupdf_consent_v1";
+const CONSENT_KEY = "calcupdf_consent_v1";
 
 type InfoModal = "privacy" | "terms" | null;
 
@@ -106,8 +106,8 @@ export function CookieConsentBar() {
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-bold text-slate-900">
                 {infoModal === "privacy"
-                  ? "Polityka Prywatności — CalkuPDF"
-                  : "Warunki korzystania (Regulamin) — CalkuPDF"}
+                  ? "Polityka Prywatności — CalcuPDF"
+                  : "Warunki korzystania (Regulamin) — CalcuPDF"}
               </h2>
               <button
                 type="button"
@@ -121,7 +121,7 @@ export function CookieConsentBar() {
             {infoModal === "privacy" ? (
               <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
                 <p>
-                  Serwis <strong>CalkuPDF</strong> działa w 100% po stronie
+                  Serwis <strong>CalcuPDF</strong> działa w 100% po stronie
                   przeglądarki użytkownika. Dane wpisywane do generatorów i
                   kalkulatorów, w tym logo i znak wodny, pozostają wyłącznie na
                   Twoim urządzeniu (<code>localStorage</code>).
@@ -135,7 +135,7 @@ export function CookieConsentBar() {
             ) : (
               <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
                 <p>
-                  Korzystanie z narzędzi dostępnych w <strong>CalkuPDF</strong>{" "}
+                  Korzystanie z narzędzi dostępnych w <strong>CalcuPDF</strong>{" "}
                   jest bezpłatne i nie wymaga rejestracji.
                 </p>
                 <p>

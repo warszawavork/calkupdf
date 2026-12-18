@@ -5,7 +5,7 @@ interface FoxLogoProps {
 }
 
 /**
- * CalkuPDF Origami-PDF Fox Logo v2.
+ * CalcuPDF Origami-PDF Fox Logo v2.
  * Geometric fox folded from a crisp A4 sheet with warm Amber gradients
  * and an unmistakable folded-paper ear detail.
  */
@@ -16,7 +16,7 @@ export function FoxLogo({ className = "h-11 w-11" }: FoxLogoProps) {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
-      aria-label="CalkuPDF Fox Logo"
+      aria-label="CalcuPDF Fox Logo"
     >
       <defs>
         <linearGradient id="foxBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">

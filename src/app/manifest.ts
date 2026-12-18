@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "CalkuPDF — Generator Ofert PDF/JPG i Kalkulatory",
-    short_name: "CalkuPDF",
+    name: "CalcuPDF — Generator Ofert PDF/JPG i Kalkulatory",
+    short_name: "CalcuPDF",
     description:
       "Darmowy generator ofert A4 PDF/JPG z własnym logo i znakiem wodnym oraz kalkulatory budowlane 100% w przeglądarce.",
     start_url: "/",

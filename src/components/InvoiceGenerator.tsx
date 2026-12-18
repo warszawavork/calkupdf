@@ -436,7 +436,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
           justifyContent: "space-between",
         }}
       >
-        <span>{sellerName} · Dokument wygenerowany pomocniczo w CalkuPDF</span>
+        <span>{sellerName} · Dokument wygenerowany pomocniczo w CalcuPDF</span>
         <span>Strona 1 z 1</span>
       </div>
     </div>

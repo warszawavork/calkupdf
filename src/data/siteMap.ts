@@ -73,7 +73,7 @@ export const INVOICE_SUBTYPES: InvoiceSubtypeItem[] = [
 ];
 
 /**
- * Central CalkuPDF Site Map & Tool Architecture.
+ * Central CalcuPDF Site Map & Tool Architecture.
  */
 export const SITE_MAP_TOOLS: ToolRegistryItem[] = [
   // GENERATORS

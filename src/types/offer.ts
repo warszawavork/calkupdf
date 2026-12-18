@@ -292,6 +292,6 @@ export const DEFAULT_OFFER_DATA: OfferData = {
   clientSignatureLabel: "Akceptacja oferty przez Klienta",
 };
 
-export const STORAGE_KEY_STYLE = "calkupdf_offer_style_v1";
-export const STORAGE_KEY_COMPANY = "calkupdf_offer_company_v1";
-export const STORAGE_KEY_HISTORY = "calkupdf_offer_history_v1";
+export const STORAGE_KEY_STYLE = "calcupdf_offer_style_v1";
+export const STORAGE_KEY_COMPANY = "calcupdf_offer_company_v1";
+export const STORAGE_KEY_HISTORY = "calcupdf_offer_history_v1";

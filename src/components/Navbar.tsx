@@ -52,7 +52,7 @@ export function Navbar({
             <FoxLogo className="h-11 w-11 shadow-sm transition-transform group-hover:scale-105" />
             <div className="leading-tight">
               <span className="block text-xl font-extrabold tracking-tight text-slate-900">
-                Calku<span className="text-amber-600">PDF</span>
+                Calcu<span className="text-amber-600">PDF</span>
               </span>
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 {t.brandSub}

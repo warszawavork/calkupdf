@@ -1468,7 +1468,7 @@ export function OfferGenerator({
                 { key: "showFooter", label: "Stopka na dole strony" },
                 { key: "showFooterPhone", label: "Stopka: numer telefonu" },
                 { key: "showFooterEmail", label: "Stopka: adres e-mail" },
-                { key: "showPoweredBy", label: "Podpis CalkuPDF.com w stopce" },
+                { key: "showPoweredBy", label: "Podpis CalcuPDF.com w stopce" },
               ].map((opt) => (
                 <label
                   key={opt.key}
@@ -1568,7 +1568,7 @@ export function OfferGenerator({
             </h3>
             <p>
               Spójna kolorystyka, logo firmy i dyskretny znak wodny zwiększają
-              wiarygodność wyceny w oczach klienta. W CalkuPDF zapisujesz swój
+              wiarygodność wyceny w oczach klienta. W CalcuPDF zapisujesz swój
               styl raz w przeglądarce i korzystasz z niego przy każdej kolejnej
               ofercie.
             </p>

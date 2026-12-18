@@ -265,7 +265,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
           justifyContent: "space-between",
         }}
       >
-        <span>Dokument pomocniczy CMR · Wygenerowano w CalkuPDF</span>
+        <span>Dokument pomocniczy CMR · Wygenerowano w CalcuPDF</span>
         <span>Strona 1 z 1</span>
       </div>
     </div>

@@ -421,7 +421,7 @@ export default function Home() {
               </section>
             </div>
 
-            {/* 3-Card Trust / Why CalkuPDF Feature Strip */}
+            {/* 3-Card Trust / Why CalcuPDF Feature Strip */}
             <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
                 <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">

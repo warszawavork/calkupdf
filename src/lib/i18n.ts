@@ -1,6 +1,6 @@
 export type Lang = "pl" | "en";
 
-export const LANG_STORAGE_KEY = "calkupdf_lang_v1";
+export const LANG_STORAGE_KEY = "calcupdf_lang_v1";
 
 export const UI_TEXT = {
   pl: {
