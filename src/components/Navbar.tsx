@@ -3,7 +3,12 @@
 import { FileText, Calculator, Home } from "lucide-react";
 import { FoxLogo } from "./FoxLogo";
 
-export type ActiveSection = "home" | "offers-choice" | "offers-editor" | "calculators";
+export type ActiveSection =
+  | "home"
+  | "offers-choice"
+  | "offers-editor"
+  | "invoices-hub"
+  | "calculators";
 
 interface NavbarProps {
   activeSection: ActiveSection;
@@ -11,7 +16,10 @@ interface NavbarProps {
 }
 
 export function Navbar({ activeSection, onNavigate }: NavbarProps) {
-  const isOffers = activeSection === "offers-choice" || activeSection === "offers-editor";
+  const isOffers =
+    activeSection === "offers-choice" ||
+    activeSection === "offers-editor" ||
+    activeSection === "invoices-hub";
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur shadow-xs">

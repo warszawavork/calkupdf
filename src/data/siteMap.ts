@@ -11,10 +11,69 @@ export interface ToolRegistryItem {
   badge?: string;
 }
 
+export interface InvoiceSubtypeItem {
+  id: string;
+  slug: string;
+  title: string;
+  enTitle: string;
+  description: string;
+  badge: string;
+}
+
+/**
+ * Document subtypes inside "Generator Faktur i Dokumentów Sprzedażowych".
+ * All share the same A4 PDF/JPG engine (src/lib/exportDocument.ts).
+ */
+export const INVOICE_SUBTYPES: InvoiceSubtypeItem[] = [
+  {
+    id: "vat-invoice",
+    slug: "/generator-faktur/faktura-vat",
+    title: "Faktura VAT",
+    enTitle: "Invoice",
+    description:
+      "Klasyczna faktura VAT lub bez VAT (zwolniony) z automatycznym wyliczaniem kwot.",
+    badge: "Najpopularniejsze",
+  },
+  {
+    id: "proforma",
+    slug: "/generator-faktur/proforma",
+    title: "Faktura Proforma",
+    enTitle: "Proforma Invoice",
+    description:
+      "Dokument przedpłatowy do szybkiej akceptacji i opłacenia zamówienia przed wystawieniem faktury.",
+    badge: "B2B",
+  },
+  {
+    id: "receipt",
+    slug: "/generator-faktur/rachunek-receipt",
+    title: "Rachunek / Potwierdzenie wpłaty",
+    enTitle: "Receipt / Rent Receipt",
+    description:
+      "Prosty rachunek lub potwierdzenie otrzymania płatności dla usług, freelancerów i najmu.",
+    badge: "Global Hit",
+  },
+  {
+    id: "purchase-order",
+    slug: "/generator-faktur/zamowienie-po",
+    title: "Zamówienie zakupu (PO)",
+    enTitle: "Purchase Order",
+    description:
+      "Formalne zamówienie towaru lub usługi wysyłane do dostawcy z numerem PO.",
+    badge: "B2B",
+  },
+  {
+    id: "packing-slip",
+    slug: "/generator-faktur/specyfikacja-wz",
+    title: "Specyfikacja wysyłkowa / WZ",
+    enTitle: "Packing Slip / Delivery Note",
+    description:
+      "Dokument wydania towaru i lista zawartości paczki dla e-commerce i magazynów.",
+    badge: "E-commerce",
+  },
+];
+
 /**
  * Central CalkuPDF Site Map & Tool Architecture.
- * Every generator and calculator plugs into the shared A4 PDF/JPG export engine
- * (src/lib/exportDocument.ts) and localStorage style persistence.
  */
 export const SITE_MAP_TOOLS: ToolRegistryItem[] = [
   // GENERATORS
@@ -29,14 +88,14 @@ export const SITE_MAP_TOOLS: ToolRegistryItem[] = [
     badge: "Start",
   },
   {
-    id: "invoice-generator",
+    id: "invoice-hub",
     slug: "/generator-faktur",
     category: "generator",
-    title: "Generator Faktur VAT",
+    title: "Generator Faktur i Dokumentów",
     shortDescription:
-      "Szybkie wystawianie faktur VAT i bez VAT z eksportem do PDF i JPG.",
-    status: "planned",
-    badge: "Wkrótce",
+      "Faktura VAT, Proforma, Receipt (Rachunek), Purchase Order (PO) oraz Packing Slip / WZ.",
+    status: "next",
+    badge: "5 typów",
   },
   {
     id: "cmr-generator",
@@ -52,9 +111,9 @@ export const SITE_MAP_TOOLS: ToolRegistryItem[] = [
     id: "protocol-generator",
     slug: "/protokol-odbioru",
     category: "generator",
-    title: "Protokół Odbioru Prac / Rachunek",
+    title: "Protokół Odbioru Prac",
     shortDescription:
-      "Gotowe druki dla wykonawców, budowlańców i freelancerów.",
+      "Gotowy druk odbioru robót budowlanych, remontowych i zleceń usługowych.",
     status: "planned",
     badge: "Wkrótce",
   },
