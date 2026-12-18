@@ -18,6 +18,7 @@ import { HouseBuildCalculator } from "@/components/HouseBuildCalculator";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { FoxMascot } from "@/components/FoxMascot";
+import { FoxHelperWidget } from "@/components/FoxHelperWidget";
 import { AdSlot } from "@/components/AdSlot";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
 import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
@@ -843,6 +844,7 @@ export default function Home() {
 
       <SiteFooter />
       <CookieConsentBar />
+      <FoxHelperWidget lang={lang} onNavigate={navigateTo} />
     </div>
   );
 }
