@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActiveSection, Navbar } from "@/components/Navbar";
 import { OfferGenerator, OfferMode } from "@/components/OfferGenerator";
 import { TileCalculator } from "@/components/TileCalculator";
@@ -16,6 +16,7 @@ import { MarginVatCalculator } from "@/components/MarginVatCalculator";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
+import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
 import { OfferItem } from "@/types/offer";
 import {
   FileText,
@@ -35,6 +36,7 @@ import {
 } from "lucide-react";
 
 export default function Home() {
+  const [lang, setLang] = useState<Lang>("pl");
   const [section, setSection] = useState<ActiveSection>("home");
   const [offerMode, setOfferMode] = useState<OfferMode>("custom");
   const [invoiceSubtype, setInvoiceSubtype] =
@@ -42,6 +44,26 @@ export default function Home() {
   const [transferredItems, setTransferredItems] = useState<OfferItem[] | null>(
     null
   );
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved === "en" || saved === "pl") setLang(saved);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const handleLangChange = (next: Lang) => {
+    setLang(next);
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, next);
+    } catch {
+      // Ignore
+    }
+  };
+
+  const t = UI_TEXT[lang];
 
   const openOfferEditor = (mode: OfferMode, items?: OfferItem[]) => {
     setOfferMode(mode);
@@ -56,7 +78,12 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      <Navbar activeSection={section} onNavigate={setSection} />
+      <Navbar
+        activeSection={section}
+        onNavigate={setSection}
+        lang={lang}
+        onLangChange={handleLangChange}
+      />
 
       <main className="flex-1">
         {/* 1. WELCOME PAGE (STRONA GŁÓWNA) — SPLIT INTO 2 MAIN COLUMNS */}
@@ -65,15 +92,14 @@ export default function Home() {
             {/* Hero Intro */}
             <div className="mx-auto max-w-3xl text-center mb-12">
               <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1 text-xs font-semibold text-amber-800 mb-4">
-                Darmowe narzędzia biznesowe · 100% w przeglądarce
+                {t.heroBadge}
               </div>
               <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
-                Twórz dokumenty i kalkulacje{" "}
-                <span className="text-amber-600">prosto do PDF i JPG</span>
+                {t.heroTitle1}
+                <span className="text-amber-600">{t.heroTitleAccent}</span>
               </h1>
               <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-                Wybierz narzędzie poniżej — bez zakładania konta, bez opłat.
-                Twoje logo, styl i dane zostają bezpiecznie w Twojej przeglądarce.
+                {t.heroSubtitle}
               </p>
             </div>
 
@@ -88,15 +114,15 @@ export default function Home() {
                     </div>
                     <div>
                       <h2 className="text-xl font-bold text-slate-900">
-                        Generatory Dokumentów
+                        {t.genSectionTitle}
                       </h2>
                       <p className="text-xs text-slate-500">
-                        Gotowe dokumenty A4 do pobrania w PDF i JPG
+                        {t.genSectionSub}
                       </p>
                     </div>
                   </div>
                   <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                    Aktywne
+                    {t.activeBadge}
                   </span>
                 </div>
 
@@ -229,15 +255,15 @@ export default function Home() {
                     </div>
                     <div>
                       <h2 className="text-xl font-bold text-slate-900">
-                        Kalkulatory → PDF / JPG
+                        {t.calcSectionTitle}
                       </h2>
                       <p className="text-xs text-slate-500">
-                        Policz materiały i pobierz gotową listę zakupów lub wycenę
+                        {t.calcSectionSub}
                       </p>
                     </div>
                   </div>
                   <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                    Aktywne
+                    {t.activeBadge}
                   </span>
                 </div>
 
