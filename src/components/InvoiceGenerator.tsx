@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Download,
@@ -11,6 +11,7 @@ import {
   Edit3,
 } from "lucide-react";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
+import { amountToPolishWords } from "@/lib/numberToPolishWords";
 import { CURRENCIES } from "@/types/offer";
 
 export type InvoiceSubtypeId =
@@ -98,16 +99,28 @@ function fmt(val: number, currency: string) {
 
 export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
   const cfg = SUBTYPE_CONFIG[subtype];
-  const today = new Date().toISOString().slice(0, 10);
 
   const [docNumber, setDocNumber] = useState(cfg.prefix);
-  const [issueDate, setIssueDate] = useState(today);
-  const [saleDate, setSaleDate] = useState(today);
-  const [dueDate, setDueDate] = useState(today);
+  const [issuePlace, setIssuePlace] = useState("Warszawa");
+  const [issueDate, setIssueDate] = useState("2026-12-18");
+  const [saleDate, setSaleDate] = useState("2026-12-18");
+  const [dueDate, setDueDate] = useState("2026-12-25");
+
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    setIssueDate(today);
+    setSaleDate(today);
+    const due = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    setDueDate(due);
+  }, []);
   const [paymentMethod, setPaymentMethod] = useState("Przelew bankowy");
+  const [paymentStatus, setPaymentStatus] = useState(
+    subtype === "receipt" ? "Zapłacono" : "Do zapłaty"
+  );
   const [bankAccount, setBankAccount] = useState(
     "PL 00 0000 0000 0000 0000 0000 0000"
   );
+  const [notes, setNotes] = useState("");
   const [currency, setCurrency] = useState("zł");
 
   const [sellerName, setSellerName] = useState("TWOJA FIRMA SP. Z O.O.");
@@ -262,6 +275,9 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
 
           <div style={{ textAlign: "right", fontSize: "11px", color: "#475569", lineHeight: 1.6 }}>
             <div>
+              Miejsce wystawienia: <strong style={{ color: "#0F172A" }}>{issuePlace}</strong>
+            </div>
+            <div>
               Data wystawienia: <strong style={{ color: "#0F172A" }}>{issueDate}</strong>
             </div>
             <div>
@@ -415,15 +431,44 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                 color: "#D97706",
               }}
             >
-              <span>DO ZAPŁATY BRUTTO:</span>
+              <span>{paymentStatus === "Zapłacono" ? "ZAPŁACONO BRUTTO:" : "DO ZAPŁATY BRUTTO:"}</span>
               <span>{fmt(totalGross, currency)}</span>
             </div>
-            <div style={{ marginTop: "8px", fontSize: "10.5px", color: "#475569" }}>
-              Metoda płatności: <strong>{paymentMethod}</strong> · Konto:{" "}
+            <div style={{ marginTop: "6px", fontSize: "10.5px", color: "#334155" }}>
+              Słownie: <strong>{amountToPolishWords(totalGross, currency)}</strong>
+            </div>
+            <div style={{ marginTop: "6px", fontSize: "10.5px", color: "#475569" }}>
+              Metoda płatności: <strong>{paymentMethod}</strong> · Status:{" "}
+              <strong>{paymentStatus}</strong> · Konto:{" "}
               <strong>{bankAccount}</strong>
             </div>
+            {notes.trim() !== "" && (
+              <div style={{ marginTop: "6px", fontSize: "10px", color: "#475569" }}>
+                Uwagi: {notes}
+              </div>
+            )}
           </div>
         )}
+
+        {/* Legal Signatures */}
+        <div
+          style={{
+            marginTop: "42px",
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "80px",
+            textAlign: "center",
+            fontSize: "10px",
+            color: "#64748B",
+          }}
+        >
+          <div style={{ borderTop: "1px solid #94A3B8", paddingTop: "6px" }}>
+            Osoba upoważniona do wystawienia dokumentu
+          </div>
+          <div style={{ borderTop: "1px solid #94A3B8", paddingTop: "6px" }}>
+            Osoba upoważniona do odbioru dokumentu
+          </div>
+        </div>
       </div>
 
       <div
@@ -515,7 +560,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
       {activeView === "edit" ? (
         <div className="mx-auto max-w-4xl space-y-5">
           {/* Meta */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs grid grid-cols-1 gap-4 sm:grid-cols-4">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs grid grid-cols-1 gap-4 sm:grid-cols-5">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600">
                 Numer dokumentu
@@ -524,6 +569,17 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                 type="text"
                 value={docNumber}
                 onChange={(e) => setDocNumber(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600">
+                Miejsce wystawienia
+              </label>
+              <input
+                type="text"
+                value={issuePlace}
+                onChange={(e) => setIssuePlace(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
@@ -721,20 +777,38 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
             </div>
 
             {cfg.showPrices && (
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <input
-                  type="text"
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value)}
-                  placeholder="Metoda płatności"
                   className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
+                >
+                  <option value="Przelew bankowy">Przelew bankowy</option>
+                  <option value="Gotówka">Gotówka</option>
+                  <option value="Karta płatnicza">Karta płatnicza</option>
+                  <option value="BLIK">BLIK</option>
+                </select>
+                <select
+                  value={paymentStatus}
+                  onChange={(e) => setPaymentStatus(e.target.value)}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                >
+                  <option value="Do zapłaty">Status: Do zapłaty</option>
+                  <option value="Zapłacono">Status: Zapłacono</option>
+                </select>
                 <input
                   type="text"
                   value={bankAccount}
                   onChange={(e) => setBankAccount(e.target.value)}
                   placeholder="Numer konta bankowego"
                   className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Uwagi (np. Mechanizm podzielonej płatności / zwolnienie z VAT art. 113 ust. 1)"
+                  className="sm:col-span-3 rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
             )}

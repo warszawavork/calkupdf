@@ -27,6 +27,12 @@ export function SiteFooter() {
             Generator Ofert PDF
           </Link>
           <Link
+            href="/generator-faktur"
+            className="hover:text-slate-900 transition-colors"
+          >
+            Generator Faktur VAT
+          </Link>
+          <Link
             href="/polityka-prywatnosci"
             className="hover:text-slate-900 transition-colors"
           >
