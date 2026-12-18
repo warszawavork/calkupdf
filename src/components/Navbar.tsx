@@ -1,6 +1,7 @@
 "use client";
 
 import { FileText, Calculator, Home } from "lucide-react";
+import { FoxLogo } from "./FoxLogo";
 
 export type ActiveSection = "home" | "offers-choice" | "offers-editor" | "calculators";
 
@@ -22,9 +23,7 @@ export function Navbar({ activeSection, onNavigate }: NavbarProps) {
             onClick={() => onNavigate("home")}
             className="flex items-center gap-3 text-left group"
           >
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white font-extrabold text-lg shadow-sm transition-transform group-hover:scale-105">
-              C
-            </div>
+            <FoxLogo className="h-11 w-11 shadow-sm transition-transform group-hover:scale-105" />
             <div className="leading-tight">
               <span className="block text-xl font-extrabold tracking-tight text-slate-900">
                 Calku<span className="text-amber-600">PDF</span>
