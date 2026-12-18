@@ -104,43 +104,28 @@ export default function Home() {
               className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 h-[320px] w-[720px] rounded-full bg-amber-400/10 blur-3xl"
             />
 
-            <div className="relative mx-auto max-w-[1440px] px-4 py-10 sm:px-8 sm:py-14">
-            {/* Hero Intro with Origami-PDF Fox Mascot & Stats Display */}
-            <div className="mx-auto max-w-3xl text-center mb-12">
-              <FoxMascot lang={lang} />
-              <h1 className="mt-4 text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
+            <div className="relative mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8">
+            {/* Compact, Action-First Hero so Tools Appear Immediately Above the Fold */}
+            <div className="mx-auto max-w-4xl text-center mb-7">
+              <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-amber-200/80 bg-white/90 px-3.5 py-1 text-[11px] font-semibold text-slate-700 shadow-xs mb-3">
+                <span className="text-amber-600 font-bold">12 narzędzi A4</span>
+                <span className="text-slate-300">•</span>
+                <span>PDF + JPG</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-emerald-700">
+                  {lang === "pl" ? "100% za darmo i bez rejestracji" : "100% Free & No Signup"}
+                </span>
+              </div>
+
+              <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
                 {t.heroTitle1}
                 <span className="bg-gradient-to-r from-amber-600 to-orange-500 bg-clip-text text-transparent">
                   {t.heroTitleAccent}
                 </span>
               </h1>
-              <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-                {t.heroSubtitle}
-              </p>
 
-              {/* Crisp Stats Display Strip */}
-              <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-slate-200/80 bg-white/90 px-5 py-2.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur">
-                <span>
-                  <strong className="text-amber-600">12</strong>{" "}
-                  {lang === "pl" ? "narzędzi A4" : "A4 tools"}
-                </span>
-                <span className="text-slate-300">•</span>
-                <span>
-                  <strong className="text-amber-600">10</strong>{" "}
-                  {lang === "pl" ? "palet stylów" : "brand palettes"}
-                </span>
-                <span className="text-slate-300">•</span>
-                <span>
-                  <strong className="text-slate-900">PDF + JPG</strong>
-                </span>
-                <span className="text-slate-300">•</span>
-                <span className="text-emerald-700">
-                  {lang === "pl" ? "100% w przeglądarce" : "100% Client-Side"}
-                </span>
-              </div>
-
-              {/* Modern Instant Tool Search Bar */}
-              <div className="mx-auto mt-6 max-w-md relative">
+              {/* Compact Search Bar */}
+              <div className="mx-auto mt-4 max-w-md relative">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
@@ -148,10 +133,10 @@ export default function Home() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={
                     lang === "pl"
-                      ? "Szukaj narzędzia (np. oferta, faktura, CMR, płytki, farba)..."
-                      : "Search tools (e.g. quote, invoice, CMR, tiles, paint)..."
+                      ? "Szukaj narzędzia (oferta, faktura, CMR, płytki, farba)..."
+                      : "Search tools (quote, invoice, CMR, tiles, paint)..."
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-white/95 py-2.5 pl-10 pr-4 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  className="w-full rounded-xl border border-slate-200 bg-white/95 py-2 pl-10 pr-4 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                 />
               </div>
             </div>
@@ -421,8 +406,12 @@ export default function Home() {
               </section>
             </div>
 
-            {/* 3-Card Trust / Why CalcuPDF Feature Strip */}
-            <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {/* 3-Card Trust / Why CalcuPDF Feature Strip + Fox Mascot below the fold */}
+            <div className="mt-10 rounded-2xl border border-slate-200/80 bg-white/80 p-6 sm:p-8 shadow-xs">
+              <div className="mb-6">
+                <FoxMascot lang={lang} />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
                 <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                   <Sparkles className="h-4 w-4" />
@@ -467,6 +456,7 @@ export default function Home() {
                     ? "Bez konta i bez wysyłania danych firmy na serwer — wszystko dzieje się lokalnie u Ciebie."
                     : "No signup, no server uploads — all documents and calculations stay strictly on your device."}
                 </p>
+              </div>
               </div>
             </div>
 
