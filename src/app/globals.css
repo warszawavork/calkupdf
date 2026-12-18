@@ -12,13 +12,27 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* Subtle architectural dot grid for modern SaaS hero */
-.bg-saas-grid {
-  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
-  background-size: 24px 24px;
+/* Luxury Stripe/Apple-style ambient 3D mesh gradient backdrop */
+.bg-luxury-mesh {
+  background-color: #f8fafc;
+  background-image:
+    radial-gradient(at 15% 10%, rgba(245, 158, 11, 0.14) 0px, transparent 48%),
+    radial-gradient(at 85% 8%, rgba(79, 70, 229, 0.12) 0px, transparent 48%),
+    radial-gradient(at 50% 42%, rgba(14, 165, 233, 0.08) 0px, transparent 55%),
+    radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
 }
 
-/* Gentle floating animation for the Origami-PDF Fox Mascot */
+/* Elevated 3D glass card depth */
+.card-3d {
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 28px -10px rgba(15, 23, 42, 0.1),
+    0 24px 48px -24px rgba(217, 119, 6, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Gentle floating animation for the 3D Fox Mascot */
 @keyframes foxFloat {
   0%, 100% {
     transform: translateY(0px);
@@ -60,7 +74,7 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
 }
 
 /* Clean print output: hide site chrome, ads, and cookie bars when printing */

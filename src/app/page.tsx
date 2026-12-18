@@ -102,19 +102,9 @@ export default function Home() {
       />
 
       <main className="flex-1">
-        {/* 1. WELCOME PAGE (STRONA GŁÓWNA) — MODERN SAAS BENTO DESIGN */}
+        {/* 1. WELCOME PAGE (STRONA GŁÓWNA) — MODERN 3D LUXURY SAAS MESH */}
         {section === "home" && (
-          <div className="relative overflow-hidden">
-            {/* Subtle architectural dot grid + soft top radial glow */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-saas-grid [mask-image:linear-gradient(to_bottom,white,transparent)]"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 h-[320px] w-[720px] rounded-full bg-amber-400/10 blur-3xl"
-            />
-
+          <div className="relative overflow-hidden bg-luxury-mesh">
             <div className="relative mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8">
             {/* Compact, Action-First Hero so Tools Appear Immediately Above the Fold */}
             <div className="mx-auto max-w-4xl text-center mb-7">
@@ -184,7 +174,7 @@ export default function Home() {
             {/* 2 Main Bento Columns: Left = Generators, Right = Calculators */}
             <div className="animate-fade-in grid grid-cols-1 gap-7 lg:grid-cols-2">
               {/* LEFT COLUMN: GENERATORY DOKUMENTÓW */}
-              <section className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_40px_-16px_rgba(15,23,42,0.08)] flex flex-col">
+              <section className="card-3d rounded-3xl border border-white/80 bg-white/85 backdrop-blur-md p-6 sm:p-8 flex flex-col">
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center gap-3">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white">
@@ -336,7 +326,7 @@ export default function Home() {
               </section>
 
               {/* RIGHT COLUMN: KALKULATORY -> PDF */}
-              <section className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_40px_-16px_rgba(15,23,42,0.08)] flex flex-col">
+              <section className="card-3d rounded-3xl border border-white/80 bg-white/85 backdrop-blur-md p-6 sm:p-8 flex flex-col">
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center gap-3">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-600 text-white">
