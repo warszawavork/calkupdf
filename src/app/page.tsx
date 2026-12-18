@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ActiveSection, Navbar } from "@/components/Navbar";
 import { OfferGenerator, OfferMode } from "@/components/OfferGenerator";
 import { TileCalculator } from "@/components/TileCalculator";
@@ -479,6 +480,16 @@ export default function Home() {
                     </div>
                     <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-amber-600" />
                   </button>
+
+                  {/* Link to Full Calculators Hub (Wynagrodzenia 2026, B2B, Transport TSL) */}
+                  <Link
+                    href="/kalkulatory"
+                    className="sm:col-span-2 mt-1 flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 py-2.5 text-xs font-bold text-slate-700 transition-all hover:border-amber-500 hover:bg-amber-50/60 hover:text-amber-800"
+                  >
+                    {lang === "pl"
+                      ? "Zobacz wszystkie 9 kalkulatorów (w tym Wynagrodzenia 2026, B2B, Transport TSL) →"
+                      : "View all 9 calculators (Salary, B2B Hourly Rate, Freight TSL) →"}
+                  </Link>
                 </div>
               </section>
             </div>
