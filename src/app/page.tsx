@@ -74,22 +74,29 @@ export default function Home() {
   const matches = (keywords: string) =>
     q === "" || keywords.toLowerCase().includes(q);
 
+  const navigateTo = (next: ActiveSection) => {
+    setSection(next);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   const openOfferEditor = (mode: OfferMode, items?: OfferItem[]) => {
     setOfferMode(mode);
     setTransferredItems(items ?? null);
-    setSection("offers-editor");
+    navigateTo("offers-editor");
   };
 
   const openInvoiceEditor = (subtype: InvoiceSubtypeId) => {
     setInvoiceSubtype(subtype);
-    setSection("invoices-editor");
+    navigateTo("invoices-editor");
   };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
       <Navbar
         activeSection={section}
-        onNavigate={setSection}
+        onNavigate={navigateTo}
         lang={lang}
         onLangChange={handleLangChange}
       />
@@ -647,31 +654,35 @@ export default function Home() {
                 </div>
               </button>
 
-              {/* Karta 2: Indywidualny Design */}
+              {/* Karta 2: Indywidualny Design (Executive Obsidian Accent) */}
               <button
                 type="button"
                 onClick={() => openOfferEditor("custom")}
-                className="group rounded-2xl border-2 border-amber-500/40 bg-white p-7 text-left shadow-xs transition-all hover:border-amber-600 hover:shadow-md flex flex-col justify-between"
+                className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 p-7 text-left text-white shadow-lg ring-1 ring-inset ring-white/10 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl flex flex-col justify-between"
               >
-                <div>
-                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600 group-hover:bg-amber-600 group-hover:text-white transition-colors">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-amber-500/20 blur-2xl"
+                />
+                <div className="relative">
+                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md">
                     <Palette className="h-6 w-6" />
                   </div>
-                  <div className="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 mb-2">
-                    Opcja 2 · Pełna personalizacja
+                  <div className="inline-block rounded-full bg-amber-500/20 border border-amber-400/30 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300 mb-2">
+                    Opcja 2 · Pełna personalizacja PRO
                   </div>
-                  <h2 className="text-xl font-bold text-slate-900">
+                  <h2 className="text-xl font-bold text-white">
                     Stwórz Indywidualny Design
                   </h2>
-                  <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                    Dodaj <strong>logo firmy</strong>, wybierz{" "}
-                    <strong>paletę kolorów</strong>, włącz{" "}
-                    <strong>znak wodny</strong>, dopasuj sekcje i zapisz swój
-                    styl w przeglądarce na kolejne oferty.
+                  <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+                    Dodaj <strong className="text-white">logo firmy</strong>, wybierz{" "}
+                    <strong className="text-white">10 palet kolorów</strong>, włącz{" "}
+                    <strong className="text-white">znak wodny i podpis odręczny</strong>{" "}
+                    oraz zapisz swój styl w przeglądarce.
                   </p>
                 </div>
 
-                <div className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-amber-600">
+                <div className="relative mt-6 inline-flex items-center gap-2 text-sm font-bold text-amber-400">
                   Otwórz Indywidualny Design
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </div>
