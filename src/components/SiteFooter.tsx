@@ -33,6 +33,18 @@ export function SiteFooter() {
             Generator Faktur VAT
           </Link>
           <Link
+            href="/kalkulator-plytek"
+            className="hover:text-slate-900 transition-colors"
+          >
+            Kalkulator Płytek
+          </Link>
+          <Link
+            href="/generator-cmr"
+            className="hover:text-slate-900 transition-colors"
+          >
+            Generator CMR
+          </Link>
+          <Link
             href="/polityka-prywatnosci"
             className="hover:text-slate-900 transition-colors"
           >

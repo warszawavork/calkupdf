@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Download, Image as ImageIcon, Eye, Edit3 } from "lucide-react";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 
@@ -9,8 +9,6 @@ interface CmrGeneratorProps {
 }
 
 export function CmrGenerator({ onBack }: CmrGeneratorProps) {
-  const today = new Date().toISOString().slice(0, 10);
-
   const [cmrNumber, setCmrNumber] = useState("CMR/2026/12/001");
   const [sender, setSender] = useState(
     "TWOJA FIRMA SP. Z O.O.\nul. Przykładowa 12, 00-001 Warszawa, POLSKA"
@@ -20,8 +18,13 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
   );
   const [deliveryPlace, setDeliveryPlace] = useState("10115 Berlin, NIEMCY");
   const [loadingPlaceDate, setLoadingPlaceDate] = useState(
-    `Warszawa, POLSKA · ${today}`
+    "Warszawa, POLSKA · 2026-12-18"
   );
+
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    setLoadingPlaceDate(`Warszawa, POLSKA · ${today}`);
+  }, []);
   const [carrier, setCarrier] = useState(
     "TRANS-EXPERT SP. Z O.O.\nNr rej.: WX 12345 / WX 67890"
   );
