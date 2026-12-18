@@ -216,16 +216,8 @@ export function TileCalculator({
 
       {/* Main 2-column grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_420px]">
-        {/* LEFT: Interactive 3D Room Helper + Inputs */}
+        {/* LEFT: Inputs */}
         <div className="space-y-5">
-          <RoomVisualizer3D
-            surfaces={surfaces}
-            activeSurfaceId={activeSurfaceId}
-            onSelectSurface={setActiveSurfaceId}
-            tileWidthCm={tileWidthCm}
-            tileHeightCm={tileHeightCm}
-          />
-
           {/* Project Name & Surfaces */}
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -499,8 +491,16 @@ export function TileCalculator({
           </section>
         </div>
 
-        {/* RIGHT: Live Summary Card + Transfer to Offer */}
+        {/* RIGHT: Sticky 3D Room Visualizer + Live Summary Card */}
         <aside className="lg:sticky lg:top-24 lg:self-start space-y-4">
+          <RoomVisualizer3D
+            surfaces={surfaces}
+            activeSurfaceId={activeSurfaceId}
+            onSelectSurface={setActiveSurfaceId}
+            tileWidthCm={tileWidthCm}
+            tileHeightCm={tileHeightCm}
+          />
+
           <div className="rounded-2xl border-2 border-slate-900 bg-white p-6 shadow-sm">
             <div className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-900">
               <Grid2x2 className="h-4 w-4 text-amber-600" />
