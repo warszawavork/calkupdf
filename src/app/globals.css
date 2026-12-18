@@ -62,3 +62,16 @@ textarea:focus {
   outline: none;
   box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
 }
+
+/* Clean print output: hide site chrome, ads, and cookie bars when printing */
+@media print {
+  header,
+  footer,
+  [role="dialog"],
+  [data-ad-slot] {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
