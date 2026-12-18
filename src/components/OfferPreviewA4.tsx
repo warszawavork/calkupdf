@@ -30,15 +30,23 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
       return { ...item, qty, unitNet, net, vatRate, vatAmount, gross };
     });
 
-    const totalNet = calculatedItems.reduce((sum, i) => sum + i.net, 0);
-    const totalVat = calculatedItems.reduce((sum, i) => sum + i.vatAmount, 0);
+    const subtotalNet = calculatedItems.reduce((sum, i) => sum + i.net, 0);
+    const discountPct = Math.min(100, Math.max(0, Number(data.discountPercent) || 0));
+    const discountFactor = 1 - discountPct / 100;
+    const discountNetAmount = subtotalNet * (discountPct / 100);
+    const totalNet = subtotalNet * discountFactor;
+    const totalVat = calculatedItems.reduce(
+      (sum, i) => sum + i.vatAmount * discountFactor,
+      0
+    );
     const totalGross = totalNet + totalVat;
 
-    // Group VAT by rate
+    // Group VAT by rate (after discount)
     const vatBreakdown = calculatedItems.reduce<Record<number, number>>(
       (acc, item) => {
-        if (item.vatAmount > 0) {
-          acc[item.vatRate] = (acc[item.vatRate] || 0) + item.vatAmount;
+        const discountedVat = item.vatAmount * discountFactor;
+        if (discountedVat > 0) {
+          acc[item.vatRate] = (acc[item.vatRate] || 0) + discountedVat;
         }
         return acc;
       },
@@ -629,6 +637,18 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
             }}
           >
             <div style={{ display: "flex", flexDirection: "column", gap: "5px", fontSize: "11.5px" }}>
+              {discountPct > 0 && (
+                <>
+                  <div style={{ display: "flex", justifyContent: "space-between", color: "#64748B" }}>
+                    <span>Wartość netto przed rabatem:</span>
+                    <span>{formatMoney(subtotalNet, data.currency)}</span>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", color: "#15803D", fontWeight: 600 }}>
+                    <span>Rabat ({discountPct}%):</span>
+                    <span>-{formatMoney(discountNetAmount, data.currency)}</span>
+                  </div>
+                </>
+              )}
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <span style={{ color: "#334155" }}>Łączna wartość netto:</span>
                 <strong style={{ color: "#0F172A" }}>{formatMoney(totalNet, data.currency)}</strong>
@@ -679,6 +699,36 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
               </span>
             </div>
           </div>
+
+          {/* Optional Notes / Payment Terms / Bank Account */}
+          {style.showNotes && data.notesText.trim() !== "" && (
+            <div
+              style={{
+                marginTop: "16px",
+                padding: "10px 14px",
+                borderRadius: "6px",
+                backgroundColor: "#F8FAFC",
+                border: "1px solid #E2E8F0",
+                fontSize: "10.5px",
+                color: "#475569",
+                lineHeight: 1.45,
+              }}
+            >
+              {data.notesTitle && (
+                <div
+                  style={{
+                    fontWeight: 700,
+                    color: "#0F172A",
+                    marginBottom: "3px",
+                    fontSize: "10.5px",
+                  }}
+                >
+                  {data.notesTitle}
+                </div>
+              )}
+              <div style={{ whiteSpace: "pre-line" }}>{data.notesText}</div>
+            </div>
+          )}
 
           {/* Spacer to push signatures to bottom */}
           <div style={{ flex: 1, minHeight: "32px" }} />
@@ -739,6 +789,7 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
               {style.showFooterEmail && data.contactEmail
                 ? ` · ${data.contactEmail}`
                 : ""}
+              {style.showPoweredBy ? " · CalkuPDF.com" : ""}
             </span>
           </div>
         )}

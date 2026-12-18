@@ -46,10 +46,12 @@ export interface OfferStyle {
   showClientCard: boolean;
   showParamsCard: boolean;
   showTableTitle: boolean;
+  showNotes: boolean;
   showSignatures: boolean;
   showFooter: boolean;
   showFooterPhone: boolean;
   showFooterEmail: boolean;
+  showPoweredBy: boolean;
   showWatermark: boolean;
   watermarkMode: "text" | "image";
   watermarkText: string;
@@ -88,7 +90,12 @@ export interface OfferData {
   // Table
   tableTitle: string;
   currency: string;
+  discountPercent: number;
   items: OfferItem[];
+
+  // Optional notes / payment terms / bank account
+  notesTitle: string;
+  notesText: string;
 
   // Signatures
   issuerSignatureLabel: string;
@@ -201,10 +208,12 @@ export const DEFAULT_OFFER_STYLE: OfferStyle = {
   showClientCard: true,
   showParamsCard: true,
   showTableTitle: true,
+  showNotes: true,
   showSignatures: true,
   showFooter: true,
   showFooterPhone: true,
   showFooterEmail: true,
+  showPoweredBy: false,
   showWatermark: false,
   watermarkMode: "text",
   watermarkText: "OFERTA",
@@ -242,6 +251,7 @@ export const DEFAULT_OFFER_DATA: OfferData = {
 
   tableTitle: "Szczegółowe zestawienie zakresu prac i kosztów",
   currency: "zł",
+  discountPercent: 0,
   items: [
     {
       id: "1",
@@ -271,6 +281,10 @@ export const DEFAULT_OFFER_DATA: OfferData = {
       vatRate: 23,
     },
   ],
+
+  notesTitle: "Uwagi i warunki płatności",
+  notesText:
+    "Zaliczka 30% po akceptacji oferty, pozostała kwota po zakończeniu prac. Konto bankowe: PL 00 0000 0000 0000 0000 0000 0000.",
 
   issuerSignatureLabel: "Podpis i pieczęć wystawcy",
   clientSignatureLabel: "Akceptacja oferty przez Klienta",
