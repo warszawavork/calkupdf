@@ -1,43 +1,352 @@
 "use client";
 
 import { useState } from "react";
-import { ActiveTab, Navbar } from "@/components/Navbar";
-import { OfferGenerator } from "@/components/OfferGenerator";
-import { Calculator, Receipt } from "lucide-react";
+import { ActiveSection, Navbar } from "@/components/Navbar";
+import { OfferGenerator, OfferMode } from "@/components/OfferGenerator";
+import {
+  FileText,
+  Receipt,
+  ClipboardCheck,
+  Calculator,
+  Grid2x2,
+  PaintBucket,
+  Layers,
+  Percent,
+  ArrowRight,
+  ArrowLeft,
+  Zap,
+  Palette,
+  SlidersHorizontal,
+} from "lucide-react";
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>("offers");
+  const [section, setSection] = useState<ActiveSection>("home");
+  const [offerMode, setOfferMode] = useState<OfferMode>("custom");
+
+  const openOfferEditor = (mode: OfferMode) => {
+    setOfferMode(mode);
+    setSection("offers-editor");
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      <Navbar activeTab={activeTab} onTabChange={setActiveTab} />
+      <Navbar activeSection={section} onNavigate={setSection} />
 
       <main className="flex-1">
-        {activeTab === "offers" && <OfferGenerator />}
-
-        {activeTab === "invoices" && (
-          <div className="mx-auto max-w-2xl px-6 py-20 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-900 text-white">
-              <Receipt className="h-6 w-6" />
+        {/* 1. WELCOME PAGE (STRONA GŁÓWNA) — SPLIT INTO 2 MAIN COLUMNS */}
+        {section === "home" && (
+          <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-8 sm:py-14">
+            {/* Hero Intro */}
+            <div className="mx-auto max-w-3xl text-center mb-12">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1 text-xs font-semibold text-amber-800 mb-4">
+                Darmowe narzędzia biznesowe · 100% w przeglądarce
+              </div>
+              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
+                Twórz dokumenty i kalkulacje{" "}
+                <span className="text-amber-600">prosto do PDF i JPG</span>
+              </h1>
+              <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
+                Wybierz narzędzie poniżej — bez zakładania konta, bez opłat.
+                Twoje logo, styl i dane zostają bezpiecznie w Twojej przeglądarce.
+              </p>
             </div>
-            <h1 className="text-2xl font-bold text-slate-900">
-              Generator Faktur (w przygotowaniu)
-            </h1>
-            <p className="mt-2 text-sm text-slate-500">
-              Ten moduł powstanie jako kolejny krok na bazie naszego silnika A4
-              PDF/JPG.
-            </p>
-            <button
-              type="button"
-              onClick={() => setActiveTab("offers")}
-              className="mt-6 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-            >
-              Wróć do Generatora Ofert
-            </button>
+
+            {/* 2 Main Columns: Left = Generators, Right = Calculators */}
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+              {/* LEFT COLUMN: GENERATORY DOKUMENTÓW */}
+              <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm flex flex-col">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-bold text-slate-900">
+                        Generatory Dokumentów
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Gotowe dokumenty A4 do pobrania w PDF i JPG
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                    Aktywne
+                  </span>
+                </div>
+
+                <div className="space-y-3 flex-1">
+                  {/* Active: Generator Ofert */}
+                  <button
+                    type="button"
+                    onClick={() => setSection("offers-choice")}
+                    className="group w-full rounded-xl border-2 border-slate-900 bg-slate-900/2 p-4 text-left transition-all hover:bg-amber-50/50 hover:border-amber-600"
+                  >
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-start gap-3.5">
+                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-600 text-white shadow-xs">
+                          <FileText className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-base font-bold text-slate-900 group-hover:text-amber-700">
+                              Generator Ofert PDF / JPG
+                            </span>
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                              Start
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-600">
+                            Szybka biała kartka A4 lub indywidualny design z logo,
+                            kolorami i znakiem wodnym.
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-amber-600" />
+                    </div>
+                  </button>
+
+                  {/* Coming soon: Generator Faktur */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 opacity-80">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-start gap-3.5">
+                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-600">
+                          <Receipt className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-base font-bold text-slate-800">
+                              Generator Faktur VAT
+                            </span>
+                            <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+                              Wkrótce
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500">
+                            Szybkie wystawianie faktur VAT i bez VAT z eksportem do PDF.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Coming soon: Protokół Odbioru / Rachunek */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 opacity-80">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-start gap-3.5">
+                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-600">
+                          <ClipboardCheck className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-base font-bold text-slate-800">
+                              Protokół Odbioru Prac / Rachunek
+                            </span>
+                            <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+                              Wkrótce
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500">
+                            Gotowe druki dla wykonawców, budowlańców i freelancerów.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* RIGHT COLUMN: KALKULATORY -> PDF */}
+              <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm flex flex-col">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-600 text-white">
+                      <Calculator className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-bold text-slate-900">
+                        Kalkulatory → PDF / JPG
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Policz materiały i pobierz gotową listę zakupów lub wycenę
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                    W budowie
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                  {[
+                    {
+                      icon: Grid2x2,
+                      title: "Kalkulator Płytek",
+                      desc: "Ściany, podłoga, odpad %, liczba paczek → PDF/JPG.",
+                      tag: "Następny",
+                    },
+                    {
+                      icon: PaintBucket,
+                      title: "Kalkulator Farby",
+                      desc: "Powierzchnia ścian, liczba warstw i litry farby.",
+                      tag: "Wkrótce",
+                    },
+                    {
+                      icon: Layers,
+                      title: "Kalkulator Paneli",
+                      desc: "Metraż, zapas na docinki i liczba opakowań.",
+                      tag: "Wkrótce",
+                    },
+                    {
+                      icon: Percent,
+                      title: "Kalkulator Marży i VAT",
+                      desc: "Netto, brutto, narzut i szybki eksport wyceny.",
+                      tag: "Wkrótce",
+                    },
+                  ].map((calc) => {
+                    const Icon = calc.icon;
+                    return (
+                      <div
+                        key={calc.title}
+                        className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between mb-2.5">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-700">
+                              <Icon className="h-4 w-4" />
+                            </div>
+                            <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+                              {calc.tag}
+                            </span>
+                          </div>
+                          <h3 className="text-sm font-bold text-slate-900">
+                            {calc.title}
+                          </h3>
+                          <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                            {calc.desc}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+
+            {/* Subtle Future Option #3: Konfiguratory */}
+            <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-white/60 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <SlidersHorizontal className="h-5 w-5 text-slate-400" />
+                <div>
+                  <span className="text-sm font-bold text-slate-700">
+                    Opcja #3: Konfiguratory branżowe
+                  </span>
+                  <span className="ml-2 text-xs text-slate-500">
+                    Zaawansowane konfiguratory produktów i usług połączone z generatorem ofert — w planach na kolejny etap.
+                  </span>
+                </div>
+              </div>
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-500">
+                W planach
+              </span>
+            </div>
           </div>
         )}
 
-        {activeTab === "calculators" && (
+        {/* 2. CHOICE SCREEN: SZYBKA OFERTA VS INDYWIDUALNY DESIGN */}
+        {section === "offers-choice" && (
+          <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-16">
+            <button
+              type="button"
+              onClick={() => setSection("home")}
+              className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Wróć na stronę główną
+            </button>
+
+            <div className="text-center mb-10">
+              <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+                Jaką ofertę chcesz stworzyć?
+              </h1>
+              <p className="mt-2 text-sm sm:text-base text-slate-500">
+                Wybierz tryb pracy — w każdej chwili możesz przełączyć się między nimi.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              {/* Karta 1: Szybka Oferta PDF (Biała kartka) */}
+              <button
+                type="button"
+                onClick={() => openOfferEditor("quick")}
+                className="group rounded-2xl border-2 border-slate-200 bg-white p-7 text-left shadow-xs transition-all hover:border-slate-900 hover:shadow-md flex flex-col justify-between"
+              >
+                <div>
+                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-900 group-hover:bg-slate-900 group-hover:text-white transition-colors">
+                    <Zap className="h-6 w-6" />
+                  </div>
+                  <div className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 mb-2">
+                    Opcja 1 · Błyskawiczna
+                  </div>
+                  <h2 className="text-xl font-bold text-slate-900">
+                    Szybka Oferta PDF
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                    Czysta <strong>biała kartka A4</strong> — tylko najważniejsze
+                    informacje: nazwa firmy, klient, tabela pozycji i kwota.
+                    Idealna, gdy potrzebujesz oferty w 60 sekund.
+                  </p>
+                </div>
+
+                <div className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-slate-900 group-hover:text-amber-600">
+                  Otwórz Szybką Ofertę
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </div>
+              </button>
+
+              {/* Karta 2: Indywidualny Design */}
+              <button
+                type="button"
+                onClick={() => openOfferEditor("custom")}
+                className="group rounded-2xl border-2 border-amber-500/40 bg-white p-7 text-left shadow-xs transition-all hover:border-amber-600 hover:shadow-md flex flex-col justify-between"
+              >
+                <div>
+                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600 group-hover:bg-amber-600 group-hover:text-white transition-colors">
+                    <Palette className="h-6 w-6" />
+                  </div>
+                  <div className="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 mb-2">
+                    Opcja 2 · Pełna personalizacja
+                  </div>
+                  <h2 className="text-xl font-bold text-slate-900">
+                    Stwórz Indywidualny Design
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                    Dodaj <strong>logo firmy</strong>, wybierz{" "}
+                    <strong>paletę kolorów</strong>, włącz{" "}
+                    <strong>znak wodny</strong>, dopasuj sekcje i zapisz swój
+                    styl w przeglądarce na kolejne oferty.
+                  </p>
+                </div>
+
+                <div className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-amber-600">
+                  Otwórz Indywidualny Design
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </div>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* 3. OFFER GENERATOR EDITOR */}
+        {section === "offers-editor" && (
+          <OfferGenerator
+            key={offerMode}
+            initialMode={offerMode}
+            onBack={() => setSection("offers-choice")}
+          />
+        )}
+
+        {/* 4. CALCULATORS PLACEHOLDER */}
+        {section === "calculators" && (
           <div className="mx-auto max-w-2xl px-6 py-20 text-center">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-600 text-white">
               <Calculator className="h-6 w-6" />
@@ -46,16 +355,15 @@ export default function Home() {
               Kalkulatory → PDF (w przygotowaniu)
             </h1>
             <p className="mt-2 text-sm text-slate-500">
-              Tutaj dodamy Kalkulator Płytek i kolejne kalkulatory z
-              bezpośrednim eksportem do PDF/JPG oraz przenoszeniem pozycji do
-              Generatora Ofert.
+              Jako pierwszy uruchomimy <strong>Kalkulator Płytek</strong> z
+              eksportem gotowej kalkulacji do PDF i JPG.
             </p>
             <button
               type="button"
-              onClick={() => setActiveTab("offers")}
+              onClick={() => setSection("home")}
               className="mt-6 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
             >
-              Wróć do Generatora Ofert
+              Wróć na stronę główną
             </button>
           </div>
         )}

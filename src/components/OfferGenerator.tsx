@@ -16,6 +16,8 @@ import {
   Edit3,
   Palette,
   Sliders,
+  ArrowLeft,
+  Sparkles,
 } from "lucide-react";
 import {
   DEFAULT_OFFER_DATA,
@@ -29,9 +31,37 @@ import {
 } from "@/types/offer";
 import { OfferPreviewA4 } from "./OfferPreviewA4";
 
-export function OfferGenerator() {
+export type OfferMode = "quick" | "custom";
+
+interface OfferGeneratorProps {
+  initialMode: OfferMode;
+  onBack: () => void;
+}
+
+const QUICK_WHITE_STYLE: OfferStyle = {
+  ...DEFAULT_OFFER_STYLE,
+  paletteId: "slate-minimal",
+  accentColor: "#334155",
+  accentDark: "#0F172A",
+  badgeBg: "#0F172A",
+  badgeText: "#FFFFFF",
+  showLogo: false,
+  logoDataUrl: null,
+  showCompanySubtitle: false,
+  showGuaranteeLine: false,
+  showContactBar: true,
+  showClientCard: true,
+  showParamsCard: false,
+  showSignatures: true,
+  showWatermark: false,
+};
+
+export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
+  const [mode, setMode] = useState<OfferMode>(initialMode);
   const [data, setData] = useState<OfferData>(DEFAULT_OFFER_DATA);
-  const [style, setStyle] = useState<OfferStyle>(DEFAULT_OFFER_STYLE);
+  const [style, setStyle] = useState<OfferStyle>(
+    initialMode === "quick" ? QUICK_WHITE_STYLE : DEFAULT_OFFER_STYLE
+  );
   const [activeView, setActiveView] = useState<"edit" | "preview">("edit");
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -39,12 +69,14 @@ export function OfferGenerator() {
   const exportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Load saved style & company profile from localStorage on mount
+  // Load saved style & company profile from localStorage on mount (only apply saved style in custom mode)
   useEffect(() => {
     try {
-      const savedStyle = localStorage.getItem(STORAGE_KEY_STYLE);
-      if (savedStyle) {
-        setStyle((prev) => ({ ...prev, ...JSON.parse(savedStyle) }));
+      if (initialMode === "custom") {
+        const savedStyle = localStorage.getItem(STORAGE_KEY_STYLE);
+        if (savedStyle) {
+          setStyle((prev) => ({ ...prev, ...JSON.parse(savedStyle) }));
+        }
       }
       const savedCompany = localStorage.getItem(STORAGE_KEY_COMPANY);
       if (savedCompany) {
@@ -64,7 +96,21 @@ export function OfferGenerator() {
     } catch {
       // Ignore storage errors
     }
-  }, []);
+  }, [initialMode]);
+
+  const switchToCustomMode = () => {
+    setMode("custom");
+    try {
+      const savedStyle = localStorage.getItem(STORAGE_KEY_STYLE);
+      if (savedStyle) {
+        setStyle((prev) => ({ ...prev, ...JSON.parse(savedStyle) }));
+      } else {
+        setStyle(DEFAULT_OFFER_STYLE);
+      }
+    } catch {
+      setStyle(DEFAULT_OFFER_STYLE);
+    }
+  };
 
   const handleSaveToBrowser = () => {
     try {
@@ -207,13 +253,29 @@ export function OfferGenerator() {
     <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
       {/* Top Action Bar */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Generator Ofert A4 (PDF / JPG)
-          </h1>
-          <p className="text-sm text-slate-500">
-            Wpisz pozycje, dopasuj styl po prawej i pobierz gotowy dokument A4.
-          </p>
+        <div className="flex items-start gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            className="mt-1 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-xs hover:bg-slate-50 hover:text-slate-900"
+            title="Wróć do wyboru trybu"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                {mode === "quick"
+                  ? "Szybka Oferta PDF (Biała kartka)"
+                  : "Generator Ofert — Indywidualny Design"}
+              </h1>
+            </div>
+            <p className="text-sm text-slate-500">
+              {mode === "quick"
+                ? "Tylko najważniejsze informacje — czysta kartka A4 gotowa do pobrania w minutę."
+                : "Dopasuj kolory, logo firmy, znak wodny i zapisz swój styl w przeglądarce."}
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -267,8 +329,34 @@ export function OfferGenerator() {
         </div>
       </div>
 
-      {/* Main 2-Column Layout: Left (Editor / A4 Preview) + Right (Style Sidebar) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
+      {/* Quick Mode Upsell Banner to Custom Design */}
+      {mode === "quick" && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3">
+          <div className="flex items-center gap-2.5 text-sm text-slate-700">
+            <Sparkles className="h-4 w-4 text-amber-600 shrink-0" />
+            <span>
+              Chcesz dodać <strong>logo firmy</strong>, wybrać <strong>paletę kolorów</strong>,{" "}
+              <strong>znak wodny</strong> lub zapisać swój styl?
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={switchToCustomMode}
+            className="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+          >
+            Przełącz na Indywidualny Design →
+          </button>
+        </div>
+      )}
+
+      {/* Main Layout: 1-column in Quick mode, 2-column with Right Style Sidebar in Custom mode */}
+      <div
+        className={
+          mode === "custom"
+            ? "grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]"
+            : "mx-auto max-w-4xl"
+        }
+      >
         {/* LEFT / MAIN AREA */}
         <div className="min-w-0">
           {activeView === "edit" ? (
@@ -638,8 +726,9 @@ export function OfferGenerator() {
           )}
         </div>
 
-        {/* RIGHT SIDEBAR: Twój styl oferty */}
-        <aside className="space-y-4">
+        {/* RIGHT SIDEBAR: Twój styl oferty (only in Custom Design mode) */}
+        {mode === "custom" && (
+          <aside className="space-y-4">
           {/* Palette Picker */}
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
@@ -846,7 +935,8 @@ export function OfferGenerator() {
               Przywróć domyślny styl
             </button>
           </div>
-        </aside>
+          </aside>
+        )}
       </div>
 
       {/* Off-screen A4 node used for instant PDF/JPG export regardless of active tab */}
