@@ -524,7 +524,7 @@ export function OfferGenerator({
             type="button"
             onClick={handleExportPDF}
             disabled={exporting !== null}
-            className="inline-flex items-center gap-2 rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-amber-700 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-600 to-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:from-amber-700 hover:to-orange-600 hover:shadow disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
             {exporting === "pdf" ? "Generowanie..." : "Pobierz PDF"}

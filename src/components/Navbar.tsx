@@ -40,7 +40,7 @@ export function Navbar({
     activeSection === "protocol-editor";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur shadow-xs">
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
       <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between px-4 sm:px-8">
         {/* Left side: Bigger Brand + Navigation */}
         <div className="flex items-center gap-8">
@@ -136,6 +136,47 @@ export function Navbar({
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Clean Mobile Navigation Bar */}
+      <div className="flex md:hidden border-t border-slate-100 bg-white/90 px-3 py-1.5 justify-around gap-1">
+        <button
+          type="button"
+          onClick={() => onNavigate("home")}
+          className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold ${
+            activeSection === "home"
+              ? "bg-slate-900 text-white"
+              : "text-slate-600"
+          }`}
+        >
+          <Home className="h-3.5 w-3.5" />
+          {t.navHome}
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate("offers-choice")}
+          className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold ${
+            isOffers ? "bg-slate-900 text-white" : "text-slate-600"
+          }`}
+        >
+          <FileText className="h-3.5 w-3.5" />
+          {t.navGenerators}
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate("calculators")}
+          className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold ${
+            activeSection === "calculators" ||
+            activeSection === "calc-paint" ||
+            activeSection === "calc-flooring" ||
+            activeSection === "calc-margin"
+              ? "bg-slate-900 text-white"
+              : "text-slate-600"
+          }`}
+        >
+          <Calculator className="h-3.5 w-3.5" />
+          {t.navCalculators}
+        </button>
       </div>
     </header>
   );

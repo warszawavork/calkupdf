@@ -32,9 +32,33 @@
   animation: foxFloat 4.5s ease-in-out infinite;
 }
 
+/* Smooth view entrance animation */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeInUp 0.28s ease-out;
+}
+
 /* Smooth scrolling & crisp text rendering */
 html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle modern focus ring for all inputs, selects, textareas */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
 }
