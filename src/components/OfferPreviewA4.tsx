@@ -745,14 +745,38 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
               }}
             >
               <div style={{ textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
-                {style.signatureDataUrl && (
-                  <div style={{ height: "44px", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "4px" }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={style.signatureDataUrl}
-                      alt="Podpis"
-                      style={{ maxHeight: "44px", maxWidth: "180px", objectFit: "contain" }}
-                    />
+                {(style.signatureDataUrl || style.showStamp) && (
+                  <div style={{ minHeight: "52px", display: "flex", alignItems: "center", justifyContent: "center", gap: "12px", marginBottom: "6px" }}>
+                    {style.showStamp && (
+                      <div
+                        style={{
+                          border: "1.5px solid #1E3A8A",
+                          outline: "1px solid #1E3A8A",
+                          outlineOffset: "2px",
+                          padding: "4px 8px",
+                          color: "#1E3A8A",
+                          fontSize: "8px",
+                          lineHeight: 1.25,
+                          textAlign: "center",
+                          transform: "rotate(-3deg)",
+                          opacity: 0.82,
+                          maxWidth: "150px",
+                        }}
+                      >
+                        <div style={{ fontWeight: 800, fontSize: "8.5px" }}>{data.companyName}</div>
+                        {data.contactAddress && <div>{data.contactAddress}</div>}
+                        {style.stampNip && <div style={{ fontWeight: 700 }}>{style.stampNip}</div>}
+                        {data.contactPhone && <div>Tel.: {data.contactPhone}</div>}
+                      </div>
+                    )}
+                    {style.signatureDataUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={style.signatureDataUrl}
+                        alt="Podpis"
+                        style={{ maxHeight: "44px", maxWidth: "140px", objectFit: "contain" }}
+                      />
+                    )}
                   </div>
                 )}
                 <div style={{ borderTop: "1px solid #94A3B8", paddingTop: "6px", fontSize: "10.5px", fontWeight: 600, color: "#475569" }}>

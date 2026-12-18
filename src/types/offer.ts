@@ -49,6 +49,8 @@ export interface OfferStyle {
   showNotes: boolean;
   showSignatures: boolean;
   signatureDataUrl: string | null;
+  showStamp: boolean;
+  stampNip: string;
   showFooter: boolean;
   showFooterPhone: boolean;
   showFooterEmail: boolean;
@@ -212,6 +214,8 @@ export const DEFAULT_OFFER_STYLE: OfferStyle = {
   showNotes: true,
   showSignatures: true,
   signatureDataUrl: null,
+  showStamp: false,
+  stampNip: "NIP: 123-456-78-90",
   showFooter: true,
   showFooterPhone: true,
   showFooterEmail: true,

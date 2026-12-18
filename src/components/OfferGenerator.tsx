@@ -418,7 +418,10 @@ export function OfferGenerator({
     if (!exportRef.current) return;
     setExporting("pdf");
     try {
-      await exportElementToPdf(exportRef.current, data.docNumber || "oferta");
+      const nameParts = [data.docNumber || "oferta", data.clientName]
+        .filter(Boolean)
+        .join("_");
+      await exportElementToPdf(exportRef.current, nameParts);
     } catch (err) {
       console.error(err);
       alert("Wystąpił błąd podczas generowania PDF. Spróbuj ponownie.");
@@ -431,7 +434,10 @@ export function OfferGenerator({
     if (!exportRef.current) return;
     setExporting("jpg");
     try {
-      await exportElementToJpg(exportRef.current, data.docNumber || "oferta");
+      const nameParts = [data.docNumber || "oferta", data.clientName]
+        .filter(Boolean)
+        .join("_");
+      await exportElementToJpg(exportRef.current, nameParts);
     } catch (err) {
       console.error(err);
       alert("Wystąpił błąd podczas generowania JPG. Spróbuj ponownie.");
@@ -1527,6 +1533,41 @@ export function OfferGenerator({
                 </label>
               ))}
             </div>
+          </div>
+
+          {/* Company Rubber Stamp Generator */}
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                Pieczątka firmowa na PDF
+              </span>
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={style.showStamp}
+                  onChange={(e) =>
+                    setStyle({
+                      ...style,
+                      showStamp: e.target.checked,
+                      showSignatures: e.target.checked ? true : style.showSignatures,
+                    })
+                  }
+                  className="rounded border-slate-300"
+                />
+                Włącz
+              </label>
+            </div>
+            {style.showStamp && (
+              <input
+                type="text"
+                value={style.stampNip}
+                onChange={(e) =>
+                  setStyle({ ...style, stampNip: e.target.value })
+                }
+                placeholder="NIP / REGON na pieczątce"
+                className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+              />
+            )}
           </div>
 
           {/* Handwritten Signature Pad */}
