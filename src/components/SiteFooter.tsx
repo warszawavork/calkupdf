@@ -51,6 +51,12 @@ export function SiteFooter() {
             Generator CMR
           </Link>
           <Link
+            href="/umowa-kupna-sprzedazy-samochodu"
+            className="hover:text-slate-900 transition-colors"
+          >
+            Umowa Auta PDF
+          </Link>
+          <Link
             href="/polityka-prywatnosci"
             className="hover:text-slate-900 transition-colors"
           >
