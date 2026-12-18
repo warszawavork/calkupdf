@@ -48,6 +48,7 @@ export interface OfferStyle {
   showTableTitle: boolean;
   showNotes: boolean;
   showSignatures: boolean;
+  signatureDataUrl: string | null;
   showFooter: boolean;
   showFooterPhone: boolean;
   showFooterEmail: boolean;
@@ -210,6 +211,7 @@ export const DEFAULT_OFFER_STYLE: OfferStyle = {
   showTableTitle: true,
   showNotes: true,
   showSignatures: true,
+  signatureDataUrl: null,
   showFooter: true,
   showFooterPhone: true,
   showFooterEmail: true,

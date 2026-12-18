@@ -744,12 +744,22 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
                 paddingBottom: "8px",
               }}
             >
-              <div style={{ textAlign: "center" }}>
+              <div style={{ textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+                {style.signatureDataUrl && (
+                  <div style={{ height: "44px", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "4px" }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={style.signatureDataUrl}
+                      alt="Podpis"
+                      style={{ maxHeight: "44px", maxWidth: "180px", objectFit: "contain" }}
+                    />
+                  </div>
+                )}
                 <div style={{ borderTop: "1px solid #94A3B8", paddingTop: "6px", fontSize: "10.5px", fontWeight: 600, color: "#475569" }}>
                   {data.issuerSignatureLabel || "Podpis i pieczęć wystawcy"}
                 </div>
               </div>
-              <div style={{ textAlign: "center" }}>
+              <div style={{ textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
                 <div style={{ borderTop: "1px solid #94A3B8", paddingTop: "6px", fontSize: "10.5px", fontWeight: 600, color: "#475569" }}>
                   {data.clientSignatureLabel || "Akceptacja oferty przez Klienta"}
                 </div>

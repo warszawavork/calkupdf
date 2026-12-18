@@ -38,6 +38,40 @@ import {
 } from "@/types/offer";
 import { OfferPreviewA4 } from "./OfferPreviewA4";
 import { ScaledA4Preview } from "./ScaledA4Preview";
+import { SignaturePad } from "./SignaturePad";
+
+const INDUSTRY_TEMPLATES: { label: string; items: OfferItem[] }[] = [
+  {
+    label: "Budowlanka / Remont",
+    items: [
+      { id: "t1", title: "Przygotowanie podłoża i gruntowanie", description: "Wyrównanie i grunt głęboko penetrujący", quantity: 1, unit: "kpl.", netPrice: 1800, vatRate: 23 },
+      { id: "t2", title: "Układanie płytek gresowych 60×60", description: "Montaż na klej elastyczny C2TE S1 + fugowanie", quantity: 35, unit: "m²", netPrice: 165, vatRate: 23 },
+      { id: "t3", title: "Malowanie ścian i sufitów (2 warstwy)", description: "Farba lateksowa zmywalna + zabezpieczenie folią", quantity: 80, unit: "m²", netPrice: 38, vatRate: 23 },
+    ],
+  },
+  {
+    label: "IT / Strona WWW",
+    items: [
+      { id: "t4", title: "Projekt UX/UI strony firmowej (RWD)", description: "Makieta desktop + mobile w nowoczesnym stylu", quantity: 1, unit: "kpl.", netPrice: 2200, vatRate: 23 },
+      { id: "t5", title: "Wdrożenie Next.js / CMS + SEO", description: "Szybki kod, formularz kontaktowy, optymalizacja Google", quantity: 1, unit: "kpl.", netPrice: 4500, vatRate: 23 },
+      { id: "t6", title: "Konfiguracja domeny, SSL i hostingu", description: "Podpięcie DNS, poczty i Google Search Console", quantity: 1, unit: "szt.", netPrice: 600, vatRate: 23 },
+    ],
+  },
+  {
+    label: "Fotografia / Wideo",
+    items: [
+      { id: "t7", title: "Sesja zdjęciowa biznesowa / produktowa", description: "Do 4 godzin zdjęć na miejscu u klienta", quantity: 1, unit: "dzień", netPrice: 1900, vatRate: 23 },
+      { id: "t8", title: "Postprodukcja i retusz (40 zdjęć)", description: "Kolor korekcja, przygotowanie pod WWW i druk", quantity: 40, unit: "szt.", netPrice: 25, vatRate: 23 },
+    ],
+  },
+  {
+    label: "Usługi / Sprzątanie",
+    items: [
+      { id: "t9", title: "Sprzątanie poremontowe kompleksowe", description: "Mycie okien, podłóg, armatury i usuwanie pyłu", quantity: 1, unit: "usł.", netPrice: 1200, vatRate: 23 },
+      { id: "t10", title: "Pranie tapicerki i wykładzin", description: "Ekstrakcyjne czyszczenie profesjonalną chemią", quantity: 25, unit: "m²", netPrice: 22, vatRate: 23 },
+    ],
+  },
+];
 
 export type OfferMode = "quick" | "custom";
 
@@ -892,6 +926,25 @@ export function OfferGenerator({
                   </div>
                 </div>
 
+                {/* Quick 1-click Industry Templates */}
+                <div className="mb-4 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-semibold text-slate-400 mr-1">
+                    Szablon:
+                  </span>
+                  {INDUSTRY_TEMPLATES.map((tpl) => (
+                    <button
+                      key={tpl.label}
+                      type="button"
+                      onClick={() =>
+                        setData((prev) => ({ ...prev, items: tpl.items }))
+                      }
+                      className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-slate-900 hover:bg-white hover:text-slate-900 transition-colors"
+                    >
+                      {tpl.label}
+                    </button>
+                  ))}
+                </div>
+
                 {/* Editable & toggleable Table Heading */}
                 <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
                   <div className="mb-1.5 flex items-center justify-between">
@@ -1433,6 +1486,20 @@ export function OfferGenerator({
                 </label>
               ))}
             </div>
+          </div>
+
+          {/* Handwritten Signature Pad */}
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <SignaturePad
+              value={style.signatureDataUrl}
+              onChange={(url) =>
+                setStyle((prev) => ({
+                  ...prev,
+                  signatureDataUrl: url,
+                  showSignatures: url ? true : prev.showSignatures,
+                }))
+              }
+            />
           </div>
 
           {/* Save Style to Browser */}
