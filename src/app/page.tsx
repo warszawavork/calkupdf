@@ -128,20 +128,49 @@ export default function Home() {
                 </span>
               </h1>
 
-              {/* Compact Search Bar */}
-              <div className="mx-auto mt-4 max-w-md relative">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={
-                    lang === "pl"
-                      ? "Szukaj narzędzia (oferta, faktura, CMR, płytki, farba)..."
-                      : "Search tools (quote, invoice, CMR, tiles, paint)..."
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-white/95 py-2 pl-10 pr-4 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
-                />
+              {/* Compact Search Bar + 1-Click Quick Launch Pills */}
+              <div className="mx-auto mt-4 max-w-lg space-y-3">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={
+                      lang === "pl"
+                        ? "Szukaj narzędzia (oferta, faktura, CMR, płytki, farba)..."
+                        : "Search tools (quote, invoice, CMR, tiles, paint)..."
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white/95 py-2.5 pl-10 pr-10 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md px-1.5 py-0.5 text-xs font-bold text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  {[
+                    { label: lang === "pl" ? "⚡ Oferta A4" : "⚡ Quote A4", action: () => setSection("offers-choice") },
+                    { label: lang === "pl" ? "🧾 Faktura VAT" : "🧾 VAT Invoice", action: () => openInvoiceEditor("vat-invoice") },
+                    { label: lang === "pl" ? "🚚 List CMR" : "🚚 CMR Note", action: () => setSection("cmr-editor") },
+                    { label: lang === "pl" ? "📐 Płytki → PDF" : "📐 Tiles → PDF", action: () => setSection("calculators") },
+                  ].map((pill) => (
+                    <button
+                      key={pill.label}
+                      type="button"
+                      onClick={pill.action}
+                      className="rounded-full border border-slate-200/90 bg-white/90 px-3 py-1 text-[11px] font-semibold text-slate-700 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-amber-500 hover:text-amber-700 hover:shadow-xs"
+                    >
+                      {pill.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -414,6 +443,61 @@ export default function Home() {
                   </button>
                 </div>
               </section>
+            </div>
+
+            {/* 3-Step Visual Workflow ("Jak to działa w 3 krokach") */}
+            <div className="mt-8 rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs">
+              <div className="mb-6 text-center">
+                <span className="rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-800">
+                  {lang === "pl" ? "Prosty proces · 60 sekund" : "Simple Workflow · 60 Seconds"}
+                </span>
+                <h2 className="mt-2 text-xl font-extrabold tracking-tight text-slate-900">
+                  {lang === "pl"
+                    ? "Jak działa CalcuPDF w 3 krokach?"
+                    : "How CalcuPDF Works in 3 Steps"}
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {[
+                  {
+                    step: "01",
+                    title: lang === "pl" ? "Wybierz narzędzie" : "Pick a Tool",
+                    desc:
+                      lang === "pl"
+                        ? "Kliknij Generator Ofert, Fakturę VAT, CMR lub jeden z kalkulatorów budowlanych."
+                        : "Choose Offer Generator, VAT Invoice, CMR Note, or a construction calculator.",
+                  },
+                  {
+                    step: "02",
+                    title: lang === "pl" ? "Wpisz dane i swój styl" : "Enter Data & Brand",
+                    desc:
+                      lang === "pl"
+                        ? "Dodaj pozycje, logo firmy, znak wodny lub podpis odręczny — styl zapisze się w przeglądarce."
+                        : "Add items, logo, watermark, or handwritten signature — saved locally in your browser.",
+                  },
+                  {
+                    step: "03",
+                    title: lang === "pl" ? "Pobierz PDF lub JPG" : "Export PDF or JPG",
+                    desc:
+                      lang === "pl"
+                        ? "Jednym kliknięciem wygeneruj czysty dokument A4 gotowy do wysłania klientowi lub druku."
+                        : "Generate a crisp A4 document in 1 click, ready to send to clients or print.",
+                  },
+                ].map((s) => (
+                  <div
+                    key={s.step}
+                    className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5"
+                  >
+                    <div className="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-xs font-extrabold text-amber-400">
+                      {s.step}
+                    </div>
+                    <h3 className="text-sm font-bold text-slate-900">{s.title}</h3>
+                    <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                      {s.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* AdSense-ready Horizontal Slot (CLS-safe) */}
