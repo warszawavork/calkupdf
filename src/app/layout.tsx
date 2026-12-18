@@ -17,6 +17,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   alternates: {
     canonical: "/",
+    languages: {
+      pl: "/",
+      en: "/en",
+      "x-default": "/en",
+    },
   },
   title: "CalcuPDF — Darmowy Generator Ofert PDF/JPG, Faktur i Kalkulatory",
   description:
