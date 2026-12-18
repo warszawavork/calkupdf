@@ -186,32 +186,60 @@ export function RoomVisualizer3D({
           </text>
         </g>
 
-        {/* WALL 3 (Front-Left Cutaway) */}
+        {/* WALL 3 (Front-Left Architectural Glass Cutaway) */}
         {w3 && (
           <g onClick={() => onSelectSurface(w3.id)} className="cursor-pointer">
             <polygon
-              points="54,174 190,224 190,240 54,190"
-              fill={isSelected(w3) ? "#D97706" : "#0F172A"}
+              points="54,68 190,118 190,224 54,174"
+              fill={isSelected(w3) ? "#F59E0B" : "#94A3B8"}
+              fillOpacity={isSelected(w3) ? "0.32" : "0.07"}
               stroke={isSelected(w3) ? "#FDE68A" : "#64748B"}
-              strokeWidth="1.2"
+              strokeWidth={isSelected(w3) ? "2" : "1"}
+              strokeDasharray={isSelected(w3) ? "none" : "4 3"}
+              className="transition-all duration-200 hover:fill-amber-500/25"
             />
-            <text x="122" y="213" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="700">
-              {w3.name} ({areaLabel(w3)})
+            <rect
+              x="76"
+              y="188"
+              width="86"
+              height="20"
+              rx="6"
+              fill={isSelected(w3) ? "#D97706" : "#0F172A"}
+              fillOpacity="0.92"
+              stroke={isSelected(w3) ? "#FDE68A" : "#475569"}
+              strokeWidth="1"
+            />
+            <text x="119" y="201" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="700">
+              {w3.name} · {areaLabel(w3)}
             </text>
           </g>
         )}
 
-        {/* WALL 4 (Front-Right Cutaway) */}
+        {/* WALL 4 (Front-Right Architectural Glass Cutaway) */}
         {w4 && (
           <g onClick={() => onSelectSurface(w4.id)} className="cursor-pointer">
             <polygon
-              points="190,224 326,174 326,190 190,240"
-              fill={isSelected(w4) ? "#D97706" : "#0F172A"}
+              points="190,118 326,68 326,174 190,224"
+              fill={isSelected(w4) ? "#F59E0B" : "#94A3B8"}
+              fillOpacity={isSelected(w4) ? "0.32" : "0.07"}
               stroke={isSelected(w4) ? "#FDE68A" : "#64748B"}
-              strokeWidth="1.2"
+              strokeWidth={isSelected(w4) ? "2" : "1"}
+              strokeDasharray={isSelected(w4) ? "none" : "4 3"}
+              className="transition-all duration-200 hover:fill-amber-500/25"
             />
-            <text x="258" y="213" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="700">
-              {w4.name} ({areaLabel(w4)})
+            <rect
+              x="218"
+              y="188"
+              width="86"
+              height="20"
+              rx="6"
+              fill={isSelected(w4) ? "#D97706" : "#0F172A"}
+              fillOpacity="0.92"
+              stroke={isSelected(w4) ? "#FDE68A" : "#475569"}
+              strokeWidth="1"
+            />
+            <text x="261" y="201" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="700">
+              {w4.name} · {areaLabel(w4)}
             </text>
           </g>
         )}
