@@ -25,10 +25,17 @@ export interface OfferStyle {
   showContactBar: boolean;
   showClientCard: boolean;
   showParamsCard: boolean;
+  showTableTitle: boolean;
   showSignatures: boolean;
+  showFooter: boolean;
+  showFooterPhone: boolean;
+  showFooterEmail: boolean;
   showWatermark: boolean;
+  watermarkMode: "text" | "image";
   watermarkText: string;
-  watermarkOpacity: number; // 0.04 to 0.25
+  watermarkImageDataUrl: string | null;
+  watermarkOpacity: number; // 0.04 to 0.30
+  watermarkScale: number; // 0.5 to 1.6
 }
 
 export interface OfferData {
@@ -126,6 +133,38 @@ export const STYLE_PALETTES: StylePalette[] = [
     badgeBg: "#134E4A",
     badgeText: "#FFFFFF",
   },
+  {
+    id: "graphite-gold",
+    name: "Graphite Gold",
+    accentColor: "#CA8A04",
+    accentDark: "#854D0E",
+    badgeBg: "#18181B",
+    badgeText: "#FEF08A",
+  },
+  {
+    id: "royal-indigo",
+    name: "Royal Indigo",
+    accentColor: "#4F46E5",
+    accentDark: "#3730A3",
+    badgeBg: "#1E1B4B",
+    badgeText: "#FFFFFF",
+  },
+  {
+    id: "nordic-sky",
+    name: "Nordic Sky",
+    accentColor: "#0284C7",
+    accentDark: "#075985",
+    badgeBg: "#0C4A6E",
+    badgeText: "#FFFFFF",
+  },
+  {
+    id: "forest-arch",
+    name: "Forest Arch",
+    accentColor: "#15803D",
+    accentDark: "#14532D",
+    badgeBg: "#052E16",
+    badgeText: "#FFFFFF",
+  },
 ];
 
 export const DEFAULT_OFFER_STYLE: OfferStyle = {
@@ -141,10 +180,17 @@ export const DEFAULT_OFFER_STYLE: OfferStyle = {
   showContactBar: true,
   showClientCard: true,
   showParamsCard: true,
+  showTableTitle: true,
   showSignatures: true,
+  showFooter: true,
+  showFooterPhone: true,
+  showFooterEmail: true,
   showWatermark: false,
+  watermarkMode: "text",
   watermarkText: "OFERTA",
+  watermarkImageDataUrl: null,
   watermarkOpacity: 0.08,
+  watermarkScale: 1,
 };
 
 export const DEFAULT_OFFER_DATA: OfferData = {

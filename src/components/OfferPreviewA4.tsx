@@ -61,37 +61,55 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
           overflow: "hidden",
         }}
       >
-        {/* Optional Diagonal Watermark */}
-        {style.showWatermark && style.watermarkText.trim() !== "" && (
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              pointerEvents: "none",
-              zIndex: 1,
-              overflow: "hidden",
-            }}
-          >
-            <span
+        {/* Optional Watermark (Text or Uploaded Image) */}
+        {style.showWatermark &&
+          ((style.watermarkMode === "text" && style.watermarkText.trim() !== "") ||
+            (style.watermarkMode === "image" && style.watermarkImageDataUrl)) && (
+            <div
               style={{
-                fontSize: "88px",
-                fontWeight: 800,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                color: style.accentColor,
-                opacity: style.watermarkOpacity,
-                transform: "rotate(-32deg)",
-                whiteSpace: "nowrap",
-                userSelect: "none",
+                position: "absolute",
+                inset: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                pointerEvents: "none",
+                zIndex: 1,
+                overflow: "hidden",
               }}
             >
-              {style.watermarkText}
-            </span>
-          </div>
-        )}
+              {style.watermarkMode === "image" && style.watermarkImageDataUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={style.watermarkImageDataUrl}
+                  alt="Znak wodny"
+                  style={{
+                    maxWidth: `${Math.round(380 * (style.watermarkScale || 1))}px`,
+                    maxHeight: `${Math.round(380 * (style.watermarkScale || 1))}px`,
+                    objectFit: "contain",
+                    opacity: style.watermarkOpacity,
+                    transform: "rotate(-24deg)",
+                    userSelect: "none",
+                  }}
+                />
+              ) : (
+                <span
+                  style={{
+                    fontSize: `${Math.round(88 * (style.watermarkScale || 1))}px`,
+                    fontWeight: 800,
+                    letterSpacing: "0.14em",
+                    textTransform: "uppercase",
+                    color: style.accentColor,
+                    opacity: style.watermarkOpacity,
+                    transform: "rotate(-32deg)",
+                    whiteSpace: "nowrap",
+                    userSelect: "none",
+                  }}
+                >
+                  {style.watermarkText}
+                </span>
+              )}
+            </div>
+          )}
 
         {/* Top Accent Strip */}
         <div
@@ -391,18 +409,20 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
             </div>
           )}
 
-          {/* Table Title */}
+          {/* Table Title (Optional & Editable) */}
           <div style={{ marginTop: "22px" }}>
-            <div
-              style={{
-                fontSize: "12.5px",
-                fontWeight: 700,
-                color: "#0F172A",
-                marginBottom: "8px",
-              }}
-            >
-              {data.tableTitle || "Szczegółowe zestawienie zakresu prac i kosztów"}
-            </div>
+            {style.showTableTitle && data.tableTitle.trim() !== "" && (
+              <div
+                style={{
+                  fontSize: "12.5px",
+                  fontWeight: 700,
+                  color: "#0F172A",
+                  marginBottom: "8px",
+                }}
+              >
+                {data.tableTitle}
+              </div>
+            )}
 
             {/* Line Items Table */}
             <table
@@ -674,29 +694,40 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
           )}
         </div>
 
-        {/* Footer */}
-        <div
-          style={{
-            padding: "10px 44px 16px 44px",
-            borderTop: "1px solid #E2E8F0",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            fontSize: "9.5px",
-            color: "#64748B",
-            position: "relative",
-            zIndex: 2,
-          }}
-        >
-          <span>
-            {[data.companyName, data.contactAddress, data.contactPhone]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-          <span style={{ color: style.accentColor, fontWeight: 600 }}>
-            Strona 1 z 1 {data.contactEmail ? `· ${data.contactEmail}` : ""}
-          </span>
-        </div>
+        {/* Optional Footer */}
+        {style.showFooter && (
+          <div
+            style={{
+              padding: "10px 44px 16px 44px",
+              borderTop: "1px solid #E2E8F0",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              fontSize: "9.5px",
+              color: "#64748B",
+              position: "relative",
+              zIndex: 2,
+            }}
+          >
+            <span>
+              {[
+                data.companyName,
+                data.contactAddress,
+                style.showFooterPhone && data.contactPhone
+                  ? `Tel.: ${data.contactPhone}`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+            <span style={{ color: style.accentColor, fontWeight: 600 }}>
+              Strona 1 z 1
+              {style.showFooterEmail && data.contactEmail
+                ? ` · ${data.contactEmail}`
+                : ""}
+            </span>
+          </div>
+        )}
       </div>
     );
   }

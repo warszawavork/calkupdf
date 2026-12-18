@@ -68,6 +68,7 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
 
   const exportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const watermarkFileInputRef = useRef<HTMLInputElement>(null);
 
   // Load saved style & company profile from localStorage on mount (only apply saved style in custom mode)
   useEffect(() => {
@@ -157,6 +158,29 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
           ...prev,
           logoDataUrl: reader.result as string,
           showLogo: true,
+        }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleWatermarkImageUpload = (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 1.5 * 1024 * 1024) {
+      alert("Plik znaku wodnego jest za duży (maks. 1.5 MB).");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setStyle((prev) => ({
+          ...prev,
+          watermarkImageDataUrl: reader.result as string,
+          watermarkMode: "image",
+          showWatermark: true,
         }));
       }
     };
@@ -632,6 +656,40 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
                   </button>
                 </div>
 
+                {/* Editable & toggleable Table Heading */}
+                <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label className="text-xs font-medium text-slate-600">
+                      Nagłówek nad tabelą pozycji
+                    </label>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
+                      <input
+                        type="checkbox"
+                        checked={style.showTableTitle}
+                        onChange={(e) =>
+                          setStyle({
+                            ...style,
+                            showTableTitle: e.target.checked,
+                          })
+                        }
+                        className="rounded border-slate-300"
+                      />
+                      Pokaż na A4
+                    </label>
+                  </div>
+                  {style.showTableTitle && (
+                    <input
+                      type="text"
+                      value={data.tableTitle}
+                      onChange={(e) =>
+                        setData({ ...data, tableTitle: e.target.value })
+                      }
+                      placeholder="np. Szczegółowe zestawienie zakresu prac i kosztów (zostaw puste, aby ukryć)"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                    />
+                  )}
+                </div>
+
                 <div className="space-y-3">
                   {data.items.map((item, idx) => (
                     <div
@@ -839,16 +897,85 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
                 </label>
               </div>
               {style.showWatermark && (
-                <div className="space-y-2">
-                  <input
-                    type="text"
-                    value={style.watermarkText}
-                    onChange={(e) =>
-                      setStyle({ ...style, watermarkText: e.target.value })
-                    }
-                    placeholder="Tekst znaku wodnego"
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
-                  />
+                <div className="space-y-3">
+                  {/* Mode Switch: Text vs Image */}
+                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setStyle({ ...style, watermarkMode: "text" })
+                      }
+                      className={`rounded-md py-1 text-xs font-semibold transition-colors ${
+                        style.watermarkMode === "text"
+                          ? "bg-white text-slate-900 shadow-xs"
+                          : "text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      Tekst
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setStyle({ ...style, watermarkMode: "image" })
+                      }
+                      className={`rounded-md py-1 text-xs font-semibold transition-colors ${
+                        style.watermarkMode === "image"
+                          ? "bg-white text-slate-900 shadow-xs"
+                          : "text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      Obrazek (PNG/JPG)
+                    </button>
+                  </div>
+
+                  {style.watermarkMode === "text" ? (
+                    <input
+                      type="text"
+                      value={style.watermarkText}
+                      onChange={(e) =>
+                        setStyle({ ...style, watermarkText: e.target.value })
+                      }
+                      placeholder="Tekst znaku wodnego"
+                      className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                    />
+                  ) : (
+                    <div>
+                      <input
+                        ref={watermarkFileInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                        onChange={handleWatermarkImageUpload}
+                        className="hidden"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => watermarkFileInputRef.current?.click()}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        >
+                          <Upload className="h-3.5 w-3.5" />
+                          {style.watermarkImageDataUrl
+                            ? "Zmień plik"
+                            : "Wgraj znak wodny"}
+                        </button>
+                        {style.watermarkImageDataUrl && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStyle({
+                                ...style,
+                                watermarkImageDataUrl: null,
+                              })
+                            }
+                            className="rounded-lg border border-slate-200 px-2.5 text-xs text-slate-500 hover:bg-red-50 hover:text-red-600"
+                          >
+                            Usuń
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   <div>
                     <div className="flex justify-between text-[11px] text-slate-500">
                       <span>Widoczność</span>
@@ -857,13 +984,34 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
                     <input
                       type="range"
                       min={0.04}
-                      max={0.25}
+                      max={0.3}
                       step={0.01}
                       value={style.watermarkOpacity}
                       onChange={(e) =>
                         setStyle({
                           ...style,
                           watermarkOpacity: parseFloat(e.target.value),
+                        })
+                      }
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] text-slate-500">
+                      <span>Rozmiar znaku wodnego</span>
+                      <span>{Math.round((style.watermarkScale || 1) * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.5}
+                      max={1.6}
+                      step={0.05}
+                      value={style.watermarkScale || 1}
+                      onChange={(e) =>
+                        setStyle({
+                          ...style,
+                          watermarkScale: parseFloat(e.target.value),
                         })
                       }
                       className="w-full"
@@ -887,7 +1035,11 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
                 { key: "showContactBar", label: "Pasek kontaktowy (adres/tel)" },
                 { key: "showClientCard", label: "Karta: Dane klienta" },
                 { key: "showParamsCard", label: "Karta: Parametry realizacji" },
+                { key: "showTableTitle", label: "Nagłówek nad tabelą pozycji" },
                 { key: "showSignatures", label: "Miejsca na podpisy na dole" },
+                { key: "showFooter", label: "Stopka na dole strony" },
+                { key: "showFooterPhone", label: "Stopka: numer telefonu" },
+                { key: "showFooterEmail", label: "Stopka: adres e-mail" },
               ].map((opt) => (
                 <label
                   key={opt.key}
