@@ -14,6 +14,7 @@ import {
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import { OfferItem } from "@/types/offer";
 import { AdSlot } from "./AdSlot";
+import { RoomVisualizer3D } from "./RoomVisualizer3D";
 
 interface Surface {
   id: string;
@@ -40,10 +41,13 @@ export function TileCalculator({
   onTransferToOffer,
 }: TileCalculatorProps) {
   const [projectName, setProjectName] = useState("Łazienka główna");
+  const [activeSurfaceId, setActiveSurfaceId] = useState<string | null>("s1");
   const [surfaces, setSurfaces] = useState<Surface[]>([
     { id: "s1", name: "Ściana 1", widthM: 3.2, heightM: 2.6, deductM2: 1.6 },
     { id: "s2", name: "Ściana 2", widthM: 2.4, heightM: 2.6, deductM2: 0 },
-    { id: "s3", name: "Podłoga", widthM: 3.2, heightM: 2.4, deductM2: 0 },
+    { id: "s3", name: "Ściana 3", widthM: 3.2, heightM: 2.6, deductM2: 0 },
+    { id: "s4", name: "Ściana 4", widthM: 2.4, heightM: 2.6, deductM2: 0.8 },
+    { id: "s5", name: "Podłoga", widthM: 3.2, heightM: 2.4, deductM2: 0 },
   ]);
 
   const [tileWidthCm, setTileWidthCm] = useState(60);
@@ -212,8 +216,16 @@ export function TileCalculator({
 
       {/* Main 2-column grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_420px]">
-        {/* LEFT: Inputs */}
+        {/* LEFT: Interactive 3D Room Helper + Inputs */}
         <div className="space-y-5">
+          <RoomVisualizer3D
+            surfaces={surfaces}
+            activeSurfaceId={activeSurfaceId}
+            onSelectSurface={setActiveSurfaceId}
+            tileWidthCm={tileWidthCm}
+            tileHeightCm={tileHeightCm}
+          />
+
           {/* Project Name & Surfaces */}
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -258,7 +270,12 @@ export function TileCalculator({
                 return (
                   <div
                     key={s.id}
-                    className="grid grid-cols-1 gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-[1fr_92px_92px_100px_76px_36px] items-end"
+                    onClick={() => setActiveSurfaceId(s.id)}
+                    className={`grid grid-cols-1 gap-2.5 rounded-lg border p-3 sm:grid-cols-[1fr_92px_92px_100px_76px_36px] items-end transition-colors cursor-pointer ${
+                      activeSurfaceId === s.id
+                        ? "border-amber-500 bg-amber-50/60 ring-1 ring-amber-400/50"
+                        : "border-slate-200 bg-slate-50/70 hover:border-slate-300"
+                    }`}
                   >
                     <div>
                       <label className="mb-1 block text-[11px] font-medium text-slate-500">
