@@ -8,6 +8,8 @@ import {
   InvoiceGenerator,
   InvoiceSubtypeId,
 } from "@/components/InvoiceGenerator";
+import { CmrGenerator } from "@/components/CmrGenerator";
+import { MarginVatCalculator } from "@/components/MarginVatCalculator";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
@@ -155,19 +157,23 @@ export default function Home() {
                     </div>
                   </button>
 
-                  {/* Coming soon: Generator CMR (Logistyka / Transport) */}
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 opacity-80">
+                  {/* LIVE: Generator CMR (Logistyka / Transport) */}
+                  <button
+                    type="button"
+                    onClick={() => setSection("cmr-editor")}
+                    className="group w-full rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-blue-600 hover:bg-blue-50/40"
+                  >
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex items-start gap-3.5">
-                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-600">
+                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-white">
                           <Truck className="h-5 w-5" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-base font-bold text-slate-800">
+                            <span className="text-base font-bold text-slate-900 group-hover:text-blue-700">
                               Generator CMR (List Przewozowy)
                             </span>
-                            <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-blue-700">
+                            <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-blue-700">
                               Logistyka
                             </span>
                           </div>
@@ -176,8 +182,9 @@ export default function Home() {
                           </p>
                         </div>
                       </div>
+                      <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-blue-700" />
                     </div>
-                  </div>
+                  </button>
 
                   {/* Coming soon: Protokół Odbioru / Rachunek */}
                   <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 opacity-80">
@@ -252,6 +259,30 @@ export default function Home() {
                     </div>
                   </button>
 
+                  {/* Active: Kalkulator Marży i VAT */}
+                  <button
+                    type="button"
+                    onClick={() => setSection("calc-margin")}
+                    className="group rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-slate-900 hover:bg-slate-50/80 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-2.5">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white">
+                          <Percent className="h-4 w-4" />
+                        </div>
+                        <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                          Aktywne
+                        </span>
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
+                        Kalkulator Marży i VAT
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                        Netto, brutto, zysk, marża %, narzut % → PDF/JPG.
+                      </p>
+                    </div>
+                  </button>
+
                   {[
                     {
                       icon: PaintBucket,
@@ -263,12 +294,6 @@ export default function Home() {
                       icon: Layers,
                       title: "Kalkulator Paneli",
                       desc: "Metraż, zapas na docinki i liczba opakowań.",
-                      tag: "Wkrótce",
-                    },
-                    {
-                      icon: Percent,
-                      title: "Kalkulator Marży i VAT",
-                      desc: "Netto, brutto, narzut i szybki eksport wyceny.",
                       tag: "Wkrótce",
                     },
                   ].map((calc) => {
@@ -491,12 +516,22 @@ export default function Home() {
           />
         )}
 
+        {/* 4C. LIVE CMR GENERATOR */}
+        {section === "cmr-editor" && (
+          <CmrGenerator onBack={() => setSection("home")} />
+        )}
+
         {/* 5. LIVE TILE CALCULATOR -> PDF/JPG & TRANSFER TO OFFER */}
         {section === "calculators" && (
           <TileCalculator
             onBack={() => setSection("home")}
             onTransferToOffer={(items) => openOfferEditor("custom", items)}
           />
+        )}
+
+        {/* 6. LIVE MARGIN & VAT CALCULATOR */}
+        {section === "calc-margin" && (
+          <MarginVatCalculator onBack={() => setSection("home")} />
         )}
       </main>
 
