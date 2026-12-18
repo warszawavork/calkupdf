@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { ActiveSection, Navbar } from "@/components/Navbar";
 import { OfferGenerator, OfferMode } from "@/components/OfferGenerator";
+import { TileCalculator } from "@/components/TileCalculator";
 import { SiteFooter } from "@/components/SiteFooter";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
+import { OfferItem } from "@/types/offer";
 import {
   FileText,
   Receipt,
@@ -25,9 +27,13 @@ import {
 export default function Home() {
   const [section, setSection] = useState<ActiveSection>("home");
   const [offerMode, setOfferMode] = useState<OfferMode>("custom");
+  const [transferredItems, setTransferredItems] = useState<OfferItem[] | null>(
+    null
+  );
 
-  const openOfferEditor = (mode: OfferMode) => {
+  const openOfferEditor = (mode: OfferMode, items?: OfferItem[]) => {
     setOfferMode(mode);
+    setTransferredItems(items ?? null);
     setSection("offers-editor");
   };
 
@@ -203,19 +209,38 @@ export default function Home() {
                       </p>
                     </div>
                   </div>
-                  <span className="rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
-                    W budowie
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                    Aktywne
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                  {/* Active: Kalkulator Płytek */}
+                  <button
+                    type="button"
+                    onClick={() => setSection("calculators")}
+                    className="group rounded-xl border-2 border-slate-900 bg-slate-900/2 p-4 text-left transition-all hover:border-amber-600 hover:bg-amber-50/50 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-2.5">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-600 text-white shadow-xs">
+                          <Grid2x2 className="h-4 w-4" />
+                        </div>
+                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                          Start
+                        </span>
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
+                        Kalkulator Płytek → PDF
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                        Ściany, podłoga, odpad %, paczki i klej → PDF/JPG lub
+                        prosto do oferty.
+                      </p>
+                    </div>
+                  </button>
+
                   {[
-                    {
-                      icon: Grid2x2,
-                      title: "Kalkulator Płytek",
-                      desc: "Ściany, podłoga, odpad %, liczba paczek → PDF/JPG.",
-                      tag: "Następny",
-                    },
                     {
                       icon: PaintBucket,
                       title: "Kalkulator Farby",
@@ -371,8 +396,9 @@ export default function Home() {
         {/* 3. OFFER GENERATOR EDITOR */}
         {section === "offers-editor" && (
           <OfferGenerator
-            key={offerMode}
+            key={`${offerMode}-${transferredItems ? "transferred" : "default"}`}
             initialMode={offerMode}
+            initialItems={transferredItems}
             onBack={() => setSection("offers-choice")}
           />
         )}
@@ -439,27 +465,12 @@ export default function Home() {
           </div>
         )}
 
-        {/* 5. CALCULATORS PLACEHOLDER */}
+        {/* 5. LIVE TILE CALCULATOR -> PDF/JPG & TRANSFER TO OFFER */}
         {section === "calculators" && (
-          <div className="mx-auto max-w-2xl px-6 py-20 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-600 text-white">
-              <Calculator className="h-6 w-6" />
-            </div>
-            <h1 className="text-2xl font-bold text-slate-900">
-              Kalkulatory → PDF (w przygotowaniu)
-            </h1>
-            <p className="mt-2 text-sm text-slate-500">
-              Jako pierwszy uruchomimy <strong>Kalkulator Płytek</strong> z
-              eksportem gotowej kalkulacji do PDF i JPG.
-            </p>
-            <button
-              type="button"
-              onClick={() => setSection("home")}
-              className="mt-6 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-            >
-              Wróć na stronę główną
-            </button>
-          </div>
+          <TileCalculator
+            onBack={() => setSection("home")}
+            onTransferToOffer={(items) => openOfferEditor("custom", items)}
+          />
         )}
       </main>
 

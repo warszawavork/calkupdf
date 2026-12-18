@@ -40,6 +40,7 @@ export type OfferMode = "quick" | "custom";
 
 interface OfferGeneratorProps {
   initialMode: OfferMode;
+  initialItems?: OfferItem[] | null;
   onBack: () => void;
 }
 
@@ -61,9 +62,17 @@ const QUICK_WHITE_STYLE: OfferStyle = {
   showWatermark: false,
 };
 
-export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
+export function OfferGenerator({
+  initialMode,
+  initialItems,
+  onBack,
+}: OfferGeneratorProps) {
   const [mode, setMode] = useState<OfferMode>(initialMode);
-  const [data, setData] = useState<OfferData>(DEFAULT_OFFER_DATA);
+  const [data, setData] = useState<OfferData>(() =>
+    initialItems && initialItems.length > 0
+      ? { ...DEFAULT_OFFER_DATA, items: initialItems }
+      : DEFAULT_OFFER_DATA
+  );
   const [style, setStyle] = useState<OfferStyle>(
     initialMode === "quick" ? QUICK_WHITE_STYLE : DEFAULT_OFFER_STYLE
   );

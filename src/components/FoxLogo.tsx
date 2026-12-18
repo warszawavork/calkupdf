@@ -5,9 +5,9 @@ interface FoxLogoProps {
 }
 
 /**
- * Custom geometric Origami-PDF Fox logo for CalkuPDF.
- * Combines a folded A4 paper sheet corner with a modern minimalist fox face
- * in Amber (#D97706 / #F59E0B) and Slate (#0F172A).
+ * CalkuPDF Origami-PDF Fox Logo v2.
+ * Geometric fox folded from a crisp A4 sheet with warm Amber gradients
+ * and an unmistakable folded-paper ear detail.
  */
 export function FoxLogo({ className = "h-11 w-11" }: FoxLogoProps) {
   return (
@@ -18,34 +18,49 @@ export function FoxLogo({ className = "h-11 w-11" }: FoxLogoProps) {
       className={className}
       aria-label="CalkuPDF Fox Logo"
     >
-      {/* Rounded dark slate badge background */}
-      <rect width="64" height="64" rx="14" fill="#0F172A" />
+      <defs>
+        <linearGradient id="foxBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1E293B" />
+          <stop offset="100%" stopColor="#0F172A" />
+        </linearGradient>
+        <linearGradient id="foxAmber" x1="16" y1="14" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FBBF24" />
+          <stop offset="55%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#D97706" />
+        </linearGradient>
+      </defs>
 
-      {/* Left ear (origami fold) */}
-      <path d="M14 14L28 24L18 34L14 14Z" fill="#D97706" />
-      <path d="M14 14L22 24L18 34L14 14Z" fill="#F59E0B" />
+      {/* Rounded dark slate badge */}
+      <rect width="64" height="64" rx="15" fill="url(#foxBg)" />
+      <rect x="1" y="1" width="62" height="62" rx="14" stroke="#FFFFFF" strokeOpacity="0.08" />
 
-      {/* Right ear (origami fold) */}
-      <path d="M50 14L36 24L46 34L50 14Z" fill="#B45309" />
-      <path d="M50 14L42 24L46 34L50 14Z" fill="#D97706" />
+      {/* Left origami ear */}
+      <path d="M13 13L27.5 23.5L17.5 34.5L13 13Z" fill="#D97706" />
+      <path d="M13 13L22 23.5L17.5 34.5L13 13Z" fill="#FBBF24" />
 
-      {/* Forehead / A4 paper diamond */}
-      <path d="M28 24H36L46 34L32 50L18 34L28 24Z" fill="#F59E0B" />
+      {/* Right origami ear with crisp A4 folded-corner white highlight */}
+      <path d="M51 13L36.5 23.5L46.5 34.5L51 13Z" fill="#B45309" />
+      <path d="M51 13L42 23.5L46.5 34.5L51 13Z" fill="#F59E0B" />
+      <path d="M51 13L45.5 17L47.5 22L51 13Z" fill="#FFFFFF" fillOpacity="0.9" />
 
-      {/* Left white paper cheek */}
-      <path d="M18 34L32 50L24 44L18 34Z" fill="#FFFFFF" />
-      {/* Right white paper cheek */}
-      <path d="M46 34L32 50L40 44L46 34Z" fill="#F1F5F9" />
+      {/* Main geometric face */}
+      <path d="M27.5 23.5H36.5L46.5 34.5L32 51.5L17.5 34.5L27.5 23.5Z" fill="url(#foxAmber)" />
 
-      {/* Crisp geometric inner paper crease */}
-      <path d="M32 24L40 34L32 50L24 34L32 24Z" fill="#D97706" fillOpacity="0.35" />
+      {/* Crisp white origami cheeks */}
+      <path d="M17.5 34.5L32 51.5L23.5 45.5L17.5 34.5Z" fill="#FFFFFF" />
+      <path d="M46.5 34.5L32 51.5L40.5 45.5L46.5 34.5Z" fill="#F1F5F9" />
 
-      {/* Eyes */}
-      <circle cx="25.5" cy="35" r="2.1" fill="#0F172A" />
-      <circle cx="38.5" cy="35" r="2.1" fill="#0F172A" />
+      {/* Center paper fold crease */}
+      <path d="M32 23.5L39.5 34.5L32 51.5L24.5 34.5L32 23.5Z" fill="#B45309" fillOpacity="0.22" />
 
-      {/* Nose */}
-      <path d="M29.2 46.5L32 50L34.8 46.5L32 45.2L29.2 46.5Z" fill="#0F172A" />
+      {/* Clever eyes */}
+      <circle cx="25.5" cy="35" r="2.2" fill="#0F172A" />
+      <circle cx="24.9" cy="34.3" r="0.65" fill="#FFFFFF" />
+      <circle cx="38.5" cy="35" r="2.2" fill="#0F172A" />
+      <circle cx="37.9" cy="34.3" r="0.65" fill="#FFFFFF" />
+
+      {/* Geometric nose */}
+      <path d="M28.8 47.6L32 51.5L35.2 47.6L32 46.2L28.8 47.6Z" fill="#0F172A" />
     </svg>
   );
 }
