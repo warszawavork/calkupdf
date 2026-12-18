@@ -33,6 +33,12 @@ export function SiteFooter() {
             Generator Faktur VAT
           </Link>
           <Link
+            href="/kalkulatory"
+            className="hover:text-slate-900 transition-colors"
+          >
+            Wszystkie Kalkulatory
+          </Link>
+          <Link
             href="/kalkulator-plytek"
             className="hover:text-slate-900 transition-colors"
           >
