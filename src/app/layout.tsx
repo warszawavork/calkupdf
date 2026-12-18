@@ -37,12 +37,21 @@ export const metadata: Metadata = {
     title: "CalcuPDF — Generator Ofert PDF/JPG i Kalkulatory",
     description:
       "Darmowe narzędzia biznesowe 100% w przeglądarce: oferty A4 z własnym logo i znakiem wodnym, faktury oraz kalkulatory z eksportem do PDF i JPG.",
+    images: [
+      {
+        url: "/assets/fox-logo-3d.jpg",
+        width: 1024,
+        height: 1024,
+        alt: "CalcuPDF 3D Origami Fox Mascot",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "CalcuPDF — Generator Ofert PDF/JPG i Kalkulatory",
     description:
       "Twórz oferty A4 z własnym logo i znakiem wodnym oraz kalkulacje prosto do PDF i JPG — bez rejestracji.",
+    images: ["/assets/fox-logo-3d.jpg"],
   },
   robots: {
     index: true,
