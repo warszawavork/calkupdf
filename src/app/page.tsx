@@ -244,29 +244,29 @@ export default function Home() {
                   {matches("faktura vat invoice proforma receipt rachunek po purchase order wz packing slip") && (
                   <button
                     type="button"
-                    onClick={() => setSection("invoices-hub")}
-                    className="group w-full rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-slate-900 hover:bg-slate-50/80"
+                    onClick={() => navigateTo("invoices-hub")}
+                    className="group w-full rounded-2xl border border-slate-200/90 bg-white p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/60 hover:shadow-md"
                   >
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex items-start gap-3.5">
-                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
+                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs transition-transform group-hover:scale-105">
                           <Receipt className="h-5 w-5" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-base font-bold text-slate-900">
-                              Generator Faktur i Dokumentów
+                            <span className="text-base font-bold text-slate-900 group-hover:text-amber-700">
+                              {t.invoiceHubTitle}
                             </span>
-                            <span className="rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-700">
-                              5 typów
+                            <span className="rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">
+                              {t.invoiceHubBadge}
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-slate-500">
-                            Faktura VAT, Proforma, Receipt (Rachunek), Purchase Order (PO), Packing Slip / WZ.
+                          <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                            {t.invoiceHubDesc}
                           </p>
                         </div>
                       </div>
-                      <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-slate-900" />
+                      <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-amber-600" />
                     </div>
                   </button>
                   )}
@@ -275,25 +275,25 @@ export default function Home() {
                   {matches("cmr list przewozowy transport logistyka spedycja consignment") && (
                   <button
                     type="button"
-                    onClick={() => setSection("cmr-editor")}
-                    className="group w-full rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-blue-600 hover:bg-blue-50/40"
+                    onClick={() => navigateTo("cmr-editor")}
+                    className="group w-full rounded-2xl border border-slate-200/90 bg-white p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/60 hover:shadow-md"
                   >
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex items-start gap-3.5">
-                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-white">
+                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-700 text-white shadow-xs transition-transform group-hover:scale-105">
                           <Truck className="h-5 w-5" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="text-base font-bold text-slate-900 group-hover:text-blue-700">
-                              Generator CMR (List Przewozowy)
+                              {t.cmrTitle}
                             </span>
-                            <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-blue-700">
-                              Logistyka
+                            <span className="rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold uppercase text-blue-700">
+                              {t.cmrBadge}
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-slate-500">
-                            Międzynarodowy list przewozowy CMR dla transportu i spedycji gotowy do druku PDF.
+                          <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                            {t.cmrDesc}
                           </p>
                         </div>
                       </div>
@@ -306,29 +306,29 @@ export default function Home() {
                   {matches("protokol odbioru prac roboty remont protocol handover") && (
                   <button
                     type="button"
-                    onClick={() => setSection("protocol-editor")}
-                    className="group w-full rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-slate-900 hover:bg-slate-50/80"
+                    onClick={() => navigateTo("protocol-editor")}
+                    className="group w-full rounded-2xl border border-slate-200/90 bg-white p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/60 hover:shadow-md"
                   >
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex items-start gap-3.5">
-                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-white">
+                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-white shadow-xs transition-transform group-hover:scale-105">
                           <ClipboardCheck className="h-5 w-5" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="text-base font-bold text-slate-900 group-hover:text-amber-700">
-                              Protokół Odbioru Prac
+                              {t.protocolTitle}
                             </span>
-                            <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                              Aktywne
+                            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                              {t.activeBadge}
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-slate-500">
-                            Gotowy druk odbioru robót budowlanych, remontowych i zleceń usługowych.
+                          <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                            {t.protocolDesc}
                           </p>
                         </div>
                       </div>
-                      <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-slate-900" />
+                      <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-amber-600" />
                     </div>
                   </button>
                   )}
@@ -391,23 +391,23 @@ export default function Home() {
                   {matches("marza marża narzut vat netto brutto zysk margin markup") && (
                   <button
                     type="button"
-                    onClick={() => setSection("calc-margin")}
-                    className="group rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-slate-900 hover:bg-slate-50/80 flex flex-col justify-between"
+                    onClick={() => navigateTo("calc-margin")}
+                    className="group rounded-2xl border border-slate-200/90 bg-white p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/60 hover:shadow-md flex flex-col justify-between"
                   >
                     <div>
-                      <div className="flex items-center justify-between mb-2.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs transition-transform group-hover:scale-105">
                           <Percent className="h-4 w-4" />
                         </div>
-                        <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                          Aktywne
+                        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                          {t.activeBadge}
                         </span>
                       </div>
                       <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
-                        Kalkulator Marży i VAT
+                        {t.marginTitle}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                        Netto, brutto, zysk, marża %, narzut % → PDF/JPG.
+                      <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+                        {t.marginDesc}
                       </p>
                     </div>
                   </button>
@@ -417,23 +417,23 @@ export default function Home() {
                   {matches("farba malowanie sciany sufit litry wiadra paint") && (
                   <button
                     type="button"
-                    onClick={() => setSection("calc-paint")}
-                    className="group rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-slate-900 hover:bg-slate-50/80 flex flex-col justify-between"
+                    onClick={() => navigateTo("calc-paint")}
+                    className="group rounded-2xl border border-slate-200/90 bg-white p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/60 hover:shadow-md flex flex-col justify-between"
                   >
                     <div>
-                      <div className="flex items-center justify-between mb-2.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs transition-transform group-hover:scale-105">
                           <PaintBucket className="h-4 w-4" />
                         </div>
-                        <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                          Aktywne
+                        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                          {t.activeBadge}
                         </span>
                       </div>
                       <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
-                        Kalkulator Farby
+                        {t.paintTitle}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                        Ściany, sufit, warstwy, litry i wiadra → PDF/JPG lub oferta.
+                      <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+                        {t.paintDesc}
                       </p>
                     </div>
                   </button>
@@ -443,23 +443,23 @@ export default function Home() {
                   {matches("panele podloga podłoga podklad listwy flooring laminate") && (
                   <button
                     type="button"
-                    onClick={() => setSection("calc-flooring")}
-                    className="group rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-slate-900 hover:bg-slate-50/80 flex flex-col justify-between"
+                    onClick={() => navigateTo("calc-flooring")}
+                    className="group rounded-2xl border border-slate-200/90 bg-white p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/60 hover:shadow-md flex flex-col justify-between"
                   >
                     <div>
-                      <div className="flex items-center justify-between mb-2.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs transition-transform group-hover:scale-105">
                           <Layers className="h-4 w-4" />
                         </div>
-                        <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                          Aktywne
+                        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                          {t.activeBadge}
                         </span>
                       </div>
                       <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
-                        Kalkulator Paneli
+                        {t.floorTitle}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                        Metraż, zapas %, paczki, podkład i listwy → PDF/JPG lub oferta.
+                      <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+                        {t.floorDesc}
                       </p>
                     </div>
                   </button>
