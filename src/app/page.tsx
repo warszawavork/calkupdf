@@ -14,6 +14,7 @@ import { PaintCalculator } from "@/components/PaintCalculator";
 import { FlooringCalculator } from "@/components/FlooringCalculator";
 import { MarginVatCalculator } from "@/components/MarginVatCalculator";
 import { FuelCalculator } from "@/components/FuelCalculator";
+import { HouseBuildCalculator } from "@/components/HouseBuildCalculator";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { FoxMascot } from "@/components/FoxMascot";
@@ -32,6 +33,7 @@ import {
   Layers,
   Percent,
   Fuel,
+  Home as HomeIcon,
   ArrowRight,
   ArrowLeft,
   Zap,
@@ -445,6 +447,37 @@ export default function Home() {
                     </div>
                     <ArrowRight className="h-5 w-5 shrink-0 text-amber-600 transition-transform group-hover:translate-x-1" />
                   </button>
+
+                  {/* Active: Kalkulator Budowy Domu (6 etapów -> PDF) */}
+                  <button
+                    type="button"
+                    onClick={() => navigateTo("calc-house")}
+                    className="group sm:col-span-2 rounded-2xl border border-slate-200/90 bg-white p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500 hover:shadow-md flex items-center justify-between gap-4"
+                  >
+                    <div className="flex items-start gap-3.5">
+                      <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs transition-transform group-hover:scale-105">
+                        <HomeIcon className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
+                            {lang === "pl"
+                              ? "Kalkulator Budowy Domu 2026 (Działka + Media + Stan Surowy + Płot)"
+                              : "House Construction Cost Calculator (Land + Utilities + Build PDF)"}
+                          </span>
+                          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                            6 etapów
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-600">
+                          {lang === "pl"
+                            ? "Architekt, geodeta, prąd, woda/studnia, szambo/oczyszczalnia, fundament, wykończenie → Budżet PDF."
+                            : "Full 6-stage home building budget with per-m² cost, reserve %, and A4 PDF export."}
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-amber-600" />
+                  </button>
                 </div>
               </section>
             </div>
@@ -800,6 +833,11 @@ export default function Home() {
         {/* 7. LIVE FUEL & EV CONSUMPTION CALCULATOR + MONTHLY LOG */}
         {section === "calc-fuel" && (
           <FuelCalculator onBack={() => navigateTo("home")} />
+        )}
+
+        {/* 8. LIVE HOUSE CONSTRUCTION COST CALCULATOR (6 STAGES -> PDF) */}
+        {section === "calc-house" && (
+          <HouseBuildCalculator onBack={() => navigateTo("home")} />
         )}
       </main>
 
