@@ -19,7 +19,8 @@ export type InvoiceSubtypeId =
   | "proforma"
   | "receipt"
   | "purchase-order"
-  | "packing-slip";
+  | "packing-slip"
+  | "custom-doc";
 
 type VatRateOption = 23 | 8 | 5 | 0 | "zw" | "np";
 
@@ -90,6 +91,14 @@ const SUBTYPE_CONFIG: Record<
     buyerLabel: "ODBIORCA",
     showPrices: false,
   },
+  "custom-doc": {
+    title: "Uniwersalny Invoice Maker (Dowolny PDF A4)",
+    badge: "INVOICE / DOKUMENT",
+    prefix: "DOC/2026/12/001",
+    sellerLabel: "WYSTAWCA / FROM",
+    buyerLabel: "ODBIORCA / BILL TO",
+    showPrices: true,
+  },
 };
 
 function fmt(val: number, currency: string) {
@@ -103,6 +112,8 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
   const cfg = SUBTYPE_CONFIG[subtype];
 
   const [docNumber, setDocNumber] = useState(cfg.prefix);
+  const [customBadge, setCustomBadge] = useState(cfg.badge);
+  const [showPricesState, setShowPricesState] = useState(cfg.showPrices);
   const [issuePlace, setIssuePlace] = useState("Warszawa");
   const [issueDate, setIssueDate] = useState("2026-12-18");
   const [saleDate, setSaleDate] = useState("2026-12-18");
@@ -267,7 +278,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                 borderRadius: "4px",
               }}
             >
-              {cfg.badge}
+              {customBadge || cfg.badge}
             </div>
             <div style={{ fontSize: "20px", fontWeight: 800, marginTop: "8px" }}>
               Nr: {docNumber}
@@ -300,7 +311,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
             <div>
               Data sprzedaży / wydania: <strong style={{ color: "#0F172A" }}>{saleDate}</strong>
             </div>
-            {cfg.showPrices && (
+            {showPricesState && (
               <div>
                 Termin płatności: <strong style={{ color: "#0F172A" }}>{dueDate}</strong>
               </div>
@@ -367,7 +378,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
               <th style={{ padding: "7px 5px", textAlign: "center", width: "28px" }}>Lp.</th>
               <th style={{ padding: "7px 8px", textAlign: "left" }}>Nazwa towaru / usługi</th>
               <th style={{ padding: "7px 6px", textAlign: "right", width: "60px" }}>Ilość</th>
-              {cfg.showPrices && (
+              {showPricesState && (
                 <>
                   <th style={{ padding: "7px 6px", textAlign: "right", width: "80px" }}>Cena netto</th>
                   <th style={{ padding: "7px 6px", textAlign: "right", width: "86px" }}>Wart. netto</th>
@@ -390,7 +401,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                 <td style={{ padding: "7px 6px", textAlign: "right", whiteSpace: "nowrap" }}>
                   {r.qty} {r.unit}
                 </td>
-                {cfg.showPrices && (
+                {showPricesState && (
                   <>
                     <td style={{ padding: "7px 6px", textAlign: "right", whiteSpace: "nowrap" }}>
                       {fmt(r.netPrice, currency)}
@@ -420,7 +431,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
         </table>
 
         {/* Mandatory Polish Art. 106e VAT Summary Table by Rate */}
-        {cfg.showPrices && (
+        {showPricesState && (
           <div style={{ marginTop: "18px", display: "flex", justifyContent: "flex-end" }}>
             <table
               style={{
@@ -459,7 +470,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
         )}
 
         {/* Summary */}
-        {cfg.showPrices && (
+        {showPricesState && (
           <div
             style={{
               marginTop: "22px",
@@ -623,6 +634,32 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
 
       {activeView === "edit" ? (
         <div className="mx-auto max-w-4xl space-y-5">
+          {/* Custom Document Title & Price Toggle for Universal Mode */}
+          {subtype === "custom-doc" && (
+            <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 shadow-xs flex flex-wrap items-center justify-between gap-4">
+              <div className="flex-1 min-w-[220px]">
+                <label className="mb-1 block text-xs font-bold text-amber-900">
+                  Własny tytuł dokumentu (np. INVOICE, RACHUNEK, ZESTAWIENIE)
+                </label>
+                <input
+                  type="text"
+                  value={customBadge}
+                  onChange={(e) => setCustomBadge(e.target.value)}
+                  className="w-full rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-bold text-slate-900"
+                />
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-800 pt-4">
+                <input
+                  type="checkbox"
+                  checked={showPricesState}
+                  onChange={(e) => setShowPricesState(e.target.checked)}
+                  className="rounded border-slate-300"
+                />
+                Pokaż kolumny cenowe i VAT
+              </label>
+            </section>
+          )}
+
           {/* Meta */}
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs grid grid-cols-1 gap-4 sm:grid-cols-5">
             <div>
@@ -746,7 +783,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                 Pozycje dokumentu
               </h2>
               <div className="flex items-center gap-2">
-                {cfg.showPrices && (
+                {showPricesState && (
                   <select
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value)}
@@ -799,7 +836,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                     onChange={(e) => updateItem(item.id, { unit: e.target.value })}
                     className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
                   />
-                  {cfg.showPrices ? (
+                  {showPricesState ? (
                     <>
                       <input
                         type="number"
@@ -848,7 +885,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
               ))}
             </div>
 
-            {cfg.showPrices && (
+            {showPricesState && (
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <select
                   value={paymentMethod}

@@ -70,6 +70,15 @@ export const INVOICE_SUBTYPES: InvoiceSubtypeItem[] = [
       "Dokument wydania towaru i lista zawartości paczki dla e-commerce i magazynów.",
     badge: "E-commerce",
   },
+  {
+    id: "custom-doc",
+    slug: "/generator-faktur/uniwersalny-dokument",
+    title: "Uniwersalny Invoice Maker (Dowolny PDF)",
+    enTitle: "Universal Custom Invoice / PDF",
+    description:
+      "Wpisz własny tytuł dokumentu, dowolne etykiety, pozycje z cenami lub bez — pełna swoboda A4.",
+    badge: "Dowolny",
+  },
 ];
 
 /**
