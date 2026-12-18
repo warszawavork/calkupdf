@@ -11,6 +11,7 @@ import {
   Home as HomeIcon,
   Percent,
   Clock,
+  Wallet,
   Fuel,
   Truck,
   ArrowRight,
@@ -60,8 +61,15 @@ const CATEGORIES = [
   },
   {
     name: "Biznes i Finanse B2B",
-    badge: "2 kalkulatory",
+    badge: "3 kalkulatory",
     items: [
+      {
+        href: "/kalkulator-wynagrodzen",
+        icon: Wallet,
+        title: "Kalkulator Wynagrodzeń 2026 (Brutto → Netto)",
+        desc: "UoP, Zlecenie, Dzieło: ZUS, zdrowotna 9%, PIT-2, ulga do 26 lat, PPK i koszt pracodawcy.",
+        tag: "HIT PL",
+      },
       {
         href: "/kalkulator-marzy-vat",
         icon: Percent,
