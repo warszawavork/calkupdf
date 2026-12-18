@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import { amountToPolishWords } from "@/lib/numberToPolishWords";
-import { CURRENCIES } from "@/types/offer";
+import { CURRENCIES, STORAGE_KEY_STYLE } from "@/types/offer";
+import { PdfDesignBar } from "./PdfDesignBar";
 
 export type InvoiceSubtypeId =
   | "vat-invoice"
@@ -168,8 +169,29 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
   ]);
 
   const [activeView, setActiveView] = useState<"edit" | "preview">("edit");
+  const [accentColor, setAccentColor] = useState("#D97706");
+  const [badgeBg, setBadgeBg] = useState("#0F172A");
+  const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
+  const [showWatermark, setShowWatermark] = useState(false);
+  const [watermarkText, setWatermarkText] = useState(
+    subtype === "receipt" ? "OPŁACONO" : "ORYGINAŁ"
+  );
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
   const exportRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_STYLE);
+      if (saved) {
+        const s = JSON.parse(saved);
+        if (s.accentColor) setAccentColor(s.accentColor);
+        if (s.badgeBg) setBadgeBg(s.badgeBg);
+        if (s.showLogo && s.logoDataUrl) setLogoDataUrl(s.logoDataUrl);
+      }
+    } catch {
+      // Ignore
+    }
+  }, []);
 
   const rows = items.map((i) => {
     const net = (Number(i.qty) || 0) * (Number(i.netPrice) || 0);
@@ -251,10 +273,40 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ height: "6px", backgroundColor: "#0F172A" }} />
-      <div style={{ padding: "36px 46px", flex: 1 }}>
+      <div style={{ height: "6px", backgroundColor: accentColor }} />
+      {showWatermark && watermarkText.trim() !== "" && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            pointerEvents: "none",
+            zIndex: 1,
+          }}
+        >
+          <span
+            style={{
+              fontSize: "84px",
+              fontWeight: 800,
+              letterSpacing: "0.14em",
+              textTransform: "uppercase",
+              color: accentColor,
+              opacity: 0.08,
+              transform: "rotate(-30deg)",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {watermarkText}
+          </span>
+        </div>
+      )}
+      <div style={{ padding: "36px 46px", flex: 1, position: "relative", zIndex: 2 }}>
         {/* Header */}
         <div
           style={{
@@ -265,11 +317,20 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
             paddingBottom: "18px",
           }}
         >
-          <div>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: "14px" }}>
+            {logoDataUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={logoDataUrl}
+                alt="Logo"
+                style={{ width: "44px", height: "44px", objectFit: "contain", borderRadius: "6px" }}
+              />
+            )}
+            <div>
             <div
               style={{
                 display: "inline-block",
-                backgroundColor: "#0F172A",
+                backgroundColor: badgeBg,
                 color: "#FFFFFF",
                 fontSize: "11px",
                 fontWeight: 700,
@@ -299,6 +360,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                 ✓ {cfg.paidBadge}
               </div>
             )}
+          </div>
           </div>
 
           <div style={{ textAlign: "right", fontSize: "11px", color: "#475569", lineHeight: 1.6 }}>
@@ -631,6 +693,20 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
           </button>
         </div>
       </div>
+
+      {/* Norvil-style PDF Design Bar (6 palettes + Watermark + auto-loaded Logo) */}
+      <PdfDesignBar
+        accentColor={accentColor}
+        badgeBg={badgeBg}
+        onSelectPalette={(acc, bg) => {
+          setAccentColor(acc);
+          setBadgeBg(bg);
+        }}
+        showWatermark={showWatermark}
+        onToggleWatermark={setShowWatermark}
+        watermarkText={watermarkText}
+        onWatermarkTextChange={setWatermarkText}
+      />
 
       {activeView === "edit" ? (
         <div className="mx-auto max-w-4xl space-y-5">
