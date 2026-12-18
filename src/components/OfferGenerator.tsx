@@ -17,18 +17,24 @@ import {
   Sliders,
   ArrowLeft,
   Sparkles,
+  History,
+  Copy,
 } from "lucide-react";
 import {
+  CURRENCIES,
   DEFAULT_OFFER_DATA,
   DEFAULT_OFFER_STYLE,
   OfferData,
   OfferItem,
   OfferStyle,
+  SavedOfferEntry,
   STORAGE_KEY_COMPANY,
+  STORAGE_KEY_HISTORY,
   STORAGE_KEY_STYLE,
   STYLE_PALETTES,
 } from "@/types/offer";
 import { OfferPreviewA4 } from "./OfferPreviewA4";
+import { ScaledA4Preview } from "./ScaledA4Preview";
 
 export type OfferMode = "quick" | "custom";
 
@@ -62,6 +68,12 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
     initialMode === "quick" ? QUICK_WHITE_STYLE : DEFAULT_OFFER_STYLE
   );
   const [activeView, setActiveView] = useState<"edit" | "preview">("edit");
+  const [rightTab, setRightTab] = useState<"preview" | "style">(
+    initialMode === "custom" ? "style" : "preview"
+  );
+  const [history, setHistory] = useState<SavedOfferEntry[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
+  const [offerSavedNotice, setOfferSavedNotice] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
@@ -93,10 +105,71 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
             parsed.issuerSignatureLabel ?? prev.issuerSignatureLabel,
         }));
       }
+      const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+      if (savedHistory) {
+        setHistory(JSON.parse(savedHistory));
+      }
     } catch {
       // Ignore storage errors
     }
   }, [initialMode]);
+
+  const computeTotalGross = (offerData: OfferData) =>
+    offerData.items.reduce((sum, item) => {
+      const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
+      const net = qty * (Number(item.netPrice) || 0);
+      return sum + net * (1 + (Number(item.vatRate) || 0) / 100);
+    }, 0);
+
+  const handleSaveOfferToHistory = () => {
+    const entry: SavedOfferEntry = {
+      id: String(Date.now()),
+      savedAt: new Date().toLocaleString("pl-PL", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      docNumber: data.docNumber || "Bez numeru",
+      clientName: data.clientName || "Klient",
+      currency: data.currency,
+      totalGross: Math.round(computeTotalGross(data) * 100) / 100,
+      data,
+      style,
+    };
+    const next = [entry, ...history].slice(0, 10);
+    setHistory(next);
+    try {
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(next));
+      setOfferSavedNotice(true);
+      setTimeout(() => setOfferSavedNotice(false), 2200);
+    } catch {
+      alert("Brak miejsca w przeglądarce na zapis historii (spróbuj mniejsze logo).");
+    }
+  };
+
+  const handleLoadHistoryEntry = (entry: SavedOfferEntry, asCopy = false) => {
+    setData({
+      ...entry.data,
+      docNumber: asCopy ? `${entry.data.docNumber}-KOPIA` : entry.data.docNumber,
+      issueDate: asCopy
+        ? new Date().toISOString().slice(0, 10)
+        : entry.data.issueDate,
+    });
+    setStyle(entry.style);
+    setShowHistory(false);
+  };
+
+  const handleDeleteHistoryEntry = (id: string) => {
+    const next = history.filter((h) => h.id !== id);
+    setHistory(next);
+    try {
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(next));
+    } catch {
+      // Ignore
+    }
+  };
 
   const switchToCustomMode = () => {
     setMode("custom");
@@ -204,6 +277,8 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
           id: String(Date.now()),
           title: "",
           description: "",
+          quantity: 1,
+          unit: "szt.",
           netPrice: 0,
           vatRate: 23,
         },
@@ -274,30 +349,62 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Mode Switcher */}
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 shadow-xs">
+          {/* Save & History */}
+          <button
+            type="button"
+            onClick={handleSaveOfferToHistory}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
+          >
+            {offerSavedNotice ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                Zapisano!
+              </>
+            ) : (
+              <>
+                <Save className="h-3.5 w-3.5" />
+                Zapisz ofertę
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowHistory((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold shadow-xs transition-colors ${
+              showHistory
+                ? "border-slate-900 bg-slate-900 text-white"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            Historia ({history.length})
+          </button>
+
+          {/* Mobile/Tablet Mode Switcher (on lg+ A4 preview is live side-by-side) */}
+          <div className="inline-flex lg:hidden rounded-lg border border-slate-200 bg-white p-1 shadow-xs">
             <button
               type="button"
               onClick={() => setActiveView("edit")}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeView === "edit"
                   ? "bg-slate-900 text-white"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <Edit3 className="h-4 w-4" />
-              Edytuj dane
+              <Edit3 className="h-3.5 w-3.5" />
+              Edytuj
             </button>
             <button
               type="button"
               onClick={() => setActiveView("preview")}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeView === "preview"
                   ? "bg-slate-900 text-white"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <Eye className="h-4 w-4" />
+              <Eye className="h-3.5 w-3.5" />
               Podgląd A4
             </button>
           </div>
@@ -306,10 +413,10 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
             type="button"
             onClick={handleExportJPG}
             disabled={exporting !== null}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 disabled:opacity-50"
           >
             <ImageIcon className="h-4 w-4" />
-            {exporting === "jpg" ? "Generowanie..." : "Pobierz JPG"}
+            {exporting === "jpg" ? "Generowanie..." : "JPG"}
           </button>
 
           <button
@@ -323,6 +430,67 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
           </button>
         </div>
       </div>
+
+      {/* Collapsible History Drawer */}
+      {showHistory && (
+        <div className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-bold text-slate-900">
+              Ostatnie zapisane oferty (w Twojej przeglądarce)
+            </h2>
+            <span className="text-xs text-slate-400">Maks. 10 ostatnich</span>
+          </div>
+          {history.length === 0 ? (
+            <p className="text-xs text-slate-500">
+              Brak zapisanych ofert. Kliknij „Zapisz ofertę”, aby móc później do niej wrócić lub ją zduplikować.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {history.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-bold text-slate-900">
+                      {entry.docNumber} · {entry.clientName}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {entry.totalGross.toLocaleString("pl-PL")} {entry.currency} brutto · {entry.savedAt}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleLoadHistoryEntry(entry, false)}
+                      className="rounded bg-slate-900 px-2 py-1 text-[11px] font-semibold text-white hover:bg-slate-800"
+                      title="Wczytaj do edycji"
+                    >
+                      Otwórz
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleLoadHistoryEntry(entry, true)}
+                      className="rounded border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-100"
+                      title="Duplikuj jako nową ofertę"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteHistoryEntry(entry.id)}
+                      className="rounded border border-slate-200 bg-white p-1 text-slate-400 hover:text-red-600"
+                      title="Usuń z historii"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Quick Mode Upsell Banner to Custom Design */}
       {mode === "quick" && (
@@ -344,14 +512,8 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
         </div>
       )}
 
-      {/* Main Layout: 1-column in Quick mode, 2-column with Right Style Sidebar in Custom mode */}
-      <div
-        className={
-          mode === "custom"
-            ? "grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]"
-            : "mx-auto max-w-4xl"
-        }
-      >
+      {/* Main Layout: Desktop always 2-column (Editor left + Sticky Live A4 / Style right) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_460px] xl:grid-cols-[1fr_540px]">
         {/* LEFT / MAIN AREA */}
         <div className="min-w-0">
           {activeView === "edit" ? (
@@ -613,18 +775,34 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
 
               {/* Section 3: Line Items */}
               <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                <div className="mb-4 flex items-center justify-between gap-3">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
                     3. Pozycje oferty (ręczne dodawanie)
                   </h2>
-                  <button
-                    type="button"
-                    onClick={addItem}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Dodaj pozycję
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={data.currency}
+                      onChange={(e) =>
+                        setData({ ...data, currency: e.target.value })
+                      }
+                      aria-label="Waluta"
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-slate-900 focus:outline-none"
+                    >
+                      {CURRENCIES.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={addItem}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Dodaj pozycję
+                    </button>
+                  </div>
                 </div>
 
                 {/* Editable & toggleable Table Heading */}
@@ -667,7 +845,7 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
                       key={item.id}
                       className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5"
                     >
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_130px_90px_36px]">
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_72px_72px_108px_76px_36px]">
                         <div>
                           <label className="mb-1 block text-[11px] font-medium text-slate-500">
                             Pozycja #{idx + 1} — Nazwa
@@ -679,12 +857,43 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
                               updateItem(item.id, { title: e.target.value })
                             }
                             placeholder="Nazwa usługi lub produktu"
-                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 focus:border-slate-900 focus:outline-none"
+                            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:border-slate-900 focus:outline-none"
                           />
                         </div>
                         <div>
                           <label className="mb-1 block text-[11px] font-medium text-slate-500">
-                            Netto ({data.currency})
+                            Ilość
+                          </label>
+                          <input
+                            type="number"
+                            min={0.01}
+                            step="any"
+                            value={item.quantity}
+                            onChange={(e) =>
+                              updateItem(item.id, {
+                                quantity: parseFloat(e.target.value) || 1,
+                              })
+                            }
+                            className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                            Jedn.
+                          </label>
+                          <input
+                            type="text"
+                            value={item.unit}
+                            onChange={(e) =>
+                              updateItem(item.id, { unit: e.target.value })
+                            }
+                            placeholder="szt."
+                            className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                            Cena netto ({data.currency})
                           </label>
                           <input
                             type="number"
@@ -696,7 +905,7 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
                                 netPrice: parseFloat(e.target.value) || 0,
                               })
                             }
-                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                           />
                         </div>
                         <div>
@@ -746,18 +955,63 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
               </section>
             </div>
           ) : (
-            /* A4 Preview View */
-            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-200/70 p-4 sm:p-6">
-              <div className="mx-auto w-[794px] shadow-xl">
-                <OfferPreviewA4 data={data} style={style} />
-              </div>
+            /* Mobile / Tablet Auto-Scaled A4 Preview */
+            <div className="rounded-xl border border-slate-200 bg-slate-200/70 p-3 sm:p-5">
+              <ScaledA4Preview data={data} style={style} />
             </div>
           )}
         </div>
 
-        {/* RIGHT SIDEBAR: Twój styl oferty (only in Custom Design mode) */}
-        {mode === "custom" && (
-          <aside className="space-y-4">
+        {/* RIGHT STICKY PANEL: Live A4 Preview & Style Controls */}
+        <aside className="lg:sticky lg:top-24 lg:self-start space-y-4">
+          {/* Tab bar on desktop when in Custom mode (in Quick mode, always show Live A4 Preview!) */}
+          {mode === "custom" ? (
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setRightTab("preview")}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors ${
+                  rightTab === "preview"
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                Podgląd A4 na żywo
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightTab("style")}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors ${
+                  rightTab === "style"
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Palette className="h-3.5 w-3.5" />
+                Twój styl oferty
+              </button>
+            </div>
+          ) : (
+            <div className="hidden lg:flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                <Eye className="h-3.5 w-3.5 text-amber-600" />
+                Podgląd A4 na żywo
+              </span>
+              <span className="text-[11px] text-slate-400">Aktualizuje się automatycznie</span>
+            </div>
+          )}
+
+          {/* LIVE A4 PREVIEW (desktop side-by-side) */}
+          {(mode === "quick" || rightTab === "preview") && (
+            <div className="hidden lg:block rounded-xl border border-slate-200 bg-slate-200/70 p-3">
+              <ScaledA4Preview data={data} style={style} />
+            </div>
+          )}
+
+          {/* STYLE SIDEBAR (Custom mode, Style tab) */}
+          {mode === "custom" && rightTab === "style" && (
+            <div className="space-y-4">
           {/* Palette Picker */}
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
@@ -1058,8 +1312,9 @@ export function OfferGenerator({ initialMode, onBack }: OfferGeneratorProps) {
               Przywróć domyślny styl
             </button>
           </div>
-          </aside>
-        )}
+            </div>
+          )}
+        </aside>
       </div>
 
       {/* Off-screen A4 node used for instant PDF/JPG export regardless of active tab */}

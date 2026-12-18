@@ -2,9 +2,29 @@ export interface OfferItem {
   id: string;
   title: string;
   description: string;
-  netPrice: number;
+  quantity: number;
+  unit: string;
+  netPrice: number; // unit net price (total net = quantity * netPrice)
   vatRate: number; // e.g. 23, 8, 5, 0
 }
+
+export interface SavedOfferEntry {
+  id: string;
+  savedAt: string;
+  docNumber: string;
+  clientName: string;
+  currency: string;
+  totalGross: number;
+  data: OfferData;
+  style: OfferStyle;
+}
+
+export const CURRENCIES = [
+  { code: "zł", label: "PLN (zł)" },
+  { code: "EUR", label: "EUR (€)" },
+  { code: "USD", label: "USD ($)" },
+  { code: "GBP", label: "GBP (£)" },
+] as const;
 
 export interface ExtraParam {
   id: string;
@@ -227,6 +247,8 @@ export const DEFAULT_OFFER_DATA: OfferData = {
       id: "1",
       title: "Przygotowanie podłoża i gruntowanie",
       description: "Wyrównanie powierzchni oraz aplikacja gruntu głęboko penetrującego",
+      quantity: 1,
+      unit: "kpl.",
       netPrice: 2400,
       vatRate: 23,
     },
@@ -234,13 +256,17 @@ export const DEFAULT_OFFER_DATA: OfferData = {
       id: "2",
       title: "Układanie płytek gresowych (60×60 cm)",
       description: "Montaż na klej elastyczny klasy C2TE S1, fugowanie epoksydowe",
-      netPrice: 6800,
+      quantity: 40,
+      unit: "m²",
+      netPrice: 170,
       vatRate: 23,
     },
     {
       id: "3",
       title: "Materiały pomocnicze i transport",
       description: "Kleje, fugi, silikony, listwy wykończeniowe oraz dostawa na miejsce",
+      quantity: 1,
+      unit: "kpl.",
       netPrice: 1500,
       vatRate: 23,
     },
@@ -252,3 +278,4 @@ export const DEFAULT_OFFER_DATA: OfferData = {
 
 export const STORAGE_KEY_STYLE = "calkupdf_offer_style_v1";
 export const STORAGE_KEY_COMPANY = "calkupdf_offer_company_v1";
+export const STORAGE_KEY_HISTORY = "calkupdf_offer_history_v1";

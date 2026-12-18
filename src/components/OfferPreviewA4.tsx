@@ -21,11 +21,13 @@ function formatMoney(value: number, currency: string): string {
 export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
   function OfferPreviewA4({ data, style }, ref) {
     const calculatedItems = data.items.map((item) => {
-      const net = Number(item.netPrice) || 0;
+      const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
+      const unitNet = Number(item.netPrice) || 0;
+      const net = qty * unitNet;
       const vatRate = Number(item.vatRate) || 0;
       const vatAmount = (net * vatRate) / 100;
       const gross = net + vatAmount;
-      return { ...item, net, vatRate, vatAmount, gross };
+      return { ...item, qty, unitNet, net, vatRate, vatAmount, gross };
     });
 
     const totalNet = calculatedItems.reduce((sum, i) => sum + i.net, 0);
@@ -537,6 +539,18 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
                       <div style={{ fontWeight: 700, color: "#0F172A" }}>
                         {item.title || "Pozycja bez nazwy"}
                       </div>
+                      {item.qty !== 1 && (
+                        <div
+                          style={{
+                            fontSize: "10px",
+                            fontWeight: 600,
+                            color: "#475569",
+                            marginTop: "1px",
+                          }}
+                        >
+                          {item.qty} {item.unit || "szt."} × {formatMoney(item.unitNet, data.currency)} netto
+                        </div>
+                      )}
                       {item.description && (
                         <div
                           style={{
