@@ -169,33 +169,36 @@ export default function Home() {
                 </div>
 
                 <div className="space-y-3 flex-1">
-                  {/* Active: Generator Ofert */}
+                  {/* Flagship Dark Executive Card: Generator Ofert */}
                   <button
                     type="button"
                     onClick={() => setSection("offers-choice")}
-                    className="group w-full rounded-xl border-2 border-slate-900 bg-slate-900/2 p-4 text-left transition-all hover:bg-amber-50/50 hover:border-amber-600"
+                    className="group relative w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 p-5 text-left text-white shadow-lg ring-1 ring-inset ring-white/10 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl"
                   >
-                    <div className="flex items-center justify-between gap-4">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-amber-500/20 blur-2xl transition-opacity group-hover:opacity-100 opacity-70"
+                    />
+                    <div className="relative flex items-center justify-between gap-4">
                       <div className="flex items-start gap-3.5">
-                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-600 text-white shadow-xs">
+                        <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md ring-1 ring-white/20">
                           <FileText className="h-5 w-5" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-base font-bold text-slate-900 group-hover:text-amber-700">
-                              Generator Ofert PDF / JPG
+                            <span className="text-base font-bold tracking-tight text-white">
+                              {t.offerTitle}
                             </span>
-                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">
-                              Start
+                            <span className="rounded-full bg-amber-500/20 border border-amber-400/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                              PRO
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-slate-600">
-                            Szybka biała kartka A4 lub indywidualny design z logo,
-                            kolorami i znakiem wodnym.
+                          <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                            {t.offerDesc}
                           </p>
                         </div>
                       </div>
-                      <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-amber-600" />
+                      <ArrowRight className="h-5 w-5 shrink-0 text-amber-400 transition-transform duration-200 group-hover:translate-x-1" />
                     </div>
                   </button>
 
@@ -309,28 +312,31 @@ export default function Home() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
-                  {/* Active: Kalkulator Płytek */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 flex-1">
+                  {/* Flagship Dark Executive Card: Kalkulator Płytek */}
                   <button
                     type="button"
                     onClick={() => setSection("calculators")}
-                    className="group rounded-xl border-2 border-slate-900 bg-slate-900/2 p-4 text-left transition-all hover:border-amber-600 hover:bg-amber-50/50 flex flex-col justify-between"
+                    className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 p-5 text-left text-white shadow-lg ring-1 ring-inset ring-white/10 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl flex flex-col justify-between"
                   >
-                    <div>
-                      <div className="flex items-center justify-between mb-2.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-600 text-white shadow-xs">
-                          <Grid2x2 className="h-4 w-4" />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-amber-500/20 blur-2xl"
+                    />
+                    <div className="relative">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md ring-1 ring-white/20">
+                          <Grid2x2 className="h-5 w-5" />
                         </div>
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">
-                          Start
+                        <span className="rounded-full bg-amber-500/20 border border-amber-400/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                          HIT
                         </span>
                       </div>
-                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
-                        Kalkulator Płytek → PDF
+                      <h3 className="text-sm font-bold tracking-tight text-white">
+                        {t.tileTitle}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                        Ściany, podłoga, odpad %, paczki i klej → PDF/JPG lub
-                        prosto do oferty.
+                      <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">
+                        {t.tileDesc}
                       </p>
                     </div>
                   </button>
