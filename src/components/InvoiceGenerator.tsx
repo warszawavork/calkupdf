@@ -21,13 +21,15 @@ export type InvoiceSubtypeId =
   | "purchase-order"
   | "packing-slip";
 
+type VatRateOption = 23 | 8 | 5 | 0 | "zw" | "np";
+
 interface InvoiceItem {
   id: string;
   name: string;
   qty: number;
   unit: string;
   netPrice: number;
-  vatRate: number;
+  vatRate: VatRateOption;
 }
 
 interface InvoiceGeneratorProps {
@@ -160,13 +162,28 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
 
   const rows = items.map((i) => {
     const net = (Number(i.qty) || 0) * (Number(i.netPrice) || 0);
-    const vat = (net * (Number(i.vatRate) || 0)) / 100;
-    return { ...i, net, vat, gross: net + vat };
+    const numericRate = typeof i.vatRate === "number" ? i.vatRate : 0;
+    const vat = (net * numericRate) / 100;
+    const vatLabel = typeof i.vatRate === "number" ? `${i.vatRate}%` : `${i.vatRate}.`;
+    return { ...i, net, vat, gross: net + vat, vatLabel };
   });
 
   const totalNet = rows.reduce((s, r) => s + r.net, 0);
   const totalVat = rows.reduce((s, r) => s + r.vat, 0);
   const totalGross = totalNet + totalVat;
+
+  // Polish Art. 106e mandatory VAT summary grouped by tax rate
+  const vatSummaryByRate = rows.reduce<
+    Record<string, { label: string; net: number; vat: number; gross: number }>
+  >((acc, r) => {
+    if (!acc[r.vatLabel]) {
+      acc[r.vatLabel] = { label: r.vatLabel, net: 0, vat: 0, gross: 0 };
+    }
+    acc[r.vatLabel].net += r.net;
+    acc[r.vatLabel].vat += r.vat;
+    acc[r.vatLabel].gross += r.gross;
+    return acc;
+  }, {});
 
   const updateItem = (id: string, patch: Partial<InvoiceItem>) => {
     setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...patch } : i)));
@@ -347,14 +364,16 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
         >
           <thead>
             <tr style={{ backgroundColor: "#F8FAFC", borderBottom: "1.5px solid #CBD5E1" }}>
-              <th style={{ padding: "8px 6px", textAlign: "center", width: "34px" }}>Lp.</th>
-              <th style={{ padding: "8px 10px", textAlign: "left" }}>Nazwa towaru / usługi</th>
-              <th style={{ padding: "8px 8px", textAlign: "right", width: "74px" }}>Ilość</th>
+              <th style={{ padding: "7px 5px", textAlign: "center", width: "28px" }}>Lp.</th>
+              <th style={{ padding: "7px 8px", textAlign: "left" }}>Nazwa towaru / usługi</th>
+              <th style={{ padding: "7px 6px", textAlign: "right", width: "60px" }}>Ilość</th>
               {cfg.showPrices && (
                 <>
-                  <th style={{ padding: "8px 8px", textAlign: "right", width: "96px" }}>Cena netto</th>
-                  <th style={{ padding: "8px 6px", textAlign: "center", width: "48px" }}>VAT</th>
-                  <th style={{ padding: "8px 10px", textAlign: "right", width: "110px" }}>Brutto</th>
+                  <th style={{ padding: "7px 6px", textAlign: "right", width: "80px" }}>Cena netto</th>
+                  <th style={{ padding: "7px 6px", textAlign: "right", width: "86px" }}>Wart. netto</th>
+                  <th style={{ padding: "7px 5px", textAlign: "center", width: "42px" }}>VAT</th>
+                  <th style={{ padding: "7px 6px", textAlign: "right", width: "76px" }}>Kwota VAT</th>
+                  <th style={{ padding: "7px 8px", textAlign: "right", width: "92px" }}>Wart. brutto</th>
                 </>
               )}
             </tr>
@@ -362,24 +381,30 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
           <tbody>
             {rows.map((r, idx) => (
               <tr key={r.id} style={{ borderBottom: "1px solid #E2E8F0" }}>
-                <td style={{ padding: "8px 6px", textAlign: "center", color: "#64748B" }}>
+                <td style={{ padding: "7px 5px", textAlign: "center", color: "#64748B" }}>
                   {idx + 1}
                 </td>
-                <td style={{ padding: "8px 10px", fontWeight: 600 }}>
+                <td style={{ padding: "7px 8px", fontWeight: 600 }}>
                   {r.name || "Pozycja"}
                 </td>
-                <td style={{ padding: "8px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                <td style={{ padding: "7px 6px", textAlign: "right", whiteSpace: "nowrap" }}>
                   {r.qty} {r.unit}
                 </td>
                 {cfg.showPrices && (
                   <>
-                    <td style={{ padding: "8px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                    <td style={{ padding: "7px 6px", textAlign: "right", whiteSpace: "nowrap" }}>
                       {fmt(r.netPrice, currency)}
                     </td>
-                    <td style={{ padding: "8px 6px", textAlign: "center" }}>{r.vatRate}%</td>
+                    <td style={{ padding: "7px 6px", textAlign: "right", whiteSpace: "nowrap" }}>
+                      {fmt(r.net, currency)}
+                    </td>
+                    <td style={{ padding: "7px 5px", textAlign: "center" }}>{r.vatLabel}</td>
+                    <td style={{ padding: "7px 6px", textAlign: "right", whiteSpace: "nowrap" }}>
+                      {fmt(r.vat, currency)}
+                    </td>
                     <td
                       style={{
-                        padding: "8px 10px",
+                        padding: "7px 8px",
                         textAlign: "right",
                         fontWeight: 700,
                         whiteSpace: "nowrap",
@@ -393,6 +418,45 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
             ))}
           </tbody>
         </table>
+
+        {/* Mandatory Polish Art. 106e VAT Summary Table by Rate */}
+        {cfg.showPrices && (
+          <div style={{ marginTop: "18px", display: "flex", justifyContent: "flex-end" }}>
+            <table
+              style={{
+                width: "420px",
+                borderCollapse: "collapse",
+                fontSize: "10.5px",
+                border: "1px solid #CBD5E1",
+              }}
+            >
+              <thead>
+                <tr style={{ backgroundColor: "#F8FAFC", borderBottom: "1px solid #CBD5E1" }}>
+                  <th style={{ padding: "6px 8px", textAlign: "left" }}>Stawka VAT</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Wartość netto</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Kwota VAT</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Wartość brutto</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.values(vatSummaryByRate).map((row) => (
+                  <tr key={row.label} style={{ borderBottom: "1px solid #E2E8F0" }}>
+                    <td style={{ padding: "5px 8px", fontWeight: 600 }}>{row.label}</td>
+                    <td style={{ padding: "5px 8px", textAlign: "right" }}>{fmt(row.net, currency)}</td>
+                    <td style={{ padding: "5px 8px", textAlign: "right" }}>{fmt(row.vat, currency)}</td>
+                    <td style={{ padding: "5px 8px", textAlign: "right", fontWeight: 600 }}>{fmt(row.gross, currency)}</td>
+                  </tr>
+                ))}
+                <tr style={{ backgroundColor: "#F8FAFC", fontWeight: 800 }}>
+                  <td style={{ padding: "6px 8px" }}>RAZEM</td>
+                  <td style={{ padding: "6px 8px", textAlign: "right" }}>{fmt(totalNet, currency)}</td>
+                  <td style={{ padding: "6px 8px", textAlign: "right" }}>{fmt(totalVat, currency)}</td>
+                  <td style={{ padding: "6px 8px", textAlign: "right", color: "#D97706" }}>{fmt(totalGross, currency)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {/* Summary */}
         {cfg.showPrices && (
@@ -750,16 +814,24 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                         className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
                       />
                       <select
-                        value={item.vatRate}
-                        onChange={(e) =>
-                          updateItem(item.id, { vatRate: Number(e.target.value) })
-                        }
+                        value={String(item.vatRate)}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          updateItem(item.id, {
+                            vatRate:
+                              v === "zw" || v === "np"
+                                ? v
+                                : (Number(v) as 23 | 8 | 5 | 0),
+                          });
+                        }}
                         className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
                       >
-                        <option value={23}>23%</option>
-                        <option value={8}>8%</option>
-                        <option value={5}>5%</option>
-                        <option value={0}>0%</option>
+                        <option value="23">23%</option>
+                        <option value="8">8%</option>
+                        <option value="5">5%</option>
+                        <option value="0">0%</option>
+                        <option value="zw">zw.</option>
+                        <option value="np">np.</option>
                       </select>
                     </>
                   ) : (
