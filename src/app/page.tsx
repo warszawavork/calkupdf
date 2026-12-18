@@ -199,6 +199,7 @@ export default function Home() {
 
                 <div className="space-y-3 flex-1">
                   {/* Flagship Dark Executive Card: Generator Ofert */}
+                  {matches("oferta quote wycena kosztorys pdf jpg logo") && (
                   <button
                     type="button"
                     onClick={() => setSection("offers-choice")}
@@ -230,8 +231,10 @@ export default function Home() {
                       <ArrowRight className="h-5 w-5 shrink-0 text-amber-400 transition-transform duration-200 group-hover:translate-x-1" />
                     </div>
                   </button>
+                  )}
 
                   {/* Clickable Hub: Generator Faktur i Dokumentów (5 typów) */}
+                  {matches("faktura vat invoice proforma receipt rachunek po purchase order wz packing slip") && (
                   <button
                     type="button"
                     onClick={() => setSection("invoices-hub")}
@@ -259,8 +262,10 @@ export default function Home() {
                       <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-slate-900" />
                     </div>
                   </button>
+                  )}
 
                   {/* LIVE: Generator CMR (Logistyka / Transport) */}
+                  {matches("cmr list przewozowy transport logistyka spedycja consignment") && (
                   <button
                     type="button"
                     onClick={() => setSection("cmr-editor")}
@@ -288,8 +293,10 @@ export default function Home() {
                       <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-blue-700" />
                     </div>
                   </button>
+                  )}
 
                   {/* LIVE: Protokół Odbioru Prac */}
+                  {matches("protokol odbioru prac roboty remont protocol handover") && (
                   <button
                     type="button"
                     onClick={() => setSection("protocol-editor")}
@@ -317,6 +324,7 @@ export default function Home() {
                       <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-slate-900" />
                     </div>
                   </button>
+                  )}
                 </div>
               </section>
 
@@ -343,6 +351,7 @@ export default function Home() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 flex-1">
                   {/* Flagship Dark Executive Card: Kalkulator Płytek */}
+                  {matches("plytki płytki gres glazura tiles paczki odpad klej") && (
                   <button
                     type="button"
                     onClick={() => setSection("calculators")}
@@ -369,8 +378,10 @@ export default function Home() {
                       </p>
                     </div>
                   </button>
+                  )}
 
                   {/* Active: Kalkulator Marży i VAT */}
+                  {matches("marza marża narzut vat netto brutto zysk margin markup") && (
                   <button
                     type="button"
                     onClick={() => setSection("calc-margin")}
@@ -393,8 +404,10 @@ export default function Home() {
                       </p>
                     </div>
                   </button>
+                  )}
 
                   {/* Active: Kalkulator Farby */}
+                  {matches("farba malowanie sciany sufit litry wiadra paint") && (
                   <button
                     type="button"
                     onClick={() => setSection("calc-paint")}
@@ -417,8 +430,10 @@ export default function Home() {
                       </p>
                     </div>
                   </button>
+                  )}
 
                   {/* Active: Kalkulator Paneli */}
+                  {matches("panele podloga podłoga podklad listwy flooring laminate") && (
                   <button
                     type="button"
                     onClick={() => setSection("calc-flooring")}
@@ -441,6 +456,7 @@ export default function Home() {
                       </p>
                     </div>
                   </button>
+                  )}
                 </div>
               </section>
             </div>
