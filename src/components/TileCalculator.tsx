@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import { OfferItem } from "@/types/offer";
+import { AdSlot } from "./AdSlot";
 
 interface Surface {
   id: string;
@@ -576,6 +577,9 @@ export function TileCalculator({
               </div>
             </div>
           </div>
+
+          {/* AdSense-ready Sidebar Rectangle Slot */}
+          <AdSlot variant="rectangle" slotId="tile-sidebar-rect" />
         </aside>
       </div>
 

@@ -16,6 +16,7 @@ import { MarginVatCalculator } from "@/components/MarginVatCalculator";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { FoxMascot } from "@/components/FoxMascot";
+import { AdSlot } from "@/components/AdSlot";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
 import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
 import { OfferItem } from "@/types/offer";
@@ -407,6 +408,11 @@ export default function Home() {
                   </button>
                 </div>
               </section>
+            </div>
+
+            {/* AdSense-ready Horizontal Slot (CLS-safe) */}
+            <div className="mt-8">
+              <AdSlot variant="leaderboard" slotId="home-mid-leaderboard" />
             </div>
 
             {/* 3-Card Trust / Why CalcuPDF Feature Strip + Fox Mascot below the fold */}

@@ -39,6 +39,7 @@ import {
 import { OfferPreviewA4 } from "./OfferPreviewA4";
 import { ScaledA4Preview } from "./ScaledA4Preview";
 import { SignaturePad } from "./SignaturePad";
+import { AdSlot } from "./AdSlot";
 
 const INDUSTRY_TEMPLATES: { label: string; items: OfferItem[] }[] = [
   {
@@ -1544,6 +1545,11 @@ export function OfferGenerator({
           sekcje w prawym panelu).
         </div>
       )}
+
+      {/* AdSense-ready Horizontal Slot between Generator & SEO Guide */}
+      <div className="mt-8">
+        <AdSlot variant="leaderboard" slotId="offer-mid-leaderboard" />
+      </div>
 
       {/* SEO & AdSense Value Guide + FAQ below Offer Generator */}
       <section className="mt-10 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs">
