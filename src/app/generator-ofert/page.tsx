@@ -14,9 +14,32 @@ export const metadata: Metadata = {
   },
 };
 
+const offerJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    {
+      "@type": "ListItem",
+      position: 1,
+      name: "CalcuPDF",
+      item: "https://calkupdf.vercel.app/",
+    },
+    {
+      "@type": "ListItem",
+      position: 2,
+      name: "Generator Ofert PDF i JPG",
+      item: "https://calkupdf.vercel.app/generator-ofert",
+    },
+  ],
+};
+
 export default function GeneratorOfertPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(offerJsonLd) }}
+      />
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur shadow-xs">
         <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between px-4 sm:px-8">
           <Link href="/" className="flex items-center gap-3 group">
