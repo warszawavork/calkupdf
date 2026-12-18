@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ActiveSection, Navbar } from "@/components/Navbar";
 import { OfferGenerator, OfferMode } from "@/components/OfferGenerator";
+import { SiteFooter } from "@/components/SiteFooter";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
 import {
   FileText,
@@ -461,6 +462,8 @@ export default function Home() {
           </div>
         )}
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
