@@ -105,70 +105,28 @@ export default function Home() {
         {/* 1. WELCOME PAGE (STRONA GŁÓWNA) — MODERN 3D LUXURY SAAS MESH */}
         {section === "home" && (
           <div className="relative overflow-hidden bg-luxury-mesh">
-            <div className="relative mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8">
-            {/* Compact, Action-First Hero so Tools Appear Immediately Above the Fold */}
-            <div className="mx-auto max-w-4xl text-center mb-7">
-              <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-amber-200/80 bg-white/90 px-3.5 py-1 text-[11px] font-semibold text-slate-700 shadow-xs mb-3">
-                <span className="text-amber-600 font-bold">12 narzędzi A4</span>
-                <span className="text-slate-300">•</span>
-                <span>PDF + JPG</span>
-                <span className="text-slate-300">•</span>
-                <span className="text-emerald-700">
-                  {lang === "pl" ? "100% za darmo i bez rejestracji" : "100% Free & No Signup"}
-                </span>
+            <div className="relative mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-9">
+            {/* Ultra-Light, Airy, Magnetic Hero — Zero Clutter, Instant Focus on Tools */}
+            <div className="mx-auto max-w-3xl text-center mb-8">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-200/70 bg-white/80 px-3.5 py-1 text-[11px] font-semibold text-slate-600 shadow-2xs backdrop-blur mb-3">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                {lang === "pl"
+                  ? "100% za darmo · Bez rejestracji · Pliki PDF i JPG"
+                  : "100% Free · No Signup · Instant PDF & JPG"}
               </div>
 
-              <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.12]">
                 {t.heroTitle1}
                 <span className="bg-gradient-to-r from-amber-600 to-orange-500 bg-clip-text text-transparent">
                   {t.heroTitleAccent}
                 </span>
               </h1>
 
-              {/* Compact Search Bar + 1-Click Quick Launch Pills */}
-              <div className="mx-auto mt-4 max-w-lg space-y-3">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={
-                      lang === "pl"
-                        ? "Szukaj narzędzia (oferta, faktura, CMR, płytki, farba)..."
-                        : "Search tools (quote, invoice, CMR, tiles, paint)..."
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white/95 py-2.5 pl-10 pr-10 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md px-1.5 py-0.5 text-xs font-bold text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center justify-center gap-1.5">
-                  {[
-                    { label: lang === "pl" ? "⚡ Oferta A4" : "⚡ Quote A4", action: () => setSection("offers-choice") },
-                    { label: lang === "pl" ? "🧾 Faktura VAT" : "🧾 VAT Invoice", action: () => openInvoiceEditor("vat-invoice") },
-                    { label: lang === "pl" ? "🚚 List CMR" : "🚚 CMR Note", action: () => setSection("cmr-editor") },
-                    { label: lang === "pl" ? "📐 Płytki → PDF" : "📐 Tiles → PDF", action: () => setSection("calculators") },
-                  ].map((pill) => (
-                    <button
-                      key={pill.label}
-                      type="button"
-                      onClick={pill.action}
-                      className="rounded-full border border-slate-200/90 bg-white/90 px-3 py-1 text-[11px] font-semibold text-slate-700 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-amber-500 hover:text-amber-700 hover:shadow-xs"
-                    >
-                      {pill.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <p className="mt-3 text-sm sm:text-base text-slate-500 max-w-xl mx-auto leading-relaxed">
+                {lang === "pl"
+                  ? "Wybierz gotowy generator lub kalkulator poniżej i pobierz czysty dokument A4 w mniej niż minutę."
+                  : "Pick a generator or calculator below and download a crisp A4 document in under a minute."}
+              </p>
             </div>
 
             {/* 2 Main Bento Columns: Left = Generators, Right = Calculators */}
