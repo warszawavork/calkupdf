@@ -12,9 +12,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#0F172A",
     icons: [
       {
-        src: "/icon.svg",
-        sizes: "any",
-        type: "image/svg+xml",
+        src: "/assets/fox-logo-3d.jpg",
+        sizes: "512x512",
+        type: "image/jpeg",
       },
     ],
   };
