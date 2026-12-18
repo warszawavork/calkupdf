@@ -1,0 +1,764 @@
+"use client";
+
+import React, { useRef, useState } from "react";
+import {
+  ArrowLeft,
+  Download,
+  Image as ImageIcon,
+  Plus,
+  Trash2,
+  Eye,
+  Edit3,
+} from "lucide-react";
+import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
+import { CURRENCIES } from "@/types/offer";
+
+export type InvoiceSubtypeId =
+  | "vat-invoice"
+  | "proforma"
+  | "receipt"
+  | "purchase-order"
+  | "packing-slip";
+
+interface InvoiceItem {
+  id: string;
+  name: string;
+  qty: number;
+  unit: string;
+  netPrice: number;
+  vatRate: number;
+}
+
+interface InvoiceGeneratorProps {
+  subtype: InvoiceSubtypeId;
+  onBack: () => void;
+}
+
+const SUBTYPE_CONFIG: Record<
+  InvoiceSubtypeId,
+  {
+    title: string;
+    badge: string;
+    prefix: string;
+    sellerLabel: string;
+    buyerLabel: string;
+    showPrices: boolean;
+    paidBadge?: string;
+  }
+> = {
+  "vat-invoice": {
+    title: "Generator Faktury VAT",
+    badge: "FAKTURA VAT",
+    prefix: "FV/2026/12/001",
+    sellerLabel: "SPRZEDAWCA",
+    buyerLabel: "NABYWCA",
+    showPrices: true,
+  },
+  proforma: {
+    title: "Generator Faktury Proforma",
+    badge: "FAKTURA PROFORMA",
+    prefix: "PRO/2026/12/001",
+    sellerLabel: "WYSTAWCA",
+    buyerLabel: "NABYWCA",
+    showPrices: true,
+  },
+  receipt: {
+    title: "Generator Rachunku / Receipt",
+    badge: "RACHUNEK / RECEIPT",
+    prefix: "RACH/2026/12/001",
+    sellerLabel: "WYSTAWCA",
+    buyerLabel: "PŁATNIK / KLIENT",
+    showPrices: true,
+    paidBadge: "OPŁACONO",
+  },
+  "purchase-order": {
+    title: "Generator Zamówienia Zakupu (PO)",
+    badge: "PURCHASE ORDER (PO)",
+    prefix: "PO/2026/12/001",
+    sellerLabel: "ZAMAWIAJĄCY",
+    buyerLabel: "DOSTAWCA",
+    showPrices: true,
+  },
+  "packing-slip": {
+    title: "Specyfikacja Wysyłkowa / WZ",
+    badge: "PACKING SLIP / WZ",
+    prefix: "WZ/2026/12/001",
+    sellerLabel: "NADAWCA",
+    buyerLabel: "ODBIORCA",
+    showPrices: false,
+  },
+};
+
+function fmt(val: number, currency: string) {
+  return `${(Math.round(val * 100) / 100).toLocaleString("pl-PL", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} ${currency}`;
+}
+
+export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
+  const cfg = SUBTYPE_CONFIG[subtype];
+  const today = new Date().toISOString().slice(0, 10);
+
+  const [docNumber, setDocNumber] = useState(cfg.prefix);
+  const [issueDate, setIssueDate] = useState(today);
+  const [saleDate, setSaleDate] = useState(today);
+  const [dueDate, setDueDate] = useState(today);
+  const [paymentMethod, setPaymentMethod] = useState("Przelew bankowy");
+  const [bankAccount, setBankAccount] = useState(
+    "PL 00 0000 0000 0000 0000 0000 0000"
+  );
+  const [currency, setCurrency] = useState("zł");
+
+  const [sellerName, setSellerName] = useState("TWOJA FIRMA SP. Z O.O.");
+  const [sellerNip, setSellerNip] = useState("123-456-78-90");
+  const [sellerAddress, setSellerAddress] = useState(
+    "ul. Przykładowa 12, 00-001 Warszawa"
+  );
+
+  const [buyerName, setBuyerName] = useState("KLIENT BIZNESOWY SP. Z O.O.");
+  const [buyerNip, setBuyerNip] = useState("987-654-32-10");
+  const [buyerAddress, setBuyerAddress] = useState(
+    "ul. Odbiorcza 5, 30-001 Kraków"
+  );
+
+  const [items, setItems] = useState<InvoiceItem[]>([
+    {
+      id: "1",
+      name: "Usługa projektowa / realizacja zlecenia",
+      qty: 1,
+      unit: "szt.",
+      netPrice: 2500,
+      vatRate: subtype === "receipt" ? 0 : 23,
+    },
+    {
+      id: "2",
+      name: "Dostawa i materiały pomocnicze",
+      qty: 2,
+      unit: "kpl.",
+      netPrice: 450,
+      vatRate: subtype === "receipt" ? 0 : 23,
+    },
+  ]);
+
+  const [activeView, setActiveView] = useState<"edit" | "preview">("edit");
+  const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
+  const exportRef = useRef<HTMLDivElement>(null);
+
+  const rows = items.map((i) => {
+    const net = (Number(i.qty) || 0) * (Number(i.netPrice) || 0);
+    const vat = (net * (Number(i.vatRate) || 0)) / 100;
+    return { ...i, net, vat, gross: net + vat };
+  });
+
+  const totalNet = rows.reduce((s, r) => s + r.net, 0);
+  const totalVat = rows.reduce((s, r) => s + r.vat, 0);
+  const totalGross = totalNet + totalVat;
+
+  const updateItem = (id: string, patch: Partial<InvoiceItem>) => {
+    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...patch } : i)));
+  };
+
+  const addItem = () => {
+    setItems((prev) => [
+      ...prev,
+      {
+        id: String(Date.now()),
+        name: "",
+        qty: 1,
+        unit: "szt.",
+        netPrice: 0,
+        vatRate: subtype === "receipt" ? 0 : 23,
+      },
+    ]);
+  };
+
+  const removeItem = (id: string) => {
+    setItems((prev) => prev.filter((i) => i.id !== id));
+  };
+
+  const handleExportPDF = async () => {
+    if (!exportRef.current) return;
+    setExporting("pdf");
+    try {
+      await exportElementToPdf(exportRef.current, docNumber || subtype);
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleExportJPG = async () => {
+    if (!exportRef.current) return;
+    setExporting("jpg");
+    try {
+      await exportElementToJpg(exportRef.current, docNumber || subtype);
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const renderA4Sheet = (refProp?: React.Ref<HTMLDivElement>) => (
+    <div
+      ref={refProp}
+      style={{
+        width: "794px",
+        minHeight: "1123px",
+        backgroundColor: "#FFFFFF",
+        color: "#0F172A",
+        fontFamily:
+          'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+      }}
+    >
+      <div style={{ height: "6px", backgroundColor: "#0F172A" }} />
+      <div style={{ padding: "36px 46px", flex: 1 }}>
+        {/* Header */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            borderBottom: "1px solid #E2E8F0",
+            paddingBottom: "18px",
+          }}
+        >
+          <div>
+            <div
+              style={{
+                display: "inline-block",
+                backgroundColor: "#0F172A",
+                color: "#FFFFFF",
+                fontSize: "11px",
+                fontWeight: 700,
+                letterSpacing: "0.08em",
+                padding: "6px 14px",
+                borderRadius: "4px",
+              }}
+            >
+              {cfg.badge}
+            </div>
+            <div style={{ fontSize: "20px", fontWeight: 800, marginTop: "8px" }}>
+              Nr: {docNumber}
+            </div>
+            {cfg.paidBadge && (
+              <div
+                style={{
+                  display: "inline-block",
+                  marginTop: "6px",
+                  border: "1.5px solid #15803D",
+                  color: "#15803D",
+                  fontSize: "10px",
+                  fontWeight: 800,
+                  padding: "2px 8px",
+                  borderRadius: "4px",
+                }}
+              >
+                ✓ {cfg.paidBadge}
+              </div>
+            )}
+          </div>
+
+          <div style={{ textAlign: "right", fontSize: "11px", color: "#475569", lineHeight: 1.6 }}>
+            <div>
+              Data wystawienia: <strong style={{ color: "#0F172A" }}>{issueDate}</strong>
+            </div>
+            <div>
+              Data sprzedaży / wydania: <strong style={{ color: "#0F172A" }}>{saleDate}</strong>
+            </div>
+            {cfg.showPrices && (
+              <div>
+                Termin płatności: <strong style={{ color: "#0F172A" }}>{dueDate}</strong>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Seller / Buyer */}
+        <div
+          style={{
+            marginTop: "20px",
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "18px",
+          }}
+        >
+          <div style={{ border: "1px solid #E2E8F0", borderRadius: "8px", padding: "14px" }}>
+            <div style={{ fontSize: "10px", fontWeight: 700, color: "#D97706" }}>
+              {cfg.sellerLabel}
+            </div>
+            <div style={{ fontSize: "14px", fontWeight: 800, marginTop: "4px" }}>
+              {sellerName}
+            </div>
+            <div style={{ fontSize: "11px", color: "#475569", marginTop: "4px" }}>
+              {sellerAddress}
+            </div>
+            {sellerNip && (
+              <div style={{ fontSize: "11px", color: "#0F172A", marginTop: "4px" }}>
+                NIP / Tax ID: <strong>{sellerNip}</strong>
+              </div>
+            )}
+          </div>
+
+          <div style={{ border: "1px solid #E2E8F0", borderRadius: "8px", padding: "14px" }}>
+            <div style={{ fontSize: "10px", fontWeight: 700, color: "#D97706" }}>
+              {cfg.buyerLabel}
+            </div>
+            <div style={{ fontSize: "14px", fontWeight: 800, marginTop: "4px" }}>
+              {buyerName}
+            </div>
+            <div style={{ fontSize: "11px", color: "#475569", marginTop: "4px" }}>
+              {buyerAddress}
+            </div>
+            {buyerNip && (
+              <div style={{ fontSize: "11px", color: "#0F172A", marginTop: "4px" }}>
+                NIP / Tax ID: <strong>{buyerNip}</strong>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Items Table */}
+        <table
+          style={{
+            width: "100%",
+            marginTop: "24px",
+            borderCollapse: "collapse",
+            fontSize: "11px",
+            border: "1px solid #CBD5E1",
+          }}
+        >
+          <thead>
+            <tr style={{ backgroundColor: "#F8FAFC", borderBottom: "1.5px solid #CBD5E1" }}>
+              <th style={{ padding: "8px 6px", textAlign: "center", width: "34px" }}>Lp.</th>
+              <th style={{ padding: "8px 10px", textAlign: "left" }}>Nazwa towaru / usługi</th>
+              <th style={{ padding: "8px 8px", textAlign: "right", width: "74px" }}>Ilość</th>
+              {cfg.showPrices && (
+                <>
+                  <th style={{ padding: "8px 8px", textAlign: "right", width: "96px" }}>Cena netto</th>
+                  <th style={{ padding: "8px 6px", textAlign: "center", width: "48px" }}>VAT</th>
+                  <th style={{ padding: "8px 10px", textAlign: "right", width: "110px" }}>Brutto</th>
+                </>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, idx) => (
+              <tr key={r.id} style={{ borderBottom: "1px solid #E2E8F0" }}>
+                <td style={{ padding: "8px 6px", textAlign: "center", color: "#64748B" }}>
+                  {idx + 1}
+                </td>
+                <td style={{ padding: "8px 10px", fontWeight: 600 }}>
+                  {r.name || "Pozycja"}
+                </td>
+                <td style={{ padding: "8px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                  {r.qty} {r.unit}
+                </td>
+                {cfg.showPrices && (
+                  <>
+                    <td style={{ padding: "8px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                      {fmt(r.netPrice, currency)}
+                    </td>
+                    <td style={{ padding: "8px 6px", textAlign: "center" }}>{r.vatRate}%</td>
+                    <td
+                      style={{
+                        padding: "8px 10px",
+                        textAlign: "right",
+                        fontWeight: 700,
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {fmt(r.gross, currency)}
+                    </td>
+                  </>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {/* Summary */}
+        {cfg.showPrices && (
+          <div
+            style={{
+              marginTop: "22px",
+              border: "1.5px solid #0F172A",
+              borderRadius: "6px",
+              padding: "14px 18px",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px" }}>
+              <span>Razem netto:</span>
+              <strong>{fmt(totalNet, currency)}</strong>
+            </div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                fontSize: "11.5px",
+                marginTop: "4px",
+              }}
+            >
+              <span>Podatek VAT:</span>
+              <strong>{fmt(totalVat, currency)}</strong>
+            </div>
+            <div
+              style={{
+                marginTop: "10px",
+                paddingTop: "10px",
+                borderTop: "1.5px solid #D97706",
+                display: "flex",
+                justifyContent: "space-between",
+                fontSize: "16px",
+                fontWeight: 800,
+                color: "#D97706",
+              }}
+            >
+              <span>DO ZAPŁATY BRUTTO:</span>
+              <span>{fmt(totalGross, currency)}</span>
+            </div>
+            <div style={{ marginTop: "8px", fontSize: "10.5px", color: "#475569" }}>
+              Metoda płatności: <strong>{paymentMethod}</strong> · Konto:{" "}
+              <strong>{bankAccount}</strong>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div
+        style={{
+          padding: "12px 46px",
+          borderTop: "1px solid #E2E8F0",
+          fontSize: "9.5px",
+          color: "#64748B",
+          display: "flex",
+          justifyContent: "space-between",
+        }}
+      >
+        <span>{sellerName} · Dokument wygenerowany pomocniczo w CalkuPDF</span>
+        <span>Strona 1 z 1</span>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            className="mt-1 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-xs hover:bg-slate-50"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              {cfg.title}
+            </h1>
+            <p className="text-sm text-slate-500">
+              Wypełnij dane i pobierz gotowy dokument A4 w PDF lub JPG.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setActiveView("edit")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${
+                activeView === "edit"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600"
+              }`}
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              Edytuj
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView("preview")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${
+                activeView === "preview"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600"
+              }`}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              Podgląd A4
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleExportJPG}
+            disabled={exporting !== null}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            <ImageIcon className="h-4 w-4" />
+            {exporting === "jpg" ? "Generowanie..." : "JPG"}
+          </button>
+          <button
+            type="button"
+            onClick={handleExportPDF}
+            disabled={exporting !== null}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" />
+            {exporting === "pdf" ? "Generowanie..." : "Pobierz PDF"}
+          </button>
+        </div>
+      </div>
+
+      {activeView === "edit" ? (
+        <div className="mx-auto max-w-4xl space-y-5">
+          {/* Meta */}
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs grid grid-cols-1 gap-4 sm:grid-cols-4">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600">
+                Numer dokumentu
+              </label>
+              <input
+                type="text"
+                value={docNumber}
+                onChange={(e) => setDocNumber(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600">
+                Data wystawienia
+              </label>
+              <input
+                type="date"
+                value={issueDate}
+                onChange={(e) => setIssueDate(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600">
+                Data sprzedaży
+              </label>
+              <input
+                type="date"
+                value={saleDate}
+                onChange={(e) => setSaleDate(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600">
+                Termin płatności
+              </label>
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+          </section>
+
+          {/* Seller & Buyer */}
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <div className="space-y-2.5">
+              <div className="text-xs font-bold uppercase text-amber-600">
+                {cfg.sellerLabel}
+              </div>
+              <input
+                type="text"
+                value={sellerName}
+                onChange={(e) => setSellerName(e.target.value)}
+                placeholder="Nazwa firmy"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                value={sellerNip}
+                onChange={(e) => setSellerNip(e.target.value)}
+                placeholder="NIP / Tax ID"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                value={sellerAddress}
+                onChange={(e) => setSellerAddress(e.target.value)}
+                placeholder="Adres"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="text-xs font-bold uppercase text-amber-600">
+                {cfg.buyerLabel}
+              </div>
+              <input
+                type="text"
+                value={buyerName}
+                onChange={(e) => setBuyerName(e.target.value)}
+                placeholder="Nazwa nabywcy"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                value={buyerNip}
+                onChange={(e) => setBuyerNip(e.target.value)}
+                placeholder="NIP / Tax ID"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                value={buyerAddress}
+                onChange={(e) => setBuyerAddress(e.target.value)}
+                placeholder="Adres"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+          </section>
+
+          {/* Items */}
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
+                Pozycje dokumentu
+              </h2>
+              <div className="flex items-center gap-2">
+                {cfg.showPrices && (
+                  <select
+                    value={currency}
+                    onChange={(e) => setCurrency(e.target.value)}
+                    className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold"
+                  >
+                    {CURRENCIES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  type="button"
+                  onClick={addItem}
+                  className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Dodaj pozycję
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {items.map((item) => (
+                <div
+                  key={item.id}
+                  className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_72px_72px_108px_76px_36px]"
+                >
+                  <input
+                    type="text"
+                    value={item.name}
+                    onChange={(e) => updateItem(item.id, { name: e.target.value })}
+                    placeholder="Nazwa towaru lub usługi"
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                  />
+                  <input
+                    type="number"
+                    min={0.01}
+                    step="any"
+                    value={item.qty}
+                    onChange={(e) =>
+                      updateItem(item.id, { qty: parseFloat(e.target.value) || 1 })
+                    }
+                    className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
+                  />
+                  <input
+                    type="text"
+                    value={item.unit}
+                    onChange={(e) => updateItem(item.id, { unit: e.target.value })}
+                    className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
+                  />
+                  {cfg.showPrices ? (
+                    <>
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        value={item.netPrice}
+                        onChange={(e) =>
+                          updateItem(item.id, {
+                            netPrice: parseFloat(e.target.value) || 0,
+                          })
+                        }
+                        className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
+                      />
+                      <select
+                        value={item.vatRate}
+                        onChange={(e) =>
+                          updateItem(item.id, { vatRate: Number(e.target.value) })
+                        }
+                        className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
+                      >
+                        <option value={23}>23%</option>
+                        <option value={8}>8%</option>
+                        <option value={5}>5%</option>
+                        <option value={0}>0%</option>
+                      </select>
+                    </>
+                  ) : (
+                    <div className="sm:col-span-2" />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => removeItem(item.id)}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 hover:text-red-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {cfg.showPrices && (
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  placeholder="Metoda płatności"
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  value={bankAccount}
+                  onChange={(e) => setBankAccount(e.target.value)}
+                  placeholder="Numer konta bankowego"
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+            )}
+          </section>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-200/70 p-4">
+          <div className="mx-auto w-[794px] shadow-xl">{renderA4Sheet()}</div>
+        </div>
+      )}
+
+      {/* Off-screen export copy */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          left: "-10000px",
+          top: 0,
+          pointerEvents: "none",
+          zIndex: -1,
+        }}
+      >
+        {renderA4Sheet(exportRef)}
+      </div>
+    </div>
+  );
+}

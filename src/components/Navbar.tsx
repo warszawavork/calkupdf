@@ -8,6 +8,7 @@ export type ActiveSection =
   | "offers-choice"
   | "offers-editor"
   | "invoices-hub"
+  | "invoices-editor"
   | "calculators";
 
 interface NavbarProps {
@@ -19,7 +20,8 @@ export function Navbar({ activeSection, onNavigate }: NavbarProps) {
   const isOffers =
     activeSection === "offers-choice" ||
     activeSection === "offers-editor" ||
-    activeSection === "invoices-hub";
+    activeSection === "invoices-hub" ||
+    activeSection === "invoices-editor";
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur shadow-xs">

@@ -4,7 +4,12 @@ import { useState } from "react";
 import { ActiveSection, Navbar } from "@/components/Navbar";
 import { OfferGenerator, OfferMode } from "@/components/OfferGenerator";
 import { TileCalculator } from "@/components/TileCalculator";
+import {
+  InvoiceGenerator,
+  InvoiceSubtypeId,
+} from "@/components/InvoiceGenerator";
 import { SiteFooter } from "@/components/SiteFooter";
+import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
 import { OfferItem } from "@/types/offer";
 import {
@@ -27,6 +32,8 @@ import {
 export default function Home() {
   const [section, setSection] = useState<ActiveSection>("home");
   const [offerMode, setOfferMode] = useState<OfferMode>("custom");
+  const [invoiceSubtype, setInvoiceSubtype] =
+    useState<InvoiceSubtypeId>("vat-invoice");
   const [transferredItems, setTransferredItems] = useState<OfferItem[] | null>(
     null
   );
@@ -35,6 +42,11 @@ export default function Home() {
     setOfferMode(mode);
     setTransferredItems(items ?? null);
     setSection("offers-editor");
+  };
+
+  const openInvoiceEditor = (subtype: InvoiceSubtypeId) => {
+    setInvoiceSubtype(subtype);
+    setSection("invoices-editor");
   };
 
   return (
@@ -430,9 +442,13 @@ export default function Home() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {INVOICE_SUBTYPES.map((item) => (
-                <div
+                <button
                   key={item.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between"
+                  type="button"
+                  onClick={() =>
+                    openInvoiceEditor(item.id as InvoiceSubtypeId)
+                  }
+                  className="group rounded-2xl border-2 border-slate-200 bg-white p-6 text-left shadow-xs transition-all hover:border-slate-900 hover:shadow-md flex flex-col justify-between"
                 >
                   <div>
                     <div className="mb-3 flex items-center justify-between gap-2">
@@ -443,7 +459,7 @@ export default function Home() {
                         {item.enTitle}
                       </span>
                     </div>
-                    <h2 className="text-lg font-bold text-slate-900">
+                    <h2 className="text-lg font-bold text-slate-900 group-hover:text-amber-700">
                       {item.title}
                     </h2>
                     <p className="mt-2 text-xs text-slate-600 leading-relaxed">
@@ -452,17 +468,27 @@ export default function Home() {
                   </div>
 
                   <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-[11px] font-mono text-slate-400">
-                      {item.slug}
+                    <span className="text-xs font-bold text-slate-900 group-hover:text-amber-600 inline-flex items-center gap-1">
+                      Otwórz generator
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                     </span>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-500">
-                      W budowie
+                    <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                      Aktywne
                     </span>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
+        )}
+
+        {/* 4B. LIVE INVOICE / SALES DOCUMENT EDITOR */}
+        {section === "invoices-editor" && (
+          <InvoiceGenerator
+            key={invoiceSubtype}
+            subtype={invoiceSubtype}
+            onBack={() => setSection("invoices-hub")}
+          />
         )}
 
         {/* 5. LIVE TILE CALCULATOR -> PDF/JPG & TRANSFER TO OFFER */}
@@ -475,6 +501,7 @@ export default function Home() {
       </main>
 
       <SiteFooter />
+      <CookieConsentBar />
     </div>
   );
 }
