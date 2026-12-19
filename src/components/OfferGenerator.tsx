@@ -595,7 +595,7 @@ export function OfferGenerator({
                 <button
                   key={entry.id}
                   type="button"
-                  onClick={() => handleLoadOfferFromHistory(entry)}
+                  onClick={() => handleLoadHistoryEntry(entry, false)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
                   title={`Wczytaj ofertę ${entry.docNumber} (${entry.clientName})`}
                 >
