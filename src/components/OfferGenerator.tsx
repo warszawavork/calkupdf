@@ -1766,17 +1766,166 @@ export function OfferGenerator({
                 Włącz
               </label>
             </div>
-            {style.showStamp && (
-              <input
-                type="text"
-                value={style.stampNip}
-                onChange={(e) =>
-                  setStyle({ ...style, stampNip: e.target.value })
-                }
-                placeholder="NIP / REGON na pieczątce"
-                className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
-              />
-            )}
+            {style.showStamp && (() => {
+              const sColor = style.stampColor || "#1E3A8A";
+              const sShape = style.stampShape || "classic";
+              const l1 = style.stampLine1?.trim() || data.companyName;
+              const l2 = style.stampLine2?.trim() || (style.stampMode === "advisor" ? "" : data.contactAddress);
+              const l3 = style.stampLine3?.trim() || style.stampNip;
+              const l4 = style.stampLine4?.trim() || (style.stampMode === "advisor" ? "" : (data.contactPhone ? `Tel.: ${data.contactPhone}` : ""));
+
+              return (
+              <div className="space-y-3 pt-1">
+                {/* Live Stamp Preview Box */}
+                <div className="flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/80 py-3.5 px-3">
+                  <div
+                    style={{
+                      border: sShape === "minimal" ? "none" : `1.5px solid ${sColor}`,
+                      borderTop: sShape === "minimal" ? `2px solid ${sColor}` : undefined,
+                      borderBottom: sShape === "minimal" ? `2px solid ${sColor}` : undefined,
+                      outline: sShape === "classic" ? `1px solid ${sColor}` : "none",
+                      outlineOffset: sShape === "classic" ? "2px" : undefined,
+                      borderRadius: sShape === "modern" ? "8px" : "0px",
+                      padding: "6px 12px",
+                      color: sColor,
+                      fontSize: "9.5px",
+                      lineHeight: 1.3,
+                      textAlign: "center",
+                      transform: "rotate(-2deg)",
+                      opacity: 0.88,
+                      maxWidth: "220px",
+                    }}
+                  >
+                    <div style={{ fontWeight: 800, fontSize: "10.5px" }}>{l1 || "NAZWA FIRMY / DORADCA"}</div>
+                    {l2 && <div>{l2}</div>}
+                    {l3 && <div style={{ fontWeight: 700 }}>{l3}</div>}
+                    {l4 && <div>{l4}</div>}
+                  </div>
+                </div>
+
+                {/* Preset Mode Switch: Firma vs Doradca */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setStyle({
+                        ...style,
+                        stampMode: "company",
+                        stampLine1: data.companyName,
+                        stampLine2: data.contactAddress,
+                        stampLine3: style.stampNip || "NIP: 123-456-78-90",
+                        stampLine4: data.contactPhone ? `Tel.: ${data.contactPhone}` : "",
+                      })
+                    }
+                    className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
+                      (style.stampMode || "company") === "company"
+                        ? "border-slate-900 bg-slate-900 text-white"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    Pieczątka firmowa
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setStyle({
+                        ...style,
+                        stampMode: "advisor",
+                        stampLine1: "DORADCA KLIENTA",
+                        stampLine2: "Jan Kowalski",
+                        stampLine3: data.contactPhone ? `Tel.: ${data.contactPhone}` : "Tel.: +48 500 000 000",
+                        stampLine4: data.contactEmail || "doradca@firma.pl",
+                      })
+                    }
+                    className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
+                      style.stampMode === "advisor"
+                        ? "border-slate-900 bg-slate-900 text-white"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    Imienna (Doradca)
+                  </button>
+                </div>
+
+                {/* Ink Color & Shape */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    {[
+                      { hex: "#1E3A8A", label: "Granat" },
+                      { hex: "#B91C1C", label: "Czerwień" },
+                      { hex: "#065F46", label: "Zieleń" },
+                      { hex: "#0F172A", label: "Czerń" },
+                    ].map((c) => (
+                      <button
+                        key={c.hex}
+                        type="button"
+                        title={`Tusz: ${c.label}`}
+                        onClick={() => setStyle({ ...style, stampColor: c.hex })}
+                        className={`h-5 w-5 rounded-full transition-transform ${
+                          sColor === c.hex ? "scale-110 ring-2 ring-amber-500 ring-offset-1" : "opacity-75 hover:opacity-100"
+                        }`}
+                        style={{ backgroundColor: c.hex }}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {(
+                      [
+                        { id: "classic", label: "Klasyk" },
+                        { id: "modern", label: "Zaokr." },
+                        { id: "minimal", label: "Linie" },
+                      ] as const
+                    ).map((sh) => (
+                      <button
+                        key={sh.id}
+                        type="button"
+                        onClick={() => setStyle({ ...style, stampShape: sh.id })}
+                        className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
+                          sShape === sh.id
+                            ? "border-slate-900 bg-slate-900 text-white"
+                            : "border-slate-200 bg-white text-slate-600"
+                        }`}
+                      >
+                        {sh.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 4 Live Editable Stamp Lines */}
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    value={style.stampLine1 ?? ""}
+                    onChange={(e) => setStyle({ ...style, stampLine1: e.target.value })}
+                    placeholder={data.companyName || "Linia 1 (Nazwa firmy / DORADCA)"}
+                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-900"
+                  />
+                  <input
+                    type="text"
+                    value={style.stampLine2 ?? ""}
+                    onChange={(e) => setStyle({ ...style, stampLine2: e.target.value })}
+                    placeholder={data.contactAddress || "Linia 2 (Adres / Imię i nazwisko)"}
+                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                  <input
+                    type="text"
+                    value={style.stampLine3 ?? style.stampNip}
+                    onChange={(e) => setStyle({ ...style, stampLine3: e.target.value, stampNip: e.target.value })}
+                    placeholder="Linia 3 (NIP / REGON / Telefon)"
+                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                  <input
+                    type="text"
+                    value={style.stampLine4 ?? ""}
+                    onChange={(e) => setStyle({ ...style, stampLine4: e.target.value })}
+                    placeholder="Linia 4 (Tel. / E-mail / www)"
+                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                </div>
+              </div>
+              );
+            })()}
           </div>
 
           {/* Handwritten Signature Pad */}

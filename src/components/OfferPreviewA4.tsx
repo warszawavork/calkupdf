@@ -802,28 +802,39 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
               <div style={{ textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
                 {(style.signatureDataUrl || style.showStamp) && (
                   <div style={{ minHeight: "52px", display: "flex", alignItems: "center", justifyContent: "center", gap: "12px", marginBottom: "6px" }}>
-                    {style.showStamp && (
+                    {style.showStamp && (() => {
+                      const sColor = style.stampColor || "#1E3A8A";
+                      const sShape = style.stampShape || "classic";
+                      const l1 = style.stampLine1?.trim() || data.companyName;
+                      const l2 = style.stampLine2?.trim() || (style.stampMode === "advisor" ? "" : data.contactAddress);
+                      const l3 = style.stampLine3?.trim() || style.stampNip;
+                      const l4 = style.stampLine4?.trim() || (style.stampMode === "advisor" ? "" : (data.contactPhone ? `Tel.: ${data.contactPhone}` : ""));
+                      return (
                       <div
                         style={{
-                          border: "1.5px solid #1E3A8A",
-                          outline: "1px solid #1E3A8A",
-                          outlineOffset: "2px",
-                          padding: "4px 8px",
-                          color: "#1E3A8A",
+                          border: sShape === "minimal" ? "none" : `1.5px solid ${sColor}`,
+                          borderTop: sShape === "minimal" ? `2px solid ${sColor}` : undefined,
+                          borderBottom: sShape === "minimal" ? `2px solid ${sColor}` : undefined,
+                          outline: sShape === "classic" ? `1px solid ${sColor}` : "none",
+                          outlineOffset: sShape === "classic" ? "2px" : undefined,
+                          borderRadius: sShape === "modern" ? "8px" : "0px",
+                          padding: "5px 10px",
+                          color: sColor,
                           fontSize: "8px",
-                          lineHeight: 1.25,
+                          lineHeight: 1.28,
                           textAlign: "center",
-                          transform: "rotate(-3deg)",
-                          opacity: 0.82,
-                          maxWidth: "150px",
+                          transform: "rotate(-2.5deg)",
+                          opacity: 0.85,
+                          maxWidth: "175px",
                         }}
                       >
-                        <div style={{ fontWeight: 800, fontSize: "8.5px" }}>{data.companyName}</div>
-                        {data.contactAddress && <div>{data.contactAddress}</div>}
-                        {style.stampNip && <div style={{ fontWeight: 700 }}>{style.stampNip}</div>}
-                        {data.contactPhone && <div>Tel.: {data.contactPhone}</div>}
+                        <div style={{ fontWeight: 800, fontSize: "8.5px", letterSpacing: "0.02em" }}>{l1}</div>
+                        {l2 && <div>{l2}</div>}
+                        {l3 && <div style={{ fontWeight: 700 }}>{l3}</div>}
+                        {l4 && <div>{l4}</div>}
                       </div>
-                    )}
+                      );
+                    })()}
                     {style.signatureDataUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img

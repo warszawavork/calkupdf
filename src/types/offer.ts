@@ -67,6 +67,13 @@ export interface OfferStyle {
   signatureDataUrl: string | null;
   showStamp: boolean;
   stampNip: string;
+  stampMode?: "company" | "advisor";
+  stampLine1?: string;
+  stampLine2?: string;
+  stampLine3?: string;
+  stampLine4?: string;
+  stampColor?: string;
+  stampShape?: "classic" | "modern" | "minimal";
   showFooter: boolean;
   showFooterPhone: boolean;
   showFooterEmail: boolean;
