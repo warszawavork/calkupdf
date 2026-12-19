@@ -59,6 +59,26 @@
   animation: foxFloat 4.5s ease-in-out infinite;
 }
 
+/* Subtle rhythmic typing motion for the 3D Fox at the laptop */
+@keyframes foxTyping {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-1.5px) rotate(-0.4deg);
+  }
+  50% {
+    transform: translateY(0.5px) rotate(0.4deg);
+  }
+  75% {
+    transform: translateY(-1px) rotate(-0.2deg);
+  }
+}
+
+.animate-fox-typing {
+  animation: foxTyping 1.15s ease-in-out infinite;
+}
+
 /* Smooth view entrance animation */
 @keyframes fadeInUp {
   from {
