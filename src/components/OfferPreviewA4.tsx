@@ -76,6 +76,7 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
           ((style.watermarkMode === "text" && style.watermarkText.trim() !== "") ||
             (style.watermarkMode === "image" && style.watermarkImageDataUrl)) && (() => {
             const pos = style.watermarkPosition || "right";
+            const isCustom = pos === "custom";
             const justifyContent =
               pos === "right" || pos === "bottom-right"
                 ? "flex-end"
@@ -93,24 +94,48 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
                     ? "40px 36px 96px 40px"
                     : "40px";
             const baseSize = pos === "center" ? 360 : 250;
-            const rotImg = pos === "center" ? -24 : 0;
-            const rotTxt = pos === "center" ? -32 : pos === "right" ? -90 : pos === "left" ? 90 : 0;
+            const rotImg = isCustom
+              ? (style.watermarkRotate ?? 0)
+              : pos === "center"
+                ? -24
+                : 0;
+            const rotTxt = isCustom
+              ? (style.watermarkRotate ?? -24)
+              : pos === "center"
+                ? -32
+                : pos === "right"
+                  ? -90
+                  : pos === "left"
+                    ? 90
+                    : 0;
 
             return (
             <div
               style={{
                 position: "absolute",
                 inset: 0,
-                display: "flex",
+                display: isCustom ? "block" : "flex",
                 alignItems,
                 justifyContent,
-                padding,
+                padding: isCustom ? 0 : padding,
                 pointerEvents: "none",
                 zIndex: 10,
                 mixBlendMode: "multiply",
                 overflow: "hidden",
               }}
             >
+              <div
+                style={
+                  isCustom
+                    ? {
+                        position: "absolute",
+                        left: `${style.watermarkX ?? 75}%`,
+                        top: `${style.watermarkY ?? 50}%`,
+                        transform: `translate(-50%, -50%) rotate(${style.watermarkMode === "image" ? rotImg : rotTxt}deg)`,
+                      }
+                    : undefined
+                }
+              >
               {style.watermarkMode === "image" && style.watermarkImageDataUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -123,8 +148,9 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
                     height: "auto",
                     objectFit: "contain",
                     opacity: style.watermarkOpacity,
-                    transform: `rotate(${rotImg}deg)`,
+                    transform: isCustom ? undefined : `rotate(${rotImg}deg)`,
                     userSelect: "none",
+                    display: "block",
                   }}
                 />
               ) : (
@@ -136,14 +162,16 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
                     textTransform: "uppercase",
                     color: style.accentColor,
                     opacity: style.watermarkOpacity,
-                    transform: `rotate(${rotTxt}deg)`,
+                    transform: isCustom ? undefined : `rotate(${rotTxt}deg)`,
                     whiteSpace: "nowrap",
                     userSelect: "none",
+                    display: "block",
                   }}
                 >
                   {style.watermarkText}
                 </span>
               )}
+              </div>
             </div>
             );
           })()}

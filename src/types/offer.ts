@@ -61,7 +61,10 @@ export interface OfferStyle {
   watermarkImageDataUrl: string | null;
   watermarkOpacity: number; // 0.04 to 0.30
   watermarkScale: number; // 0.5 to 1.6
-  watermarkPosition?: "right" | "left" | "center" | "bottom-right";
+  watermarkPosition?: "right" | "left" | "center" | "bottom-right" | "custom";
+  watermarkX?: number; // 10 to 90 (%)
+  watermarkY?: number; // 10 to 90 (%)
+  watermarkRotate?: number; // -90 to 90 (deg)
 }
 
 export interface OfferData {

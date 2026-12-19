@@ -41,6 +41,7 @@ import {
 import { OfferPreviewA4 } from "./OfferPreviewA4";
 import { ScaledA4Preview } from "./ScaledA4Preview";
 import { SignaturePad } from "./SignaturePad";
+import { WatermarkConstructorModal } from "./WatermarkConstructorModal";
 import { AdSlot } from "./AdSlot";
 
 const INDUSTRY_TEMPLATES: { label: string; items: OfferItem[] }[] = [
@@ -124,6 +125,7 @@ export function OfferGenerator({
   );
   const [history, setHistory] = useState<SavedOfferEntry[]>([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [showWatermarkConstructor, setShowWatermarkConstructor] = useState(false);
   const [offerSavedNotice, setOfferSavedNotice] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -333,6 +335,7 @@ export function OfferGenerator({
           watermarkMode: "image",
           showWatermark: true,
         }));
+        setShowWatermarkConstructor(true);
       }
     };
     reader.readAsDataURL(file);
@@ -1376,9 +1379,11 @@ export function OfferGenerator({
                   <input
                     type="checkbox"
                     checked={style.showWatermark}
-                    onChange={(e) =>
-                      setStyle({ ...style, showWatermark: e.target.checked })
-                    }
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setStyle({ ...style, showWatermark: checked });
+                      if (checked) setShowWatermarkConstructor(true);
+                    }}
                     className="rounded border-slate-300"
                   />
                   Włącz
@@ -1519,6 +1524,15 @@ export function OfferGenerator({
                       className="w-full"
                     />
                   </div>
+
+                  {/* Open Interactive A4 Watermark Constructor */}
+                  <button
+                    type="button"
+                    onClick={() => setShowWatermarkConstructor(true)}
+                    className="w-full rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-amber-300 shadow-xs transition-colors hover:bg-slate-800"
+                  >
+                    Otwórz konstruktor na dokumencie A4 →
+                  </button>
 
                   {/* Watermark Position Selector */}
                   <div>
@@ -1772,6 +1786,14 @@ export function OfferGenerator({
       >
         <OfferPreviewA4 ref={exportRef} data={data} style={style} />
       </div>
+
+      <WatermarkConstructorModal
+        open={showWatermarkConstructor}
+        data={data}
+        style={style}
+        onChange={(next) => setStyle(next)}
+        onClose={() => setShowWatermarkConstructor(false)}
+      />
     </div>
   );
 }
