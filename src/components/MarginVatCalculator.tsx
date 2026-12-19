@@ -209,16 +209,31 @@ export function MarginVatCalculator({ onBack }: MarginVatCalculatorProps) {
               <label className="mb-1 block text-xs font-medium text-slate-600">
                 Stawka VAT (%)
               </label>
-              <select
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step="0.5"
+                list="calcupdf-margin-vat-presets"
                 value={vatRate}
-                onChange={(e) => setVatRate(Number(e.target.value))}
+                onChange={(e) =>
+                  setVatRate(
+                    Math.max(0, Math.min(100, parseFloat(e.target.value) || 0))
+                  )
+                }
+                placeholder="np. 23"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              >
-                <option value={23}>23%</option>
-                <option value={8}>8%</option>
-                <option value={5}>5%</option>
-                <option value={0}>0%</option>
-              </select>
+              />
+              <datalist id="calcupdf-margin-vat-presets">
+                <option value="23">23% (PL)</option>
+                <option value="8">8% (PL)</option>
+                <option value="5">5% (PL / UK)</option>
+                <option value="0">0%</option>
+                <option value="21">21% (LT / CZ / NL / ES)</option>
+                <option value="20">20% (UK / FR / AT)</option>
+                <option value="19">19% (DE)</option>
+                <option value="9">9% (LT / NL)</option>
+              </datalist>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600">

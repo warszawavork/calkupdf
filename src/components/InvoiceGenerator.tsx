@@ -23,7 +23,7 @@ export type InvoiceSubtypeId =
   | "packing-slip"
   | "custom-doc";
 
-type VatRateOption = 23 | 8 | 5 | 0 | "zw" | "np";
+type VatRateOption = number | "zw" | "np";
 
 interface InvoiceItem {
   id: string;
@@ -926,26 +926,38 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                         }
                         className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
                       />
-                      <select
+                      <input
+                        type="text"
+                        list="calcupdf-invoice-vat-presets"
                         value={String(item.vatRate)}
                         onChange={(e) => {
-                          const v = e.target.value;
-                          updateItem(item.id, {
-                            vatRate:
-                              v === "zw" || v === "np"
-                                ? v
-                                : (Number(v) as 23 | 8 | 5 | 0),
-                          });
+                          const v = e.target.value.trim().toLowerCase();
+                          if (v === "zw" || v === "np") {
+                            updateItem(item.id, { vatRate: v });
+                          } else {
+                            const num = parseFloat(v.replace(",", "."));
+                            updateItem(item.id, {
+                              vatRate: Number.isNaN(num)
+                                ? 0
+                                : Math.max(0, Math.min(100, num)),
+                            });
+                          }
                         }}
+                        placeholder="VAT %"
                         className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
-                      >
-                        <option value="23">23%</option>
-                        <option value="8">8%</option>
-                        <option value="5">5%</option>
+                      />
+                      <datalist id="calcupdf-invoice-vat-presets">
+                        <option value="23">23% (PL)</option>
+                        <option value="8">8% (PL)</option>
+                        <option value="5">5% (PL)</option>
                         <option value="0">0%</option>
-                        <option value="zw">zw.</option>
-                        <option value="np">np.</option>
-                      </select>
+                        <option value="zw">zw. (zwolniony)</option>
+                        <option value="np">np. (nie podlega)</option>
+                        <option value="21">21% (LT / CZ / NL / ES)</option>
+                        <option value="20">20% (UK / FR / AT)</option>
+                        <option value="19">19% (DE)</option>
+                        <option value="9">9% (LT / NL)</option>
+                      </datalist>
                     </>
                   ) : (
                     <div className="sm:col-span-2" />

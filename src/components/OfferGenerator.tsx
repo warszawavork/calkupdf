@@ -1102,20 +1102,35 @@ export function OfferGenerator({
                           <label className="mb-1 block text-[11px] font-medium text-slate-500">
                             VAT (%)
                           </label>
-                          <select
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            step="0.5"
+                            list="calcupdf-offer-vat-presets"
                             value={item.vatRate}
                             onChange={(e) =>
                               updateItem(item.id, {
-                                vatRate: Number(e.target.value),
+                                vatRate: Math.max(
+                                  0,
+                                  Math.min(100, parseFloat(e.target.value) || 0)
+                                ),
                               })
                             }
+                            placeholder="np. 23"
                             className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
-                          >
-                            <option value={23}>23%</option>
-                            <option value={8}>8%</option>
-                            <option value={5}>5%</option>
-                            <option value={0}>0%</option>
-                          </select>
+                          />
+                          <datalist id="calcupdf-offer-vat-presets">
+                            <option value="23">23% (PL)</option>
+                            <option value="8">8% (PL)</option>
+                            <option value="5">5% (PL / UK)</option>
+                            <option value="0">0% (Export)</option>
+                            <option value="21">21% (LT / CZ / NL / ES)</option>
+                            <option value="20">20% (UK / FR / AT)</option>
+                            <option value="19">19% (DE)</option>
+                            <option value="9">9% (LT / NL)</option>
+                            <option value="7">7% (DE)</option>
+                          </datalist>
                         </div>
                         <div className="flex items-end">
                           <button
