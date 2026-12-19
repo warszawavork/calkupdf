@@ -58,7 +58,7 @@ export function FoxMascot({ lang }: FoxMascotProps) {
             calcupdf.com
           </span>
           <span className="text-[11px] text-slate-400">
-            12 narzędzi · PDF &amp; JPG · 0 zł
+            19 narzędzi · PDF &amp; JPG · 0 zł
           </span>
         </div>
       </div>

@@ -16,6 +16,14 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  icons: {
+    icon: [
+      { url: "/assets/fox-favicon.png?v=4", type: "image/png", sizes: "64x64" },
+      { url: "/favicon.ico?v=4", sizes: "any" },
+    ],
+    shortcut: "/favicon.ico?v=4",
+    apple: "/assets/fox-logo-3d.jpg?v=4",
+  },
   alternates: {
     canonical: "/",
     languages: {

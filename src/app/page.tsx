@@ -35,6 +35,8 @@ import {
   Percent,
   Fuel,
   Home as HomeIcon,
+  Car,
+  Wallet,
   ArrowRight,
   ArrowLeft,
   Zap,
@@ -163,7 +165,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => setSection("offers-choice")}
-                    className="group relative w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 p-5 text-left text-white shadow-lg ring-1 ring-inset ring-white/10 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl"
+                    className="group relative w-full overflow-hidden rounded-2xl obsidian-2k27 p-5 text-left text-white ring-1 ring-inset ring-white/10 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl"
                   >
                     <div
                       aria-hidden="true"
@@ -285,6 +287,38 @@ export default function Home() {
                     </div>
                   </button>
                   )}
+
+                  {/* LIVE: Umowa Kupna-Sprzedaży Samochodu (A4 PDF/JPG) */}
+                  <Link
+                    href="/umowa-kupna-sprzedazy-samochodu"
+                    className="group block w-full rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50/50 to-white p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500 hover:shadow-md"
+                  >
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-start gap-3.5">
+                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-600 text-white shadow-xs transition-transform group-hover:scale-105">
+                          <Car className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-base font-bold text-slate-900 group-hover:text-amber-700">
+                              {lang === "pl"
+                                ? "Umowa Kupna-Sprzedaży Samochodu"
+                                : "Car Sale Contract (A4 PDF)"}
+                            </span>
+                            <span className="rounded-full bg-amber-100 border border-amber-200 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                              {lang === "pl" ? "Nowość" : "New"}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                            {lang === "pl"
+                              ? "Gotowy druk A4 z numerem VIN, przebiegiem, ceną słownie i paragrafami do Wydziału Komunikacji."
+                              : "Ready A4 vehicle sale agreement with VIN, mileage, amount in words, and legal clauses."}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight className="h-5 w-5 shrink-0 text-amber-600 transition-transform group-hover:translate-x-1" />
+                    </div>
+                  </Link>
                 </div>
               </section>
 
@@ -315,7 +349,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => setSection("calculators")}
-                    className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 p-5 text-left text-white shadow-lg ring-1 ring-inset ring-white/10 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl flex flex-col justify-between"
+                    className="group relative overflow-hidden rounded-2xl obsidian-2k27 p-5 text-left text-white ring-1 ring-inset ring-white/10 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl flex flex-col justify-between"
                   >
                     <div
                       aria-hidden="true"
@@ -479,6 +513,36 @@ export default function Home() {
                     </div>
                     <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-amber-600" />
                   </button>
+
+                  {/* Active: Kalkulator Wynagrodzeń PL (Brutto -> Netto) */}
+                  <Link
+                    href="/kalkulator-wynagrodzen"
+                    className="group sm:col-span-2 rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50/50 to-white p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-md flex items-center justify-between gap-4"
+                  >
+                    <div className="flex items-start gap-3.5">
+                      <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs transition-transform group-hover:scale-105">
+                        <Wallet className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold text-slate-900 group-hover:text-emerald-700">
+                            {lang === "pl"
+                              ? "Kalkulator Wynagrodzeń (Brutto → Netto, UoP / Zlecenie / Dzieło)"
+                              : "Poland Salary Calculator (Gross → Net, ZUS & PIT)"}
+                          </span>
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+                            HIT PL
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-600">
+                          {lang === "pl"
+                            ? "ZUS, zdrowotna 9%, PIT-2, ulga do 26 lat, PPK i koszt pracodawcy → eksport A4 PDF/JPG."
+                            : "Full Polish payroll breakdown with ZUS, 9% health, PIT-2, under-26 relief, and PDF export."}
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="h-5 w-5 shrink-0 text-emerald-600 transition-transform group-hover:translate-x-1" />
+                  </Link>
 
                   {/* Link to Full Calculators Hub (Wynagrodzenia 2026, B2B, Transport TSL) */}
                   <Link

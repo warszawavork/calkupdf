@@ -26,7 +26,7 @@ export const UI_TEXT = {
     invoiceHubTitle: "Generator Faktur i Dokumentów",
     invoiceHubDesc:
       "Faktura VAT, Proforma, Receipt (Rachunek), Purchase Order (PO), Packing Slip / WZ.",
-    invoiceHubBadge: "5 typów",
+    invoiceHubBadge: "6 typów",
     cmrTitle: "Generator CMR (List Przewozowy)",
     cmrDesc:
       "Międzynarodowy list przewozowy CMR dla transportu i spedycji gotowy do druku PDF.",
@@ -90,7 +90,7 @@ export const UI_TEXT = {
     invoiceHubTitle: "Invoice & Sales Documents Hub",
     invoiceHubDesc:
       "VAT Invoice, Proforma, Receipt, Purchase Order (PO), and Packing Slip / Delivery Note.",
-    invoiceHubBadge: "5 types",
+    invoiceHubBadge: "6 types",
     cmrTitle: "CMR Consignment Note Generator",
     cmrDesc:
       "International road transport CMR document for logistics & freight — ready for A4 print.",

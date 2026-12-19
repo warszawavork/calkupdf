@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { OfferGeneratorClient } from "./OfferGeneratorClient";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ToolGuide } from "@/components/ToolGuide";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { FoxLogo } from "@/components/FoxLogo";
 
@@ -35,7 +36,7 @@ const offerJsonLd = {
 
 export default function GeneratorOfertPage() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-slate-900 flex flex-col">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(offerJsonLd) }}
@@ -65,6 +66,7 @@ export default function GeneratorOfertPage() {
 
       <main className="flex-1">
         <OfferGeneratorClient />
+              <ToolGuide slug="generator-ofert" />
       </main>
 
       <SiteFooter />

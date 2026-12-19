@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FoxLogo } from "@/components/FoxLogo";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ToolGuide } from "@/components/ToolGuide";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { AdSlot } from "@/components/AdSlot";
 import { CmrPageClient } from "./CmrPageClient";
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function GeneratorCmrPage() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-slate-900 flex flex-col">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md shadow-xs">
         <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between px-4 sm:px-8">
           <Link href="/" className="flex items-center gap-3 group">
@@ -57,6 +58,7 @@ export default function GeneratorCmrPage() {
             </p>
           </section>
         </div>
+              <ToolGuide slug="generator-cmr" />
       </main>
 
       <SiteFooter />
