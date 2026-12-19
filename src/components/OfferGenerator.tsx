@@ -1526,9 +1526,9 @@ export function OfferGenerator({
                     </div>
                     <input
                       type="range"
-                      min={0.5}
-                      max={1.6}
-                      step={0.05}
+                      min={0.4}
+                      max={4}
+                      step={0.1}
                       value={style.watermarkScale || 1}
                       onChange={(e) =>
                         setStyle({
