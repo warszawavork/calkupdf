@@ -153,9 +153,9 @@ export function InteractiveFoxHero({
     >
       {/* Left: Crisp Executive Typography + Signature Time-Saving Slogan */}
       <div className="text-center lg:col-span-6 lg:text-left">
-        <h1 className="text-3xl sm:text-5xl xl:text-[54px] font-extrabold tracking-tight text-slate-950 leading-[1.06]">
+        <h1 className="text-balance text-3xl sm:text-5xl xl:text-[50px] font-extrabold tracking-tight text-slate-950 leading-[1.08]">
           {title1}
-          <span className="bg-gradient-to-r from-amber-600 via-orange-500 to-amber-500 bg-clip-text text-transparent">
+          <span className="whitespace-nowrap bg-gradient-to-r from-amber-600 via-orange-500 to-amber-500 bg-clip-text text-transparent">
             {titleAccent}
           </span>
         </h1>
@@ -223,8 +223,8 @@ export function InteractiveFoxHero({
       </div>
 
       {/* Right: Seamless Borderless 3D Fox Studio Vignette */}
-      <div className="flex flex-col items-center justify-center lg:col-span-6 lg:items-end">
-        <div className="relative w-full max-w-[380px] sm:max-w-[440px] lg:max-w-[470px] aspect-[694/686] select-none">
+      <div className="flex flex-col items-center justify-center lg:col-span-6">
+        <div className="relative w-full max-w-[380px] sm:max-w-[440px] lg:max-w-[500px] aspect-[694/686] select-none">
           {/* Dynamic Ambient Studio Rim Halo behind the transparent Fox */}
           <div
             aria-hidden="true"
