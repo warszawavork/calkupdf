@@ -1,6 +1,6 @@
+import { SiteNavbar } from "@/components/SiteNavbar";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FoxLogo } from "@/components/FoxLogo";
 import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
@@ -13,19 +13,7 @@ export const metadata: Metadata = {
 export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-20 max-w-4xl items-center justify-between px-4 sm:px-8">
-          <Link href="/" className="flex items-center gap-3">
-            <FoxLogo className="h-10 w-10" />
-            <span className="text-xl font-extrabold">
-              Calcu<span className="text-amber-600">PDF</span>
-            </span>
-          </Link>
-          <Link href="/" className="text-sm font-semibold text-slate-600 hover:text-slate-900">
-            ← Wróć na stronę główną
-          </Link>
-        </div>
-      </header>
+      <SiteNavbar />
 
       <main className="mx-auto max-w-4xl flex-1 px-4 py-12 sm:px-8">
         <article className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-10 shadow-xs space-y-5 text-sm text-slate-600 leading-relaxed">
