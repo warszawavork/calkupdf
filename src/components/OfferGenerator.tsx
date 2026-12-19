@@ -1268,31 +1268,72 @@ export function OfferGenerator({
                 )}
               </section>
 
-              {/* Bottom Action Dock: Zapisz ofertę / Drukuj / JPG / Pobierz PDF */}
-              <div className="obsidian-2k27 rounded-2xl p-4 sm:p-5 text-white flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={handleSaveOfferToHistory}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-white/20"
-                >
-                  {offerSavedNotice ? (
+              {/* Bottom Action Dock: Symmetrical 2-row control bar */}
+              <div className="obsidian-2k27 rounded-2xl p-4 sm:p-5 text-white space-y-3">
+                {/* Row 1: Style & Offer Save */}
+                <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
+                  {mode === "custom" && (
                     <>
-                      <Check className="h-4 w-4 text-emerald-400" />
-                      Zapisano w przeglądarce!
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4 text-amber-400" />
-                      Zapisz ofertę w przeglądarce
+                      <button
+                        type="button"
+                        onClick={handleSaveToBrowser}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20"
+                      >
+                        {savedNotice ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-400" />
+                            Styl zapisany!
+                          </>
+                        ) : (
+                          <>
+                            <Save className="h-3.5 w-3.5 text-amber-400" />
+                            Zapisz mój styl
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleResetStyle}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/15 hover:text-white"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Reset stylu
+                      </button>
                     </>
                   )}
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleNewOffer}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/15 hover:text-white"
+                  >
+                    <FilePlus2 className="h-3.5 w-3.5" />
+                    Nowa oferta
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveOfferToHistory}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500/25 sm:ml-auto"
+                  >
+                    {offerSavedNotice ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                        Zapisano ofertę!
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-3.5 w-3.5 text-amber-400" />
+                        Zapisz ofertę w przeglądarce
+                      </>
+                    )}
+                  </button>
+                </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                {/* Row 2: Export & Print */}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20"
                   >
                     <Printer className="h-4 w-4" />
                     Drukuj
@@ -1301,7 +1342,7 @@ export function OfferGenerator({
                     type="button"
                     onClick={handleExportJPG}
                     disabled={exporting !== null}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 hover:bg-slate-100 disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 hover:bg-slate-100 disabled:opacity-50"
                   >
                     <ImageIcon className="h-4 w-4" />
                     {exporting === "jpg" ? "Generowanie..." : "Pobierz JPG"}
@@ -1310,7 +1351,7 @@ export function OfferGenerator({
                     type="button"
                     onClick={handleExportPDF}
                     disabled={exporting !== null}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-sm font-extrabold text-white shadow-md hover:from-amber-600 hover:to-orange-600 disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-sm font-extrabold text-white shadow-md hover:from-amber-600 hover:to-orange-600 disabled:opacity-50"
                   >
                     <Download className="h-4 w-4" />
                     {exporting === "pdf" ? "Generowanie..." : "Pobierz PDF A4"}
