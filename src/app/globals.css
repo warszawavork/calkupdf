@@ -73,6 +73,25 @@
   animation: foxTyping 2.8s ease-in-out infinite;
 }
 
+/* 2027 metallic amber headline gradient with subtle living shimmer */
+@keyframes textShimmer2k27 {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.text-gradient-2k27 {
+  background: linear-gradient(110deg, #b45309 0%, #f59e0b 32%, #ea580c 60%, #d97706 100%);
+  background-size: 220% 220%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: textShimmer2k27 7s ease-in-out infinite;
+}
+
 /* Soft studio halo breathing behind the transparent 3D Fox */
 @keyframes foxHaloPulse {
   0%, 100% {
@@ -80,13 +99,56 @@
     transform: scale(0.98);
   }
   50% {
-    opacity: 0.85;
-    transform: scale(1.03);
+    opacity: 0.9;
+    transform: scale(1.04);
   }
 }
 
 .animate-fox-halo {
   animation: foxHaloPulse 4.6s ease-in-out infinite;
+}
+
+/* Ultra-subtle rising keystroke sparkle above the laptop keyboard */
+@keyframes keySpark {
+  0% {
+    transform: translateY(0px) translateX(0px) scale(0.4);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-28px) translateX(var(--spark-x, 6px)) scale(1.05);
+    opacity: 0;
+  }
+}
+
+.animate-key-spark {
+  animation: keySpark 2.2s ease-out infinite;
+}
+
+/* Tiny floating "+1h" micro-toast rising on click */
+@keyframes floatStatPop {
+  0% {
+    transform: translateY(4px) scale(0.85);
+    opacity: 0;
+  }
+  20% {
+    transform: translateY(-10px) scale(1.05);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(-34px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-48px) scale(0.96);
+    opacity: 0;
+  }
+}
+
+.animate-stat-pop {
+  animation: floatStatPop 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Live CalcuPDF active row highlight scanline inside the laptop screen */
@@ -192,7 +254,10 @@
   .animate-screen-scan,
   .animate-doc-peek,
   .animate-paw-ripple,
-  .animate-glass-glint {
+  .animate-glass-glint,
+  .animate-key-spark,
+  .animate-stat-pop,
+  .text-gradient-2k27 {
     animation: none !important;
   }
 }

@@ -1,7 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Clock, MousePointerClick, FileStack } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Clock,
+  FileStack,
+  MousePointerClick,
+  Zap,
+} from "lucide-react";
 import { Lang } from "@/lib/i18n";
 
 interface InteractiveFoxHeroProps {
@@ -13,13 +20,13 @@ interface InteractiveFoxHeroProps {
 type FoxMood = "typing" | "looking" | "clicked" | "guarding";
 
 /**
- * Flagship Interactive 3D Fox Hero ("Fiszka CalcuPDF"):
- * - Seamless alpha-transparent 3D studio render floating directly on the luxury mesh
- * - Grounded velvety CSS ambient shadows (zero dark box, zero card border, zero stickers)
- * - Live animated CalcuPDF highlight & typing pulse inside the actual 3D laptop screen
- * - Hover Fox: warm rim light intensifies, eyeglass glint sweeps, greeting bubble appears
- * - Click Fox: playful spring hop + rotating witty quips
- * - Click A4 offer stack: crisp mini A4 offer sheet peeks up & snaps back ("Ejejejej, to moje!")
+ * Flagship 2027 Interactive 3D Fox Hero ("Fiszka CalcuPDF"):
+ * - Ultra-refined editorial typography with living metallic-amber gradient
+ * - Executive frosted time-saving Bento strip (-1h/day · 3 min A4 PDF)
+ * - Seamless alpha-transparent 3D Fox vignette floating directly on the luxury mesh
+ * - Multi-layered 2027 animations: orbital studio halo, live CalcuPDF screen scanline,
+ *   delicate rising keystroke glints, eyeglass shimmer, elastic click reactions,
+ *   hover peek + spring grab-back A4 offer card ("Ejejejej, to moje oferty!")
  */
 export function InteractiveFoxHero({
   lang,
@@ -30,6 +37,7 @@ export function InteractiveFoxHero({
   const [clickCount, setClickCount] = useState(0);
   const [guardTick, setGuardTick] = useState(0);
   const [glintTick, setGlintTick] = useState(0);
+  const [popTick, setPopTick] = useState(0);
   const [docsHover, setDocsHover] = useState(false);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const [discovered, setDiscovered] = useState({
@@ -54,7 +62,7 @@ export function InteractiveFoxHero({
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    setParallax({ x: nx * 10, y: ny * 8 });
+    setParallax({ x: nx * 12, y: ny * 9 });
   };
 
   const handleStageMouseLeave = () => {
@@ -78,8 +86,9 @@ export function InteractiveFoxHero({
     setDiscovered((d) => ({ ...d, fox: true }));
     setClickCount((c) => c + 1);
     setGlintTick((n) => n + 1);
+    setPopTick((n) => n + 1);
     setMood("clicked");
-    scheduleBackToTyping(2800);
+    scheduleBackToTyping(2900);
   };
 
   const handleClickDocs = (e: React.MouseEvent) => {
@@ -87,16 +96,16 @@ export function InteractiveFoxHero({
     setDiscovered((d) => ({ ...d, docs: true }));
     setGuardTick((n) => n + 1);
     setMood("guarding");
-    scheduleBackToTyping(2450);
+    scheduleBackToTyping(2550);
   };
 
   const clickRepliesPl = [
-    "Zostaw papierologię mnie — ogarnę to w 3 minuty! ⚡",
+    "Zostaw papierologię mnie — ogarnę to w 3 minuty!",
     "Spróbuj dotknąć moich ofert A4 na biurku 😉",
     "Logo, pieczątka i znak wodny czekają w środku!",
   ];
   const clickRepliesEn = [
-    "Leave the paperwork to me — ready in 3 minutes! ⚡",
+    "Leave the paperwork to me — ready in 3 minutes!",
     "Try touching my A4 offers on the desk 😉",
     "Your logo, stamp & watermark are ready inside!",
   ];
@@ -135,85 +144,122 @@ export function InteractiveFoxHero({
             ? "Słucha Cię"
             : "Listening";
 
-  // Subtle physical character reaction — desk stays firmly grounded
   const characterTransform =
     mood === "looking"
-      ? "translateY(-4px) scale(1.015)"
+      ? "translateY(-5px) scale(1.018)"
       : mood === "clicked"
-        ? "translateY(-9px) scale(1.03) rotate(-0.8deg)"
+        ? "translateY(-10px) scale(1.032) rotate(-0.9deg)"
         : mood === "guarding"
-          ? "translateX(8px) translateY(-2px) scale(1.02) rotate(1.1deg)"
+          ? "translateX(9px) translateY(-2px) scale(1.022) rotate(1.15deg)"
           : "translateY(0px) scale(1)";
 
   return (
     <div
       onMouseMove={handleStageMouseMove}
       onMouseLeave={handleStageMouseLeave}
-      className="mx-auto mb-6 grid max-w-[1440px] grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-4"
+      className="mx-auto mb-7 grid max-w-[1440px] grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-6"
     >
-      {/* Left: Crisp Executive Typography + Signature Time-Saving Slogan */}
+      {/* Left: 2k27 Executive Editorial Column */}
       <div className="text-center lg:col-span-6 lg:text-left">
-        <h1 className="text-balance text-3xl sm:text-5xl xl:text-[50px] font-extrabold tracking-tight text-slate-950 leading-[1.08]">
+        {/* Refined Studio Eyebrow */}
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/75 px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-600 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] backdrop-blur-md">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.85)]" />
+          {pl ? "CalcuPDF · Studio Dokumentów A4" : "CalcuPDF · A4 Document Studio"}
+        </div>
+
+        {/* Sculpted 2k27 Headline */}
+        <h1 className="text-balance text-[34px] sm:text-5xl xl:text-[54px] font-extrabold tracking-[-0.038em] text-slate-950 leading-[1.04]">
           {title1}
-          <span className="sm:whitespace-nowrap bg-gradient-to-r from-amber-600 via-orange-500 to-amber-500 bg-clip-text text-transparent">
+          <span className="block mt-0.5 text-gradient-2k27 sm:whitespace-nowrap">
             {titleAccent}
           </span>
         </h1>
 
-        <div className="mt-5 inline-flex items-center gap-3.5 rounded-2xl border border-white/90 bg-white/80 px-4 py-3 text-left shadow-[0_8px_28px_-12px_rgba(15,23,42,0.12)] backdrop-blur-md">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl obsidian-2k27 text-amber-400">
-            <Clock className="h-4 w-4" />
+        {/* 2k27 Glass Bento Time-Savings Card */}
+        <div className="mt-6 mx-auto lg:mx-0 max-w-lg overflow-hidden rounded-3xl border border-white/90 bg-white/75 p-4 shadow-[0_14px_40px_-18px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl">
+          <div className="flex items-center gap-4 border-b border-slate-200/60 pb-3.5">
+            <div className="flex flex-1 items-center gap-3 text-left">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl obsidian-2k27 text-amber-400">
+                <Clock className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="text-xl font-extrabold tracking-tight text-slate-950 leading-none">
+                  −1 godz.
+                </div>
+                <div className="mt-0.5 text-[11px] font-medium text-slate-500">
+                  {pl ? "oszczędności dziennie" : "saved every day"}
+                </div>
+              </div>
+            </div>
+
+            <div className="h-9 w-px bg-slate-200/80" aria-hidden="true" />
+
+            <div className="flex flex-1 items-center gap-3 text-left">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-sm">
+                <Zap className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="text-xl font-extrabold tracking-tight text-slate-950 leading-none">
+                  3 min
+                </div>
+                <div className="mt-0.5 text-[11px] font-medium text-slate-500">
+                  {pl ? "gotowy dokument A4" : "ready A4 document"}
+                </div>
+              </div>
+            </div>
           </div>
-          <p className="text-xs sm:text-sm font-medium text-slate-600 leading-snug">
+
+          <p className="pt-3 text-left text-xs sm:text-[13px] font-medium text-slate-600 leading-relaxed">
             {pl ? (
               <>
                 Tworząc dokumenty w{" "}
-                <strong className="font-extrabold text-slate-950">
-                  CalcuPDF
-                </strong>
-                , Lisek oszczędza dziennie{" "}
-                <strong className="font-extrabold text-amber-700">
-                  min. 1 godz.
-                </strong>{" "}
+                <strong className="font-bold text-slate-950">CalcuPDF</strong>,
+                Lisek oszczędza dziennie{" "}
+                <strong className="font-bold text-amber-700">min. 1 godz.</strong>{" "}
                 — a Ty?
               </>
             ) : (
               <>
                 Creating documents in{" "}
-                <strong className="font-extrabold text-slate-950">
-                  CalcuPDF
-                </strong>
-                , our Fox saves{" "}
-                <strong className="font-extrabold text-amber-700">
-                  at least 1 hour a day
-                </strong>{" "}
+                <strong className="font-bold text-slate-950">CalcuPDF</strong>,
+                our Fox saves{" "}
+                <strong className="font-bold text-amber-700">at least 1 hour a day</strong>{" "}
                 — what about you?
               </>
             )}
           </p>
         </div>
 
-        {/* Minimalist Interactive Discovery Cues (tasteful, unobtrusive) */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-3 lg:justify-start text-[11px] font-semibold text-slate-500">
+        {/* Clean 2k27 CTA + Interactive Discovery Pills */}
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
+          <Link
+            href="/generator-ofert"
+            className="group obsidian-2k27 inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white ring-1 ring-inset ring-white/15 transition-all hover:-translate-y-0.5 hover:shadow-xl"
+          >
+            {pl ? "Stwórz ofertę A4" : "Create A4 quote"}
+            <ArrowRight className="h-4 w-4 text-amber-400 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
           <button
             type="button"
             onClick={handleClickFox}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition-all ${
+            className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold backdrop-blur-md transition-all hover:-translate-y-0.5 ${
               discovered.fox
-                ? "border-amber-300/80 bg-amber-50/80 text-amber-800"
-                : "border-slate-200/80 bg-white/70 hover:border-amber-300 hover:text-slate-900"
+                ? "border-amber-300/90 bg-amber-50/85 text-amber-900 shadow-xs"
+                : "border-slate-200/80 bg-white/75 text-slate-700 hover:border-amber-300 hover:bg-white"
             }`}
           >
             <MousePointerClick className="h-3.5 w-3.5 text-amber-600" />
-            {pl ? "Kliknij Liska" : "Click the Fox"}
+            {pl ? "Kliknij Liska" : "Click Fox"}
           </button>
+
           <button
             type="button"
             onClick={handleClickDocs}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition-all ${
+            className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold backdrop-blur-md transition-all hover:-translate-y-0.5 ${
               discovered.docs
-                ? "border-emerald-300/80 bg-emerald-50/80 text-emerald-800"
-                : "border-slate-200/80 bg-white/70 hover:border-amber-300 hover:text-slate-900"
+                ? "border-emerald-300/90 bg-emerald-50/85 text-emerald-900 shadow-xs"
+                : "border-slate-200/80 bg-white/75 text-slate-700 hover:border-amber-300 hover:bg-white"
             }`}
           >
             <FileStack className="h-3.5 w-3.5 text-amber-600" />
@@ -224,52 +270,51 @@ export function InteractiveFoxHero({
 
       {/* Right: Seamless Borderless 3D Fox Studio Vignette */}
       <div className="flex flex-col items-center justify-center lg:col-span-6">
-        <div className="relative w-full max-w-[380px] sm:max-w-[440px] lg:max-w-[500px] aspect-[694/686] select-none">
-          {/* Dynamic Ambient Studio Rim Halo behind the transparent Fox */}
+        <div className="relative w-full max-w-[390px] sm:max-w-[450px] lg:max-w-[500px] aspect-[694/686] select-none">
+          {/* Multi-layered Ambient Orbital Studio Glow */}
           <div
             aria-hidden="true"
             style={{
-              transform: `translate3d(${parallax.x * -0.9}px, ${parallax.y * -0.9}px, 0)`,
-              transition: "transform 0.35s ease-out, background 0.5s ease",
+              transform: `translate3d(${parallax.x * -1.0}px, ${parallax.y * -0.9}px, 0)`,
+              transition: "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
-            className="pointer-events-none absolute inset-[8%] -z-0"
+            className="pointer-events-none absolute inset-[6%] -z-0"
           >
             <div
-              className={`h-full w-full rounded-full blur-3xl animate-fox-halo ${
+              className={`h-full w-full rounded-full blur-3xl animate-fox-halo transition-colors duration-500 ${
                 mood === "guarding"
-                  ? "bg-gradient-to-tr from-amber-400/35 via-orange-300/25 to-rose-300/20"
+                  ? "bg-gradient-to-tr from-amber-400/40 via-orange-300/30 to-rose-300/20"
                   : mood === "clicked"
-                    ? "bg-gradient-to-tr from-amber-400/40 via-yellow-200/30 to-indigo-300/20"
-                    : "bg-gradient-to-tr from-amber-300/30 via-orange-200/20 to-indigo-300/25"
+                    ? "bg-gradient-to-tr from-amber-400/45 via-yellow-200/30 to-indigo-300/25"
+                    : "bg-gradient-to-tr from-amber-300/35 via-orange-200/20 to-indigo-300/28"
               }`}
             />
           </div>
 
-          {/* Velvety Ground Contact Shadows (anchored under desk legs & chair) */}
+          {/* Velvety Ground Contact Shadows */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-[3.5%] left-[6%] right-[10%] h-[9%] rounded-[100%] bg-slate-900/15 blur-xl"
+            className="pointer-events-none absolute bottom-[3.5%] left-[6%] right-[10%] h-[9%] rounded-[100%] bg-slate-900/14 blur-xl"
           />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute bottom-[5%] left-[12%] right-[16%] h-[4%] rounded-[100%] bg-slate-900/18 blur-md"
           />
 
-          {/* Floating Minimalist Glass Speech Bubble (positioned cleanly above laptop — NEVER covers fox's face!) */}
+          {/* Floating Minimalist Glass Speech Bubble (cleanly beside fox ear) */}
           {bubbleText && (
             <div
               style={{
-                transform: `translate3d(${parallax.x * 0.4}px, ${parallax.y * 0.3}px, 0)`,
-                transition: "transform 0.25s ease-out",
+                transform: `translate3d(${parallax.x * 0.45}px, ${parallax.y * 0.35}px, 0)`,
+                transition: "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)",
               }}
-              className="pointer-events-none absolute left-[1%] top-[6%] z-30 max-w-[215px] animate-fade-in"
+              className="pointer-events-none absolute left-[1%] top-[6%] z-30 max-w-[225px] animate-fade-in"
             >
-              <div className="relative rounded-2xl border border-amber-400/40 bg-slate-950/92 px-3.5 py-2.5 text-left text-xs font-semibold leading-snug text-white shadow-[0_18px_40px_-14px_rgba(2,6,23,0.55)] backdrop-blur-md">
+              <div className="relative rounded-2xl border border-amber-400/45 bg-slate-950/92 px-3.5 py-2.5 text-left text-xs font-semibold leading-snug text-white shadow-[0_18px_40px_-14px_rgba(2,6,23,0.58)] backdrop-blur-md">
                 {bubbleText}
-                {/* Clean speech-bubble tail pointing right toward the Fox */}
                 <span
                   aria-hidden="true"
-                  className="absolute -right-1.5 bottom-3.5 h-3 w-3 rotate-45 border-r border-t border-amber-400/40 bg-slate-950/92"
+                  className="absolute -right-1.5 bottom-3.5 h-3 w-3 rotate-45 border-r border-t border-amber-400/45 bg-slate-950/92"
                 />
               </div>
             </div>
@@ -280,14 +325,14 @@ export function InteractiveFoxHero({
             style={{
               transform: characterTransform,
               transformOrigin: "52% 90%",
-              transition: "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)",
+              transition: "transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
             className="relative z-10 h-full w-full"
           >
             <div
               className={`relative h-full w-full ${mood === "typing" ? "animate-fox-typing" : ""}`}
             >
-              {/* Crisp Seamless Alpha-Transparent 3D Fox WebP (65 KB) */}
+              {/* Crisp Seamless Alpha-Transparent 3D Fox WebP */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/assets/fox-hero-v3.webp"
@@ -302,7 +347,7 @@ export function InteractiveFoxHero({
                 className="block h-full w-full object-contain drop-shadow-[0_18px_28px_rgba(15,23,42,0.12)]"
               />
 
-              {/* Live Animated CalcuPDF Highlight & Typing Cursor inside the 3D Laptop Screen */}
+              {/* Live Animated CalcuPDF Highlight inside the 3D Laptop Screen */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 694 686"
@@ -319,7 +364,6 @@ export function InteractiveFoxHero({
                   </linearGradient>
                 </defs>
 
-                {/* Live subtle active-row typing highlight bar inside the white A4 document on screen */}
                 {mood === "typing" && (
                   <g clipPath="url(#laptop-screen-clip)">
                     <g transform="rotate(-3.6 155 280) skewX(11)">
@@ -330,7 +374,7 @@ export function InteractiveFoxHero({
                         height="11"
                         rx="2"
                         fill="#F59E0B"
-                        fillOpacity="0.2"
+                        fillOpacity="0.24"
                         className="animate-screen-scan"
                       />
                     </g>
@@ -342,7 +386,34 @@ export function InteractiveFoxHero({
                 )}
               </svg>
 
-              {/* Subtle warm glint sweeping cleanly across clear designer eyeglasses on hover/click */}
+              {/* Delicate Rising Keystroke Glints above the keyboard while typing */}
+              {mood === "typing" && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-[30%] top-[44%] h-8 w-16"
+                >
+                  {[
+                    { left: "12%", delay: "0s", sx: "-6px" },
+                    { left: "48%", delay: "0.75s", sx: "5px" },
+                    { left: "78%", delay: "1.45s", sx: "10px" },
+                  ].map((sp, i) => (
+                    <span
+                      key={i}
+                      style={
+                        {
+                          left: sp.left,
+                          bottom: 0,
+                          animationDelay: sp.delay,
+                          "--spark-x": sp.sx,
+                        } as React.CSSProperties
+                      }
+                      className="absolute h-1.5 w-1.5 rounded-full bg-amber-400/90 shadow-[0_0_8px_rgba(245,158,11,0.9)] animate-key-spark"
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* Subtle warm glint sweeping cleanly across eyeglasses on hover/click */}
               {glintTick > 0 && (
                 <div
                   key={glintTick}
@@ -353,15 +424,39 @@ export function InteractiveFoxHero({
                 </div>
               )}
 
+              {/* Floating "+1h" micro-toast popping on Fox click */}
+              {popTick > 0 && (
+                <div
+                  key={`pop-${popTick}`}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-[12%] top-[10%] z-30 rounded-full obsidian-2k27 px-2.5 py-1 text-[11px] font-extrabold text-amber-300 ring-1 ring-amber-400/40 animate-stat-pop"
+                >
+                  −1h / dzień
+                </div>
+              )}
+
               {/* Soft Amber Hover Glow on the A4 Document Stack */}
               <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute left-[55.8%] top-[49.5%] h-[10.5%] w-[26.5%] rounded-full bg-amber-400/40 blur-lg transition-opacity duration-300 ${
+                className={`pointer-events-none absolute left-[55.8%] top-[49.5%] h-[10.5%] w-[26.5%] rounded-full bg-amber-400/45 blur-lg transition-opacity duration-300 ${
                   docsHover || mood === "guarding" ? "opacity-100" : "opacity-0"
                 }`}
               />
 
-              {/* Playful Mini CalcuPDF A4 Sheet that lifts up & snaps back when clicked! */}
+              {/* Subtle corner peek on hover BEFORE clicking */}
+              {docsHover && mood !== "guarding" && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-[61%] top-[46.2%] z-20 w-[14%] -rotate-6 transition-all duration-200"
+                >
+                  <div className="rounded-sm border border-amber-300/80 bg-white p-1 shadow-md">
+                    <div className="h-1 w-full rounded-[1px] bg-gradient-to-r from-amber-500 to-orange-500" />
+                    <div className="mt-1 h-0.5 w-3/4 rounded bg-slate-300" />
+                  </div>
+                </div>
+              )}
+
+              {/* Playful Mini CalcuPDF A4 Sheet that lifts up & snaps back when clicked */}
               {guardTick > 0 && (
                 <div
                   key={guardTick}
@@ -395,7 +490,7 @@ export function InteractiveFoxHero({
             </div>
           </div>
 
-          {/* Invisible Interactive Hotspot #1: The Fox (Hover + Click) */}
+          {/* Invisible Interactive Hotspot #1: The Fox */}
           <button
             type="button"
             onMouseEnter={handleEnterFox}
@@ -424,8 +519,14 @@ export function InteractiveFoxHero({
           />
         </div>
 
-        {/* Clean, Whisper-Subtle Status Micro-Caption Positioned BELOW the Desk */}
-        <div className="mt-1 inline-flex items-center gap-2 rounded-full border border-slate-200/70 bg-white/75 px-3 py-1 text-[11px] font-semibold text-slate-600 shadow-2xs backdrop-blur-sm">
+        {/* Clean Status Micro-Capsule Positioned BELOW the Desk */}
+        <div
+          className={`mt-1 inline-flex items-center gap-2 rounded-full border bg-white/80 px-3 py-1 text-[11px] font-semibold text-slate-600 shadow-2xs backdrop-blur-md transition-colors ${
+            mood === "guarding"
+              ? "border-amber-300 text-amber-800"
+              : "border-slate-200/80"
+          }`}
+        >
           <span
             className={`h-1.5 w-1.5 rounded-full transition-colors ${
               mood === "typing"
