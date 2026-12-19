@@ -6,7 +6,7 @@ export const UI_TEXT = {
   pl: {
     brandSub: "Dokumenty i Kalkulatory PDF",
     navHome: "Start",
-    navGenerators: "Generatory PDF",
+    navGenerators: "Dokumenty",
     navCalculators: "Kalkulatory",
     browserBadge: "100% w przeglądarce · Bez rejestracji",
     heroBadge: "Darmowe narzędzia biznesowe · 100% w przeglądarce",
@@ -70,7 +70,7 @@ export const UI_TEXT = {
   en: {
     brandSub: "PDF Documents & Calculators",
     navHome: "Home",
-    navGenerators: "PDF Generators",
+    navGenerators: "Documents",
     navCalculators: "Calculators",
     browserBadge: "100% Client-Side · No Signup",
     heroBadge: "Free Business Tools · 100% in Your Browser",
