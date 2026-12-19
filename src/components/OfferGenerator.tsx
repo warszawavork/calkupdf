@@ -665,8 +665,8 @@ export function OfferGenerator({
 
       {/* Main Layout: Desktop always 2-column (Editor left + Sticky Live A4 / Style right) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_460px] xl:grid-cols-[1fr_540px]">
-        {/* LEFT / MAIN AREA */}
-        <div className="min-w-0">
+        {/* LEFT / MAIN AREA — independent scroll when cursor is over left column */}
+        <div className="min-w-0 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2">
           {activeView === "edit" ? (
             <div className="space-y-5">
               {/* Section 1: Company & Document Meta */}
@@ -1229,8 +1229,8 @@ export function OfferGenerator({
           )}
         </div>
 
-        {/* RIGHT STICKY PANEL: Live A4 Preview & Style Controls */}
-        <aside className="lg:sticky lg:top-24 lg:self-start space-y-4">
+        {/* RIGHT STICKY PANEL: Independent scroll when cursor is over right column */}
+        <aside className="lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1 space-y-4">
           {/* Tab bar on desktop when in Custom mode (in Quick mode, always show Live A4 Preview!) */}
           {mode === "custom" ? (
             <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
