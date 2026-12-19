@@ -11,8 +11,9 @@ interface InteractiveFoxHeroProps {
 }
 
 /**
- * Photorealistic 3D Pixar/Apple-style Hero featuring the CalcuPDF Fox
- * working at a modern desk with a laptop and a neat stack of A4 offers.
+ * Luxury seamless Apple/Stripe-style Hero:
+ * Borderless 3D Fox sculpture blended directly into the page backdrop
+ * via mix-blend-multiply + soft radial edge mask (zero boxed frames).
  */
 export function InteractiveFoxHero({
   lang,
@@ -26,78 +27,74 @@ export function InteractiveFoxHero({
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width;
     const y = (e.clientY - rect.top) / rect.height;
-    setTilt({ rx: (0.5 - y) * 7, ry: (x - 0.5) * 9 });
+    setTilt({ rx: (0.5 - y) * 6, ry: (x - 0.5) * 8 });
   };
 
   return (
-    <div className="mx-auto mb-7 grid max-w-[1440px] grid-cols-1 items-center gap-6 lg:grid-cols-12">
-      {/* Left: Crisp Headline + Signature Time-Saving Slogan */}
-      <div className="text-center lg:col-span-6 lg:text-left">
-        <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.08]">
+    <div
+      onMouseMove={handleMouseMove}
+      onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
+      className="mx-auto mb-6 grid max-w-[1440px] grid-cols-1 items-center gap-4 lg:grid-cols-12"
+    >
+      {/* Left: Ultra-Clean Executive Typography + Time-Saving Slogan */}
+      <div className="text-center lg:col-span-7 lg:text-left">
+        <h1 className="text-3xl sm:text-5xl xl:text-[54px] font-extrabold tracking-tight text-slate-950 leading-[1.06]">
           {title1}
-          <span className="bg-gradient-to-r from-amber-600 to-orange-500 bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-amber-600 via-orange-500 to-amber-500 bg-clip-text text-transparent">
             {titleAccent}
           </span>
         </h1>
 
-        <div className="mt-4 inline-flex items-center gap-2.5 rounded-2xl border border-amber-200/80 bg-white/90 px-4 py-2.5 text-left shadow-xs backdrop-blur">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-xs">
+        <div className="mt-5 inline-flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-2.5 text-left shadow-xs backdrop-blur-md">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-amber-400 shadow-xs">
             <Clock className="h-4 w-4" />
           </div>
-          <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-snug">
+          <p className="text-xs sm:text-sm font-medium text-slate-600 leading-snug">
             {pl ? (
               <>
-                Tworząc dokumenty w <strong className="text-slate-950">CalcuPDF</strong>,
-                Lisek oszczędza dziennie <strong className="text-amber-700">min. 1 godz.</strong> — a Ty?
+                Tworząc dokumenty w <strong className="font-bold text-slate-950">CalcuPDF</strong>,
+                Lisek oszczędza dziennie <strong className="font-bold text-amber-700">min. 1 godz.</strong> — a Ty?
               </>
             ) : (
               <>
-                Creating documents in <strong className="text-slate-950">CalcuPDF</strong>,
-                our Fox saves <strong className="text-amber-700">at least 1 hour a day</strong> — what about you?
+                Creating documents in <strong className="font-bold text-slate-950">CalcuPDF</strong>,
+                our Fox saves <strong className="font-bold text-amber-700">at least 1 hour a day</strong> — what about you?
               </>
             )}
           </p>
         </div>
       </div>
 
-      {/* Right: Realistic 3D Fox at Executive Desk (16:9 with subtle 3D mouse tilt) */}
+      {/* Right: Seamless Borderless 3D Fox Floating Directly on Page Backdrop */}
       <div
-        onMouseMove={handleMouseMove}
-        onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
         style={{ perspective: "1000px" }}
-        className="lg:col-span-6"
+        className="flex items-center justify-center lg:col-span-5 lg:justify-end"
       >
         <div
           style={{
             transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
             transition: "transform 0.22s ease-out",
           }}
-          className="relative overflow-hidden rounded-3xl border border-white/80 bg-slate-950 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)] ring-1 ring-amber-400/30"
+          className="relative w-full max-w-[340px] sm:max-w-[380px] select-none"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/assets/fox-desk-hero.jpg"
+            src="/assets/fox-luxury-hero.jpg"
             alt={
               pl
-                ? "Lisek CalcuPDF przy biurku z laptopem i stertą ofert A4"
-                : "CalcuPDF Fox at a modern desk with a laptop and A4 offers"
+                ? "Lisek 3D CalcuPDF z laptopem i dokumentami A4"
+                : "CalcuPDF 3D Fox with laptop and A4 documents"
             }
-            width={1280}
-            height={720}
-            className="block w-full aspect-[16/9] object-cover"
+            width={760}
+            height={760}
+            className="block w-full h-auto object-contain mix-blend-multiply"
+            style={{
+              WebkitMaskImage:
+                "radial-gradient(ellipse 84% 84% at 50% 50%, #000 68%, transparent 100%)",
+              maskImage:
+                "radial-gradient(ellipse 84% 84% at 50% 50%, #000 68%, transparent 100%)",
+            }}
           />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"
-          />
-          <div className="pointer-events-none absolute bottom-3 left-4 right-4 flex items-center justify-between text-[11px] font-bold text-white/95">
-            <span className="rounded-full bg-slate-950/75 px-3 py-1 backdrop-blur border border-white/15">
-              {pl ? "Oferty · Faktury · Umowy · Kalkulatory" : "Quotes · Invoices · Contracts · Calculators"}
-            </span>
-            <span className="rounded-full bg-amber-500/90 px-2.5 py-1 text-slate-950 font-extrabold shadow-sm">
-              -1h / dzień
-            </span>
-          </div>
         </div>
       </div>
     </div>
