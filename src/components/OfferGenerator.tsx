@@ -478,107 +478,92 @@ export function OfferGenerator({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* New Offer (preserves company & style) */}
-          <button
-            type="button"
-            onClick={handleNewOffer}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
-            title="Wyczyść pozycje i zacznij nową ofertę (zachowuje dane firmy i styl)"
-          >
-            <FilePlus2 className="h-3.5 w-3.5" />
-            Nowa
-          </button>
-
-          {/* Save & History */}
-          <button
-            type="button"
-            onClick={handleSaveOfferToHistory}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
-          >
-            {offerSavedNotice ? (
+        <div className="flex flex-col items-end gap-2">
+          {/* Pasek 1: Zapis stylu dokumentu */}
+          <div className="flex flex-wrap items-center gap-2">
+            {mode === "custom" && (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
-                Zapisano!
-              </>
-            ) : (
-              <>
-                <Save className="h-3.5 w-3.5" />
-                Zapisz ofertę
+                <button
+                  type="button"
+                  onClick={handleSaveToBrowser}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-slate-800"
+                >
+                  {savedNotice ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      Styl zapisany!
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-3.5 w-3.5 text-amber-400" />
+                      Zapisz mój styl w przeglądarce
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetStyle}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                  title="Przywróć domyślny styl"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset stylu
+                </button>
               </>
             )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowHistory((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold shadow-xs transition-colors ${
-              showHistory
-                ? "border-slate-900 bg-slate-900 text-white"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            <History className="h-3.5 w-3.5" />
-            Historia ({history.length})
-          </button>
-
-          {/* Mobile/Tablet Mode Switcher (on lg+ A4 preview is live side-by-side) */}
-          <div className="inline-flex lg:hidden rounded-lg border border-slate-200 bg-white p-1 shadow-xs">
             <button
               type="button"
-              onClick={() => setActiveView("edit")}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                activeView === "edit"
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
+              onClick={handleNewOffer}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
+              title="Wyczyść pozycje i zacznij nową ofertę (zachowuje dane firmy i styl)"
             >
-              <Edit3 className="h-3.5 w-3.5" />
-              Edytuj
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView("preview")}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                activeView === "preview"
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Eye className="h-3.5 w-3.5" />
-              Podgląd A4
+              <FilePlus2 className="h-3.5 w-3.5" />
+              Nowa oferta
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
-            title="Drukuj bezpośrednio z przeglądarki"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Drukuj
-          </button>
+          {/* Pasek 2: Zapisane oferty (Historia klientów) + mobilny przełącznik */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowHistory((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-xs transition-colors ${
+                showHistory
+                  ? "border-amber-500 bg-amber-50 text-amber-900"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <History className="h-3.5 w-3.5 text-amber-600" />
+              Zapisane oferty ({history.length})
+            </button>
 
-          <button
-            type="button"
-            onClick={handleExportJPG}
-            disabled={exporting !== null}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 disabled:opacity-50"
-          >
-            <ImageIcon className="h-4 w-4" />
-            {exporting === "jpg" ? "Generowanie..." : "JPG"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportPDF}
-            disabled={exporting !== null}
-            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-600 to-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:from-amber-700 hover:to-orange-600 hover:shadow disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" />
-            {exporting === "pdf" ? "Generowanie..." : "Pobierz PDF"}
-          </button>
+            <div className="inline-flex lg:hidden rounded-lg border border-slate-200 bg-white p-0.5 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setActiveView("edit")}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  activeView === "edit"
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Edit3 className="h-3.5 w-3.5" />
+                Edytuj
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveView("preview")}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  activeView === "preview"
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                Podgląd A4
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1220,6 +1205,56 @@ export function OfferGenerator({
                   </div>
                 )}
               </section>
+
+              {/* Bottom Action Dock: Zapisz ofertę / Drukuj / JPG / Pobierz PDF */}
+              <div className="obsidian-2k27 rounded-2xl p-4 sm:p-5 text-white flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={handleSaveOfferToHistory}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-white/20"
+                >
+                  {offerSavedNotice ? (
+                    <>
+                      <Check className="h-4 w-4 text-emerald-400" />
+                      Zapisano w przeglądarce!
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4 text-amber-400" />
+                      Zapisz ofertę w przeglądarce
+                    </>
+                  )}
+                </button>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20"
+                  >
+                    <Printer className="h-4 w-4" />
+                    Drukuj
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportJPG}
+                    disabled={exporting !== null}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    <ImageIcon className="h-4 w-4" />
+                    {exporting === "jpg" ? "Generowanie..." : "Pobierz JPG"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportPDF}
+                    disabled={exporting !== null}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-sm font-extrabold text-white shadow-md hover:from-amber-600 hover:to-orange-600 disabled:opacity-50"
+                  >
+                    <Download className="h-4 w-4" />
+                    {exporting === "pdf" ? "Generowanie..." : "Pobierz PDF A4"}
+                  </button>
+                </div>
+              </div>
             </div>
           ) : (
             /* Mobile / Tablet Auto-Scaled A4 Preview */
@@ -1230,7 +1265,7 @@ export function OfferGenerator({
         </div>
 
         {/* RIGHT STICKY PANEL: Independent scroll when cursor is over right column */}
-        <aside className="lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1 space-y-4">
+        <aside className="lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1 pb-24 space-y-4">
           {/* Tab bar on desktop when in Custom mode (in Quick mode, always show Live A4 Preview!) */}
           {mode === "custom" ? (
             <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
