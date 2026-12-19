@@ -102,9 +102,6 @@ export function SiteNavbar() {
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="hidden lg:inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-500">
-            {t.browserBadge}
-          </span>
           <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
             <Globe className="ml-2 mr-1 h-3.5 w-3.5 text-slate-400" />
             <button

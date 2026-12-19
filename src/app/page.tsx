@@ -19,6 +19,7 @@ import { HouseBuildCalculator } from "@/components/HouseBuildCalculator";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { FoxMascot } from "@/components/FoxMascot";
+import { InteractiveFoxHero } from "@/components/InteractiveFoxHero";
 import { MyWorkspaceBar } from "@/components/MyWorkspaceBar";
 import { AdSlot } from "@/components/AdSlot";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
@@ -114,28 +115,12 @@ export default function Home() {
         {section === "home" && (
           <div className="relative overflow-hidden bg-luxury-mesh">
             <div className="relative mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-9">
-            {/* Ultra-Light, Airy, Magnetic Hero — Zero Clutter, Instant Focus on Tools */}
-            <div className="mx-auto max-w-3xl text-center mb-8">
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-200/70 bg-white/80 px-3.5 py-1 text-[11px] font-semibold text-slate-600 shadow-2xs backdrop-blur mb-3">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                {lang === "pl"
-                  ? "100% za darmo · Bez rejestracji · Pliki PDF i JPG"
-                  : "100% Free · No Signup · Instant PDF & JPG"}
-              </div>
-
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.12]">
-                {t.heroTitle1}
-                <span className="bg-gradient-to-r from-amber-600 to-orange-500 bg-clip-text text-transparent">
-                  {t.heroTitleAccent}
-                </span>
-              </h1>
-
-              <p className="mt-3 text-sm sm:text-base text-slate-500 max-w-xl mx-auto leading-relaxed">
-                {lang === "pl"
-                  ? "Wybierz gotowy generator lub kalkulator poniżej i pobierz czysty dokument A4 w mniej niż minutę."
-                  : "Pick a generator or calculator below and download a crisp A4 document in under a minute."}
-              </p>
-            </div>
+            {/* Interactive 3D Fox Hero — clean, zero clutter */}
+            <InteractiveFoxHero
+              lang={lang}
+              title1={t.heroTitle1}
+              titleAccent={t.heroTitleAccent}
+            />
 
             {/* Personalized "Twoje Biuro" shortcuts bar (only visible once user saves something) */}
             <MyWorkspaceBar lang={lang} />
