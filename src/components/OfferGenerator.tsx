@@ -515,213 +515,100 @@ export function OfferGenerator({
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6">
-      {/* Compact Top Title Row */}
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+      {/* Ultra-Clean Single-Line Header Toolbar */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-3.5 py-2 shadow-2xs backdrop-blur">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
-            title="Wróć do wyboru trybu"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            title="Wróć"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-4 w-4" />
           </button>
-          <div className="flex flex-wrap items-baseline gap-x-2.5">
-            <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
-              {mode === "quick"
-                ? "Szybka Oferta PDF"
-                : "Generator Ofert — Indywidualny Design"}
-            </h1>
-            <span className="hidden md:inline text-xs text-slate-400">
-              {mode === "quick"
-                ? "Czysta kartka A4 w minutę"
-                : "Kolory, logo, znak wodny i zapis stylu"}
-            </span>
-          </div>
+          <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
+            {mode === "quick" ? "Szybka Oferta PDF" : "Generator Ofert"}
+          </h1>
         </div>
 
-        {/* Mobile/Tablet View Switcher */}
-        <div className="inline-flex lg:hidden rounded-lg border border-slate-200 bg-white p-0.5 shadow-xs">
-          <button
-            type="button"
-            onClick={() => setActiveView("edit")}
-            className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              activeView === "edit"
-                ? "bg-slate-900 text-white"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Edit3 className="h-3.5 w-3.5" />
-            Edytuj
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveView("preview")}
-            className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              activeView === "preview"
-                ? "bg-slate-900 text-white"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Eye className="h-3.5 w-3.5" />
-            Podgląd A4
-          </button>
-        </div>
-      </div>
-
-      {/* Ultra-Compact Full-Width Menu Bar 1: Zapisany styl dokumentu */}
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white/95 px-3 py-1.5 shadow-2xs backdrop-blur">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-800">
-          <span
-            className="h-3 w-3 rounded-full ring-1 ring-slate-300"
-            style={{ backgroundColor: style.accentColor }}
-          />
-          <span className="uppercase tracking-wider text-slate-400">
-            Styl:
-          </span>
-          <span className="text-slate-900">
-            {STYLE_PALETTES.find((p) => p.id === style.paletteId)?.name ||
-              "Własny"}
-          </span>
-          {style.logoDataUrl && (
-            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-              Logo ✓
-            </span>
-          )}
-          {style.showWatermark && (
-            <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-              Znak wodny ✓
-            </span>
-          )}
-          {savedStyles.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 pl-1 border-l border-slate-200">
-              {savedStyles.map((preset) => (
-                <span
-                  key={preset.id}
-                  className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleLoadSavedStyle(preset)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 hover:bg-amber-50 hover:text-amber-900"
-                    title={`Wczytaj zapisany styl: ${preset.name}`}
-                  >
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: preset.style.accentColor }}
-                    />
-                    {preset.name}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteSavedStyle(preset.id)}
-                    className="px-1.5 py-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                    title="Usuń ten styl"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
+        {/* Clean Quick Pills: Saved Styles + Saved Offers + New */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {mode === "custom" && (
-            <>
+          {savedStyles.map((preset) => (
+            <span
+              key={preset.id}
+              className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700"
+            >
               <button
                 type="button"
-                onClick={handleSaveToBrowser}
-                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-800"
+                onClick={() => handleLoadSavedStyle(preset)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 hover:bg-amber-50 hover:text-amber-900"
+                title={`Wczytaj styl: ${preset.name}`}
               >
-                {savedNotice ? (
-                  <>
-                    <Check className="h-3 w-3 text-emerald-400" />
-                    Zapisano!
-                  </>
-                ) : (
-                  <>
-                    <Save className="h-3 w-3 text-amber-400" />
-                    Zapisz styl
-                  </>
-                )}
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: preset.style.accentColor }}
+                />
+                {preset.name}
               </button>
               <button
                 type="button"
-                onClick={handleResetStyle}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                onClick={() => handleDeleteSavedStyle(preset.id)}
+                className="px-1.5 py-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                title="Usuń styl"
               >
-                <RotateCcw className="h-3 w-3" />
-                Reset
+                ×
               </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={handleNewOffer}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
-          >
-            <FilePlus2 className="h-3 w-3" />
-            Nowa oferta
-          </button>
-        </div>
-      </div>
+            </span>
+          ))}
 
-      {/* Ultra-Compact Full-Width Menu Bar 2: Zapisane oferty */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-slate-50/90 px-3 py-1.5 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setShowHistory((v) => !v)}
-            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700 hover:text-amber-700"
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+              showHistory
+                ? "border-slate-900 bg-slate-900 text-white"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
           >
-            <History className="h-3.5 w-3.5 text-amber-600" />
-            Zapisane oferty ({history.length}):
+            <History className="h-3.5 w-3.5 text-amber-500" />
+            Zapisane ({history.length})
           </button>
 
-          {history.length === 0 ? (
-            <span className="text-xs text-slate-400">
-              Brak zapisanych ofert — kliknij „Zapisz ofertę” na dole, aby dodać
-              klienta tutaj.
-            </span>
-          ) : (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {history.slice(0, 5).map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  onClick={() => handleLoadHistoryEntry(entry, false)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
-                  title={`Wczytaj ofertę ${entry.docNumber} (${entry.clientName})`}
-                >
-                  <span className="font-bold text-slate-900">
-                    {entry.customName || entry.clientName || "Klient"}
-                  </span>
-                  <span className="text-[10px] text-slate-400">
-                    {entry.docNumber}
-                  </span>
-                </button>
-              ))}
-              {history.length > 5 && (
-                <button
-                  type="button"
-                  onClick={() => setShowHistory((v) => !v)}
-                  className="text-xs font-semibold text-amber-700 hover:underline"
-                >
-                  +{history.length - 5} więcej
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+          <button
+            type="button"
+            onClick={handleNewOffer}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <FilePlus2 className="h-3.5 w-3.5" />
+            Nowa
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setShowHistory((v) => !v)}
-          className="shrink-0 text-xs font-semibold text-slate-600 hover:text-slate-900"
-        >
-          {showHistory ? "Ukryj szczegóły ▲" : "Zarządzaj / JSON ▼"}
-        </button>
+          {/* Mobile/Tablet View Switcher */}
+          <div className="inline-flex lg:hidden rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            <button
+              type="button"
+              onClick={() => setActiveView("edit")}
+              className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ${
+                activeView === "edit"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600"
+              }`}
+            >
+              Edytuj
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView("preview")}
+              className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ${
+                activeView === "preview"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600"
+              }`}
+            >
+              Podgląd A4
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Collapsible History Drawer */}
