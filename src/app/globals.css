@@ -97,6 +97,27 @@ textarea:focus {
   box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
 }
 
+/* Crisp tactile micro-feedback on buttons */
+button:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+/* Ultra-sleek 2k27 thin scrollbars (especially for dual-pane editors) */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.7);
+}
+
 /* Clean print output: hide site chrome, ads, and cookie bars when printing */
 @media print {
   header,

@@ -6,13 +6,15 @@ import { ShieldCheck } from "lucide-react";
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-8">
+    <footer className="mt-auto border-t border-slate-200/80 bg-white/85 backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-7 sm:px-8">
         <div className="flex items-center gap-2.5 text-xs text-slate-500">
-          <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 border border-emerald-200/80">
+            <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+          </div>
           <span>
-            <strong className="text-slate-800">CalcuPDF</strong> · 100% lokalnie
-            w Twojej przeglądarce (Twoje logo i oferty nie trafiają na serwer).
+            <strong className="text-slate-900">CalcuPDF</strong> · 100% lokalnie
+            w Twojej przeglądarce (Twoje logo, styl i dokumenty nie trafiają na serwer).
           </span>
         </div>
 

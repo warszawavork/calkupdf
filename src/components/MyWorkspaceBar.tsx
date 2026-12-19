@@ -53,8 +53,12 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
 
   return (
     <section className="mb-6 animate-fade-in">
-      <div className="obsidian-2k27 rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 text-white ring-1 ring-inset ring-white/10">
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="obsidian-2k27 relative overflow-hidden rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 text-white ring-1 ring-inset ring-white/10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-amber-500/20 blur-2xl"
+        />
+        <div className="relative mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-amber-400" />
             <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
