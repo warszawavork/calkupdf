@@ -62,21 +62,139 @@
 /* Subtle rhythmic typing motion for the 3D Fox at the laptop */
 @keyframes foxTyping {
   0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  25% {
-    transform: translateY(-1.5px) rotate(-0.4deg);
+    transform: translateY(0px);
   }
   50% {
-    transform: translateY(0.5px) rotate(0.4deg);
-  }
-  75% {
-    transform: translateY(-1px) rotate(-0.2deg);
+    transform: translateY(-2px);
   }
 }
 
 .animate-fox-typing {
-  animation: foxTyping 1.15s ease-in-out infinite;
+  animation: foxTyping 2.8s ease-in-out infinite;
+}
+
+/* Soft studio halo breathing behind the transparent 3D Fox */
+@keyframes foxHaloPulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.03);
+  }
+}
+
+.animate-fox-halo {
+  animation: foxHaloPulse 4.6s ease-in-out infinite;
+}
+
+/* Live CalcuPDF active row highlight scanline inside the laptop screen */
+@keyframes screenScan {
+  0% {
+    transform: translateY(0px);
+    opacity: 0;
+  }
+  12%, 82% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(48px);
+    opacity: 0;
+  }
+}
+
+.animate-screen-scan {
+  animation: screenScan 2.6s ease-in-out infinite;
+}
+
+/* Tiny live typing dot bounce */
+@keyframes typingDot {
+  0%, 80%, 100% {
+    transform: translateY(0px);
+    opacity: 0.4;
+  }
+  40% {
+    transform: translateY(-2.5px);
+    opacity: 1;
+  }
+}
+
+/* Playful A4 offer sheet lift & snap-back when user clicks the document stack */
+@keyframes docPeekGrab {
+  0% {
+    transform: translateY(0px) rotate(-6deg) scale(0.96);
+    opacity: 0;
+  }
+  18% {
+    transform: translateY(-42px) rotate(-11deg) scale(1.04);
+    opacity: 1;
+  }
+  46% {
+    transform: translateY(-48px) rotate(-8deg) scale(1.06);
+    opacity: 1;
+  }
+  68% {
+    transform: translateY(-8px) rotate(-3deg) scale(1);
+    opacity: 1;
+  }
+  84% {
+    transform: translateY(-2px) rotate(-1deg) scale(0.99);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(0px) rotate(0deg) scale(0.95);
+    opacity: 0;
+  }
+}
+
+.animate-doc-peek {
+  animation: docPeekGrab 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes pawRipple {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.animate-paw-ripple {
+  animation: pawRipple 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Tasteful eyeglass lens glint on hover */
+@keyframes glassGlint {
+  0% {
+    transform: translateX(-160%) skewX(-22deg);
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(520%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.animate-glass-glint {
+  animation: glassGlint 0.85s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fox-typing,
+  .animate-fox-halo,
+  .animate-screen-scan,
+  .animate-doc-peek,
+  .animate-paw-ripple,
+  .animate-glass-glint {
+    animation: none !important;
+  }
 }
 
 /* Smooth view entrance animation */
