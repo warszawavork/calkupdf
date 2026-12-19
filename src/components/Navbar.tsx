@@ -51,7 +51,7 @@ export function Navbar({
             onClick={() => onNavigate("home")}
             className="flex items-center gap-3 text-left group"
           >
-            <FoxLogo className="h-11 w-11 shadow-sm transition-transform group-hover:scale-105" />
+            <FoxLogo className="h-12 w-12" />
             <div className="leading-tight">
               <span className="block text-xl font-extrabold tracking-tight text-slate-900">
                 Calcu<span className="text-amber-600">PDF</span>
