@@ -96,5 +96,21 @@ export function loadWorkspaceShortcuts(): WorkspaceShortcut[] {
     /* ignore */
   }
 
+  try {
+    const carRaw = localStorage.getItem("calcupdf_my_car_v1");
+    if (carRaw) {
+      const car = JSON.parse(carRaw);
+      list.push({
+        id: "doc-my-car",
+        kind: "offer",
+        label: car.carBrandModel || "Umowa sprzedaży auta",
+        sub: car.carPlate || "Umowa A4",
+        href: "/umowa-kupna-sprzedazy-samochodu",
+      });
+    }
+  } catch {
+    /* ignore */
+  }
+
   return list;
 }

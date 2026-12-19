@@ -11,6 +11,8 @@ import {
   FileText,
   Printer,
   ShieldCheck,
+  Save,
+  Check,
 } from "lucide-react";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import { amountToPolishWords } from "@/lib/numberToPolishWords";
@@ -73,11 +75,58 @@ export function CarSaleContractGenerator({
     "Gotówka / Przelew bankowy"
   );
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
+  const [savedCarNotice, setSavedCarNotice] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setDate(new Date().toISOString().slice(0, 10));
+    try {
+      const saved = localStorage.getItem("calcupdf_my_car_v1");
+      if (saved) {
+        const p = JSON.parse(saved);
+        if (p.city) setCity(p.city);
+        if (p.sellerName) setSellerName(p.sellerName);
+        if (p.sellerAddress) setSellerAddress(p.sellerAddress);
+        if (p.sellerPesel) setSellerPesel(p.sellerPesel);
+        if (p.sellerIdCard) setSellerIdCard(p.sellerIdCard);
+        if (p.carBrandModel) setCarBrandModel(p.carBrandModel);
+        if (p.carYear) setCarYear(p.carYear);
+        if (p.carVin) setCarVin(p.carVin);
+        if (p.carPlate) setCarPlate(p.carPlate);
+        if (p.carRegDoc) setCarRegDoc(p.carRegDoc);
+        if (p.carMileage) setCarMileage(p.carMileage);
+        if (p.carColor) setCarColor(p.carColor);
+      }
+    } catch {
+      /* ignore */
+    }
   }, []);
+
+  const handleSaveMyCar = () => {
+    try {
+      localStorage.setItem(
+        "calcupdf_my_car_v1",
+        JSON.stringify({
+          city,
+          sellerName,
+          sellerAddress,
+          sellerPesel,
+          sellerIdCard,
+          carBrandModel,
+          carYear,
+          carVin,
+          carPlate,
+          carRegDoc,
+          carMileage,
+          carColor,
+        })
+      );
+      setSavedCarNotice(true);
+      setTimeout(() => setSavedCarNotice(false), 2500);
+    } catch {
+      /* ignore */
+    }
+  };
 
   const isSellerBlank = fillMode === "blank-all";
   const isBuyerBlank = fillMode === "blank-buyer" || fillMode === "blank-all";
@@ -135,6 +184,23 @@ export function CarSaleContractGenerator({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleSaveMyCar}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800"
+          >
+            {savedCarNotice ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                Zapisano na Starcie!
+              </>
+            ) : (
+              <>
+                <Save className="h-3.5 w-3.5 text-amber-400" />
+                Zapisz dane auta
+              </>
+            )}
+          </button>
           <button
             type="button"
             onClick={() => window.print()}
