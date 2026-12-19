@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FileText, Calculator, Home, Globe } from "lucide-react";
 import { FoxLogo } from "./FoxLogo";
 import { Lang, UI_TEXT } from "@/lib/i18n";
@@ -76,9 +77,8 @@ export function Navbar({
               <span>{t.navHome}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => onNavigate("offers-choice")}
+            <Link
+              href="/dokumenty"
               className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
                 isOffers
                   ? "bg-slate-900 text-white shadow-sm"
@@ -87,11 +87,10 @@ export function Navbar({
             >
               <FileText className="h-4 w-4" />
               <span>{t.navGenerators}</span>
-            </button>
+            </Link>
 
-            <button
-              type="button"
-              onClick={() => onNavigate("calculators")}
+            <Link
+              href="/kalkulatory"
               className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
                 activeSection === "calculators" ||
                 activeSection === "calc-paint" ||
@@ -103,7 +102,7 @@ export function Navbar({
             >
               <Calculator className="h-4 w-4" />
               <span>{t.navCalculators}</span>
-            </button>
+            </Link>
           </nav>
         </div>
 
@@ -154,19 +153,17 @@ export function Navbar({
           <Home className="h-3.5 w-3.5" />
           {t.navHome}
         </button>
-        <button
-          type="button"
-          onClick={() => onNavigate("offers-choice")}
+        <Link
+          href="/dokumenty"
           className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold ${
             isOffers ? "bg-slate-900 text-white" : "text-slate-600"
           }`}
         >
           <FileText className="h-3.5 w-3.5" />
           {t.navGenerators}
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate("calculators")}
+        </Link>
+        <Link
+          href="/kalkulatory"
           className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold ${
             activeSection === "calculators" ||
             activeSection === "calc-paint" ||
@@ -178,7 +175,7 @@ export function Navbar({
         >
           <Calculator className="h-3.5 w-3.5" />
           {t.navCalculators}
-        </button>
+        </Link>
       </div>
     </header>
   );

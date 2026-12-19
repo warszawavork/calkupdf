@@ -21,6 +21,12 @@ export function SiteFooter() {
           className="flex flex-wrap items-center gap-5 text-xs font-medium text-slate-500"
         >
           <Link
+            href="/dokumenty"
+            className="hover:text-slate-900 transition-colors"
+          >
+            Centrum Dokumentów
+          </Link>
+          <Link
             href="/generator-ofert"
             className="hover:text-slate-900 transition-colors"
           >

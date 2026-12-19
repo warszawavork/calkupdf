@@ -154,9 +154,6 @@ export default function Home() {
                       </p>
                     </div>
                   </div>
-                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                    {t.activeBadge}
-                  </span>
                 </div>
 
                 <div className="space-y-3 flex-1">
@@ -180,9 +177,6 @@ export default function Home() {
                           <div className="flex items-center gap-2">
                             <span className="text-base font-bold tracking-tight text-white">
                               {t.offerTitle}
-                            </span>
-                            <span className="rounded-full bg-amber-500/20 border border-amber-400/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                              PRO
                             </span>
                           </div>
                           <p className="mt-1 text-xs text-slate-300 leading-relaxed">
@@ -274,9 +268,6 @@ export default function Home() {
                             <span className="text-base font-bold text-slate-900 group-hover:text-amber-700">
                               {t.protocolTitle}
                             </span>
-                            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                              {t.activeBadge}
-                            </span>
                           </div>
                           <p className="mt-1 text-xs text-slate-500 leading-relaxed">
                             {t.protocolDesc}
@@ -338,9 +329,6 @@ export default function Home() {
                       </p>
                     </div>
                   </div>
-                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                    {t.activeBadge}
-                  </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 flex-1">
@@ -386,9 +374,6 @@ export default function Home() {
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs transition-transform group-hover:scale-105">
                           <Percent className="h-4 w-4" />
                         </div>
-                        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                          {t.activeBadge}
-                        </span>
                       </div>
                       <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
                         {t.marginTitle}
@@ -412,9 +397,6 @@ export default function Home() {
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs transition-transform group-hover:scale-105">
                           <PaintBucket className="h-4 w-4" />
                         </div>
-                        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                          {t.activeBadge}
-                        </span>
                       </div>
                       <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
                         {t.paintTitle}
@@ -438,9 +420,6 @@ export default function Home() {
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs transition-transform group-hover:scale-105">
                           <Layers className="h-4 w-4" />
                         </div>
-                        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                          {t.activeBadge}
-                        </span>
                       </div>
                       <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
                         {t.floorTitle}
