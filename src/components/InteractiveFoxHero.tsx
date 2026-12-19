@@ -21,12 +21,11 @@ type FoxMood = "typing" | "looking" | "clicked" | "guarding";
 
 /**
  * Flagship 2027 Interactive 3D Fox Hero ("Fiszka CalcuPDF"):
- * - Ultra-refined editorial typography with living metallic-amber gradient
- * - Executive frosted time-saving Bento strip (-1h/day · 3 min A4 PDF)
- * - Seamless alpha-transparent 3D Fox vignette floating directly on the luxury mesh
- * - Multi-layered 2027 animations: orbital studio halo, live CalcuPDF screen scanline,
- *   delicate rising keystroke glints, eyeglass shimmer, elastic click reactions,
- *   hover peek + spring grab-back A4 offer card ("Ejejejej, to moje oferty!")
+ * - Natural unclothed 3D Fox matching brand logo, seated facing directly into his laptop
+ * - Seamless alpha-transparent WebP (50 KB) floating directly on the 2027 luxury mesh
+ * - Grounded velvety CSS ambient floor shadows + orbital studio rim glow
+ * - Subtle CalcuPDF logo mark & warm screen glow on laptop + rising keystroke glints
+ * - Interactive hover greeting, click spring + floating "-1h / dzień", and playful A4 sheet peek & snap-back
  */
 export function InteractiveFoxHero({
   lang,
@@ -150,7 +149,7 @@ export function InteractiveFoxHero({
       : mood === "clicked"
         ? "translateY(-10px) scale(1.032) rotate(-0.9deg)"
         : mood === "guarding"
-          ? "translateX(9px) translateY(-2px) scale(1.022) rotate(1.15deg)"
+          ? "translateX(10px) translateY(-2px) scale(1.022) rotate(1.15deg)"
           : "translateY(0px) scale(1)";
 
   return (
@@ -161,13 +160,11 @@ export function InteractiveFoxHero({
     >
       {/* Left: 2k27 Executive Editorial Column */}
       <div className="text-center lg:col-span-6 lg:text-left">
-        {/* Refined Studio Eyebrow */}
         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/75 px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-600 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] backdrop-blur-md">
           <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.85)]" />
           {pl ? "CalcuPDF · Studio Dokumentów A4" : "CalcuPDF · A4 Document Studio"}
         </div>
 
-        {/* Sculpted 2k27 Headline */}
         <h1 className="text-balance text-[34px] sm:text-5xl xl:text-[54px] font-extrabold tracking-[-0.038em] text-slate-950 leading-[1.04]">
           {title1}
           <span className="block mt-0.5 text-gradient-2k27 sm:whitespace-nowrap">
@@ -175,7 +172,6 @@ export function InteractiveFoxHero({
           </span>
         </h1>
 
-        {/* 2k27 Glass Bento Time-Savings Card */}
         <div className="mt-6 mx-auto lg:mx-0 max-w-lg overflow-hidden rounded-3xl border border-white/90 bg-white/75 p-4 shadow-[0_14px_40px_-18px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl">
           <div className="flex items-center gap-4 border-b border-slate-200/60 pb-3.5">
             <div className="flex flex-1 items-center gap-3 text-left">
@@ -223,14 +219,13 @@ export function InteractiveFoxHero({
                 Creating documents in{" "}
                 <strong className="font-bold text-slate-950">CalcuPDF</strong>,
                 our Fox saves{" "}
-                <strong className="font-bold text-amber-700">at least 1 hour a day</strong>{" "}
-                — what about you?
+                <strong className="font-bold text-amber-700">at least 1 hour a day</strong>
+                {" —\u00A0what about you?"}
               </>
             )}
           </p>
         </div>
 
-        {/* Clean 2k27 CTA + Interactive Discovery Pills */}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
           <Link
             href="/generator-ofert"
@@ -268,9 +263,9 @@ export function InteractiveFoxHero({
         </div>
       </div>
 
-      {/* Right: Seamless Borderless 3D Fox Studio Vignette */}
+      {/* Right: Seamless Borderless 3D Fox V4 Studio Vignette (Natural Fur, Facing Laptop) */}
       <div className="flex flex-col items-center justify-center lg:col-span-6">
-        <div className="relative w-full max-w-[390px] sm:max-w-[450px] lg:max-w-[500px] aspect-[694/686] select-none">
+        <div className="relative w-full max-w-[400px] sm:max-w-[460px] lg:max-w-[520px] aspect-[726/671] select-none">
           {/* Multi-layered Ambient Orbital Studio Glow */}
           <div
             aria-hidden="true"
@@ -291,30 +286,30 @@ export function InteractiveFoxHero({
             />
           </div>
 
-          {/* Velvety Ground Contact Shadows */}
+          {/* Velvety Ground Contact Shadows under Chair & Desk Legs */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-[3.5%] left-[6%] right-[10%] h-[9%] rounded-[100%] bg-slate-900/14 blur-xl"
+            className="pointer-events-none absolute bottom-[2%] left-[14%] right-[8%] h-[10%] rounded-[100%] bg-slate-900/14 blur-xl"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-[5%] left-[12%] right-[16%] h-[4%] rounded-[100%] bg-slate-900/18 blur-md"
+            className="pointer-events-none absolute bottom-[3.5%] left-[18%] right-[16%] h-[4.5%] rounded-[100%] bg-slate-900/18 blur-md"
           />
 
-          {/* Floating Minimalist Glass Speech Bubble (cleanly beside fox ear) */}
+          {/* Floating Minimalist Glass Speech Bubble (positioned cleanly right of head — never covers face!) */}
           {bubbleText && (
             <div
               style={{
                 transform: `translate3d(${parallax.x * 0.45}px, ${parallax.y * 0.35}px, 0)`,
                 transition: "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)",
               }}
-              className="pointer-events-none absolute left-[1%] top-[6%] z-30 max-w-[225px] animate-fade-in"
+              className="pointer-events-none absolute right-[2%] top-[7%] z-30 max-w-[235px] animate-fade-in"
             >
               <div className="relative rounded-2xl border border-amber-400/45 bg-slate-950/92 px-3.5 py-2.5 text-left text-xs font-semibold leading-snug text-white shadow-[0_18px_40px_-14px_rgba(2,6,23,0.58)] backdrop-blur-md">
                 {bubbleText}
                 <span
                   aria-hidden="true"
-                  className="absolute -right-1.5 bottom-3.5 h-3 w-3 rotate-45 border-r border-t border-amber-400/45 bg-slate-950/92"
+                  className="absolute -left-1.5 bottom-3.5 h-3 w-3 rotate-45 border-b border-l border-amber-400/45 bg-slate-950/92"
                 />
               </div>
             </div>
@@ -324,7 +319,7 @@ export function InteractiveFoxHero({
           <div
             style={{
               transform: characterTransform,
-              transformOrigin: "52% 90%",
+              transformOrigin: "45% 90%",
               transition: "transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
             className="relative z-10 h-full w-full"
@@ -332,70 +327,52 @@ export function InteractiveFoxHero({
             <div
               className={`relative h-full w-full ${mood === "typing" ? "animate-fox-typing" : ""}`}
             >
-              {/* Crisp Seamless Alpha-Transparent 3D Fox WebP */}
+              {/* Crisp Seamless Alpha-Transparent Natural-Fur 3D Fox WebP */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/assets/fox-hero-v3.webp"
+                src="/assets/fox-hero-v4.webp"
                 alt={
                   pl
-                    ? "Interaktywny Lisek 3D CalcuPDF w okularach za biurkiem z laptopem i ofertami A4"
-                    : "Interactive CalcuPDF 3D Fox in glasses at desk with laptop and A4 offers"
+                    ? "Lisek 3D CalcuPDF w okularach siedzący przy biurku przed laptopem z ofertami A4"
+                    : "CalcuPDF 3D Fox in glasses sitting at desk facing laptop with A4 offers"
                 }
-                width={694}
-                height={686}
+                width={726}
+                height={671}
                 decoding="async"
                 className="block h-full w-full object-contain drop-shadow-[0_18px_28px_rgba(15,23,42,0.12)]"
               />
 
-              {/* Live Animated CalcuPDF Highlight inside the 3D Laptop Screen */}
-              <svg
+              {/* Subtle CalcuPDF Brand Mark on Aluminum Laptop Lid + Warm Screen Glow */}
+              <div
                 aria-hidden="true"
-                viewBox="0 0 694 686"
-                className="pointer-events-none absolute inset-0 h-full w-full"
+                style={{
+                  transform: "perspective(420px) rotateY(-18deg) rotateX(4deg)",
+                }}
+                className="pointer-events-none absolute left-[57.5%] top-[39.5%] z-10 flex h-[6.5%] w-[6.5%] items-center justify-center rounded-md bg-gradient-to-br from-amber-500/85 to-orange-600/85 shadow-[0_0_12px_rgba(245,158,11,0.4)] ring-1 ring-white/30 opacity-90"
               >
-                <defs>
-                  <clipPath id="laptop-screen-clip">
-                    <polygon points="81,226 209,218 232,330 114,342" />
-                  </clipPath>
-                  <linearGradient id="screen-glow-grad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.22" />
-                    <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.06" />
-                    <stop offset="100%" stopColor="#0EA5E9" stopOpacity="0.1" />
-                  </linearGradient>
-                </defs>
+                <span className="text-[7px] sm:text-[8px] font-black tracking-tighter text-white">
+                  PDF
+                </span>
+              </div>
 
-                {mood === "typing" && (
-                  <g clipPath="url(#laptop-screen-clip)">
-                    <g transform="rotate(-3.6 155 280) skewX(11)">
-                      <rect
-                        x="94"
-                        y="258"
-                        width="110"
-                        height="11"
-                        rx="2"
-                        fill="#F59E0B"
-                        fillOpacity="0.24"
-                        className="animate-screen-scan"
-                      />
-                    </g>
-                    <polygon
-                      points="81,226 209,218 232,330 114,342"
-                      fill="url(#screen-glow-grad)"
-                    />
-                  </g>
-                )}
-              </svg>
-
-              {/* Delicate Rising Keystroke Glints above the keyboard while typing */}
+              {/* Warm Screen Glow radiating gently from laptop screen onto fox's face while typing */}
               {mood === "typing" && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-[30%] top-[44%] h-8 w-16"
+                  className="pointer-events-none absolute left-[38%] top-[24%] h-[22%] w-[18%] rounded-full bg-amber-400/22 blur-xl animate-pulse"
+                />
+              )}
+
+              {/* Delicate Rising Keystroke Glints above the laptop keyboard while typing */}
+              {mood === "typing" && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-[42%] top-[43%] h-8 w-14"
                 >
                   {[
-                    { left: "12%", delay: "0s", sx: "-6px" },
-                    { left: "48%", delay: "0.75s", sx: "5px" },
-                    { left: "78%", delay: "1.45s", sx: "10px" },
+                    { left: "12%", delay: "0s", sx: "-5px" },
+                    { left: "48%", delay: "0.75s", sx: "6px" },
+                    { left: "78%", delay: "1.45s", sx: "9px" },
                   ].map((sp, i) => (
                     <span
                       key={i}
@@ -418,18 +395,18 @@ export function InteractiveFoxHero({
                 <div
                   key={glintTick}
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-[41.2%] top-[19%] z-20 h-[8.7%] w-[19.9%] overflow-hidden rounded-[18px]"
+                  className="pointer-events-none absolute left-[30.2%] top-[17.4%] z-20 h-[9.5%] w-[21.2%] overflow-hidden rounded-[18px]"
                 >
-                  <div className="h-full w-7 bg-gradient-to-r from-transparent via-white/70 to-transparent animate-glass-glint" />
+                  <div className="h-full w-7 bg-gradient-to-r from-transparent via-white/75 to-transparent animate-glass-glint" />
                 </div>
               )}
 
-              {/* Floating "+1h" micro-toast popping on Fox click */}
+              {/* Floating "−1h / dzień" micro-toast popping on Fox click */}
               {popTick > 0 && (
                 <div
                   key={`pop-${popTick}`}
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-[12%] top-[10%] z-30 rounded-full obsidian-2k27 px-2.5 py-1 text-[11px] font-extrabold text-amber-300 ring-1 ring-amber-400/40 animate-stat-pop"
+                  className="pointer-events-none absolute left-[6%] top-[10%] z-30 rounded-full obsidian-2k27 px-2.5 py-1 text-[11px] font-extrabold text-amber-300 ring-1 ring-amber-400/40 animate-stat-pop"
                 >
                   −1h / dzień
                 </div>
@@ -438,7 +415,7 @@ export function InteractiveFoxHero({
               {/* Soft Amber Hover Glow on the A4 Document Stack */}
               <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute left-[55.8%] top-[49.5%] h-[10.5%] w-[26.5%] rounded-full bg-amber-400/45 blur-lg transition-opacity duration-300 ${
+                className={`pointer-events-none absolute left-[70.9%] top-[41%] h-[9.5%] w-[22.9%] rounded-full bg-amber-400/45 blur-lg transition-opacity duration-300 ${
                   docsHover || mood === "guarding" ? "opacity-100" : "opacity-0"
                 }`}
               />
@@ -447,7 +424,7 @@ export function InteractiveFoxHero({
               {docsHover && mood !== "guarding" && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-[61%] top-[46.2%] z-20 w-[14%] -rotate-6 transition-all duration-200"
+                  className="pointer-events-none absolute left-[75%] top-[37%] z-20 w-[13%] -rotate-6 transition-all duration-200"
                 >
                   <div className="rounded-sm border border-amber-300/80 bg-white p-1 shadow-md">
                     <div className="h-1 w-full rounded-[1px] bg-gradient-to-r from-amber-500 to-orange-500" />
@@ -461,7 +438,7 @@ export function InteractiveFoxHero({
                 <div
                   key={guardTick}
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-[60%] top-[44%] z-20 w-[16%] animate-doc-peek"
+                  className="pointer-events-none absolute left-[74%] top-[35%] z-20 w-[15%] animate-doc-peek"
                 >
                   <div className="rounded-md border border-slate-200 bg-white p-1.5 shadow-[0_14px_26px_-8px_rgba(15,23,42,0.35)]">
                     <div className="h-1.5 w-full rounded-[2px] bg-gradient-to-r from-amber-500 to-orange-500" />
@@ -484,7 +461,7 @@ export function InteractiveFoxHero({
                 <div
                   key={`ripple-${guardTick}`}
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-[66%] top-[52%] z-20 h-8 w-8 rounded-full border-2 border-amber-500 animate-paw-ripple"
+                  className="pointer-events-none absolute left-[80%] top-[43%] z-20 h-8 w-8 rounded-full border-2 border-amber-500 animate-paw-ripple"
                 />
               )}
             </div>
@@ -501,7 +478,7 @@ export function InteractiveFoxHero({
                 ? "Interaktywny Lisek CalcuPDF — najedź lub kliknij"
                 : "Interactive CalcuPDF Fox — hover or click"
             }
-            className="absolute left-[31%] top-[2%] z-20 h-[56%] w-[45%] cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            className="absolute left-[19%] top-[1%] z-20 h-[74%] w-[34%] cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
           />
 
           {/* Invisible Interactive Hotspot #2: The Stack of A4 Offers on the Desk */}
@@ -515,7 +492,7 @@ export function InteractiveFoxHero({
                 ? "Stos ofert A4 Liska — kliknij, żeby spróbować je wziąć"
                 : "Fox's A4 offer stack — click to try grabbing them"
             }
-            className="absolute left-[55.8%] top-[49.5%] z-30 h-[10.5%] w-[26.5%] cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            className="absolute left-[70.9%] top-[41%] z-30 h-[9.5%] w-[22.9%] cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
           />
         </div>
 
