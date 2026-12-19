@@ -71,17 +71,40 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
           overflow: "hidden",
         }}
       >
-        {/* Optional Watermark (Text or Uploaded Image) */}
+        {/* Optional Watermark (Text or Uploaded Image) — auto-fitted to A4 margins */}
         {style.showWatermark &&
           ((style.watermarkMode === "text" && style.watermarkText.trim() !== "") ||
-            (style.watermarkMode === "image" && style.watermarkImageDataUrl)) && (
+            (style.watermarkMode === "image" && style.watermarkImageDataUrl)) && (() => {
+            const pos = style.watermarkPosition || "right";
+            const justifyContent =
+              pos === "right" || pos === "bottom-right"
+                ? "flex-end"
+                : pos === "left"
+                  ? "flex-start"
+                  : "center";
+            const alignItems =
+              pos === "bottom-right" ? "flex-end" : "center";
+            const padding =
+              pos === "right"
+                ? "40px 28px 40px 40px"
+                : pos === "left"
+                  ? "40px 40px 40px 28px"
+                  : pos === "bottom-right"
+                    ? "40px 36px 96px 40px"
+                    : "40px";
+            const baseSize = pos === "center" ? 360 : 250;
+            const rotImg = pos === "center" ? -24 : 0;
+            const rotTxt = pos === "center" ? -32 : pos === "right" ? -90 : pos === "left" ? 90 : 0;
+
+            return (
             <div
               style={{
                 position: "absolute",
                 inset: 0,
                 display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
+                alignItems,
+                justifyContent,
+                padding,
                 pointerEvents: "none",
                 zIndex: 10,
                 mixBlendMode: "multiply",
@@ -94,24 +117,26 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
                   src={style.watermarkImageDataUrl}
                   alt="Znak wodny"
                   style={{
-                    maxWidth: `${Math.round(380 * (style.watermarkScale || 1))}px`,
-                    maxHeight: `${Math.round(380 * (style.watermarkScale || 1))}px`,
+                    maxWidth: `${Math.round(baseSize * (style.watermarkScale || 1))}px`,
+                    maxHeight: `${Math.round(baseSize * (style.watermarkScale || 1))}px`,
+                    width: "auto",
+                    height: "auto",
                     objectFit: "contain",
                     opacity: style.watermarkOpacity,
-                    transform: "rotate(-24deg)",
+                    transform: `rotate(${rotImg}deg)`,
                     userSelect: "none",
                   }}
                 />
               ) : (
                 <span
                   style={{
-                    fontSize: `${Math.round(88 * (style.watermarkScale || 1))}px`,
+                    fontSize: `${Math.round((pos === "center" ? 84 : 54) * (style.watermarkScale || 1))}px`,
                     fontWeight: 800,
                     letterSpacing: "0.14em",
                     textTransform: "uppercase",
                     color: style.accentColor,
                     opacity: style.watermarkOpacity,
-                    transform: "rotate(-32deg)",
+                    transform: `rotate(${rotTxt}deg)`,
                     whiteSpace: "nowrap",
                     userSelect: "none",
                   }}
@@ -120,7 +145,8 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
                 </span>
               )}
             </div>
-          )}
+            );
+          })()}
 
         {/* Top Accent Strip */}
         <div

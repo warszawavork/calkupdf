@@ -1491,6 +1491,38 @@ export function OfferGenerator({
                       className="w-full"
                     />
                   </div>
+
+                  {/* Watermark Position Selector */}
+                  <div>
+                    <div className="mb-1 text-[11px] text-slate-500">
+                      Pozycja znaku na stronie A4
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          { id: "right", label: "Prawy bok" },
+                          { id: "left", label: "Lewy bok" },
+                          { id: "center", label: "Na środku" },
+                          { id: "bottom-right", label: "Prawy dół" },
+                        ] as const
+                      ).map((pos) => (
+                        <button
+                          key={pos.id}
+                          type="button"
+                          onClick={() =>
+                            setStyle({ ...style, watermarkPosition: pos.id })
+                          }
+                          className={`rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                            (style.watermarkPosition || "right") === pos.id
+                              ? "border-slate-900 bg-slate-900 text-white"
+                              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                          }`}
+                        >
+                          {pos.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

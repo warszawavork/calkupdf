@@ -61,6 +61,7 @@ export interface OfferStyle {
   watermarkImageDataUrl: string | null;
   watermarkOpacity: number; // 0.04 to 0.30
   watermarkScale: number; // 0.5 to 1.6
+  watermarkPosition?: "right" | "left" | "center" | "bottom-right";
 }
 
 export interface OfferData {
@@ -226,6 +227,7 @@ export const DEFAULT_OFFER_STYLE: OfferStyle = {
   watermarkImageDataUrl: null,
   watermarkOpacity: 0.08,
   watermarkScale: 1,
+  watermarkPosition: "right",
 };
 
 export const DEFAULT_OFFER_DATA: OfferData = {
