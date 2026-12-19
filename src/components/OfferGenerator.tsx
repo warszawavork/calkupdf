@@ -1329,7 +1329,21 @@ export function OfferGenerator({
                 onChange={handleLogoUpload}
                 className="hidden"
               />
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
+                {style.logoDataUrl && (
+                  <div
+                    className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-emerald-300 bg-white p-1 shadow-xs"
+                    title="Wgrane logo firmy"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={style.logoDataUrl}
+                      alt="Podgląd logo"
+                      className="max-h-full max-w-full object-contain"
+                    />
+                    <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
@@ -1342,7 +1356,7 @@ export function OfferGenerator({
                   <button
                     type="button"
                     onClick={() => setStyle({ ...style, logoDataUrl: null })}
-                    className="rounded-lg border border-slate-200 px-2.5 text-xs text-slate-500 hover:bg-red-50 hover:text-red-600"
+                    className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-500 hover:bg-red-50 hover:text-red-600"
                   >
                     Usuń
                   </button>
@@ -1421,7 +1435,21 @@ export function OfferGenerator({
                         onChange={handleWatermarkImageUpload}
                         className="hidden"
                       />
-                      <div className="flex gap-2">
+                      <div className="flex items-center gap-2">
+                        {style.watermarkImageDataUrl && (
+                          <div
+                            className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-emerald-300 bg-white p-1 shadow-xs"
+                            title="Wgrany znak wodny"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={style.watermarkImageDataUrl}
+                              alt="Podgląd znaku wodnego"
+                              className="max-h-full max-w-full object-contain"
+                            />
+                            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+                          </div>
+                        )}
                         <button
                           type="button"
                           onClick={() => watermarkFileInputRef.current?.click()}
@@ -1441,7 +1469,7 @@ export function OfferGenerator({
                                 watermarkImageDataUrl: null,
                               })
                             }
-                            className="rounded-lg border border-slate-200 px-2.5 text-xs text-slate-500 hover:bg-red-50 hover:text-red-600"
+                            className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-500 hover:bg-red-50 hover:text-red-600"
                           >
                             Usuń
                           </button>
