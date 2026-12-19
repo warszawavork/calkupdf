@@ -514,29 +514,29 @@ export function OfferGenerator({
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
-      {/* Top Title Row */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
+    <div className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6">
+      {/* Compact Top Title Row */}
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onBack}
-            className="mt-1 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-xs hover:bg-slate-50 hover:text-slate-900"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
             title="Wróć do wyboru trybu"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-3.5 w-3.5" />
           </button>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <div className="flex flex-wrap items-baseline gap-x-2.5">
+            <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
               {mode === "quick"
-                ? "Szybka Oferta PDF (Biała kartka)"
+                ? "Szybka Oferta PDF"
                 : "Generator Ofert — Indywidualny Design"}
             </h1>
-            <p className="text-sm text-slate-500">
+            <span className="hidden md:inline text-xs text-slate-400">
               {mode === "quick"
-                ? "Tylko najważniejsze informacje — czysta kartka A4 gotowa do pobrania w minutę."
-                : "Dopasuj kolory, logo firmy, znak wodny i zapisz swój styl w przeglądarce."}
-            </p>
+                ? "Czysta kartka A4 w minutę"
+                : "Kolory, logo, znak wodny i zapis stylu"}
+            </span>
           </div>
         </div>
 
@@ -569,15 +569,15 @@ export function OfferGenerator({
         </div>
       </div>
 
-      {/* Full-Width Menu Bar 1: Zapisany styl dokumentu */}
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-2.5 shadow-xs backdrop-blur">
-        <div className="flex items-center gap-2.5 text-xs font-bold text-slate-800">
+      {/* Ultra-Compact Full-Width Menu Bar 1: Zapisany styl dokumentu */}
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white/95 px-3 py-1.5 shadow-2xs backdrop-blur">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-800">
           <span
-            className="h-3.5 w-3.5 rounded-full ring-2 ring-slate-200"
+            className="h-3 w-3 rounded-full ring-1 ring-slate-300"
             style={{ backgroundColor: style.accentColor }}
           />
-          <span className="uppercase tracking-wider text-slate-500">
-            Styl dokumentu:
+          <span className="uppercase tracking-wider text-slate-400">
+            Styl:
           </span>
           <span className="text-slate-900">
             {STYLE_PALETTES.find((p) => p.id === style.paletteId)?.name ||
@@ -626,49 +626,49 @@ export function OfferGenerator({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {mode === "custom" && (
             <>
               <button
                 type="button"
                 onClick={handleSaveToBrowser}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-slate-800"
+                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-800"
               >
                 {savedNotice ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
-                    Styl zapisany!
+                    <Check className="h-3 w-3 text-emerald-400" />
+                    Zapisano!
                   </>
                 ) : (
                   <>
-                    <Save className="h-3.5 w-3.5 text-amber-400" />
-                    Zapisz mój styl w przeglądarce
+                    <Save className="h-3 w-3 text-amber-400" />
+                    Zapisz styl
                   </>
                 )}
               </button>
               <button
                 type="button"
                 onClick={handleResetStyle}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset stylu
+                <RotateCcw className="h-3 w-3" />
+                Reset
               </button>
             </>
           )}
           <button
             type="button"
             onClick={handleNewOffer}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
           >
-            <FilePlus2 className="h-3.5 w-3.5" />
+            <FilePlus2 className="h-3 w-3" />
             Nowa oferta
           </button>
         </div>
       </div>
 
-      {/* Full-Width Menu Bar 2: Zapisane oferty (szybki wybór klientów) */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200/90 bg-slate-50/90 px-4 py-2 shadow-xs">
+      {/* Ultra-Compact Full-Width Menu Bar 2: Zapisane oferty */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-slate-50/90 px-3 py-1.5 shadow-2xs">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <button
             type="button"
