@@ -215,8 +215,8 @@ export function InteractiveFoxHero({
                 Tworząc dokumenty w{" "}
                 <strong className="font-bold text-slate-950">CalcuPDF</strong>,
                 Lisek oszczędza dziennie{" "}
-                <strong className="font-bold text-amber-700">min. 1 godz.</strong>{" "}
-                — a Ty?
+                <strong className="font-bold text-amber-700">min. 1 godz.</strong>
+                {" —\u00A0a\u00A0Ty?"}
               </>
             ) : (
               <>

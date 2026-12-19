@@ -83,7 +83,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
         ];
 
   return (
-    <section className="mb-6 animate-fade-in">
+    <section id="moje-biurko" className="mb-6 scroll-mt-24 animate-fade-in">
       <div className="obsidian-2k27 relative overflow-hidden rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 text-white ring-1 ring-inset ring-white/10">
         <div
           aria-hidden="true"
@@ -97,11 +97,11 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
             <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
               {shortcuts.length > 0
                 ? lang === "pl"
-                  ? "Twoje Biuro · Zapisane skróty i szybki start"
-                  : "My Workspace · Saved Shortcuts & Quick Start"
+                  ? "Moje Biurko · Zapisane skróty i szybki start"
+                  : "My Desk · Saved Shortcuts & Quick Start"
                 : lang === "pl"
-                  ? "Twoje Biuro · Szybki Start"
-                  : "My Workspace · Quick Launch"}
+                  ? "Moje Biurko · Szybki Start"
+                  : "My Desk · Quick Launch"}
             </span>
           </div>
           <span className="text-[11px] text-slate-400">

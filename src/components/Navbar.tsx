@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FileText, Calculator, Home, Globe } from "lucide-react";
+import { FileText, Calculator, Home, Globe, LayoutDashboard } from "lucide-react";
 import { FoxLogo } from "./FoxLogo";
 import { Lang, UI_TEXT } from "@/lib/i18n";
 
@@ -75,6 +75,22 @@ export function Navbar({
             >
               <Home className="h-4 w-4" />
               <span>{t.navHome}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (activeSection !== "home") onNavigate("home");
+                setTimeout(() => {
+                  document
+                    .getElementById("moje-biurko")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }, 60);
+              }}
+              className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-amber-50 hover:text-amber-800"
+            >
+              <LayoutDashboard className="h-4 w-4 text-amber-600" />
+              <span>{lang === "pl" ? "Moje Biurko" : "My Desk"}</span>
             </button>
 
             <Link

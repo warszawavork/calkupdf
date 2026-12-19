@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, Calculator, Home, Globe } from "lucide-react";
+import { FileText, Calculator, Home, Globe, LayoutDashboard } from "lucide-react";
 import { FoxLogo } from "./FoxLogo";
 import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
 
@@ -73,6 +73,14 @@ export function SiteNavbar() {
             >
               <Home className="h-4 w-4" />
               <span>{t.navHome}</span>
+            </Link>
+
+            <Link
+              href="/#moje-biurko"
+              className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-amber-50 hover:text-amber-800"
+            >
+              <LayoutDashboard className="h-4 w-4 text-amber-600" />
+              <span>{lang === "pl" ? "Moje Biurko" : "My Desk"}</span>
             </Link>
 
             <Link
