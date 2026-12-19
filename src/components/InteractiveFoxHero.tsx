@@ -155,7 +155,7 @@ export function InteractiveFoxHero({
       <div className="text-center lg:col-span-6 lg:text-left">
         <h1 className="text-balance text-3xl sm:text-5xl xl:text-[50px] font-extrabold tracking-tight text-slate-950 leading-[1.08]">
           {title1}
-          <span className="whitespace-nowrap bg-gradient-to-r from-amber-600 via-orange-500 to-amber-500 bg-clip-text text-transparent">
+          <span className="sm:whitespace-nowrap bg-gradient-to-r from-amber-600 via-orange-500 to-amber-500 bg-clip-text text-transparent">
             {titleAccent}
           </span>
         </h1>
