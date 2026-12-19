@@ -83,7 +83,8 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
                 alignItems: "center",
                 justifyContent: "center",
                 pointerEvents: "none",
-                zIndex: 1,
+                zIndex: 10,
+                mixBlendMode: "multiply",
                 overflow: "hidden",
               }}
             >
