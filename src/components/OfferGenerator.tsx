@@ -2102,6 +2102,17 @@ export function OfferGenerator({
         onChange={(next) => setStyle(next)}
         onClose={() => setShowWatermarkConstructor(false)}
       />
+
+      {(savedNotice || offerSavedNotice) && (
+        <div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 animate-fade-in rounded-full border border-emerald-400/40 bg-slate-950/95 px-4 py-2 text-xs font-bold text-white shadow-xl backdrop-blur flex items-center gap-2">
+          <Check className="h-4 w-4 text-emerald-400" />
+          <span>
+            {savedNotice
+              ? "Styl zapisany! Skrót pojawił się na stronie Start ✓"
+              : "Oferta zapisana! Skrót pojawił się na stronie Start ✓"}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
