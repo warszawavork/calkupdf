@@ -10,6 +10,7 @@ export interface OfferItem {
 
 export interface SavedOfferEntry {
   id: string;
+  customName?: string;
   savedAt: string;
   docNumber: string;
   clientName: string;
@@ -17,6 +18,21 @@ export interface SavedOfferEntry {
   totalGross: number;
   data: OfferData;
   style: OfferStyle;
+}
+
+export interface SavedStylePreset {
+  id: string;
+  name: string;
+  style: OfferStyle;
+  company: {
+    companyName: string;
+    companySubtitle: string;
+    guaranteeLine: string;
+    contactAddress: string;
+    contactPhone: string;
+    contactEmail: string;
+    issuerSignatureLabel: string;
+  };
 }
 
 export const CURRENCIES = [
@@ -302,5 +318,6 @@ export const DEFAULT_OFFER_DATA: OfferData = {
 };
 
 export const STORAGE_KEY_STYLE = "calcupdf_offer_style_v1";
+export const STORAGE_KEY_STYLES_LIST = "calcupdf_saved_styles_v1";
 export const STORAGE_KEY_COMPANY = "calcupdf_offer_company_v1";
 export const STORAGE_KEY_HISTORY = "calcupdf_offer_history_v1";

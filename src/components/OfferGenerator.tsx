@@ -33,9 +33,11 @@ import {
   OfferItem,
   OfferStyle,
   SavedOfferEntry,
+  SavedStylePreset,
   STORAGE_KEY_COMPANY,
   STORAGE_KEY_HISTORY,
   STORAGE_KEY_STYLE,
+  STORAGE_KEY_STYLES_LIST,
   STYLE_PALETTES,
 } from "@/types/offer";
 import { OfferPreviewA4 } from "./OfferPreviewA4";
@@ -124,6 +126,7 @@ export function OfferGenerator({
     initialMode === "custom" ? "style" : "preview"
   );
   const [history, setHistory] = useState<SavedOfferEntry[]>([]);
+  const [savedStyles, setSavedStyles] = useState<SavedStylePreset[]>([]);
   const [showHistory, setShowHistory] = useState(false);
   const [showWatermarkConstructor, setShowWatermarkConstructor] = useState(false);
   const [offerSavedNotice, setOfferSavedNotice] = useState(false);
@@ -163,6 +166,10 @@ export function OfferGenerator({
       if (savedHistory) {
         setHistory(JSON.parse(savedHistory));
       }
+      const savedStylesRaw = localStorage.getItem(STORAGE_KEY_STYLES_LIST);
+      if (savedStylesRaw) {
+        setSavedStyles(JSON.parse(savedStylesRaw));
+      }
     } catch {
       // Ignore storage errors
     }
@@ -176,8 +183,20 @@ export function OfferGenerator({
     }, 0);
 
   const handleSaveOfferToHistory = () => {
+    const defaultLabel = data.clientName || data.docNumber || "Moja oferta";
+    const nameInput =
+      typeof window !== "undefined"
+        ? window.prompt(
+            "Podaj nazwę oferty / szablonu (np. Brama 4m, Remont łazienki, Jan Kowalski):",
+            defaultLabel
+          )
+        : defaultLabel;
+    if (nameInput === null) return;
+    const customName = nameInput.trim() || defaultLabel;
+
     const entry: SavedOfferEntry = {
       id: String(Date.now()),
+      customName,
       savedAt: new Date().toLocaleString("pl-PL", {
         day: "2-digit",
         month: "2-digit",
@@ -240,24 +259,69 @@ export function OfferGenerator({
   };
 
   const handleSaveToBrowser = () => {
+    const defaultStyleName =
+      data.companyName.trim().slice(0, 28) || "Mój styl";
+    const styleNameInput =
+      typeof window !== "undefined"
+        ? window.prompt(
+            "Podaj nazwę dla tego stylu (zapisze logo, kolory, znak wodny, podpis i dane firmy):",
+            defaultStyleName
+          )
+        : defaultStyleName;
+    if (styleNameInput === null) return;
+    const presetName = styleNameInput.trim() || defaultStyleName;
+
+    const companyPayload = {
+      companyName: data.companyName,
+      companySubtitle: data.companySubtitle,
+      guaranteeLine: data.guaranteeLine,
+      contactAddress: data.contactAddress,
+      contactPhone: data.contactPhone,
+      contactEmail: data.contactEmail,
+      issuerSignatureLabel: data.issuerSignatureLabel,
+    };
+
     try {
       localStorage.setItem(STORAGE_KEY_STYLE, JSON.stringify(style));
-      localStorage.setItem(
-        STORAGE_KEY_COMPANY,
-        JSON.stringify({
-          companyName: data.companyName,
-          companySubtitle: data.companySubtitle,
-          guaranteeLine: data.guaranteeLine,
-          contactAddress: data.contactAddress,
-          contactPhone: data.contactPhone,
-          contactEmail: data.contactEmail,
-          issuerSignatureLabel: data.issuerSignatureLabel,
-        })
-      );
+      localStorage.setItem(STORAGE_KEY_COMPANY, JSON.stringify(companyPayload));
+
+      const preset: SavedStylePreset = {
+        id: Date.now().toString(),
+        name: presetName,
+        style,
+        company: companyPayload,
+      };
+      const nextStyles = [
+        preset,
+        ...savedStyles.filter(
+          (s) => s.name.toLowerCase() !== presetName.toLowerCase()
+        ),
+      ].slice(0, 8);
+      setSavedStyles(nextStyles);
+      localStorage.setItem(STORAGE_KEY_STYLES_LIST, JSON.stringify(nextStyles));
+
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 2500);
     } catch {
       alert("Nie udało się zapisać stylu (np. zbyt duży plik logo).");
+    }
+  };
+
+  const handleLoadSavedStyle = (preset: SavedStylePreset) => {
+    setStyle(preset.style);
+    setData((prev) => ({
+      ...prev,
+      ...preset.company,
+    }));
+  };
+
+  const handleDeleteSavedStyle = (id: string) => {
+    const next = savedStyles.filter((s) => s.id !== id);
+    setSavedStyles(next);
+    try {
+      localStorage.setItem(STORAGE_KEY_STYLES_LIST, JSON.stringify(next));
+    } catch {
+      /* ignore */
     }
   };
 
@@ -529,6 +593,37 @@ export function OfferGenerator({
               Znak wodny ✓
             </span>
           )}
+          {savedStyles.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pl-1 border-l border-slate-200">
+              {savedStyles.map((preset) => (
+                <span
+                  key={preset.id}
+                  className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleLoadSavedStyle(preset)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 hover:bg-amber-50 hover:text-amber-900"
+                    title={`Wczytaj zapisany styl: ${preset.name}`}
+                  >
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: preset.style.accentColor }}
+                    />
+                    {preset.name}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSavedStyle(preset.id)}
+                    className="px-1.5 py-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                    title="Usuń ten styl"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -600,7 +695,7 @@ export function OfferGenerator({
                   title={`Wczytaj ofertę ${entry.docNumber} (${entry.clientName})`}
                 >
                   <span className="font-bold text-slate-900">
-                    {entry.clientName || "Klient"}
+                    {entry.customName || entry.clientName || "Klient"}
                   </span>
                   <span className="text-[10px] text-slate-400">
                     {entry.docNumber}
