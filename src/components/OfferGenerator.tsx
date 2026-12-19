@@ -163,12 +163,36 @@ export function OfferGenerator({
         }));
       }
       const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+      let parsedHistory: SavedOfferEntry[] = [];
       if (savedHistory) {
-        setHistory(JSON.parse(savedHistory));
+        parsedHistory = JSON.parse(savedHistory);
+        setHistory(parsedHistory);
       }
       const savedStylesRaw = localStorage.getItem(STORAGE_KEY_STYLES_LIST);
+      let parsedStyles: SavedStylePreset[] = [];
       if (savedStylesRaw) {
-        setSavedStyles(JSON.parse(savedStylesRaw));
+        parsedStyles = JSON.parse(savedStylesRaw);
+        setSavedStyles(parsedStyles);
+      }
+
+      // Auto-load specific offer or style if opened via Start page shortcut (?offerId=... or ?styleId=...)
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const offerId = params.get("offerId");
+        const styleId = params.get("styleId");
+        if (offerId) {
+          const foundOffer = parsedHistory.find((o) => o.id === offerId);
+          if (foundOffer) {
+            setData(foundOffer.data);
+            setStyle(foundOffer.style);
+          }
+        } else if (styleId) {
+          const foundStyle = parsedStyles.find((s) => s.id === styleId);
+          if (foundStyle) {
+            setStyle(foundStyle.style);
+            setData((prev) => ({ ...prev, ...foundStyle.company }));
+          }
+        }
       }
     } catch {
       // Ignore storage errors

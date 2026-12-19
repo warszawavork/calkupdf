@@ -19,6 +19,7 @@ import { HouseBuildCalculator } from "@/components/HouseBuildCalculator";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { FoxMascot } from "@/components/FoxMascot";
+import { MyWorkspaceBar } from "@/components/MyWorkspaceBar";
 import { AdSlot } from "@/components/AdSlot";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
 import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
@@ -135,6 +136,9 @@ export default function Home() {
                   : "Pick a generator or calculator below and download a crisp A4 document in under a minute."}
               </p>
             </div>
+
+            {/* Personalized "Twoje Biuro" shortcuts bar (only visible once user saves something) */}
+            <MyWorkspaceBar lang={lang} />
 
             {/* 2 Main Bento Columns: Left = Generators, Right = Calculators */}
             <div className="animate-fade-in grid grid-cols-1 gap-7 lg:grid-cols-2">
