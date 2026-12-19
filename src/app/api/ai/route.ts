@@ -33,7 +33,7 @@ ZASADY: Nie udzielaj wiążących porad prawnych ani podatkowych — dokumenty s
 
 // Very small in-memory per-IP limiter (per server instance).
 const hits = new Map<string, { n: number; day: string }>();
-const DAILY_PER_IP = 40;
+const DAILY_PER_IP = 20;
 
 function tired(lang: string) {
   return NextResponse.json({
@@ -47,7 +47,7 @@ function tired(lang: string) {
 
 async function askGemini(key: string, messages: Msg[]): Promise<string | null> {
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${key}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -75,8 +75,8 @@ async function askGroq(key: string, messages: Msg[]): Promise<string | null> {
       Authorization: `Bearer ${key}`,
     },
     body: JSON.stringify({
-      model: "llama-3.1-8b-instant",
-      max_tokens: 400,
+      model: "openai/gpt-oss-20b",
+      max_tokens: 800,
       temperature: 0.5,
       messages: [{ role: "system", content: SITE_GUIDE }, ...messages],
     }),
