@@ -1,9 +1,13 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/siteConfig";
+import { POLISH_DOC_TEMPLATES } from "@/data/polishDocuments";
+import { BLOG_ARTICLES } from "@/data/blogArticles";
+
+const LAST_MODIFIED = new Date("2026-12-20T00:00:00Z");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = SITE_URL;
-  const now = new Date();
+  const now = LAST_MODIFIED;
 
   return [
     {
@@ -11,12 +15,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: "weekly",
       priority: 1,
+      alternates: {
+        languages: {
+          pl: baseUrl,
+          en: `${baseUrl}/en`,
+        },
+      },
     },
     {
       url: `${baseUrl}/en`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 1,
+      alternates: {
+        languages: {
+          pl: baseUrl,
+          en: `${baseUrl}/en`,
+        },
+      },
     },
     {
       url: `${baseUrl}/generator-ofert`,
@@ -35,6 +51,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.95,
+    },
+    {
+      url: `${baseUrl}/dokumenty`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.95,
+    },
+    {
+      url: `${baseUrl}/konfiguratory`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.9,
     },
     {
       url: `${baseUrl}/kalkulator-plytek`,
@@ -108,6 +136,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.95,
     },
+    ...POLISH_DOC_TEMPLATES.map((doc) => ({
+      url: `${baseUrl}/dokumenty/${doc.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.9,
+    })),
+    {
+      url: `${baseUrl}/blog`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    ...BLOG_ARTICLES.map((article) => ({
+      url: `${baseUrl}/blog/${article.slug}`,
+      lastModified: new Date(`${article.updatedAt}T00:00:00Z`),
+      changeFrequency: "monthly" as const,
+      priority: 0.85,
+    })),
     {
       url: `${baseUrl}/polityka-prywatnosci`,
       lastModified: now,

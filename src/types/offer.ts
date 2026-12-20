@@ -6,6 +6,7 @@ export interface OfferItem {
   unit: string;
   netPrice: number; // unit net price (total net = quantity * netPrice)
   vatRate: number; // e.g. 23, 8, 5, 0
+  itemDiscountPercent?: number; // optional per-item discount 0..100
 }
 
 export interface SavedOfferEntry {
@@ -74,6 +75,7 @@ export interface OfferStyle {
   stampLine4?: string;
   stampColor?: string;
   stampShape?: "classic" | "modern" | "minimal";
+  stampImageDataUrl?: string | null;
   showFooter: boolean;
   showFooterPhone: boolean;
   showFooterEmail: boolean;
@@ -127,9 +129,12 @@ export interface OfferData {
   notesTitle: string;
   notesText: string;
 
-  // Signatures
+  // Signatures & optional variant / 3D attachment
   issuerSignatureLabel: string;
   clientSignatureLabel: string;
+  variantLabel?: string;
+  attachment3dDataUrl?: string | null;
+  attachment3dCaption?: string;
 }
 
 export interface StylePalette {

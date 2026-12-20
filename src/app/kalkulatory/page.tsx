@@ -110,31 +110,37 @@ const CATEGORIES = [
 
 export default function KalkulatoryHubPage() {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
       <SiteNavbar />
 
       <main className="mx-auto max-w-[1440px] flex-1 px-4 py-10 sm:px-8 space-y-10">
         <div className="mx-auto max-w-3xl text-center">
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+          <div className="mb-2.5 text-xs font-semibold text-amber-800 dark:text-[#DFB36B] tabular-nums">
+            9 darmowych kalkulatorów · Eksport A4 PDF i JPG
+          </div>
+          <h1 className="text-balance text-3xl sm:text-5xl font-extrabold tracking-[-0.035em] text-slate-950 dark:text-[#F6F5F2]">
             Wszystkie Kalkulatory{" "}
-            <span className="bg-gradient-to-r from-amber-600 to-orange-500 bg-clip-text text-transparent">
+            <span className="text-gradient-2k27">
               → PDF i JPG
             </span>
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-slate-500">
+          <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
             Wybierz kategorię i policz materiały, budżet budowy, marżę lub
             spalanie auta — 100% za darmo w przeglądarce.
           </p>
         </div>
 
-        {CATEGORIES.map((cat) => (
+        {CATEGORIES.map((cat, idx) => (
           <section key={cat.name} className="space-y-4">
-            <div className="flex items-center gap-3">
-              <h2 className="text-xl font-extrabold text-slate-900">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 border-b border-slate-200/80 dark:border-white/[0.08] pb-3">
+              <span className="text-xs font-bold text-amber-700 dark:text-[#E4AB52] tabular-nums">
+                0{idx + 1}.
+              </span>
+              <h2 className="text-xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
                 {cat.name}
               </h2>
-              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-500">
-                {cat.badge}
+              <span className="text-xs font-medium text-slate-500 dark:text-[#8E98A8]">
+                · {cat.badge}
               </span>
             </div>
 
@@ -145,27 +151,27 @@ export default function KalkulatoryHubPage() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="group card-3d rounded-2xl border border-white/80 bg-white/90 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/60 flex flex-col justify-between"
+                    className="group card-3d rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#10141B] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/60 dark:hover:border-[#DFA44C]/55 dark:hover:bg-[#151B26] flex flex-col justify-between"
                   >
                     <div>
-                      <div className="mb-3 flex items-center justify-between">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white transition-transform group-hover:scale-105">
+                      <div className="mb-3.5 flex items-center justify-between">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950 dark:bg-[#DFA44C]/14 dark:ring-1 dark:ring-[#DFA44C]/30 text-amber-400 dark:text-[#E4AB52] transition-transform duration-200 group-hover:scale-105">
                           <Icon className="h-5 w-5" />
                         </div>
-                        <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                        <span className="text-xs font-semibold text-amber-800 dark:text-[#DFB36B]">
                           {item.tag}
                         </span>
                       </div>
-                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">
+                      <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-amber-700 dark:group-hover:text-[#F5DCAB] transition-colors">
                         {item.title}
                       </h3>
-                      <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">
+                      <p className="mt-1.5 text-[13px] text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
                         {item.desc}
                       </p>
                     </div>
-                    <div className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-slate-900 group-hover:text-amber-600">
-                      Otwórz kalkulator
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-900 dark:text-[#E8ECF2] group-hover:text-amber-700 dark:group-hover:text-[#F5DCAB]">
+                      <span>Otwórz kalkulator</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 dark:text-[#7E899B] transition-transform group-hover:translate-x-1 group-hover:text-amber-700 dark:group-hover:text-[#E4AB52]" />
                     </div>
                   </Link>
                 );

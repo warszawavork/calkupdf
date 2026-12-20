@@ -1,15 +1,19 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Clock,
-  FileStack,
-  MousePointerClick,
-  Zap,
-} from "lucide-react";
+import { ArrowDown, ArrowRight, Clock, Search, Zap } from "lucide-react";
 import { Lang } from "@/lib/i18n";
+import {
+  DocsProximityZone,
+  FoxCtaTarget,
+  FoxMood,
+  FoxPose,
+  getFoxBubblePayload,
+  getNextFoxPose,
+} from "@/lib/foxHeroState";
+import { LivingFoxStage } from "@/components/LivingFoxStage";
+import { LiveNbpTicker } from "@/components/LiveNbpTicker";
 
 interface InteractiveFoxHeroProps {
   lang: Lang;
@@ -17,15 +21,10 @@ interface InteractiveFoxHeroProps {
   titleAccent: string;
 }
 
-type FoxMood = "typing" | "looking" | "clicked" | "guarding";
-
 /**
- * Flagship 2027 Interactive 3D Fox Hero ("Fiszka CalcuPDF"):
- * - Natural unclothed 3D Fox matching brand logo, seated facing directly into his laptop
- * - Seamless alpha-transparent WebP (50 KB) floating directly on the 2027 luxury mesh
- * - Grounded velvety CSS ambient floor shadows + orbital studio rim glow
- * - Subtle CalcuPDF logo mark & warm screen glow on laptop + rising keystroke glints
- * - Interactive hover greeting, click spring + floating "-1h / dzień", and playful A4 sheet peek & snap-back
+ * CalcuPDF Quiet-Luxury Minimalist Hero:
+ * - Left: editorial headline, 2-metric Chronograph card, focused primary CTA + quick launcher.
+ * - Right: frameless hyper-realistic LivingFoxStage with proximity paw-reach & document defense.
  */
 export function InteractiveFoxHero({
   lang,
@@ -33,501 +32,344 @@ export function InteractiveFoxHero({
   titleAccent,
 }: InteractiveFoxHeroProps) {
   const [mood, setMood] = useState<FoxMood>("typing");
-  const [clickCount, setClickCount] = useState(0);
+  const [pose, setPose] = useState<FoxPose>("wave");
+  const [hasClickedFox, setHasClickedFox] = useState(false);
   const [guardTick, setGuardTick] = useState(0);
   const [glintTick, setGlintTick] = useState(0);
   const [popTick, setPopTick] = useState(0);
   const [docsHover, setDocsHover] = useState(false);
-  const [parallax, setParallax] = useState({ x: 0, y: 0 });
-  const [discovered, setDiscovered] = useState({
-    fox: false,
-    docs: false,
-  });
+  const [docsProximity, setDocsProximity] = useState<DocsProximityZone>("far");
+  const [stealAttempts, setStealAttempts] = useState(0);
+  const [ctaTarget, setCtaTarget] = useState<FoxCtaTarget>(null);
+  const [bubbleHovered, setBubbleHovered] = useState(false);
+  const [hasSavedWork, setHasSavedWork] = useState(false);
+
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stageTwoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastApproachBumpRef = useRef<number>(0);
   const pl = lang === "pl";
 
   useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+    const syncSavedWork = () => {
+      try {
+        let found = false;
+        const ignoredKeys = new Set([
+          "calcupdf_consent_v1",
+          "calcupdf_lang",
+          "calcupdf_theme_v1",
+          "calcupdf_workspace_config_v1",
+        ]);
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith("calcupdf_") && !ignoredKeys.has(key)) {
+            found = true;
+            break;
+          }
+        }
+        setHasSavedWork(found);
+      } catch {
+        setHasSavedWork(false);
+      }
     };
+
+    const t = window.setTimeout(syncSavedWork, 0);
+    window.addEventListener("calcupdf-consent-change", syncSavedWork);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("calcupdf-consent-change", syncSavedWork);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      if (stageTwoTimerRef.current) clearTimeout(stageTwoTimerRef.current);
+    };
+  }, [pl]);
+
+  const scheduleBackToTyping = useCallback((ms: number) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setMood((prev) => (prev === "cta-cheer" ? prev : "typing"));
+    }, ms);
   }, []);
 
-  const scheduleBackToTyping = (ms: number) => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => setMood("typing"), ms);
-  };
-
-  const handleStageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    setParallax({ x: nx * 12, y: ny * 9 });
-  };
-
-  const handleStageMouseLeave = () => {
-    setParallax({ x: 0, y: 0 });
-    setDocsHover(false);
-    if (mood === "looking") setMood("typing");
-  };
-
-  const handleEnterFox = () => {
+  const handleEnterFox = useCallback(() => {
     if (mood === "typing") {
       setMood("looking");
       setGlintTick((n) => n + 1);
     }
-  };
+  }, [mood]);
 
-  const handleLeaveFox = () => {
+  const handleLeaveFox = useCallback(() => {
     if (mood === "looking") setMood("typing");
-  };
+  }, [mood]);
 
-  const handleClickFox = () => {
-    setDiscovered((d) => ({ ...d, fox: true }));
-    setClickCount((c) => c + 1);
+  const handleClickFox = useCallback(() => {
+    const nextPose = hasClickedFox ? getNextFoxPose(pose) : "wave";
+    setHasClickedFox(true);
+    setPose(nextPose);
     setGlintTick((n) => n + 1);
     setPopTick((n) => n + 1);
     setMood("clicked");
-    scheduleBackToTyping(2900);
-  };
+    scheduleBackToTyping(4200);
+  }, [hasClickedFox, pose, scheduleBackToTyping]);
 
-  const handleClickDocs = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setDiscovered((d) => ({ ...d, docs: true }));
+  const handleDocsProximityChange = useCallback(
+    (zone: DocsProximityZone) => {
+      setDocsProximity(zone);
+      if (zone === "approaching") {
+        if (timerRef.current) clearTimeout(timerRef.current);
+        setGlintTick((n) => n + 1);
+        setMood((prev) => (prev === "guarding" ? prev : "reaching"));
+      } else if (zone === "touching") {
+        if (timerRef.current) clearTimeout(timerRef.current);
+        const now = Date.now();
+        if (now - lastApproachBumpRef.current > 900) {
+          lastApproachBumpRef.current = now;
+          setStealAttempts((n) => n + 1);
+        }
+        setGuardTick((n) => n + 1);
+        setGlintTick((n) => n + 1);
+        setMood("guarding");
+      } else if (zone === "far") {
+        setMood((prev) => {
+          if (prev === "reaching" || prev === "guarding") {
+            // Give the user a calm grace window to read the bubble or click "Stwórz swoje"
+            scheduleBackToTyping(bubbleHovered ? 3800 : 1450);
+          }
+          return prev;
+        });
+      }
+    },
+    [bubbleHovered, scheduleBackToTyping]
+  );
+
+  const handleEnterDocs = useCallback(() => {
+    setDocsHover(true);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    const now = Date.now();
+    if (now - lastApproachBumpRef.current > 900) {
+      lastApproachBumpRef.current = now;
+      setStealAttempts((n) => n + 1);
+    }
     setGuardTick((n) => n + 1);
+    setGlintTick((n) => n + 1);
     setMood("guarding");
-    scheduleBackToTyping(2550);
-  };
+  }, []);
 
-  const clickRepliesPl = [
-    "Zostaw papierologię mnie — ogarnę to w 3 minuty!",
-    "Spróbuj dotknąć moich ofert A4 na biurku 😉",
-    "Logo, pieczątka i znak wodny czekają w środku!",
-  ];
-  const clickRepliesEn = [
-    "Leave the paperwork to me — ready in 3 minutes!",
-    "Try touching my A4 offers on the desk 😉",
-    "Your logo, stamp & watermark are ready inside!",
-  ];
+  const handleLeaveDocs = useCallback(() => {
+    setDocsHover(false);
+    scheduleBackToTyping(bubbleHovered ? 3800 : 1500);
+  }, [bubbleHovered, scheduleBackToTyping]);
 
-  const bubbleText =
-    mood === "looking"
-      ? pl
-        ? "Cześć! Co dzisiaj tworzymy?"
-        : "Hey! What are we creating today?"
-      : mood === "guarding"
-        ? pl
-          ? "Ejejejej, to moje oferty! Już piszę dalej…"
-          : "Hey hey, hands off my quotes! Back to typing…"
-        : mood === "clicked"
-          ? (pl ? clickRepliesPl : clickRepliesEn)[(clickCount - 1) % 3]
-          : docsHover
-            ? pl
-              ? "Hej… nie ruszaj moich ofert!"
-              : "Hey… don’t touch my quotes!"
-            : null;
+  // Click / mobile tap: plays crisp 2-stage choreography (reaching paw -> snatching stack)
+  const handleClickDocs = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (stageTwoTimerRef.current) clearTimeout(stageTwoTimerRef.current);
+      if (timerRef.current) clearTimeout(timerRef.current);
 
-  const statusText =
-    mood === "typing"
-      ? pl
-        ? "Pisze w CalcuPDF"
-        : "Typing in CalcuPDF"
-      : mood === "guarding"
-        ? pl
-          ? "Pilnuje stosu ofert!"
-          : "Guarding his quotes!"
-        : mood === "clicked"
-          ? pl
-            ? "Gotowy do pomocy"
-            : "Ready to help"
-          : pl
-            ? "Słucha Cię"
-            : "Listening";
+      const alreadyGuarding = mood === "guarding" || docsHover;
+      setStealAttempts((n) => n + 1);
+      setGlintTick((n) => n + 1);
 
-  const characterTransform =
-    mood === "looking"
-      ? "translateY(-5px) scale(1.018)"
-      : mood === "clicked"
-        ? "translateY(-10px) scale(1.032) rotate(-0.9deg)"
-        : mood === "guarding"
-          ? "translateX(10px) translateY(-2px) scale(1.022) rotate(1.15deg)"
-          : "translateY(0px) scale(1)";
+      if (alreadyGuarding) {
+        setGuardTick((n) => n + 1);
+        setMood("guarding");
+        scheduleBackToTyping(4400);
+        return;
+      }
+
+      // First flash the reaching paw (340ms), then snatch the stack under his paws
+      setMood("reaching");
+      stageTwoTimerRef.current = setTimeout(() => {
+        setGuardTick((n) => n + 1);
+        setMood("guarding");
+        scheduleBackToTyping(4600);
+      }, 340);
+    },
+    [mood, docsHover, scheduleBackToTyping]
+  );
+
+  const handleBubbleHoverChange = useCallback(
+    (hovered: boolean) => {
+      setBubbleHovered(hovered);
+      if (hovered) {
+        if (timerRef.current) clearTimeout(timerRef.current);
+      } else if (
+        docsProximity === "far" &&
+        !docsHover &&
+        (mood === "reaching" || mood === "guarding")
+      ) {
+        scheduleBackToTyping(1000);
+      }
+    },
+    [docsProximity, docsHover, mood, scheduleBackToTyping]
+  );
+
+  const handleCtaEnter = useCallback((target: "offer" | "docs") => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setCtaTarget(target);
+    setGlintTick((n) => n + 1);
+    setMood("cta-cheer");
+  }, []);
+
+  const handleCtaLeave = useCallback(() => {
+    setCtaTarget(null);
+    setMood((prev) => (prev === "cta-cheer" ? "typing" : prev));
+  }, []);
+
+  const bubble = getFoxBubblePayload({
+    mood,
+    pose,
+    docsHover,
+    docsProximity,
+    stealAttempts,
+    ctaTarget,
+    lang,
+  });
 
   return (
-    <div
-      onMouseMove={handleStageMouseMove}
-      onMouseLeave={handleStageMouseLeave}
-      className="mx-auto mb-7 grid max-w-[1440px] grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-6"
-    >
-      {/* Left: 2k27 Executive Editorial Column */}
-      <div className="text-center lg:col-span-6 lg:text-left">
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/75 px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-600 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] backdrop-blur-md">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.85)]" />
-          {pl ? "CalcuPDF · Studio Dokumentów A4" : "CalcuPDF · A4 Document Studio"}
+    <div className="relative mx-auto mb-6 sm:mb-8 grid max-w-[1440px] grid-cols-1 items-center gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10">
+      {/* Left: Quiet Luxury Editorial Column */}
+      <div className="relative text-center lg:col-span-6 lg:text-left">
+        <div className="mb-3 inline-flex items-center justify-center lg:justify-start gap-2.5 text-xs sm:text-[13px] font-semibold text-amber-800 dark:text-[#DFB36B]">
+          <span
+            aria-hidden="true"
+            className="hidden sm:inline-block h-px w-6 bg-gradient-to-r from-amber-600/80 to-amber-400/20 dark:from-[#E4AB52] dark:to-[#E4AB52]/20"
+          />
+          <span>
+            {pl
+              ? "Dokumenty A4 · KSeF FA(3) XML · Kalkulatory dla firm"
+              : "A4 Documents · KSeF FA(3) XML · Business Calculators"}
+          </span>
         </div>
 
-        <h1 className="text-balance text-[34px] sm:text-5xl xl:text-[54px] font-extrabold tracking-[-0.038em] text-slate-950 leading-[1.04]">
+        <h1 className="text-balance text-[34px] sm:text-5xl xl:text-[56px] font-extrabold tracking-[-0.038em] text-slate-950 dark:text-[#F6F5F2] leading-[1.06]">
           {title1}
-          <span className="block mt-0.5 text-gradient-2k27 sm:whitespace-nowrap">
+          <span className="block mt-1 sm:mt-1.5 text-gradient-2k27 sm:whitespace-nowrap">
             {titleAccent}
           </span>
         </h1>
 
-        <div className="mt-6 mx-auto lg:mx-0 max-w-lg overflow-hidden rounded-3xl border border-white/90 bg-white/75 p-4 shadow-[0_14px_40px_-18px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl">
-          <div className="flex items-center gap-4 border-b border-slate-200/60 pb-3.5">
-            <div className="flex flex-1 items-center gap-3 text-left">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl obsidian-2k27 text-amber-400">
-                <Clock className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-xl font-extrabold tracking-tight text-slate-950 leading-none">
-                  −1 godz.
-                </div>
-                <div className="mt-0.5 text-[11px] font-medium text-slate-500">
-                  {pl ? "oszczędności dziennie" : "saved every day"}
-                </div>
-              </div>
-            </div>
-
-            <div className="h-9 w-px bg-slate-200/80" aria-hidden="true" />
-
-            <div className="flex flex-1 items-center gap-3 text-left">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-sm">
-                <Zap className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-xl font-extrabold tracking-tight text-slate-950 leading-none">
-                  3 min
-                </div>
-                <div className="mt-0.5 text-[11px] font-medium text-slate-500">
-                  {pl ? "gotowy dokument A4" : "ready A4 document"}
-                </div>
-              </div>
-            </div>
+        {/* Ultra-Compact Minimalist 2-Metric Chronograph Plate */}
+        <div className="mt-5 sm:mt-6 inline-flex items-center justify-center lg:justify-start divide-x divide-slate-200/90 dark:divide-white/10 rounded-2xl border border-slate-200/90 dark:border-[#DFA44C]/22 bg-white/95 dark:bg-[#111620]/95 px-4 py-2.5 sm:px-5 sm:py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_30px_-20px_rgba(15,23,42,0.16)] dark:shadow-[inset_0_1px_0_rgba(245,220,171,0.1),0_20px_40px_-22px_rgba(0,0,0,0.88)] max-w-full">
+          <div className="flex items-center gap-2 pr-3.5 sm:pr-4">
+            <Clock className="h-4 w-4 text-slate-900 dark:text-[#E5C17B] shrink-0" />
+            <span className="text-[13px] sm:text-base font-extrabold tracking-tight text-slate-950 dark:text-[#F4F5F7] tabular-nums whitespace-nowrap">
+              {pl ? "−1 godz." : "−1 hr"}
+            </span>
+            <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-[#9CA6B8] whitespace-nowrap">
+              {pl ? "dziennie" : "daily"}
+            </span>
           </div>
 
-          <p className="pt-3 text-left text-xs sm:text-[13px] font-medium text-slate-600 leading-relaxed">
-            {pl ? (
-              <>
-                Tworząc dokumenty w{" "}
-                <strong className="font-bold text-slate-950">CalcuPDF</strong>,
-                Lisek oszczędza dziennie{" "}
-                <strong className="font-bold text-amber-700">min. 1 godz.</strong>
-                {" —\u00A0a\u00A0Ty?"}
-              </>
-            ) : (
-              <>
-                Creating documents in{" "}
-                <strong className="font-bold text-slate-950">CalcuPDF</strong>,
-                our Fox saves{" "}
-                <strong className="font-bold text-amber-700">at least 1 hour a day</strong>
-                {" —\u00A0what about you?"}
-              </>
-            )}
-          </p>
+          <div className="flex items-center gap-2 pl-3.5 sm:pl-4">
+            <Zap className="h-4 w-4 text-amber-600 dark:text-[#E4AB52] shrink-0" />
+            <span className="text-[13px] sm:text-base font-extrabold tracking-tight text-slate-950 dark:text-[#F4F5F7] tabular-nums whitespace-nowrap">
+              3 min
+            </span>
+            <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-[#9CA6B8] whitespace-nowrap">
+              {pl ? "gotowy dokument" : "ready A4 doc"}
+            </span>
+          </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
+        {/* Focused CTA Strip — hovering makes the Fox cheer from his desk */}
+        <div className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
           <Link
             href="/generator-ofert"
-            className="group obsidian-2k27 inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white ring-1 ring-inset ring-white/15 transition-all hover:-translate-y-0.5 hover:shadow-xl"
+            onMouseEnter={() => handleCtaEnter("offer")}
+            onMouseLeave={handleCtaLeave}
+            className="premium-cta group inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-slate-950 dark:bg-gradient-to-r dark:from-[#E9C37E] dark:via-[#DFA44C] dark:to-[#C98930] px-5 sm:px-6 py-3 text-xs sm:text-sm font-bold text-white dark:text-[#090B0F] shadow-[0_18px_36px_-14px_rgba(15,23,42,0.52)] dark:shadow-[0_18px_40px_-14px_rgba(223,164,76,0.48)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-900 dark:hover:brightness-105 whitespace-nowrap shrink-0"
           >
-            {pl ? "Stwórz ofertę A4" : "Create A4 quote"}
-            <ArrowRight className="h-4 w-4 text-amber-400 transition-transform group-hover:translate-x-0.5" />
+            <span>{pl ? "Stwórz ofertę A4" : "Create A4 quote"}</span>
+            <ArrowRight className="h-4 w-4 text-amber-400 dark:text-[#090B0F] transition-transform duration-200 group-hover:translate-x-0.5" />
           </Link>
 
           <button
             type="button"
-            onClick={handleClickFox}
-            className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold backdrop-blur-md transition-all hover:-translate-y-0.5 ${
-              discovered.fox
-                ? "border-amber-300/90 bg-amber-50/85 text-amber-900 shadow-xs"
-                : "border-slate-200/80 bg-white/75 text-slate-700 hover:border-amber-300 hover:bg-white"
-            }`}
+            onMouseEnter={() => handleCtaEnter("docs")}
+            onMouseLeave={handleCtaLeave}
+            onClick={() => {
+              document
+                .getElementById("generatory-dokumentow")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border border-slate-200/95 dark:border-white/14 bg-white/95 dark:bg-[#121721] px-4 sm:px-5 py-3 text-xs sm:text-sm font-semibold text-slate-700 dark:text-[#E5E8EE] shadow-[0_4px_14px_-10px_rgba(15,23,42,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-300 dark:hover:border-[#DFA44C]/55 hover:bg-white dark:hover:bg-[#181F2C] hover:text-slate-950 dark:hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <MousePointerClick className="h-3.5 w-3.5 text-amber-600" />
-            {pl ? "Kliknij Liska" : "Click Fox"}
+            <span>{pl ? "Dokumenty i wzory A4" : "A4 Documents"}</span>
+            <ArrowDown className="h-3.5 w-3.5 text-amber-700 dark:text-[#E4AB52]" />
           </button>
 
+          {hasSavedWork && (
+            <button
+              type="button"
+              onClick={() => {
+                document
+                  .getElementById("moje-biurko")
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
+              }}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300 underline decoration-emerald-300 dark:decoration-emerald-500/40 underline-offset-4 transition-colors hover:text-emerald-950 dark:hover:text-emerald-200 cursor-pointer"
+            >
+              <span>{pl ? "Wróć do zapisanych prac" : "Resume saved work"}</span>
+              <ArrowDown className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+
+        {/* Quiet Quick-Launcher & Live NBP Strip */}
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-[11px] font-medium text-slate-500 dark:text-[#9CA6B8] lg:justify-start">
           <button
             type="button"
-            onClick={handleClickDocs}
-            className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold backdrop-blur-md transition-all hover:-translate-y-0.5 ${
-              discovered.docs
-                ? "border-emerald-300/90 bg-emerald-50/85 text-emerald-900 shadow-xs"
-                : "border-slate-200/80 bg-white/75 text-slate-700 hover:border-amber-300 hover:bg-white"
-            }`}
+            onClick={() => window.dispatchEvent(new Event("calcupdf-open-search"))}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/12 bg-white/90 dark:bg-[#131822] px-2.5 py-1 font-semibold text-slate-700 dark:text-[#E4E7EC] hover:border-amber-400 dark:hover:border-[#DFA44C]/55 hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer"
           >
-            <FileStack className="h-3.5 w-3.5 text-amber-600" />
-            {pl ? "Dotknij ofert A4" : "Touch A4 offers"}
+            <Search className="h-3 w-3 text-amber-700 dark:text-[#E4AB52]" />
+            <span>{pl ? "Szukaj narzędzia" : "Quick search"}</span>
+            <kbd className="rounded bg-slate-100 dark:bg-white/10 px-1 py-0.5 font-mono text-[10px] text-slate-500 dark:text-[#C5CCD8]">
+              Ctrl+K
+            </kbd>
           </button>
+          <Link href="/generator-faktur" className="hover:text-slate-950 dark:hover:text-[#F5E6C8] underline-offset-2 hover:underline">
+            {pl ? "Faktura VAT" : "VAT Invoice"}
+          </Link>
+          <span aria-hidden="true" className="text-slate-300 dark:text-white/20">·</span>
+          <Link href="/generator-cmr" className="hover:text-slate-950 dark:hover:text-[#F5E6C8] underline-offset-2 hover:underline">
+            CMR
+          </Link>
+          <span aria-hidden="true" className="text-slate-300 dark:text-white/20">·</span>
+          <Link href="/kalkulator-wynagrodzen" className="hover:text-slate-950 dark:hover:text-[#F5E6C8] underline-offset-2 hover:underline">
+            {pl ? "Wynagrodzenia" : "Salary"}
+          </Link>
+          <span aria-hidden="true" className="text-slate-300 dark:text-white/20">·</span>
+          <Link href="/protokol-odbioru" className="hover:text-slate-950 dark:hover:text-[#F5E6C8] underline-offset-2 hover:underline">
+            {pl ? "Protokół" : "Protocol"}
+          </Link>
         </div>
+
+        <LiveNbpTicker lang={lang} />
       </div>
 
-      {/* Right: Seamless Borderless 3D Fox V4 Studio Vignette (Natural Fur, Facing Laptop) */}
-      <div className="flex flex-col items-center justify-center lg:col-span-6">
-        <div className="relative w-full max-w-[400px] sm:max-w-[460px] lg:max-w-[520px] aspect-[726/671] select-none">
-          {/* Multi-layered Ambient Orbital Studio Glow */}
-          <div
-            aria-hidden="true"
-            style={{
-              transform: `translate3d(${parallax.x * -1.0}px, ${parallax.y * -0.9}px, 0)`,
-              transition: "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
-            }}
-            className="pointer-events-none absolute inset-[6%] -z-0"
-          >
-            <div
-              className={`h-full w-full rounded-full blur-3xl animate-fox-halo transition-colors duration-500 ${
-                mood === "guarding"
-                  ? "bg-gradient-to-tr from-amber-400/40 via-orange-300/30 to-rose-300/20"
-                  : mood === "clicked"
-                    ? "bg-gradient-to-tr from-amber-400/45 via-yellow-200/30 to-indigo-300/25"
-                    : "bg-gradient-to-tr from-amber-300/35 via-orange-200/20 to-indigo-300/28"
-              }`}
-            />
-          </div>
-
-          {/* Velvety Ground Contact Shadows under Chair & Desk Legs */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-[2%] left-[14%] right-[8%] h-[10%] rounded-[100%] bg-slate-900/14 blur-xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-[3.5%] left-[18%] right-[16%] h-[4.5%] rounded-[100%] bg-slate-900/18 blur-md"
-          />
-
-          {/* Floating Minimalist Glass Speech Bubble (positioned cleanly right of head — never covers face!) */}
-          {bubbleText && (
-            <div
-              style={{
-                transform: `translate3d(${parallax.x * 0.45}px, ${parallax.y * 0.35}px, 0)`,
-                transition: "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)",
-              }}
-              className="pointer-events-none absolute right-[2%] top-[7%] z-30 max-w-[235px] animate-fade-in"
-            >
-              <div className="relative rounded-2xl border border-amber-400/45 bg-slate-950/92 px-3.5 py-2.5 text-left text-xs font-semibold leading-snug text-white shadow-[0_18px_40px_-14px_rgba(2,6,23,0.58)] backdrop-blur-md">
-                {bubbleText}
-                <span
-                  aria-hidden="true"
-                  className="absolute -left-1.5 bottom-3.5 h-3 w-3 rotate-45 border-b border-l border-amber-400/45 bg-slate-950/92"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Grounded Interactive 3D Character Layer */}
-          <div
-            style={{
-              transform: characterTransform,
-              transformOrigin: "45% 90%",
-              transition: "transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)",
-            }}
-            className="relative z-10 h-full w-full"
-          >
-            <div
-              className={`relative h-full w-full ${mood === "typing" ? "animate-fox-typing" : ""}`}
-            >
-              {/* Crisp Seamless Alpha-Transparent Natural-Fur 3D Fox WebP */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/assets/fox-hero-v4.webp"
-                alt={
-                  pl
-                    ? "Lisek 3D CalcuPDF w okularach siedzący przy biurku przed laptopem z ofertami A4"
-                    : "CalcuPDF 3D Fox in glasses sitting at desk facing laptop with A4 offers"
-                }
-                width={726}
-                height={671}
-                decoding="async"
-                className="block h-full w-full object-contain drop-shadow-[0_18px_28px_rgba(15,23,42,0.12)]"
-              />
-
-              {/* Subtle CalcuPDF Brand Mark on Aluminum Laptop Lid + Warm Screen Glow */}
-              <div
-                aria-hidden="true"
-                style={{
-                  transform: "perspective(420px) rotateY(-18deg) rotateX(4deg)",
-                }}
-                className="pointer-events-none absolute left-[57.5%] top-[39.5%] z-10 flex h-[6.5%] w-[6.5%] items-center justify-center rounded-md bg-gradient-to-br from-amber-500/85 to-orange-600/85 shadow-[0_0_12px_rgba(245,158,11,0.4)] ring-1 ring-white/30 opacity-90"
-              >
-                <span className="text-[7px] sm:text-[8px] font-black tracking-tighter text-white">
-                  PDF
-                </span>
-              </div>
-
-              {/* Warm Screen Glow radiating gently from laptop screen onto fox's face while typing */}
-              {mood === "typing" && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-[38%] top-[24%] h-[22%] w-[18%] rounded-full bg-amber-400/22 blur-xl animate-pulse"
-                />
-              )}
-
-              {/* Delicate Rising Keystroke Glints above the laptop keyboard while typing */}
-              {mood === "typing" && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-[42%] top-[43%] h-8 w-14"
-                >
-                  {[
-                    { left: "12%", delay: "0s", sx: "-5px" },
-                    { left: "48%", delay: "0.75s", sx: "6px" },
-                    { left: "78%", delay: "1.45s", sx: "9px" },
-                  ].map((sp, i) => (
-                    <span
-                      key={i}
-                      style={
-                        {
-                          left: sp.left,
-                          bottom: 0,
-                          animationDelay: sp.delay,
-                          "--spark-x": sp.sx,
-                        } as React.CSSProperties
-                      }
-                      className="absolute h-1.5 w-1.5 rounded-full bg-amber-400/90 shadow-[0_0_8px_rgba(245,158,11,0.9)] animate-key-spark"
-                    />
-                  ))}
-                </div>
-              )}
-
-              {/* Subtle warm glint sweeping cleanly across eyeglasses on hover/click */}
-              {glintTick > 0 && (
-                <div
-                  key={glintTick}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-[30.2%] top-[17.4%] z-20 h-[9.5%] w-[21.2%] overflow-hidden rounded-[18px]"
-                >
-                  <div className="h-full w-7 bg-gradient-to-r from-transparent via-white/75 to-transparent animate-glass-glint" />
-                </div>
-              )}
-
-              {/* Floating "−1h / dzień" micro-toast popping on Fox click */}
-              {popTick > 0 && (
-                <div
-                  key={`pop-${popTick}`}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-[6%] top-[10%] z-30 rounded-full obsidian-2k27 px-2.5 py-1 text-[11px] font-extrabold text-amber-300 ring-1 ring-amber-400/40 animate-stat-pop"
-                >
-                  −1h / dzień
-                </div>
-              )}
-
-              {/* Soft Amber Hover Glow on the A4 Document Stack */}
-              <div
-                aria-hidden="true"
-                className={`pointer-events-none absolute left-[70.9%] top-[41%] h-[9.5%] w-[22.9%] rounded-full bg-amber-400/45 blur-lg transition-opacity duration-300 ${
-                  docsHover || mood === "guarding" ? "opacity-100" : "opacity-0"
-                }`}
-              />
-
-              {/* Subtle corner peek on hover BEFORE clicking */}
-              {docsHover && mood !== "guarding" && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-[75%] top-[37%] z-20 w-[13%] -rotate-6 transition-all duration-200"
-                >
-                  <div className="rounded-sm border border-amber-300/80 bg-white p-1 shadow-md">
-                    <div className="h-1 w-full rounded-[1px] bg-gradient-to-r from-amber-500 to-orange-500" />
-                    <div className="mt-1 h-0.5 w-3/4 rounded bg-slate-300" />
-                  </div>
-                </div>
-              )}
-
-              {/* Playful Mini CalcuPDF A4 Sheet that lifts up & snaps back when clicked */}
-              {guardTick > 0 && (
-                <div
-                  key={guardTick}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-[74%] top-[35%] z-20 w-[15%] animate-doc-peek"
-                >
-                  <div className="rounded-md border border-slate-200 bg-white p-1.5 shadow-[0_14px_26px_-8px_rgba(15,23,42,0.35)]">
-                    <div className="h-1.5 w-full rounded-[2px] bg-gradient-to-r from-amber-500 to-orange-500" />
-                    <div className="mt-1.5 space-y-1">
-                      <div className="h-0.5 w-4/5 rounded bg-slate-400" />
-                      <div className="h-0.5 w-full rounded bg-slate-200" />
-                      <div className="h-0.5 w-3/4 rounded bg-slate-200" />
-                      <div className="mt-1 grid grid-cols-3 gap-0.5">
-                        <div className="h-1 rounded-[1px] bg-slate-100" />
-                        <div className="h-1 rounded-[1px] bg-slate-100" />
-                        <div className="h-1 rounded-[1px] bg-amber-100" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Subtle Golden Tap Ripple on Stack when Fox guards it */}
-              {guardTick > 0 && (
-                <div
-                  key={`ripple-${guardTick}`}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-[80%] top-[43%] z-20 h-8 w-8 rounded-full border-2 border-amber-500 animate-paw-ripple"
-                />
-              )}
-            </div>
-          </div>
-
-          {/* Invisible Interactive Hotspot #1: The Fox */}
-          <button
-            type="button"
-            onMouseEnter={handleEnterFox}
-            onMouseLeave={handleLeaveFox}
-            onClick={handleClickFox}
-            aria-label={
-              pl
-                ? "Interaktywny Lisek CalcuPDF — najedź lub kliknij"
-                : "Interactive CalcuPDF Fox — hover or click"
-            }
-            className="absolute left-[19%] top-[1%] z-20 h-[74%] w-[34%] cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-          />
-
-          {/* Invisible Interactive Hotspot #2: The Stack of A4 Offers on the Desk */}
-          <button
-            type="button"
-            onMouseEnter={() => setDocsHover(true)}
-            onMouseLeave={() => setDocsHover(false)}
-            onClick={handleClickDocs}
-            aria-label={
-              pl
-                ? "Stos ofert A4 Liska — kliknij, żeby spróbować je wziąć"
-                : "Fox's A4 offer stack — click to try grabbing them"
-            }
-            className="absolute left-[70.9%] top-[41%] z-30 h-[9.5%] w-[22.9%] cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-          />
-        </div>
-
-        {/* Clean Status Micro-Capsule Positioned BELOW the Desk */}
-        <div
-          className={`mt-1 inline-flex items-center gap-2 rounded-full border bg-white/80 px-3 py-1 text-[11px] font-semibold text-slate-600 shadow-2xs backdrop-blur-md transition-colors ${
-            mood === "guarding"
-              ? "border-amber-300 text-amber-800"
-              : "border-slate-200/80"
-          }`}
-        >
-          <span
-            className={`h-1.5 w-1.5 rounded-full transition-colors ${
-              mood === "typing"
-                ? "bg-emerald-500"
-                : mood === "guarding"
-                  ? "bg-amber-500"
-                  : "bg-sky-500"
-            }`}
-          />
-          <span>{statusText}</span>
-          {mood === "typing" && (
-            <span aria-hidden="true" className="inline-flex items-center gap-0.5 ml-0.5">
-              {[0, 1, 2].map((i) => (
-                <span
-                  key={i}
-                  style={{
-                    animation: `typingDot 1.2s ease-in-out ${i * 0.16}s infinite`,
-                  }}
-                  className="h-1 w-1 rounded-full bg-slate-400"
-                />
-              ))}
-            </span>
-          )}
-        </div>
+      {/* Right: Pure Frameless Photorealistic 3D Fox Stage — no z-index isolation so multiply blends seamlessly */}
+      <div className="relative flex flex-col items-center justify-center lg:col-span-6">
+        <LivingFoxStage
+          mood={mood}
+          pose={pose}
+          docsHover={docsHover}
+          docsProximity={docsProximity}
+          stealAttempts={stealAttempts}
+          ctaTarget={ctaTarget}
+          glintTick={glintTick}
+          guardTick={guardTick}
+          popTick={popTick}
+          bubble={bubble}
+          lang={lang}
+          onEnterFox={handleEnterFox}
+          onLeaveFox={handleLeaveFox}
+          onClickFox={handleClickFox}
+          onEnterDocs={handleEnterDocs}
+          onLeaveDocs={handleLeaveDocs}
+          onClickDocs={handleClickDocs}
+          onDocsProximityChange={handleDocsProximityChange}
+          onBubbleHoverChange={handleBubbleHoverChange}
+        />
       </div>
     </div>
   );

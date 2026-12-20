@@ -1,57 +1,27 @@
 "use client";
 
-import React, { forwardRef } from "react";
+import React, { forwardRef, memo } from "react";
 import { OfferData, OfferStyle } from "@/types/offer";
+import { computeOfferSummary, formatOfferMoney } from "@/lib/offerMath";
 
 interface OfferPreviewA4Props {
   data: OfferData;
   style: OfferStyle;
 }
 
-function formatMoney(value: number, currency: string): string {
-  const rounded = Math.round(value * 100) / 100;
-  const isWhole = Math.abs(rounded - Math.round(rounded)) < 0.001;
-  const formatted = rounded.toLocaleString("pl-PL", {
-    minimumFractionDigits: isWhole ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
-  return `${formatted} ${currency}`;
-}
-
-export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
-  function OfferPreviewA4({ data, style }, ref) {
-    const calculatedItems = data.items.map((item) => {
-      const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
-      const unitNet = Number(item.netPrice) || 0;
-      const net = qty * unitNet;
-      const vatRate = Number(item.vatRate) || 0;
-      const vatAmount = (net * vatRate) / 100;
-      const gross = net + vatAmount;
-      return { ...item, qty, unitNet, net, vatRate, vatAmount, gross };
-    });
-
-    const subtotalNet = calculatedItems.reduce((sum, i) => sum + i.net, 0);
-    const discountPct = Math.min(100, Math.max(0, Number(data.discountPercent) || 0));
-    const discountFactor = 1 - discountPct / 100;
-    const discountNetAmount = subtotalNet * (discountPct / 100);
-    const totalNet = subtotalNet * discountFactor;
-    const totalVat = calculatedItems.reduce(
-      (sum, i) => sum + i.vatAmount * discountFactor,
-      0
-    );
-    const totalGross = totalNet + totalVat;
-
-    // Group VAT by rate (after discount)
-    const vatBreakdown = calculatedItems.reduce<Record<number, number>>(
-      (acc, item) => {
-        const discountedVat = item.vatAmount * discountFactor;
-        if (discountedVat > 0) {
-          acc[item.vatRate] = (acc[item.vatRate] || 0) + discountedVat;
-        }
-        return acc;
-      },
-      {}
-    );
+export const OfferPreviewA4 = memo(
+  forwardRef<HTMLDivElement, OfferPreviewA4Props>(
+    function OfferPreviewA4({ data, style }, ref) {
+    const {
+      calculatedItems,
+      subtotalNet,
+      discountPct,
+      discountNetAmount,
+      totalNet,
+      totalVat,
+      totalGross,
+      vatBreakdown,
+    } = computeOfferSummary(data);
 
     return (
       <div
@@ -287,24 +257,43 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
 
             {/* Right: Badge + Doc Meta */}
             <div style={{ textAlign: "right", flexShrink: 0 }}>
-              {data.docBadge && (
-                <div
-                  style={{
-                    display: "inline-block",
-                    backgroundColor: style.badgeBg,
-                    color: style.badgeText,
-                    fontSize: "10px",
-                    fontWeight: 700,
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                    padding: "6px 14px",
-                    borderRadius: "4px",
-                    marginBottom: "8px",
-                  }}
-                >
-                  {data.docBadge}
-                </div>
-              )}
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexWrap: "wrap", justifyContent: "flex-end", marginBottom: "8px" }}>
+                {data.variantLabel && data.variantLabel.trim() !== "" && (
+                  <div
+                    style={{
+                      display: "inline-block",
+                      border: `1px solid ${style.accentColor}`,
+                      color: style.accentDark,
+                      backgroundColor: `${style.accentColor}12`,
+                      fontSize: "9.5px",
+                      fontWeight: 700,
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                      padding: "5px 10px",
+                      borderRadius: "4px",
+                    }}
+                  >
+                    {data.variantLabel}
+                  </div>
+                )}
+                {data.docBadge && (
+                  <div
+                    style={{
+                      display: "inline-block",
+                      backgroundColor: style.badgeBg,
+                      color: style.badgeText,
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      letterSpacing: "0.08em",
+                      textTransform: "uppercase",
+                      padding: "6px 14px",
+                      borderRadius: "4px",
+                    }}
+                  >
+                    {data.docBadge}
+                  </div>
+                )}
+              </div>
               {data.docNumber && (
                 <div
                   style={{
@@ -573,110 +562,131 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
                 </tr>
               </thead>
               <tbody>
-                {calculatedItems.map((item, idx) => (
-                  <tr
-                    key={item.id}
-                    style={{
-                      borderBottom: "1px solid #E2E8F0",
-                      backgroundColor: idx % 2 === 1 ? "#FCFDFE" : "#FFFFFF",
-                    }}
-                  >
+                {calculatedItems.length === 0 ? (
+                  <tr>
                     <td
+                      colSpan={6}
                       style={{
-                        padding: "8px 6px",
+                        padding: "16px 12px",
                         textAlign: "center",
-                        color: "#64748B",
-                        borderRight: "1px solid #E2E8F0",
-                        verticalAlign: "top",
+                        color: "#94A3B8",
+                        fontSize: "11px",
                       }}
                     >
-                      {idx + 1}
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 10px",
-                        borderRight: "1px solid #E2E8F0",
-                        verticalAlign: "top",
-                      }}
-                    >
-                      <div style={{ fontWeight: 700, color: "#0F172A" }}>
-                        {item.title || "Pozycja bez nazwy"}
-                      </div>
-                      {item.qty !== 1 && (
-                        <div
-                          style={{
-                            fontSize: "10px",
-                            fontWeight: 600,
-                            color: "#475569",
-                            marginTop: "1px",
-                          }}
-                        >
-                          {item.qty} {item.unit || "szt."} × {formatMoney(item.unitNet, data.currency)} netto
-                        </div>
-                      )}
-                      {item.description && (
-                        <div
-                          style={{
-                            fontSize: "10px",
-                            color: "#64748B",
-                            marginTop: "2px",
-                            lineHeight: 1.35,
-                          }}
-                        >
-                          {item.description}
-                        </div>
-                      )}
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 10px",
-                        textAlign: "right",
-                        fontWeight: 700,
-                        color: "#0F172A",
-                        borderRight: "1px solid #E2E8F0",
-                        whiteSpace: "nowrap",
-                        verticalAlign: "top",
-                      }}
-                    >
-                      {formatMoney(item.net, data.currency)}
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 6px",
-                        textAlign: "center",
-                        color: "#475569",
-                        borderRight: "1px solid #E2E8F0",
-                        verticalAlign: "top",
-                      }}
-                    >
-                      {item.vatRate}%
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 10px",
-                        textAlign: "right",
-                        color: "#475569",
-                        borderRight: "1px solid #E2E8F0",
-                        whiteSpace: "nowrap",
-                        verticalAlign: "top",
-                      }}
-                    >
-                      {formatMoney(item.vatAmount, data.currency)}
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 10px",
-                        textAlign: "right",
-                        fontWeight: 700,
-                        color: style.accentDark,
-                        whiteSpace: "nowrap",
-                        verticalAlign: "top",
-                      }}
-                    >
-                      {formatMoney(item.gross, data.currency)}
+                      Brak pozycji w ofercie — dodaj co najmniej jedną pozycję w edytorze.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  calculatedItems.map((item, idx) => (
+                    <tr
+                      key={item.id}
+                      style={{
+                        borderBottom: "1px solid #E2E8F0",
+                        backgroundColor: idx % 2 === 1 ? "#FCFDFE" : "#FFFFFF",
+                      }}
+                    >
+                      <td
+                        style={{
+                          padding: "8px 6px",
+                          textAlign: "center",
+                          color: "#64748B",
+                          borderRight: "1px solid #E2E8F0",
+                          verticalAlign: "top",
+                        }}
+                      >
+                        {idx + 1}
+                      </td>
+                      <td
+                        style={{
+                          padding: "8px 10px",
+                          borderRight: "1px solid #E2E8F0",
+                          verticalAlign: "top",
+                        }}
+                      >
+                        <div style={{ fontWeight: 700, color: "#0F172A" }}>
+                          {item.title || "Pozycja bez nazwy"}
+                        </div>
+                        {(item.qty !== 1 || (item.itemDiscountPercent ?? 0) > 0) && (
+                          <div
+                            style={{
+                              fontSize: "10px",
+                              fontWeight: 600,
+                              color: "#475569",
+                              marginTop: "1px",
+                            }}
+                          >
+                            {item.qty} {item.unit || "szt."} × {formatOfferMoney(item.unitNet, data.currency)} netto
+                            {(item.itemDiscountPercent ?? 0) > 0 && (
+                              <span style={{ color: "#15803D", marginLeft: "6px", fontWeight: 700 }}>
+                                (rabat -{item.itemDiscountPercent}%)
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {item.description && (
+                          <div
+                            style={{
+                              fontSize: "10px",
+                              color: "#64748B",
+                              marginTop: "2px",
+                              lineHeight: 1.35,
+                            }}
+                          >
+                            {item.description}
+                          </div>
+                        )}
+                      </td>
+                      <td
+                        style={{
+                          padding: "8px 10px",
+                          textAlign: "right",
+                          fontWeight: 700,
+                          color: "#0F172A",
+                          borderRight: "1px solid #E2E8F0",
+                          whiteSpace: "nowrap",
+                          verticalAlign: "top",
+                        }}
+                      >
+                        {formatOfferMoney(item.net, data.currency)}
+                      </td>
+                      <td
+                        style={{
+                          padding: "8px 6px",
+                          textAlign: "center",
+                          color: "#475569",
+                          borderRight: "1px solid #E2E8F0",
+                          verticalAlign: "top",
+                        }}
+                      >
+                        {item.vatRate}%
+                      </td>
+                      <td
+                        style={{
+                          padding: "8px 10px",
+                          textAlign: "right",
+                          color: "#475569",
+                          borderRight: "1px solid #E2E8F0",
+                          whiteSpace: "nowrap",
+                          verticalAlign: "top",
+                        }}
+                      >
+                        {formatOfferMoney(item.vatAmount, data.currency)}
+                      </td>
+                      <td
+                        style={{
+                          padding: "8px 10px",
+                          textAlign: "right",
+                          fontWeight: 700,
+                          color: style.accentDark,
+                          whiteSpace: "nowrap",
+                          verticalAlign: "top",
+                        }}
+                      >
+                        {formatOfferMoney(item.gross, data.currency)}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -696,17 +706,17 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
                 <>
                   <div style={{ display: "flex", justifyContent: "space-between", color: "#64748B" }}>
                     <span>Wartość netto przed rabatem:</span>
-                    <span>{formatMoney(subtotalNet, data.currency)}</span>
+                    <span>{formatOfferMoney(subtotalNet, data.currency)}</span>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", color: "#15803D", fontWeight: 600 }}>
                     <span>Rabat ({discountPct}%):</span>
-                    <span>-{formatMoney(discountNetAmount, data.currency)}</span>
+                    <span>-{formatOfferMoney(discountNetAmount, data.currency)}</span>
                   </div>
                 </>
               )}
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <span style={{ color: "#334155" }}>Łączna wartość netto:</span>
-                <strong style={{ color: "#0F172A" }}>{formatMoney(totalNet, data.currency)}</strong>
+                <strong style={{ color: "#0F172A" }}>{formatOfferMoney(totalNet, data.currency)}</strong>
               </div>
               {Object.entries(vatBreakdown).map(([rate, amount]) => (
                 <div
@@ -714,12 +724,12 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
                   style={{ display: "flex", justifyContent: "space-between", fontSize: "10.5px", color: "#64748B" }}
                 >
                   <span>• Podatek VAT {rate}%:</span>
-                  <span>{formatMoney(amount, data.currency)}</span>
+                  <span>{formatOfferMoney(amount, data.currency)}</span>
                 </div>
               ))}
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <span style={{ color: "#334155" }}>Suma podatku VAT:</span>
-                <strong style={{ color: "#0F172A" }}>{formatMoney(totalVat, data.currency)}</strong>
+                <strong style={{ color: "#0F172A" }}>{formatOfferMoney(totalVat, data.currency)}</strong>
               </div>
             </div>
 
@@ -750,7 +760,7 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
                   color: style.accentColor,
                 }}
               >
-                {formatMoney(totalGross, data.currency)}
+                {formatOfferMoney(totalGross, data.currency)}
               </span>
             </div>
           </div>
@@ -785,8 +795,48 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
             </div>
           )}
 
+          {/* Optional 3D Configurator Snapshot Attachment */}
+          {data.attachment3dDataUrl && (
+            <div
+              style={{
+                marginTop: "16px",
+                padding: "10px 14px",
+                borderRadius: "6px",
+                backgroundColor: "#F8FAFC",
+                border: "1px solid #CBD5E1",
+              }}
+            >
+              <div
+                style={{
+                  fontSize: "10px",
+                  fontWeight: 700,
+                  letterSpacing: "0.05em",
+                  textTransform: "uppercase",
+                  color: style.accentColor,
+                  marginBottom: "6px",
+                }}
+              >
+                {data.attachment3dCaption?.trim() || "Załącznik wizualny 3D (Konfiguracja)"}
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={data.attachment3dDataUrl}
+                alt="Wizualizacja 3D konfiguracji"
+                style={{
+                  width: "100%",
+                  maxHeight: "190px",
+                  objectFit: "contain",
+                  borderRadius: "4px",
+                  backgroundColor: "#FFFFFF",
+                  border: "1px solid #E2E8F0",
+                  display: "block",
+                }}
+              />
+            </div>
+          )}
+
           {/* Spacer to push signatures to bottom */}
-          <div style={{ flex: 1, minHeight: "32px" }} />
+          <div style={{ flex: 1, minHeight: "24px" }} />
 
           {/* Optional Signatures */}
           {style.showSignatures && (
@@ -802,39 +852,53 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
               <div style={{ textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
                 {(style.signatureDataUrl || style.showStamp) && (
                   <div style={{ minHeight: "52px", display: "flex", alignItems: "center", justifyContent: "center", gap: "12px", marginBottom: "6px" }}>
-                    {style.showStamp && (() => {
-                      const sColor = style.stampColor || "#1E3A8A";
-                      const sShape = style.stampShape || "classic";
-                      const l1 = style.stampLine1?.trim() || data.companyName;
-                      const l2 = style.stampLine2?.trim() || (style.stampMode === "advisor" ? "" : data.contactAddress);
-                      const l3 = style.stampLine3?.trim() || style.stampNip;
-                      const l4 = style.stampLine4?.trim() || (style.stampMode === "advisor" ? "" : (data.contactPhone ? `Tel.: ${data.contactPhone}` : ""));
-                      return (
-                      <div
-                        style={{
-                          border: sShape === "minimal" ? "none" : `1.5px solid ${sColor}`,
-                          borderTop: sShape === "minimal" ? `2px solid ${sColor}` : undefined,
-                          borderBottom: sShape === "minimal" ? `2px solid ${sColor}` : undefined,
-                          outline: sShape === "classic" ? `1px solid ${sColor}` : "none",
-                          outlineOffset: sShape === "classic" ? "2px" : undefined,
-                          borderRadius: sShape === "modern" ? "8px" : "0px",
-                          padding: "5px 10px",
-                          color: sColor,
-                          fontSize: "8px",
-                          lineHeight: 1.28,
-                          textAlign: "center",
-                          transform: "rotate(-2.5deg)",
-                          opacity: 0.85,
-                          maxWidth: "175px",
-                        }}
-                      >
-                        <div style={{ fontWeight: 800, fontSize: "8.5px", letterSpacing: "0.02em" }}>{l1}</div>
-                        {l2 && <div>{l2}</div>}
-                        {l3 && <div style={{ fontWeight: 700 }}>{l3}</div>}
-                        {l4 && <div>{l4}</div>}
-                      </div>
-                      );
-                    })()}
+                    {style.showStamp && (
+                      style.stampImageDataUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={style.stampImageDataUrl}
+                          alt="Pieczątka firmowa"
+                          style={{
+                            maxHeight: "56px",
+                            maxWidth: "185px",
+                            objectFit: "contain",
+                            opacity: 0.9,
+                          }}
+                        />
+                      ) : (() => {
+                        const sColor = style.stampColor || "#1E3A8A";
+                        const sShape = style.stampShape || "classic";
+                        const l1 = style.stampLine1?.trim() || data.companyName;
+                        const l2 = style.stampLine2?.trim() || (style.stampMode === "advisor" ? "" : data.contactAddress);
+                        const l3 = style.stampLine3?.trim() || style.stampNip;
+                        const l4 = style.stampLine4?.trim() || (style.stampMode === "advisor" ? "" : (data.contactPhone ? `Tel.: ${data.contactPhone}` : ""));
+                        return (
+                        <div
+                          style={{
+                            border: sShape === "minimal" ? "none" : `1.5px solid ${sColor}`,
+                            borderTop: sShape === "minimal" ? `2px solid ${sColor}` : undefined,
+                            borderBottom: sShape === "minimal" ? `2px solid ${sColor}` : undefined,
+                            outline: sShape === "classic" ? `1px solid ${sColor}` : "none",
+                            outlineOffset: sShape === "classic" ? "2px" : undefined,
+                            borderRadius: sShape === "modern" ? "8px" : "0px",
+                            padding: "5px 10px",
+                            color: sColor,
+                            fontSize: "8px",
+                            lineHeight: 1.28,
+                            textAlign: "center",
+                            transform: "rotate(-2.5deg)",
+                            opacity: 0.85,
+                            maxWidth: "175px",
+                          }}
+                        >
+                          <div style={{ fontWeight: 800, fontSize: "8.5px", letterSpacing: "0.02em" }}>{l1}</div>
+                          {l2 && <div>{l2}</div>}
+                          {l3 && <div style={{ fontWeight: 700 }}>{l3}</div>}
+                          {l4 && <div>{l4}</div>}
+                        </div>
+                        );
+                      })()
+                    )}
                     {style.signatureDataUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -896,4 +960,5 @@ export const OfferPreviewA4 = forwardRef<HTMLDivElement, OfferPreviewA4Props>(
       </div>
     );
   }
+  )
 );

@@ -1,28 +1,35 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { SITE_URL } from "@/lib/siteConfig";
 import { FoxHelperWidget } from "@/components/FoxHelperWidget";
+import { ChunkRecoveryGuard } from "@/components/ChunkRecoveryGuard";
+import { PwaManager } from "@/components/PwaManager";
+import { ShortcutsHelpModal } from "@/components/ShortcutsHelpModal";
 import "./globals.css";
 
-const geistSans = Geist({
+const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
+const jetbrainsMono = JetBrains_Mono({
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   icons: {
     icon: [
-      { url: "/assets/fox-favicon.png?v=5", type: "image/png", sizes: "64x64" },
-      { url: "/favicon.ico?v=5", sizes: "any" },
+      { url: "/assets/fox-favicon.png?v=7", type: "image/png", sizes: "64x64" },
+      { url: "/favicon.ico?v=7", sizes: "any" },
     ],
-    shortcut: "/favicon.ico?v=5",
-    apple: "/assets/fox-logo-3d.jpg?v=5",
+    shortcut: "/favicon.ico?v=7",
+    apple: "/assets/fox-logo-3d.jpg?v=7",
   },
   alternates: {
     canonical: "/",
@@ -86,7 +93,7 @@ const jsonLd = {
     priceCurrency: "PLN",
   },
   description:
-    "Darmowy generator ofert A4 PDF/JPG z własnym logo, znakiem wodnym i paletą stylów oraz kalkulatory budowlane i biznesowe działające w 100% w przeglądarce.",
+    "Darmowy generator ofert A4 PDF/JPG, 9 typów faktur (w tym korygująca, zaliczkowa, VAT marża) ze szkicem XML KSeF FA(3), pełny CMR (4 kopie PDF), 9 wzorów umów/pism oraz kalkulatory budowlane i wynagrodzeń 2026 działające lokalnie w przeglądarce.",
 };
 
 const faqJsonLd = {
@@ -95,10 +102,10 @@ const faqJsonLd = {
   mainEntity: [
     {
       "@type": "Question",
-      name: "Czy generator ofert CalcuPDF jest całkowicie darmowy?",
+      name: "Czy generator ofert i faktur CalcuPDF jest całkowicie darmowy?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Tak, korzystanie z generatora ofert A4 (PDF i JPG) oraz kalkulatorów w CalcuPDF jest w 100% bezpłatne i nie wymaga zakładania konta.",
+        text: "Tak, korzystanie z generatora ofert, 9 typów faktur (w tym szkicu XML KSeF FA(3)), listu CMR, wzorów umów oraz kalkulatorów w CalcuPDF jest w 100% bezpłatne i nie wymaga zakładania konta.",
       },
     },
     {
@@ -106,15 +113,15 @@ const faqJsonLd = {
       name: "Czy moje logo firmy i dane klientów są wysyłane na serwer?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Nie. Całe generowanie PDF i JPG oraz zapis własnego stylu (logo, kolory, znak wodny, historia ofert) odbywa się lokalnie w Twojej przeglądarce (localStorage).",
+        text: "Nie. Całe generowanie PDF, JPG i XML oraz zapis stylu, historii dokumentów i książki kontrahentów odbywa się lokalnie w Twojej przeglądarce (localStorage). Jedynie dobrowolne pytania wpisane w czacie pomocnika AI Liska trafiają do /api/ai.",
       },
     },
     {
       "@type": "Question",
-      name: "Jak zapisać własny szablon oferty na kolejne wyceny?",
+      name: "Jak przenieść wszystkie zapisane dokumenty na inny komputer?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "W trybie Indywidualny Design wybierz paletę kolorów, wgraj logo i znak wodny, a następnie kliknij 'Zapisz mój styl w przeglądarce'. Przy kolejnej wizycie Twój styl wczyta się automatycznie.",
+        text: "W panelu Moje Biurko kliknij Dostosuj i użyj opcji Pełna kopia JSON, aby wyeksportować lub wczytać wszystkie zapisane oferty, faktury, kontrahentów, style i kalkulacje jednym plikiem.",
       },
     },
   ],
@@ -124,9 +131,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pl"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+      className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('calcupdf_theme_v1');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}})();`,
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -136,8 +150,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">
-        {children}
+      <body className="min-h-full flex flex-col bg-white text-slate-900 dark:bg-[#090B0F] dark:text-[#F4F5F7] font-sans transition-colors duration-200">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-xl focus:bg-slate-950 focus:px-4 focus:py-2.5 focus:text-xs focus:font-bold focus:text-amber-300 focus:shadow-xl"
+        >
+          Przejdź do treści głównej
+        </a>
+        <ChunkRecoveryGuard />
+        <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+          {children}
+        </div>
+        <PwaManager />
+        <ShortcutsHelpModal />
         <FoxHelperWidget />
       </body>
     </html>

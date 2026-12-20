@@ -1,0 +1,163 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { ArrowRight, Blinds, ChefHat, KeyRound, SlidersHorizontal, SunMedium } from "lucide-react";
+import { IndustryConfigurator } from "@/components/IndustryConfigurator";
+import { Lang } from "@/lib/i18n";
+
+interface ConfiguratorsSectionProps {
+  lang?: Lang;
+  standalone?: boolean;
+}
+
+const CONFIGURATOR_MODULES = [
+  {
+    id: "kitchen",
+    code: "01",
+    icon: ChefHat,
+    iconTint:
+      "border-amber-200/90 bg-amber-50/85 text-amber-700 group-hover:border-amber-400 group-hover:bg-amber-600 group-hover:text-white",
+    hoverBorder: "hover:border-amber-400/85",
+    codeColor: "text-amber-700",
+    titlePl: "Konfigurator Kuchni i Mebli na Wymiar",
+    titleEn: "Custom Kitchen & Cabinetry Configurator",
+    descPl:
+      "Układ szafek L/U/wyspa w 3D, fronty, blaty i okucia — szybka specyfikacja oraz wycena montażu gotowa do oferty PDF.",
+    descEn:
+      "3D L/U/island layouts, fronts, countertops, and hardware — specification and quote ready for A4 PDF export.",
+  },
+  {
+    id: "windows",
+    code: "02",
+    icon: Blinds,
+    iconTint:
+      "border-sky-200/90 bg-sky-50/85 text-sky-700 group-hover:border-sky-500 group-hover:bg-sky-700 group-hover:text-white",
+    hoverBorder: "hover:border-sky-400/85",
+    codeColor: "text-sky-700",
+    titlePl: "Konfigurator Okien, Drzwi i Rolet",
+    titleEn: "Windows, Doors & Shutters Configurator",
+    descPl:
+      "Podgląd 3D elewacji, pakiety 3-szybowe, drzwi tarasowe HST i rolety zewnętrzne z podsumowaniem do druku A4.",
+    descEn:
+      "3D facade preview, glazing, HST patio doors, exterior shutters, and installation summary for A4 quotes.",
+  },
+  {
+    id: "solar",
+    code: "03",
+    icon: SunMedium,
+    iconTint:
+      "border-emerald-200/90 bg-emerald-50/85 text-emerald-700 group-hover:border-emerald-500 group-hover:bg-emerald-700 group-hover:text-white",
+    hoverBorder: "hover:border-emerald-400/85",
+    codeColor: "text-emerald-700",
+    titlePl: "Konfigurator Fotowoltaiki i Pomp Ciepła",
+    titleEn: "Solar PV & Heat Pump Configurator",
+    descPl:
+      "Model 3D dachu z panelami PV, magazynem energii i pompą ciepła wraz z okresem zwrotu w raporcie PDF.",
+    descEn:
+      "3D roof array sizing, battery storage, heat pump unit, and ROI payback formatted cleanly for clients.",
+  },
+  {
+    id: "turnkey",
+    code: "04",
+    icon: KeyRound,
+    iconTint:
+      "border-indigo-200/90 bg-indigo-50/85 text-indigo-700 group-hover:border-indigo-500 group-hover:bg-indigo-700 group-hover:text-white",
+    hoverBorder: "hover:border-indigo-400/85",
+    codeColor: "text-indigo-700",
+    titlePl: "Konfigurator Wykończenia Pod Klucz",
+    titleEn: "Turnkey Interior Fit-Out Configurator",
+    descPl:
+      "Wybór standardu prac, metrażu i zakresu pomieszczeń w 3D przekładany 1 kliknięciem na kosztorys A4.",
+    descEn:
+      "Select finish tier, floor area, and room scope in 3D — converted into a structured A4 client estimate.",
+  },
+] as const;
+
+export function ConfiguratorsSection({
+  lang = "pl",
+  standalone = false,
+}: ConfiguratorsSectionProps) {
+  const pl = lang === "pl";
+
+  if (standalone) {
+    return <IndustryConfigurator lang={lang} />;
+  }
+
+  return (
+    <section
+      id="konfiguratory"
+      className="mt-10 sm:mt-12 scroll-mt-32 sm:scroll-mt-24 card-3d rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#10141B] p-6 sm:p-8"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-white/[0.07] pb-5">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-950 dark:bg-[#DFA44C]/14 dark:ring-1 dark:ring-[#DFA44C]/30 text-amber-400 dark:text-[#E4AB52] shadow-[0_8px_18px_-10px_rgba(15,23,42,0.45)] dark:shadow-none">
+            <SlidersHorizontal className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <span className="text-xs font-bold text-amber-700 dark:text-[#E4AB52] tabular-nums">
+                03.
+              </span>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
+                {pl ? "Konfiguratory Branżowe 3D → PDF" : "3D Industry Configurators → PDF"}
+              </h2>
+              <span className="text-xs font-semibold text-slate-500 dark:text-[#9CA6B8]">
+                · {pl ? "Podgląd 3D na żywo" : "Live 3D Engine"}
+              </span>
+            </div>
+            <p className="mt-1 text-sm text-slate-600 dark:text-[#A7B1C2]">
+              {pl
+                ? "Dobierz krok po kroku wymiary, materiały i warianty w podglądzie 3D, a gotową wycenę przeniesiesz prosto do oferty A4."
+                : "Configure product dimensions, materials, and options in 3D, then transfer straight into an A4 quote."}
+            </p>
+          </div>
+        </div>
+
+        <Link
+          href="/konfiguratory"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200/90 dark:border-[#DFA44C]/30 bg-slate-50 dark:bg-[#DFA44C]/10 px-4 py-2 text-xs font-bold text-slate-900 dark:text-[#F5DCAB] transition-colors hover:border-amber-400 dark:hover:border-[#E4AB52]/60 hover:bg-amber-50/70 dark:hover:bg-[#DFA44C]/18 whitespace-nowrap shrink-0"
+        >
+          <span>{pl ? "Otwórz Konfigurator 3D" : "Open 3D Configurator"}</span>
+          <ArrowRight className="h-3.5 w-3.5 text-amber-700 dark:text-[#E4AB52]" />
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mt-6">
+        {CONFIGURATOR_MODULES.map((mod) => {
+          const Icon = mod.icon;
+          return (
+            <Link
+              key={mod.code}
+              href={`/konfiguratory?tab=${mod.id}`}
+              className={`group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 transition-all duration-200 hover:-translate-y-0.5 ${mod.hoverBorder} dark:hover:border-[#DFA44C]/50 hover:shadow-[0_14px_30px_-20px_rgba(15,23,42,0.18)] dark:hover:bg-[#181E2A]`}
+            >
+              <div>
+                <div className="mb-3.5 flex items-center justify-between gap-2">
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${mod.iconTint} dark:bg-white/[0.05] dark:border-white/10 dark:text-[#E4AB52]`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <span className={`text-xs font-semibold tabular-nums ${mod.codeColor} dark:text-[#DFB36B]`}>
+                    {mod.code} · 3D + PDF
+                  </span>
+                </div>
+                <h3 className="text-[15px] sm:text-base font-bold text-slate-950 dark:text-[#F4F5F7] leading-snug group-hover:text-slate-900 dark:group-hover:text-white transition-colors">
+                  {pl ? mod.titlePl : mod.titleEn}
+                </h3>
+                <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+                  {pl ? mod.descPl : mod.descEn}
+                </p>
+              </div>
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs sm:text-[13px] font-bold text-slate-900 dark:text-[#E8ECF2] group-hover:text-slate-950 dark:group-hover:text-[#F5DCAB]">
+                <span>{pl ? "Konfiguruj w 3D" : "Configure in 3D"}</span>
+                <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#7E899B] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-emerald-700 dark:group-hover:text-[#E4AB52]" />
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

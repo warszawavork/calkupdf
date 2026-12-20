@@ -1,7 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useDeferredValue, useEffect, useRef, useState } from "react";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import {
   Download,
   Image as ImageIcon,
@@ -12,10 +15,10 @@ import {
   Upload,
   Check,
   Eye,
-  Edit3,
   Palette,
   Sliders,
   ArrowLeft,
+  ArrowRight,
   Sparkles,
   History,
   Copy,
@@ -24,6 +27,16 @@ import {
   FilePlus2,
   Printer,
   FileJson,
+  Receipt,
+  ClipboardCheck,
+  Calculator,
+  X,
+  Undo2,
+  Redo2,
+  Mail,
+  Stamp,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import {
   CURRENCIES,
@@ -40,11 +53,50 @@ import {
   STORAGE_KEY_STYLES_LIST,
   STYLE_PALETTES,
 } from "@/types/offer";
+import {
+  cloneOfferItems,
+  computeOfferSummary,
+  incrementOfferDocNumber,
+} from "@/lib/offerMath";
+import {
+  stageInvoiceDraftFromOffer,
+  TRANSFER_OFFER_3D_ATTACH_KEY,
+  TRANSFER_OFFER_ITEMS_KEY,
+} from "@/lib/calcStorage";
+import { compressImageFileToDataUrl } from "@/lib/imageCompress";
+import { hydrateFromIdbIfMissing, saveMirroredJson } from "@/lib/idbMirror";
+import { upsertSavedEntry } from "@/lib/localStorageHealth";
+import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
+import { SaveToast } from "./SaveToast";
 import { OfferPreviewA4 } from "./OfferPreviewA4";
 import { ScaledA4Preview } from "./ScaledA4Preview";
-import { SignaturePad } from "./SignaturePad";
-import { WatermarkConstructorModal } from "./WatermarkConstructorModal";
 import { AdSlot } from "./AdSlot";
+import { BookOpen } from "lucide-react";
+import { CatalogItem, loadCatalogItems } from "@/lib/catalog";
+import { useGeneratorShortcuts } from "@/lib/useGeneratorShortcuts";
+import { useUndoRedo } from "@/lib/useUndoRedo";
+import { MobileGeneratorBar } from "./MobileGeneratorBar";
+
+const SignaturePad = dynamic(
+  () => import("./SignaturePad").then((m) => m.SignaturePad),
+  { ssr: false }
+);
+const WatermarkConstructorModal = dynamic(
+  () => import("./WatermarkConstructorModal").then((m) => m.WatermarkConstructorModal),
+  { ssr: false }
+);
+const CatalogPickerModal = dynamic(
+  () => import("./CatalogPickerModal").then((m) => m.CatalogPickerModal),
+  { ssr: false }
+);
+const EmailCopyModal = dynamic(
+  () => import("./EmailCopyModal").then((m) => m.EmailCopyModal),
+  { ssr: false }
+);
+const StampCreatorModal = dynamic(
+  () => import("./StampCreatorModal").then((m) => m.StampCreatorModal),
+  { ssr: false }
+);
 
 const INDUSTRY_TEMPLATES: { label: string; items: OfferItem[] }[] = [
   {
@@ -107,11 +159,96 @@ const QUICK_WHITE_STYLE: OfferStyle = {
   showWatermark: false,
 };
 
+const INPUT_CLS =
+  "w-full rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#6D7789] transition-colors focus:border-amber-500 dark:focus:border-[#E4AB52] focus:outline-none focus:ring-2 focus:ring-amber-500/15 dark:focus:ring-[#E4AB52]/20";
+const INPUT_SM_CLS =
+  "w-full rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-sm text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#6D7789] transition-colors focus:border-amber-500 dark:focus:border-[#E4AB52] focus:outline-none focus:ring-2 focus:ring-amber-500/15 dark:focus:ring-[#E4AB52]/20";
+const LABEL_CLS = "mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#C5CDD9]";
+const CARD_CLS =
+  "rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-5 shadow-xs card-3d";
+const SIDE_CARD_CLS =
+  "rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-4 shadow-xs card-3d";
+const SECTION_HEADING_CLS =
+  "flex items-center gap-2.5 text-base font-bold tracking-tight text-slate-900 dark:text-[#F6F5F2]";
+const NUM_BADGE_CLS =
+  "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 dark:bg-[#DFB36B]/15 text-xs font-bold text-amber-700 dark:text-[#F5DCAB] ring-1 ring-amber-500/25 dark:ring-[#E4AB52]/30";
+
+function OfferNumberInput({
+  value,
+  min = 0,
+  max,
+  step = "any",
+  fallback = 0,
+  list,
+  placeholder,
+  className,
+  ariaLabel,
+  onCommit,
+}: {
+  value: number;
+  min?: number;
+  max?: number;
+  step?: string;
+  fallback?: number;
+  list?: string;
+  placeholder?: string;
+  className?: string;
+  ariaLabel?: string;
+  onCommit: (next: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const clampNum = (num: number) => {
+    let clamped = Math.max(min, num);
+    if (typeof max === "number") clamped = Math.min(max, clamped);
+    return clamped;
+  };
+
+  return (
+    <input
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      list={list}
+      placeholder={placeholder}
+      aria-label={ariaLabel}
+      value={draft !== null ? draft : String(value)}
+      onFocus={() => setDraft(String(value))}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setDraft(raw);
+        const normalized = raw.replace(",", ".").trim();
+        if (normalized !== "") {
+          const parsed = Number(normalized);
+          if (Number.isFinite(parsed)) {
+            onCommit(clampNum(parsed));
+          }
+        }
+      }}
+      onBlur={() => {
+        if (draft !== null) {
+          const normalized = draft.replace(",", ".").trim();
+          const parsed = Number(normalized);
+          if (normalized === "" || !Number.isFinite(parsed)) {
+            onCommit(clampNum(fallback));
+          } else {
+            onCommit(clampNum(parsed));
+          }
+        }
+        setDraft(null);
+      }}
+      className={className}
+    />
+  );
+}
+
 export function OfferGenerator({
   initialMode,
   initialItems,
   onBack,
 }: OfferGeneratorProps) {
+  const router = useRouter();
   const [mode, setMode] = useState<OfferMode>(initialMode);
   const [data, setData] = useState<OfferData>(() =>
     initialItems && initialItems.length > 0
@@ -121,6 +258,8 @@ export function OfferGenerator({
   const [style, setStyle] = useState<OfferStyle>(
     initialMode === "quick" ? QUICK_WHITE_STYLE : DEFAULT_OFFER_STYLE
   );
+  const deferredData = useDeferredValue(data);
+  const deferredStyle = useDeferredValue(style);
   const [activeView, setActiveView] = useState<"edit" | "preview">("edit");
   const [rightTab, setRightTab] = useState<"preview" | "style">(
     initialMode === "custom" ? "style" : "preview"
@@ -131,95 +270,234 @@ export function OfferGenerator({
   const [showWatermarkConstructor, setShowWatermarkConstructor] = useState(false);
   const [offerSavedNotice, setOfferSavedNotice] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
+  const [lastExported, setLastExported] = useState<"pdf" | "jpg" | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [uiError, setUiError] = useState<string | null>(null);
+  const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
+  const [savePrompt, setSavePrompt] = useState<{
+    kind: "offer" | "style";
+    name: string;
+    mode: "overwrite" | "copy";
+  } | null>(null);
+  const [catalogItems, setCatalogItems] = useState<CatalogItem[]>([]);
+  const [showCatalogModal, setShowCatalogModal] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
+  const [showStampModal, setShowStampModal] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
 
   const exportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const watermarkFileInputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
+  const lastSavedSnapshotRef = useRef<string>("");
+
+  const { canUndo, canRedo, undo, redo } = useUndoRedo({
+    value: data,
+    onChange: setData,
+  });
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.classList.toggle("focus-mode-active", focusMode);
+    return () => {
+      document.documentElement.classList.remove("focus-mode-active");
+    };
+  }, [focusMode]);
+
+  useUnsavedGuard(isDirty);
+
+  const showUiError = (msg: string) => {
+    setUiError(msg);
+    window.setTimeout(() => {
+      setUiError((curr) => (curr === msg ? null : curr));
+    }, 4500);
+  };
 
   // Load saved style & company profile from localStorage on mount (only apply saved style in custom mode)
   useEffect(() => {
-    try {
-      if (initialMode === "custom") {
-        const savedStyle = localStorage.getItem(STORAGE_KEY_STYLE);
-        if (savedStyle) {
-          setStyle((prev) => ({ ...prev, ...JSON.parse(savedStyle) }));
+    const timer = window.setTimeout(() => {
+      try {
+        if (initialMode === "custom") {
+          const savedStyle = localStorage.getItem(STORAGE_KEY_STYLE);
+          if (savedStyle) {
+            setStyle((prev) => ({ ...prev, ...JSON.parse(savedStyle) }));
+          }
         }
-      }
-      const savedCompany = localStorage.getItem(STORAGE_KEY_COMPANY);
-      if (savedCompany) {
-        const parsed = JSON.parse(savedCompany);
-        setData((prev) => ({
-          ...prev,
-          companyName: parsed.companyName ?? prev.companyName,
-          companySubtitle: parsed.companySubtitle ?? prev.companySubtitle,
-          guaranteeLine: parsed.guaranteeLine ?? prev.guaranteeLine,
-          contactAddress: parsed.contactAddress ?? prev.contactAddress,
-          contactPhone: parsed.contactPhone ?? prev.contactPhone,
-          contactEmail: parsed.contactEmail ?? prev.contactEmail,
-          issuerSignatureLabel:
-            parsed.issuerSignatureLabel ?? prev.issuerSignatureLabel,
-        }));
-      }
-      const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
-      let parsedHistory: SavedOfferEntry[] = [];
-      if (savedHistory) {
-        parsedHistory = JSON.parse(savedHistory);
-        setHistory(parsedHistory);
-      }
-      const savedStylesRaw = localStorage.getItem(STORAGE_KEY_STYLES_LIST);
-      let parsedStyles: SavedStylePreset[] = [];
-      if (savedStylesRaw) {
-        parsedStyles = JSON.parse(savedStylesRaw);
-        setSavedStyles(parsedStyles);
-      }
+        setCatalogItems(loadCatalogItems());
+        const savedCompany = localStorage.getItem(STORAGE_KEY_COMPANY);
+        if (savedCompany) {
+          const parsed = JSON.parse(savedCompany);
+          setData((prev) => ({
+            ...prev,
+            companyName: parsed.companyName ?? prev.companyName,
+            companySubtitle: parsed.companySubtitle ?? prev.companySubtitle,
+            guaranteeLine: parsed.guaranteeLine ?? prev.guaranteeLine,
+            contactAddress: parsed.contactAddress ?? prev.contactAddress,
+            contactPhone: parsed.contactPhone ?? prev.contactPhone,
+            contactEmail: parsed.contactEmail ?? prev.contactEmail,
+            issuerSignatureLabel:
+              parsed.issuerSignatureLabel ?? prev.issuerSignatureLabel,
+          }));
+        }
+        const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+        let parsedHistory: SavedOfferEntry[] = [];
+        if (savedHistory) {
+          parsedHistory = JSON.parse(savedHistory);
+          setHistory(parsedHistory);
+        } else {
+          void hydrateFromIdbIfMissing(STORAGE_KEY_HISTORY).then((idbRaw) => {
+            if (!idbRaw) return;
+            try {
+              const recovered = JSON.parse(idbRaw) as SavedOfferEntry[];
+              if (Array.isArray(recovered)) setHistory(recovered);
+            } catch {
+              /* ignore malformed backup */
+            }
+          });
+        }
+        const savedStylesRaw = localStorage.getItem(STORAGE_KEY_STYLES_LIST);
+        let parsedStyles: SavedStylePreset[] = [];
+        if (savedStylesRaw) {
+          parsedStyles = JSON.parse(savedStylesRaw);
+          setSavedStyles(parsedStyles);
+        } else {
+          void hydrateFromIdbIfMissing(STORAGE_KEY_STYLES_LIST).then((idbRaw) => {
+            if (!idbRaw) return;
+            try {
+              const recovered = JSON.parse(idbRaw) as SavedStylePreset[];
+              if (Array.isArray(recovered)) setSavedStyles(recovered);
+            } catch {
+              /* ignore malformed backup */
+            }
+          });
+        }
 
-      // Auto-load specific offer or style if opened via Start page shortcut (?offerId=... or ?styleId=...)
-      if (typeof window !== "undefined") {
-        const params = new URLSearchParams(window.location.search);
-        const offerId = params.get("offerId");
-        const styleId = params.get("styleId");
-        if (offerId) {
-          const foundOffer = parsedHistory.find((o) => o.id === offerId);
-          if (foundOffer) {
-            setData(foundOffer.data);
-            setStyle(foundOffer.style);
-          }
-        } else if (styleId) {
-          const foundStyle = parsedStyles.find((s) => s.id === styleId);
-          if (foundStyle) {
-            setStyle(foundStyle.style);
-            setData((prev) => ({ ...prev, ...foundStyle.company }));
+        // Auto-load specific offer, style, or transferred calculator/configurator items
+        if (typeof window !== "undefined") {
+          const params = new URLSearchParams(window.location.search);
+          const offerId = params.get("offerId");
+          const styleId = params.get("styleId");
+          if (params.get("fromTransfer") === "1") {
+            const rawTransfer = localStorage.getItem(TRANSFER_OFFER_ITEMS_KEY);
+            const rawAttach = localStorage.getItem(TRANSFER_OFFER_3D_ATTACH_KEY);
+            let parsedAttach: { dataUrl?: string; caption?: string } | null = null;
+            if (rawAttach) {
+              try {
+                parsedAttach = JSON.parse(rawAttach);
+                localStorage.removeItem(TRANSFER_OFFER_3D_ATTACH_KEY);
+              } catch {
+                parsedAttach = null;
+              }
+            }
+            if (rawTransfer || parsedAttach?.dataUrl) {
+              const items = rawTransfer ? (JSON.parse(rawTransfer) as OfferItem[]) : null;
+              setData((prev) => ({
+                ...prev,
+                items: Array.isArray(items) && items.length > 0 ? items : prev.items,
+                attachment3dDataUrl: parsedAttach?.dataUrl || prev.attachment3dDataUrl,
+                attachment3dCaption: parsedAttach?.caption || prev.attachment3dCaption,
+              }));
+            }
+          } else if (offerId) {
+            const foundOffer = parsedHistory.find((o) => o.id === offerId);
+            if (foundOffer) {
+              setData(foundOffer.data);
+              setStyle(foundOffer.style);
+              setActiveOfferId(foundOffer.id);
+              lastSavedSnapshotRef.current = JSON.stringify({
+                data: foundOffer.data,
+                style: foundOffer.style,
+              });
+              setIsDirty(false);
+            }
+          } else if (styleId) {
+            const foundStyle = parsedStyles.find((s) => s.id === styleId);
+            if (foundStyle) {
+              setStyle(foundStyle.style);
+              setData((prev) => ({ ...prev, ...foundStyle.company }));
+            }
+          } else if (params.get("offerDraft") === "1") {
+            const rawDraft = localStorage.getItem("calcupdf_offer_draft_v1");
+            if (rawDraft) {
+              const parsedDraft = JSON.parse(rawDraft);
+              if (parsedDraft?.data) setData(parsedDraft.data);
+              if (parsedDraft?.style) setStyle(parsedDraft.style);
+            }
           }
         }
+      } catch {
+        // Ignore storage errors
       }
-    } catch {
-      // Ignore storage errors
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [initialMode]);
 
-  const computeTotalGross = (offerData: OfferData) =>
-    offerData.items.reduce((sum, item) => {
-      const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
-      const net = qty * (Number(item.netPrice) || 0);
-      return sum + net * (1 + (Number(item.vatRate) || 0) / 100);
-    }, 0);
+  // Auto-save active offer draft whenever user customizes fields away from defaults
+  useEffect(() => {
+    const isModified =
+      data.clientName !== DEFAULT_OFFER_DATA.clientName ||
+      data.companyName !== DEFAULT_OFFER_DATA.companyName ||
+      data.docNumber !== DEFAULT_OFFER_DATA.docNumber ||
+      data.notesText !== DEFAULT_OFFER_DATA.notesText ||
+      JSON.stringify(data.items) !== JSON.stringify(DEFAULT_OFFER_DATA.items) ||
+      Boolean(style.logoDataUrl) ||
+      Boolean(style.signatureDataUrl);
+
+    if (!isModified) return;
+    const currentSnapshot = JSON.stringify({ data, style });
+    if (lastSavedSnapshotRef.current && currentSnapshot !== lastSavedSnapshotRef.current) {
+      setIsDirty(true);
+    } else if (!lastSavedSnapshotRef.current) {
+      setIsDirty(true);
+    }
+    const timer = window.setTimeout(() => {
+      try {
+        const { totalGross } = computeOfferSummary(data);
+        const draftRes = saveMirroredJson(
+          "calcupdf_offer_draft_v1",
+          JSON.stringify({
+            updatedAt: new Date().toISOString(),
+            totalGross: Math.round(totalGross * 100) / 100,
+            data,
+            style,
+          })
+        );
+        if (!draftRes.localOk && draftRes.quotaExceeded) {
+          showUiError("Pamięć przeglądarki jest prawie pełna — zapisz ofertę lub pobierz kopię JSON w Moim Biurku.");
+        }
+      } catch {
+        /* ignore serialization errors */
+      }
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [data, style]);
+
+  const liveTotalGross = Math.round(computeOfferSummary(data).totalGross * 100) / 100;
+  const formattedLiveTotal = liveTotalGross.toLocaleString("pl-PL", {
+    minimumFractionDigits: Math.abs(liveTotalGross - Math.round(liveTotalGross)) < 0.001 ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
 
   const handleSaveOfferToHistory = () => {
-    const defaultLabel = data.clientName || data.docNumber || "Moja oferta";
-    const nameInput =
-      typeof window !== "undefined"
-        ? window.prompt(
-            "Podaj nazwę oferty / szablonu (np. Brama 4m, Remont łazienki, Jan Kowalski):",
-            defaultLabel
-          )
-        : defaultLabel;
-    if (nameInput === null) return;
-    const customName = nameInput.trim() || defaultLabel;
+    const existing = activeOfferId ? history.find((h) => h.id === activeOfferId) : null;
+    const defaultLabel =
+      existing?.customName || data.clientName.trim() || data.docNumber.trim() || "Moja oferta";
+    setSavePrompt({
+      kind: "offer",
+      name: defaultLabel,
+      mode: existing ? "overwrite" : "copy",
+    });
+  };
+
+  const commitSaveOffer = (rawName: string, modeChoice: "overwrite" | "copy" = "copy") => {
+    const defaultLabel = data.clientName.trim() || data.docNumber.trim() || "Moja oferta";
+    const customName = rawName.trim() || defaultLabel;
+    const finalId =
+      modeChoice === "overwrite" && activeOfferId ? activeOfferId : String(Date.now());
 
     const entry: SavedOfferEntry = {
-      id: String(Date.now()),
+      id: finalId,
       customName,
       savedAt: new Date().toLocaleString("pl-PL", {
         day: "2-digit",
@@ -231,41 +509,48 @@ export function OfferGenerator({
       docNumber: data.docNumber || "Bez numeru",
       clientName: data.clientName || "Klient",
       currency: data.currency,
-      totalGross: Math.round(computeTotalGross(data) * 100) / 100,
+      totalGross: liveTotalGross,
       data,
       style,
     };
-    const next = [entry, ...history].slice(0, 10);
+    const next = upsertSavedEntry(history, entry, modeChoice, activeOfferId, 50);
     setHistory(next);
-    try {
-      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(next));
-      setOfferSavedNotice(true);
-      setTimeout(() => setOfferSavedNotice(false), 2200);
-    } catch {
-      alert("Brak miejsca w przeglądarce na zapis historii (spróbuj mniejsze logo).");
+    setActiveOfferId(finalId);
+    lastSavedSnapshotRef.current = JSON.stringify({ data, style });
+    setIsDirty(false);
+    setSavePrompt(null);
+
+    const res = saveMirroredJson(STORAGE_KEY_HISTORY, JSON.stringify(next));
+    setOfferSavedNotice(true);
+    setTimeout(() => setOfferSavedNotice(false), 4500);
+    if (!res.localOk && res.quotaExceeded) {
+      showUiError(
+        "Oferta zapisana w bezpiecznej pamięci przeglądarki (IndexedDB), bo pamięć podręczna jest pełna. Pobierz kopię JSON w Moim Biurku."
+      );
     }
   };
 
   const handleLoadHistoryEntry = (entry: SavedOfferEntry, asCopy = false) => {
-    setData({
+    const nextData = {
       ...entry.data,
       docNumber: asCopy ? `${entry.data.docNumber}-KOPIA` : entry.data.docNumber,
       issueDate: asCopy
         ? new Date().toISOString().slice(0, 10)
         : entry.data.issueDate,
-    });
+    };
+    setData(nextData);
     setStyle(entry.style);
+    setActiveOfferId(asCopy ? null : entry.id);
+    lastSavedSnapshotRef.current = JSON.stringify({ data: nextData, style: entry.style });
+    setIsDirty(asCopy);
     setShowHistory(false);
   };
 
   const handleDeleteHistoryEntry = (id: string) => {
     const next = history.filter((h) => h.id !== id);
     setHistory(next);
-    try {
-      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(next));
-    } catch {
-      // Ignore
-    }
+    if (activeOfferId === id) setActiveOfferId(null);
+    saveMirroredJson(STORAGE_KEY_HISTORY, JSON.stringify(next));
   };
 
   const switchToCustomMode = () => {
@@ -285,15 +570,13 @@ export function OfferGenerator({
   const handleSaveToBrowser = () => {
     const defaultStyleName =
       data.companyName.trim().slice(0, 28) || "Mój styl";
-    const styleNameInput =
-      typeof window !== "undefined"
-        ? window.prompt(
-            "Podaj nazwę dla tego stylu (zapisze logo, kolory, znak wodny, podpis i dane firmy):",
-            defaultStyleName
-          )
-        : defaultStyleName;
-    if (styleNameInput === null) return;
-    const presetName = styleNameInput.trim() || defaultStyleName;
+    setSavePrompt({ kind: "style", name: defaultStyleName, mode: "copy" });
+  };
+
+  const commitSaveStyle = (rawName: string) => {
+    const defaultStyleName =
+      data.companyName.trim().slice(0, 28) || "Mój styl";
+    const presetName = rawName.trim() || defaultStyleName;
 
     const companyPayload = {
       companyName: data.companyName,
@@ -305,29 +588,32 @@ export function OfferGenerator({
       issuerSignatureLabel: data.issuerSignatureLabel,
     };
 
-    try {
-      localStorage.setItem(STORAGE_KEY_STYLE, JSON.stringify(style));
-      localStorage.setItem(STORAGE_KEY_COMPANY, JSON.stringify(companyPayload));
+    setSavePrompt(null);
+    const styleRes = saveMirroredJson(STORAGE_KEY_STYLE, JSON.stringify(style));
+    saveMirroredJson(STORAGE_KEY_COMPANY, JSON.stringify(companyPayload));
 
-      const preset: SavedStylePreset = {
-        id: Date.now().toString(),
-        name: presetName,
-        style,
-        company: companyPayload,
-      };
-      const nextStyles = [
-        preset,
-        ...savedStyles.filter(
-          (s) => s.name.toLowerCase() !== presetName.toLowerCase()
-        ),
-      ].slice(0, 8);
-      setSavedStyles(nextStyles);
-      localStorage.setItem(STORAGE_KEY_STYLES_LIST, JSON.stringify(nextStyles));
+    const preset: SavedStylePreset = {
+      id: Date.now().toString(),
+      name: presetName,
+      style,
+      company: companyPayload,
+    };
+    const nextStyles = [
+      preset,
+      ...savedStyles.filter(
+        (s) => s.name.toLowerCase() !== presetName.toLowerCase()
+      ),
+    ].slice(0, 20);
+    setSavedStyles(nextStyles);
+    const listRes = saveMirroredJson(
+      STORAGE_KEY_STYLES_LIST,
+      JSON.stringify(nextStyles)
+    );
 
-      setSavedNotice(true);
-      setTimeout(() => setSavedNotice(false), 2500);
-    } catch {
-      alert("Nie udało się zapisać stylu (np. zbyt duży plik logo).");
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 4200);
+    if ((!styleRes.localOk && styleRes.quotaExceeded) || (!listRes.localOk && listRes.quotaExceeded)) {
+      showUiError("Styl zapisany w pamięci rozszerzonej (IndexedDB) — pamięć podręczna jest prawie pełna.");
     }
   };
 
@@ -366,11 +652,12 @@ export function OfferGenerator({
     a.href = url;
     a.download = `calcupdf_backup_${(data.docNumber || "oferta").replace(/[^a-zA-Z0-9-_]/g, "_")}.json`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleImportBackupJson = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
@@ -379,7 +666,7 @@ export function OfferGenerator({
         if (parsed.data) setData((prev) => ({ ...prev, ...parsed.data }));
         if (parsed.style) setStyle((prev) => ({ ...prev, ...parsed.style }));
       } catch {
-        alert("Nieprawidłowy plik kopii zapasowej JSON.");
+        showUiError("Nieprawidłowy plik kopii zapasowej JSON.");
       }
     };
     reader.readAsText(file);
@@ -387,46 +674,52 @@ export function OfferGenerator({
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-    if (file.size > 1.5 * 1024 * 1024) {
-      alert("Plik logo jest za duży (maks. 1.5 MB).");
+    if (file.size > 5 * 1024 * 1024) {
+      showUiError("Plik logo jest za duży (maks. 5 MB).");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
+    void compressImageFileToDataUrl(file, {
+      maxWidth: 640,
+      maxHeight: 360,
+      quality: 0.86,
+    })
+      .then((dataUrl) => {
         setStyle((prev) => ({
           ...prev,
-          logoDataUrl: reader.result as string,
+          logoDataUrl: dataUrl,
           showLogo: true,
         }));
-      }
-    };
-    reader.readAsDataURL(file);
+      })
+      .catch(() => showUiError("Nie udało się wczytać pliku logo."));
   };
 
   const handleWatermarkImageUpload = (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-    if (file.size > 1.5 * 1024 * 1024) {
-      alert("Plik znaku wodnego jest za duży (maks. 1.5 MB).");
+    if (file.size > 5 * 1024 * 1024) {
+      showUiError("Plik znaku wodnego jest za duży (maks. 5 MB).");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
+    void compressImageFileToDataUrl(file, {
+      maxWidth: 960,
+      maxHeight: 960,
+      quality: 0.8,
+    })
+      .then((dataUrl) => {
         setStyle((prev) => ({
           ...prev,
-          watermarkImageDataUrl: reader.result as string,
+          watermarkImageDataUrl: dataUrl,
           watermarkMode: "image",
           showWatermark: true,
         }));
         setShowWatermarkConstructor(true);
-      }
-    };
-    reader.readAsDataURL(file);
+      })
+      .catch(() => showUiError("Nie udało się wczytać znaku wodnego."));
   };
 
   const updateItem = (id: string, patch: Partial<OfferItem>) => {
@@ -457,10 +750,13 @@ export function OfferGenerator({
   };
 
   const removeItem = (id: string) => {
-    setData((prev) => ({
-      ...prev,
-      items: prev.items.filter((item) => item.id !== id),
-    }));
+    setData((prev) => {
+      if (prev.items.length <= 1) return prev;
+      return {
+        ...prev,
+        items: prev.items.filter((item) => item.id !== id),
+      };
+    });
   };
 
   const moveItem = (index: number, direction: -1 | 1) => {
@@ -475,16 +771,13 @@ export function OfferGenerator({
   };
 
   const handleNewOffer = () => {
-    // Auto-increment trailing number in docNumber if present
-    const nextDocNumber = data.docNumber.replace(/(\d+)$/, (m) =>
-      String(Number(m) + 1).padStart(m.length, "0")
-    );
+    const nextDocNumber = incrementOfferDocNumber(data.docNumber);
+    setActiveOfferId(null);
+    lastSavedSnapshotRef.current = "";
+    setIsDirty(false);
     setData((prev) => ({
       ...prev,
-      docNumber:
-        nextDocNumber !== prev.docNumber
-          ? nextDocNumber
-          : `OF/${new Date().getFullYear()}/${String(new Date().getMonth() + 1).padStart(2, "0")}/002`,
+      docNumber: nextDocNumber,
       issueDate: new Date().toISOString().slice(0, 10),
       clientName: "",
       clientPhone: "",
@@ -493,7 +786,7 @@ export function OfferGenerator({
       discountPercent: 0,
       items: [
         {
-          id: String(Date.now()),
+          id: `${Date.now()}_0`,
           title: "",
           description: "",
           quantity: 1,
@@ -513,9 +806,10 @@ export function OfferGenerator({
         .filter(Boolean)
         .join("_");
       await exportElementToPdf(exportRef.current, nameParts);
+      setLastExported("pdf");
     } catch (err) {
       console.error(err);
-      alert("Wystąpił błąd podczas generowania PDF. Spróbuj ponownie.");
+      showUiError("Wystąpił błąd podczas generowania PDF. Spróbuj ponownie.");
     } finally {
       setExporting(null);
     }
@@ -529,28 +823,192 @@ export function OfferGenerator({
         .filter(Boolean)
         .join("_");
       await exportElementToJpg(exportRef.current, nameParts);
+      setLastExported("jpg");
     } catch (err) {
       console.error(err);
-      alert("Wystąpił błąd podczas generowania JPG. Spróbuj ponownie.");
+      showUiError("Wystąpił błąd podczas generowania JPG. Spróbuj ponownie.");
     } finally {
       setExporting(null);
     }
   };
 
+  const handleInsertCatalogItem = (item: CatalogItem) => {
+    setData((prev) => ({
+      ...prev,
+      items: [
+        ...prev.items,
+        {
+          id: `cat_${Date.now()}_${prev.items.length}`,
+          title: item.name,
+          description: item.description,
+          quantity: 1,
+          unit: item.unit,
+          netPrice: item.netPrice,
+          vatRate: item.vatRate === "zw" ? 0 : item.vatRate,
+        },
+      ],
+    }));
+  };
+
+  useGeneratorShortcuts({
+    onSave: handleSaveOfferToHistory,
+    onPrint: () => void handleExportPDF(),
+  });
+
+  const handleConvertToInvoice = () => {
+    stageInvoiceDraftFromOffer(data, style);
+    router.push("/generator-faktur?subtype=vat-invoice&fromOffer=1");
+  };
+
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6">
+    <div className="w-full">
+      {/* Editor Workspace + Full-Width Sticky Bottom Action Dock */}
+      <div className="relative">
+      <div className="mx-auto max-w-[1440px] px-4 pt-3 pb-6 sm:px-6">
+      {uiError && (
+        <div
+          role="alert"
+          className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700"
+        >
+          <span>{uiError}</span>
+          <button
+            type="button"
+            onClick={() => setUiError(null)}
+            className="shrink-0 underline hover:text-red-900"
+          >
+            Zamknij
+          </button>
+        </div>
+      )}
+      {/* Centered Save Naming Dialog (replaces browser window.prompt for iframes & UX) */}
+      {savePrompt && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-xs"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSavePrompt(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+                aria-label={
+                  savePrompt.kind === "offer"
+                    ? "Zapisz ofertę do Mojego Biurka"
+                    : "Zapisz styl w Moim Biurku"
+                }
+                className="w-full max-w-lg rounded-2xl border border-amber-200 bg-white p-5 shadow-2xl"
+              >
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (savePrompt.kind === "offer") {
+                      commitSaveOffer(savePrompt.name, savePrompt.mode);
+                    } else {
+                      commitSaveStyle(savePrompt.name);
+                    }
+                  }}
+                  className="space-y-4"
+                >
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      {savePrompt.kind === "offer"
+                        ? "Zapisz ofertę do Mojego Biurka"
+                        : "Zapisz swój styl oferty"}
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {savePrompt.kind === "offer"
+                        ? "Podaj nazwę oferty (np. Brama 4m, Remont łazienki, Jan Kowalski). Zapisze wszystkie dane firmy, klienta, pozycje i styl — ikonka pojawi się od razu w Moim Biurku."
+                        : "Podaj nazwę stylu — zapisze logo, paletę, znak wodny, pieczątkę, podpis i dane firmy w Moim Biurku."}
+                    </p>
+                    <input
+                      type="text"
+                      autoFocus
+                      value={savePrompt.name}
+                      onChange={(e) =>
+                        setSavePrompt((curr) =>
+                          curr ? { ...curr, name: e.target.value } : null
+                        )
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setSavePrompt(null);
+                      }}
+                      placeholder="Wpisz własną nazwę…"
+                      className={`${INPUT_CLS} mt-3`}
+                    />
+                    {savePrompt.kind === "offer" && activeOfferId && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSavePrompt((curr) =>
+                              curr ? { ...curr, mode: "overwrite" } : null
+                            )
+                          }
+                          className={`flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                            savePrompt.mode === "overwrite"
+                              ? "border-slate-900 bg-slate-900 text-white"
+                              : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                          }`}
+                        >
+                          Zaktualizuj istniejącą
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSavePrompt((curr) =>
+                              curr ? { ...curr, mode: "copy" } : null
+                            )
+                          }
+                          className={`flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                            savePrompt.mode === "copy"
+                              ? "border-slate-900 bg-slate-900 text-white"
+                              : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                          }`}
+                        >
+                          Zapisz jako kopię
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSavePrompt(null)}
+                      aria-label="Anuluj zapis"
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-[#A7B1C2] hover:bg-slate-50"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Anuluj
+                    </button>
+                    <button
+                      type="submit"
+                      data-testid="offer-save-dialog-submit"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      {savePrompt.kind === "offer"
+                        ? "Zapisz do Biurka"
+                        : "Zapisz styl"}
+                    </button>
+                  </div>
+                </form>
+          </div>
+        </div>
+      )}
+
       {/* Ultra-Clean Single-Line Header Toolbar */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-3.5 py-2 shadow-2xs backdrop-blur">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white/90 dark:bg-[#10141B]/95 px-3.5 py-2 shadow-2xs backdrop-blur">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            aria-label="Wróć"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#C5CDD9] hover:bg-slate-50 dark:hover:bg-[#1A2130] hover:text-slate-900 dark:hover:text-white"
             title="Wróć"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
+          <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-[#F6F5F2]">
             {mode === "quick" ? "Szybka Oferta PDF" : "Generator Ofert"}
           </h1>
         </div>
@@ -560,7 +1018,7 @@ export function OfferGenerator({
           {savedStyles.map((preset) => (
             <span
               key={preset.id}
-              className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700"
+              className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] text-[11px] font-semibold text-slate-700 dark:text-[#C5CDD9]"
             >
               <button
                 type="button"
@@ -577,6 +1035,7 @@ export function OfferGenerator({
               <button
                 type="button"
                 onClick={() => handleDeleteSavedStyle(preset.id)}
+                aria-label={`Usuń styl ${preset.name}`}
                 className="px-1.5 py-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
                 title="Usuń styl"
               >
@@ -585,13 +1044,81 @@ export function OfferGenerator({
             </span>
           ))}
 
+          <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-0.5">
+            <button
+              type="button"
+              onClick={undo}
+              disabled={!canUndo}
+              title="Cofnij (Ctrl+Z)"
+              aria-label="Cofnij"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-600 dark:text-[#C5CDD9] hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+            >
+              <Undo2 className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={redo}
+              disabled={!canRedo}
+              title="Ponów (Ctrl+Y)"
+              aria-label="Ponów"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-600 dark:text-[#C5CDD9] hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+            >
+              <Redo2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowEmailModal(true)}
+            title="Wygeneruj gotową wiadomość e-mail z tą ofertą"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#C5CDD9] hover:border-amber-300 dark:hover:border-[#DFA44C]/50 hover:text-slate-900 dark:hover:text-[#F5DCAB] whitespace-nowrap cursor-pointer"
+          >
+            <Mail className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
+            <span className="hidden sm:inline">E-mail</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFocusMode((v) => !v)}
+            title={focusMode ? "Wyjdź z trybu skupienia" : "Tryb skupienia (ukryj nawigację i stopkę)"}
+            className={`hidden md:inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              focusMode
+                ? "border-amber-400 bg-amber-50 dark:bg-[#DFA44C]/20 text-amber-900 dark:text-[#F5DCAB]"
+                : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50 dark:hover:bg-[#1A2130]"
+            }`}
+          >
+            {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            <span>{focusMode ? "Zakończ skupienie" : "Skupienie"}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="offer-save-desk-top"
+            onClick={handleSaveOfferToHistory}
+            title="Zapisz pełną ofertę z danymi w Moim Biurku"
+            className="inline-flex min-h-[38px] sm:min-h-[34px] items-center gap-1.5 rounded-lg border border-amber-300 dark:border-[#E4AB52]/40 bg-amber-50 dark:bg-[#DFB36B]/15 px-3 py-1.5 text-xs font-bold text-amber-950 dark:text-[#F5DCAB] transition-colors hover:border-amber-400 hover:bg-amber-100 whitespace-nowrap cursor-pointer"
+          >
+            {offerSavedNotice ? (
+              <Check className="h-3.5 w-3.5 text-emerald-700" />
+            ) : (
+              <Save className="h-3.5 w-3.5 text-amber-700 dark:text-[#E4AB52]" />
+            )}
+            <span>
+              {offerSavedNotice
+                ? "Zapisano!"
+                : isDirty
+                  ? "Zapisz do Biurka •"
+                  : "Zapisz do Biurka"}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => setShowHistory((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               showHistory
                 ? "border-slate-900 bg-slate-900 text-white"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50"
             }`}
           >
             <History className="h-3.5 w-3.5 text-amber-500" />
@@ -601,21 +1128,21 @@ export function OfferGenerator({
           <button
             type="button"
             onClick={handleNewOffer}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50"
           >
             <FilePlus2 className="h-3.5 w-3.5" />
             Nowa
           </button>
 
           {/* Mobile/Tablet View Switcher */}
-          <div className="inline-flex lg:hidden rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+          <div className="inline-flex lg:hidden rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] p-0.5">
             <button
               type="button"
               onClick={() => setActiveView("edit")}
               className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ${
                 activeView === "edit"
                   ? "bg-slate-900 text-white"
-                  : "text-slate-600"
+                  : "text-slate-600 dark:text-[#A7B1C2]"
               }`}
             >
               Edytuj
@@ -626,7 +1153,7 @@ export function OfferGenerator({
               className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ${
                 activeView === "preview"
                   ? "bg-slate-900 text-white"
-                  : "text-slate-600"
+                  : "text-slate-600 dark:text-[#A7B1C2]"
               }`}
             >
               Podgląd A4
@@ -637,30 +1164,30 @@ export function OfferGenerator({
 
       {/* Collapsible History Drawer */}
       {showHistory && (
-        <div className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="mb-6 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-4 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-[#F4F5F7]">
               Ostatnie zapisane oferty (w Twojej przeglądarce)
             </h2>
-            <span className="text-xs text-slate-400">Maks. 10 ostatnich</span>
+            <span className="text-xs text-slate-400">Maks. 50 ofert · IndexedDB</span>
           </div>
           {history.length === 0 ? (
-            <p className="text-xs text-slate-500">
-              Brak zapisanych ofert. Kliknij „Zapisz ofertę”, aby móc później do niej wrócić lub ją zduplikować.
+            <p className="text-xs text-slate-500 dark:text-[#9CA6B8]">
+              Brak zapisanych ofert. Kliknij „Zapisz do Biurka”, aby zapisać ofertę z danymi i móc do niej wrócić z Mojego Biurka lub ją zduplikować.
             </p>
           ) : (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {history.map((entry) => (
                 <div
                   key={entry.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] p-3"
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-xs font-bold text-slate-900">
-                      {entry.docNumber} · {entry.clientName}
+                    <div className="truncate text-xs font-bold text-slate-900 dark:text-[#F4F5F7]">
+                      {entry.customName || `${entry.docNumber} · ${entry.clientName}`}
                     </div>
-                    <div className="text-[11px] text-slate-500">
-                      {entry.totalGross.toLocaleString("pl-PL")} {entry.currency} brutto · {entry.savedAt}
+                    <div className="truncate text-[11px] text-slate-500 dark:text-[#9CA6B8]">
+                      {entry.docNumber} · {entry.totalGross.toLocaleString("pl-PL")} {entry.currency} brutto · {entry.savedAt}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
@@ -675,7 +1202,8 @@ export function OfferGenerator({
                     <button
                       type="button"
                       onClick={() => handleLoadHistoryEntry(entry, true)}
-                      className="rounded border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-100"
+                      aria-label={`Duplikuj ofertę ${entry.customName || entry.docNumber}`}
+                      className="rounded border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-1 text-slate-600 dark:text-[#A7B1C2] hover:bg-slate-100"
                       title="Duplikuj jako nową ofertę"
                     >
                       <Copy className="h-3.5 w-3.5" />
@@ -683,7 +1211,8 @@ export function OfferGenerator({
                     <button
                       type="button"
                       onClick={() => handleDeleteHistoryEntry(entry.id)}
-                      className="rounded border border-slate-200 bg-white p-1 text-slate-400 hover:text-red-600"
+                      aria-label={`Usuń ofertę ${entry.customName || entry.docNumber}`}
+                      className="rounded border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-1 text-slate-400 hover:text-red-600"
                       title="Usuń z historii"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -698,8 +1227,8 @@ export function OfferGenerator({
 
       {/* Quick Mode Upsell Banner to Custom Design */}
       {mode === "quick" && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3">
-          <div className="flex items-center gap-2.5 text-sm text-slate-700">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-white to-orange-50/50 px-4 py-3 shadow-2xs">
+          <div className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-[#C5CDD9]">
             <Sparkles className="h-4 w-4 text-amber-600 shrink-0" />
             <span>
               Chcesz dodać <strong>logo firmy</strong>, wybrać <strong>paletę kolorów</strong>,{" "}
@@ -709,27 +1238,28 @@ export function OfferGenerator({
           <button
             type="button"
             onClick={switchToCustomMode}
-            className="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+            className="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-600 whitespace-nowrap"
           >
-            Przełącz na Indywidualny Design →
+            Indywidualny Design →
           </button>
         </div>
       )}
 
       {/* Main Layout: Desktop always 2-column (Editor left + Sticky Live A4 / Style right) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_460px] xl:grid-cols-[1fr_540px]">
-        {/* LEFT / MAIN AREA — independent scroll when cursor is over left column */}
-        <div className="min-w-0 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2">
+        {/* LEFT / MAIN AREA */}
+        <div className="min-w-0">
           {activeView === "edit" ? (
             <div className="space-y-5">
               {/* Section 1: Company & Document Meta */}
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-700">
-                  1. Nagłówek firmy i dokumentu
+              <section className={CARD_CLS}>
+                <h2 className={`${SECTION_HEADING_CLS} mb-4`}>
+                  <span className={NUM_BADGE_CLS}>1</span>
+                  Nagłówek firmy i dokumentu
                 </h2>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                    <label className={LABEL_CLS}>
                       Nazwa firmy
                     </label>
                     <input
@@ -738,11 +1268,11 @@ export function OfferGenerator({
                       onChange={(e) =>
                         setData({ ...data, companyName: e.target.value })
                       }
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                      className={INPUT_CLS}
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                    <label className={LABEL_CLS}>
                       Nazwa dokumentu (etykieta w rogu)
                     </label>
                     <input
@@ -752,13 +1282,13 @@ export function OfferGenerator({
                         setData({ ...data, docBadge: e.target.value })
                       }
                       placeholder="np. OFERTA HANDLOWA / KOSZTORYS"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                      className={INPUT_CLS}
                     />
                   </div>
 
                   {style.showCompanySubtitle && (
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-600">
+                      <label className={LABEL_CLS}>
                         Podtytuł / branża firmy
                       </label>
                       <input
@@ -767,15 +1297,15 @@ export function OfferGenerator({
                         onChange={(e) =>
                           setData({ ...data, companySubtitle: e.target.value })
                         }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                        className={INPUT_CLS}
                       />
                     </div>
                   )}
 
                   {style.showGuaranteeLine && (
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-600">
-                        Wyróżnik / gwarancja (zielona linia)
+                      <label className={LABEL_CLS}>
+                        Wyróżnik / gwarancja (pod nazwą)
                       </label>
                       <input
                         type="text"
@@ -783,14 +1313,14 @@ export function OfferGenerator({
                         onChange={(e) =>
                           setData({ ...data, guaranteeLine: e.target.value })
                         }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                        className={INPUT_CLS}
                       />
                     </div>
                   )}
 
-                  <div className="grid grid-cols-3 gap-2 sm:col-span-2">
+                  <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-3">
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-600">
+                      <label className={LABEL_CLS}>
                         Numer oferty
                       </label>
                       <input
@@ -799,11 +1329,11 @@ export function OfferGenerator({
                         onChange={(e) =>
                           setData({ ...data, docNumber: e.target.value })
                         }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                        className={`${INPUT_CLS} tabular-nums`}
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-600">
+                      <label className={LABEL_CLS}>
                         Data wystawienia
                       </label>
                       <input
@@ -812,11 +1342,11 @@ export function OfferGenerator({
                         onChange={(e) =>
                           setData({ ...data, issueDate: e.target.value })
                         }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                        className={`${INPUT_CLS} tabular-nums`}
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-600">
+                      <label className={LABEL_CLS}>
                         Ważność oferty
                       </label>
                       <input
@@ -826,15 +1356,71 @@ export function OfferGenerator({
                           setData({ ...data, validityText: e.target.value })
                         }
                         placeholder="np. 7 dni"
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                        className={INPUT_CLS}
                       />
                     </div>
                   </div>
 
+                  <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#141923] px-3 py-2">
+                    <span className="text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
+                      Wariant oferty (opcjonalnie):
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {["", "Wariant Standard", "Wariant Premium", "Wariant Eko"].map((variant) => (
+                        <button
+                          key={variant || "none"}
+                          type="button"
+                          onClick={() => setData({ ...data, variantLabel: variant })}
+                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                            (data.variantLabel || "") === variant
+                              ? "border-slate-900 dark:border-[#DFA44C] bg-slate-900 dark:bg-[#DFA44C] text-white dark:text-[#090B0F]"
+                              : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#10141B] text-slate-600 dark:text-[#A7B1C2] hover:border-amber-300"
+                          }`}
+                        >
+                          {variant || "Brak"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {data.attachment3dDataUrl && (
+                    <div className="sm:col-span-2 flex items-center justify-between gap-3 rounded-xl border border-amber-300/60 dark:border-[#DFA44C]/35 bg-amber-50/60 dark:bg-[#DFA44C]/10 px-3 py-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={data.attachment3dDataUrl}
+                          alt="Załącznik 3D"
+                          className="h-10 w-14 rounded-lg border border-slate-200 bg-white object-contain shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 dark:text-[#F5DCAB] truncate">
+                            {data.attachment3dCaption || "Załączona wizualizacja 3D"}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-[#9CA6B8]">
+                            Widoczna na wydruku oferty PDF A4
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setData((prev) => ({
+                            ...prev,
+                            attachment3dDataUrl: null,
+                            attachment3dCaption: "",
+                          }))
+                        }
+                        className="rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-[#A7B1C2] hover:text-red-600 cursor-pointer"
+                      >
+                        Usuń 3D
+                      </button>
+                    </div>
+                  )}
+
                   {style.showContactBar && (
-                    <div className="grid grid-cols-1 gap-2 sm:col-span-2 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-3">
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-600">
+                        <label className={LABEL_CLS}>
                           Adres firmy
                         </label>
                         <input
@@ -843,11 +1429,11 @@ export function OfferGenerator({
                           onChange={(e) =>
                             setData({ ...data, contactAddress: e.target.value })
                           }
-                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                          className={INPUT_CLS}
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-600">
+                        <label className={LABEL_CLS}>
                           Telefon
                         </label>
                         <input
@@ -856,11 +1442,11 @@ export function OfferGenerator({
                           onChange={(e) =>
                             setData({ ...data, contactPhone: e.target.value })
                           }
-                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                          className={`${INPUT_CLS} tabular-nums`}
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-600">
+                        <label className={LABEL_CLS}>
                           E-mail
                         </label>
                         <input
@@ -869,7 +1455,7 @@ export function OfferGenerator({
                           onChange={(e) =>
                             setData({ ...data, contactEmail: e.target.value })
                           }
-                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                          className={INPUT_CLS}
                         />
                       </div>
                     </div>
@@ -879,14 +1465,15 @@ export function OfferGenerator({
 
               {/* Section 2: Client & Optional Parameters */}
               {(style.showClientCard || style.showParamsCard) && (
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                  <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-700">
-                    2. Dane klienta i parametry
+                <section className={CARD_CLS}>
+                  <h2 className={`${SECTION_HEADING_CLS} mb-4`}>
+                    <span className={NUM_BADGE_CLS}>2</span>
+                    Dane klienta i parametry
                   </h2>
                   <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                     {style.showClientCard && (
                       <div className="space-y-3">
-                        <div className="text-xs font-semibold uppercase text-amber-600">
+                        <div className="text-xs font-semibold text-amber-700 dark:text-[#E4AB52]">
                           Dane klienta
                         </div>
                         <input
@@ -896,7 +1483,7 @@ export function OfferGenerator({
                             setData({ ...data, clientName: e.target.value })
                           }
                           placeholder="Imię i nazwisko / Firma klienta"
-                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                          className={INPUT_CLS}
                         />
                         <input
                           type="text"
@@ -905,7 +1492,7 @@ export function OfferGenerator({
                             setData({ ...data, clientPhone: e.target.value })
                           }
                           placeholder="Telefon klienta"
-                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                          className={`${INPUT_CLS} tabular-nums`}
                         />
                         <input
                           type="text"
@@ -914,7 +1501,7 @@ export function OfferGenerator({
                             setData({ ...data, clientEmail: e.target.value })
                           }
                           placeholder="E-mail klienta"
-                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                          className={INPUT_CLS}
                         />
                         <input
                           type="text"
@@ -923,15 +1510,15 @@ export function OfferGenerator({
                             setData({ ...data, clientLocation: e.target.value })
                           }
                           placeholder="Lokalizacja / Adres"
-                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                          className={INPUT_CLS}
                         />
                       </div>
                     )}
 
                     {style.showParamsCard && (
                       <div className="space-y-3">
-                        <div className="text-xs font-semibold uppercase text-amber-600">
-                          Parametry / Szczegóły (opcjonalne)
+                        <div className="text-xs font-semibold text-amber-700 dark:text-[#E4AB52]">
+                          Parametry i szczegóły (opcjonalne)
                         </div>
                         <input
                           type="text"
@@ -943,7 +1530,7 @@ export function OfferGenerator({
                             })
                           }
                           placeholder="Nagłówek główny (np. Zakres: Kompleksowy)"
-                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                          className={INPUT_CLS}
                         />
                         {data.params.map((param, idx) => (
                           <div key={param.id} className="grid grid-cols-2 gap-2">
@@ -956,7 +1543,7 @@ export function OfferGenerator({
                                 setData({ ...data, params: next });
                               }}
                               placeholder="Etykieta"
-                              className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                              className={INPUT_SM_CLS}
                             />
                             <input
                               type="text"
@@ -967,7 +1554,7 @@ export function OfferGenerator({
                                 setData({ ...data, params: next });
                               }}
                               placeholder="Wartość"
-                              className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                              className={INPUT_SM_CLS}
                             />
                           </div>
                         ))}
@@ -978,30 +1565,29 @@ export function OfferGenerator({
               )}
 
               {/* Section 3: Line Items */}
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+              <section className={CARD_CLS}>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
-                    3. Pozycje oferty (ręczne dodawanie)
+                  <h2 className={SECTION_HEADING_CLS}>
+                    <span className={NUM_BADGE_CLS}>3</span>
+                    Pozycje oferty
                   </h2>
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs">
-                      <span className="font-medium text-slate-500">Rabat %</span>
-                      <input
-                        type="number"
+                    <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#141923] px-2.5 py-1.5 text-xs">
+                      <span className="font-medium text-slate-600 dark:text-[#A7B1C2]">Rabat %</span>
+                      <OfferNumberInput
                         min={0}
                         max={100}
                         step="1"
+                        fallback={0}
+                        ariaLabel="Rabat procentowy"
                         value={data.discountPercent}
-                        onChange={(e) =>
-                          setData({
-                            ...data,
-                            discountPercent: Math.min(
-                              100,
-                              Math.max(0, parseFloat(e.target.value) || 0)
-                            ),
-                          })
+                        onCommit={(val) =>
+                          setData((prev) => ({
+                            ...prev,
+                            discountPercent: val,
+                          }))
                         }
-                        className="w-11 text-right font-semibold text-slate-900 focus:outline-none"
+                        className="w-11 bg-transparent text-right font-semibold text-slate-900 dark:text-[#F4F5F7] tabular-nums focus:outline-none"
                       />
                     </div>
                     <select
@@ -1010,7 +1596,7 @@ export function OfferGenerator({
                         setData({ ...data, currency: e.target.value })
                       }
                       aria-label="Waluta"
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-slate-900 focus:outline-none"
+                      className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-[#E6E9EF] focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/15"
                     >
                       {CURRENCIES.map((c) => (
                         <option key={c.code} value={c.code}>
@@ -1020,8 +1606,16 @@ export function OfferGenerator({
                     </select>
                     <button
                       type="button"
+                      onClick={() => setShowCatalogModal(true)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-[#141923] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[#D5DCE6] hover:border-amber-300 dark:hover:border-[#E4AB52]/50 hover:text-slate-900 dark:hover:text-[#F5DCAB] whitespace-nowrap cursor-pointer"
+                    >
+                      <BookOpen className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
+                      Katalog ({catalogItems.length})
+                    </button>
+                    <button
+                      type="button"
                       onClick={addItem}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-[#DFA44C] px-3.5 py-2 text-xs font-semibold text-white dark:text-[#0B0D11] transition-colors hover:bg-amber-600 dark:hover:bg-[#EBB661] whitespace-nowrap cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Dodaj pozycję
@@ -1031,17 +1625,20 @@ export function OfferGenerator({
 
                 {/* Quick 1-click Industry Templates */}
                 <div className="mb-4 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-400 mr-1">
-                    Szablon:
+                  <span className="mr-1 text-xs font-medium text-slate-500 dark:text-[#9CA6B8]">
+                    Szablon branżowy:
                   </span>
                   {INDUSTRY_TEMPLATES.map((tpl) => (
                     <button
                       key={tpl.label}
                       type="button"
                       onClick={() =>
-                        setData((prev) => ({ ...prev, items: tpl.items }))
+                        setData((prev) => ({
+                          ...prev,
+                          items: cloneOfferItems(tpl.items),
+                        }))
                       }
-                      className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-slate-900 hover:bg-white hover:text-slate-900 transition-colors"
+                      className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-[#141923] px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-[#C5CDD9] transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
                     >
                       {tpl.label}
                     </button>
@@ -1049,12 +1646,12 @@ export function OfferGenerator({
                 </div>
 
                 {/* Editable & toggleable Table Heading */}
-                <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <label className="text-xs font-medium text-slate-600">
+                <div className="mb-4 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/60 dark:bg-[#141923]/90 p-3.5">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label className="text-xs font-medium text-slate-700 dark:text-[#C5CDD9]">
                       Nagłówek nad tabelą pozycji
                     </label>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
                       <input
                         type="checkbox"
                         checked={style.showTableTitle}
@@ -1064,7 +1661,7 @@ export function OfferGenerator({
                             showTableTitle: e.target.checked,
                           })
                         }
-                        className="rounded border-slate-300"
+                        className="rounded border-slate-300 dark:border-white/15 accent-amber-600"
                       />
                       Pokaż na A4
                     </label>
@@ -1077,20 +1674,20 @@ export function OfferGenerator({
                         setData({ ...data, tableTitle: e.target.value })
                       }
                       placeholder="np. Szczegółowe zestawienie zakresu prac i kosztów (zostaw puste, aby ukryć)"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                      className={INPUT_SM_CLS}
                     />
                   )}
                 </div>
 
-                <div className="space-y-3">
+                <div className="divide-y divide-slate-200/80 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#141923]">
                   {data.items.map((item, idx) => (
                     <div
                       key={item.id}
-                      className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5"
+                      className="p-3.5 sm:p-4 transition-colors hover:bg-slate-50/40"
                     >
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_72px_72px_108px_76px_36px]">
-                        <div>
-                          <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[1fr_72px_72px_112px_76px_36px]">
+                        <div className="col-span-2 sm:col-span-1">
+                          <label className={LABEL_CLS}>
                             Pozycja #{idx + 1} — Nazwa
                           </label>
                           <input
@@ -1100,78 +1697,73 @@ export function OfferGenerator({
                               updateItem(item.id, { title: e.target.value })
                             }
                             placeholder="Nazwa usługi lub produktu"
-                            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:border-slate-900 focus:outline-none"
+                            className={`${INPUT_SM_CLS} font-medium`}
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                          <label className={LABEL_CLS}>
                             Ilość
                           </label>
-                          <input
-                            type="number"
-                            min={0.01}
+                          <OfferNumberInput
+                            min={0}
                             step="any"
+                            fallback={1}
+                            ariaLabel={`Ilość dla pozycji ${idx + 1}`}
                             value={item.quantity}
-                            onChange={(e) =>
-                              updateItem(item.id, {
-                                quantity: parseFloat(e.target.value) || 1,
-                              })
+                            onCommit={(val) =>
+                              updateItem(item.id, { quantity: val })
                             }
-                            className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                            className={`${INPUT_SM_CLS} tabular-nums`}
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                          <label className={LABEL_CLS}>
                             Jedn.
                           </label>
                           <input
                             type="text"
+                            aria-label={`Jednostka dla pozycji ${idx + 1}`}
                             value={item.unit}
                             onChange={(e) =>
                               updateItem(item.id, { unit: e.target.value })
                             }
                             placeholder="szt."
-                            className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                            className={INPUT_SM_CLS}
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                          <label className={LABEL_CLS}>
                             Cena netto ({data.currency})
                           </label>
-                          <input
-                            type="number"
+                          <OfferNumberInput
                             min={0}
                             step="0.01"
+                            fallback={0}
+                            ariaLabel={`Cena netto dla pozycji ${idx + 1}`}
                             value={item.netPrice}
-                            onChange={(e) =>
-                              updateItem(item.id, {
-                                netPrice: parseFloat(e.target.value) || 0,
-                              })
+                            onCommit={(val) =>
+                              updateItem(item.id, { netPrice: val })
                             }
-                            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                            className={`${INPUT_SM_CLS} tabular-nums`}
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                          <label className={LABEL_CLS}>
                             VAT (%)
                           </label>
-                          <input
-                            type="number"
+                          <OfferNumberInput
                             min={0}
                             max={100}
                             step="0.5"
+                            fallback={0}
                             list="calcupdf-offer-vat-presets"
-                            value={item.vatRate}
-                            onChange={(e) =>
-                              updateItem(item.id, {
-                                vatRate: Math.max(
-                                  0,
-                                  Math.min(100, parseFloat(e.target.value) || 0)
-                                ),
-                              })
-                            }
                             placeholder="np. 23"
-                            className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                            ariaLabel={`Stawka VAT dla pozycji ${idx + 1}`}
+                            value={item.vatRate}
+                            onCommit={(val) =>
+                              updateItem(item.id, { vatRate: val })
+                            }
+                            className={`${INPUT_SM_CLS} tabular-nums`}
                           />
                           <datalist id="calcupdf-offer-vat-presets">
                             <option value="23">23% (PL)</option>
@@ -1185,18 +1777,24 @@ export function OfferGenerator({
                             <option value="7">7% (DE)</option>
                           </datalist>
                         </div>
-                        <div className="flex items-end">
+                        <div className="col-span-2 flex items-end justify-end sm:col-span-1">
                           <button
                             type="button"
                             onClick={() => removeItem(item.id)}
-                            title="Usuń pozycję"
-                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                            disabled={data.items.length <= 1}
+                            aria-label={`Usuń pozycję ${idx + 1}`}
+                            title={
+                              data.items.length <= 1
+                                ? "Oferta musi mieć co najmniej 1 pozycję"
+                                : "Usuń pozycję"
+                            }
+                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-500 dark:text-[#9CA6B8] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:pointer-events-none"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
                         </div>
                       </div>
-                      <div className="mt-2 flex items-center gap-2">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
                         <input
                           type="text"
                           value={item.description}
@@ -1204,15 +1802,31 @@ export function OfferGenerator({
                             updateItem(item.id, { description: e.target.value })
                           }
                           placeholder="Opcjonalny krótki opis szczegółowy pod nazwą pozycji..."
-                          className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 focus:border-slate-900 focus:outline-none"
+                          className="min-w-[180px] flex-1 rounded-lg border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/50 dark:bg-[#10141B] px-3 py-1.5 text-xs text-slate-700 dark:text-[#C5CDD9] placeholder:text-slate-400 transition-colors focus:border-amber-500 focus:bg-white dark:focus:bg-[#141923] focus:outline-none focus:ring-2 focus:ring-amber-500/15"
                         />
+                        <div className="inline-flex items-center gap-1 rounded-lg border border-slate-200/90 dark:border-white/10 bg-slate-50/70 dark:bg-[#10141B] px-2 py-1 text-[11px]">
+                          <span className="font-medium text-slate-500 dark:text-[#9CA6B8]">Rabat %</span>
+                          <OfferNumberInput
+                            min={0}
+                            max={100}
+                            step="1"
+                            fallback={0}
+                            ariaLabel={`Rabat procentowy dla pozycji ${idx + 1}`}
+                            value={item.itemDiscountPercent ?? 0}
+                            onCommit={(val) =>
+                              updateItem(item.id, { itemDiscountPercent: val })
+                            }
+                            className="w-9 bg-transparent text-right font-semibold text-slate-900 dark:text-[#F4F5F7] tabular-nums focus:outline-none"
+                          />
+                        </div>
                         <div className="flex shrink-0 items-center gap-1">
                           <button
                             type="button"
                             onClick={() => moveItem(idx, -1)}
                             disabled={idx === 0}
+                            aria-label={`Przesuń pozycję ${idx + 1} wyżej`}
                             title="Przesuń wyżej"
-                            className="flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] transition-colors hover:border-amber-300 hover:text-amber-700 disabled:opacity-30"
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
                           </button>
@@ -1220,8 +1834,9 @@ export function OfferGenerator({
                             type="button"
                             onClick={() => moveItem(idx, 1)}
                             disabled={idx === data.items.length - 1}
+                            aria-label={`Przesuń pozycję ${idx + 1} niżej`}
                             title="Przesuń niżej"
-                            className="flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] transition-colors hover:border-amber-300 hover:text-amber-700 disabled:opacity-30"
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
@@ -1233,19 +1848,20 @@ export function OfferGenerator({
               </section>
 
               {/* Section 4: Optional Notes / Payment Terms / Bank Account */}
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
-                    4. Uwagi / Numer konta / Warunki płatności
+              <section className={CARD_CLS}>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className={SECTION_HEADING_CLS}>
+                    <span className={NUM_BADGE_CLS}>4</span>
+                    Uwagi i warunki płatności
                   </h2>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
                     <input
                       type="checkbox"
                       checked={style.showNotes}
                       onChange={(e) =>
                         setStyle({ ...style, showNotes: e.target.checked })
                       }
-                      className="rounded border-slate-300"
+                      className="rounded border-slate-300 dark:border-white/15 accent-amber-600"
                     />
                     Pokaż na A4
                   </label>
@@ -1259,7 +1875,7 @@ export function OfferGenerator({
                         setData({ ...data, notesTitle: e.target.value })
                       }
                       placeholder="Nagłówek sekcji (np. Uwagi i warunki płatności)"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-900 focus:border-slate-900 focus:outline-none"
+                      className={`${INPUT_SM_CLS} font-medium`}
                     />
                     <textarea
                       rows={3}
@@ -1268,123 +1884,83 @@ export function OfferGenerator({
                         setData({ ...data, notesText: e.target.value })
                       }
                       placeholder="np. Zaliczka 30%, numer konta bankowego, termin realizacji..."
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-700 focus:border-slate-900 focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3 py-2 text-xs text-slate-700 dark:text-[#C5CDD9] placeholder:text-slate-400 transition-colors focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/15"
                     />
                   </div>
                 )}
               </section>
 
-              {/* Bottom Action Dock: Symmetrical 2-row control bar */}
-              <div className="obsidian-2k27 rounded-2xl p-4 sm:p-5 text-white space-y-3">
-                {/* Row 1: Style & Offer Save — crisp 4-column symmetrical grid */}
-                <div className="grid grid-cols-2 gap-2 border-b border-white/10 pb-3 sm:grid-cols-4">
-                  {mode === "custom" && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={handleSaveToBrowser}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20"
-                      >
-                        {savedNotice ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-emerald-400" />
-                            Zapisano!
-                          </>
-                        ) : (
-                          <>
-                            <Save className="h-3.5 w-3.5 text-amber-400" />
-                            Zapisz styl
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleResetStyle}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 py-2 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/15 hover:text-white"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        Reset stylu
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleNewOffer}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 py-2 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/15 hover:text-white"
-                  >
-                    <FilePlus2 className="h-3.5 w-3.5" />
-                    Nowa oferta
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSaveOfferToHistory}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/15 px-2.5 py-2 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500/25"
-                  >
-                    {offerSavedNotice ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
-                        Zapisano!
-                      </>
-                    ) : (
-                      <>
-                        <Save className="h-3.5 w-3.5 text-amber-400" />
-                        Zapisz ofertę
-                      </>
-                    )}
-                  </button>
+              {/* Helpful Post-Export Next Steps (AdSense-safe internal linking, no deceptive redirects) */}
+              {lastExported && (
+                <div className="rounded-2xl border border-amber-200 dark:border-[#E4AB52]/30 bg-gradient-to-r from-amber-50/90 via-white to-orange-50/60 p-4 sm:p-5 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-[#F4F5F7]">
+                      <Check className="h-4 w-4 text-amber-600" />
+                      Plik {lastExported.toUpperCase()} został pobrany na Twoje urządzenie. Co dalej?
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLastExported(null)}
+                      className="text-xs font-medium text-slate-500 dark:text-[#9CA6B8] hover:text-slate-800"
+                    >
+                      Zamknij
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <Link
+                      href="/generator-faktur"
+                      className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-[#E6E9EF] transition-colors hover:border-amber-400 dark:hover:border-[#E4AB52]/50 hover:bg-amber-50/50 dark:hover:bg-[#1A2130]"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Receipt className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
+                        Wystaw Fakturę VAT
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-600 dark:group-hover:text-[#E4AB52]" />
+                    </Link>
+                    <Link
+                      href="/protokol-odbioru"
+                      className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-[#E6E9EF] transition-colors hover:border-amber-400 dark:hover:border-[#E4AB52]/50 hover:bg-amber-50/50 dark:hover:bg-[#1A2130]"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <ClipboardCheck className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
+                        Protokół odbioru
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-600 dark:group-hover:text-[#E4AB52]" />
+                    </Link>
+                    <Link
+                      href="/kalkulator-marzy-vat"
+                      className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-[#E6E9EF] transition-colors hover:border-amber-400 dark:hover:border-[#E4AB52]/50 hover:bg-amber-50/50 dark:hover:bg-[#1A2130]"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Calculator className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
+                        Sprawdź marżę i VAT
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-600 dark:group-hover:text-[#E4AB52]" />
+                    </Link>
+                  </div>
                 </div>
-
-                {/* Row 2: Export & Print */}
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20"
-                  >
-                    <Printer className="h-4 w-4" />
-                    Drukuj
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportJPG}
-                    disabled={exporting !== null}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 hover:bg-slate-100 disabled:opacity-50"
-                  >
-                    <ImageIcon className="h-4 w-4" />
-                    {exporting === "jpg" ? "Generowanie..." : "Pobierz JPG"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportPDF}
-                    disabled={exporting !== null}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-sm font-extrabold text-white shadow-md hover:from-amber-600 hover:to-orange-600 disabled:opacity-50"
-                  >
-                    <Download className="h-4 w-4" />
-                    {exporting === "pdf" ? "Generowanie..." : "Pobierz PDF A4"}
-                  </button>
-                </div>
-              </div>
+              )}
             </div>
           ) : (
             /* Mobile / Tablet Auto-Scaled A4 Preview */
-            <div className="rounded-xl border border-slate-200 bg-slate-200/70 p-3 sm:p-5">
-              <ScaledA4Preview data={data} style={style} />
+            <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-200/70 dark:bg-[#0D1017] p-3 sm:p-5">
+              <ScaledA4Preview data={deferredData} style={deferredStyle} />
             </div>
           )}
         </div>
 
-        {/* RIGHT STICKY PANEL: Independent scroll when cursor is over right column */}
-        <aside className="lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1 pb-24 space-y-4">
+        {/* RIGHT STICKY PANEL */}
+        <aside className="lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto lg:pr-1 pb-4 space-y-4">
           {/* Tab bar on desktop when in Custom mode (in Quick mode, always show Live A4 Preview!) */}
           {mode === "custom" ? (
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#10141B] p-1 shadow-xs">
               <button
                 type="button"
                 onClick={() => setRightTab("preview")}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
                   rightTab === "preview"
-                    ? "bg-slate-900 text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-slate-900 dark:bg-[#DFA44C] text-white dark:text-[#0B0D11] shadow-xs"
+                    : "text-slate-600 dark:text-[#A7B1C2] hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 <Eye className="h-3.5 w-3.5" />
@@ -1393,10 +1969,10 @@ export function OfferGenerator({
               <button
                 type="button"
                 onClick={() => setRightTab("style")}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
                   rightTab === "style"
-                    ? "bg-slate-900 text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-slate-900 dark:bg-[#DFA44C] text-white dark:text-[#0B0D11] shadow-xs"
+                    : "text-slate-600 dark:text-[#A7B1C2] hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 <Palette className="h-3.5 w-3.5" />
@@ -1404,8 +1980,8 @@ export function OfferGenerator({
               </button>
             </div>
           ) : (
-            <div className="hidden lg:flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
+            <div className="hidden lg:flex items-center justify-between rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-4 py-2.5 shadow-xs">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-[#F4F5F7]">
                 <Eye className="h-3.5 w-3.5 text-amber-600" />
                 Podgląd A4 na żywo
               </span>
@@ -1415,8 +1991,8 @@ export function OfferGenerator({
 
           {/* LIVE A4 PREVIEW (desktop side-by-side) */}
           {(mode === "quick" || rightTab === "preview") && (
-            <div className="hidden lg:block rounded-xl border border-slate-200 bg-slate-200/70 p-3">
-              <ScaledA4Preview data={data} style={style} />
+            <div className="hidden lg:block rounded-xl border border-slate-200 dark:border-white/10 bg-slate-200/70 dark:bg-[#0C0F15] p-3">
+              <ScaledA4Preview data={deferredData} style={deferredStyle} />
             </div>
           )}
 
@@ -1424,8 +2000,8 @@ export function OfferGenerator({
           {mode === "custom" && rightTab === "style" && (
             <div className="space-y-4">
           {/* Palette Picker */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
+          <div className={SIDE_CARD_CLS}>
+            <div className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-[#F4F5F7]">
               <Palette className="h-4 w-4 text-amber-600" />
               Twój styl oferty
             </div>
@@ -1447,14 +2023,14 @@ export function OfferGenerator({
                         badgeText: p.badgeText,
                       }))
                     }
-                    className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-all ${
+                    className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-medium transition-all ${
                       active
-                        ? "border-slate-900 bg-slate-50 text-slate-900 ring-1 ring-slate-900"
-                        : "border-slate-200 text-slate-600 hover:border-slate-300"
+                        ? "border-amber-500 bg-amber-50/70 dark:bg-[#DFB36B]/12 text-slate-900 dark:text-[#F4F5F7] ring-1 ring-amber-500/40"
+                        : "border-slate-200 dark:border-white/10 text-slate-700 dark:text-[#C5CDD9] hover:border-slate-300 hover:bg-slate-50"
                     }`}
                   >
                     <span
-                      className="h-4 w-4 shrink-0 rounded-full"
+                      className="h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10"
                       style={{ backgroundColor: p.accentColor }}
                     />
                     <span className="truncate">{p.name}</span>
@@ -1465,21 +2041,21 @@ export function OfferGenerator({
           </div>
 
           {/* Logo & Watermark */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-4">
+          <div className={`${SIDE_CARD_CLS} space-y-4`}>
             {/* Logo */}
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                <span className="text-xs font-bold text-slate-800 dark:text-[#E6E9EF]">
                   Logo firmy
                 </span>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
                   <input
                     type="checkbox"
                     checked={style.showLogo}
                     onChange={(e) =>
                       setStyle({ ...style, showLogo: e.target.checked })
                     }
-                    className="rounded border-slate-300"
+                    className="rounded border-slate-300 dark:border-white/15 accent-amber-600"
                   />
                   Pokaż
                 </label>
@@ -1494,7 +2070,7 @@ export function OfferGenerator({
               <div className="flex items-center gap-2">
                 {style.logoDataUrl && (
                   <div
-                    className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-emerald-300 bg-white p-1 shadow-xs"
+                    className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-amber-300 bg-white p-1 shadow-xs"
                     title="Wgrane logo firmy"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1503,13 +2079,12 @@ export function OfferGenerator({
                       alt="Podgląd logo"
                       className="max-h-full max-w-full object-contain"
                     />
-                    <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
                   </div>
                 )}
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#141923] px-3 py-2 text-xs font-medium text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-100"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   {style.logoDataUrl ? "Zmień logo" : "Wgraj logo (PNG/JPG)"}
@@ -1518,7 +2093,7 @@ export function OfferGenerator({
                   <button
                     type="button"
                     onClick={() => setStyle({ ...style, logoDataUrl: null })}
-                    className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-500 hover:bg-red-50 hover:text-red-600"
+                    className="rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-2 text-xs text-slate-500 dark:text-[#9CA6B8] hover:bg-red-50 hover:text-red-600"
                   >
                     Usuń
                   </button>
@@ -1531,10 +2106,10 @@ export function OfferGenerator({
             {/* Watermark */}
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                <span className="text-xs font-bold text-slate-800 dark:text-[#E6E9EF]">
                   Znak wodny
                 </span>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
                   <input
                     type="checkbox"
                     checked={style.showWatermark}
@@ -1543,7 +2118,7 @@ export function OfferGenerator({
                       setStyle({ ...style, showWatermark: checked });
                       if (checked) setShowWatermarkConstructor(true);
                     }}
-                    className="rounded border-slate-300"
+                    className="rounded border-slate-300 dark:border-white/15 accent-amber-600"
                   />
                   Włącz
                 </label>
@@ -1551,7 +2126,7 @@ export function OfferGenerator({
               {style.showWatermark && (
                 <div className="space-y-3">
                   {/* Mode Switch: Text vs Image */}
-                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 dark:bg-[#1A2130] p-1">
                     <button
                       type="button"
                       onClick={() =>
@@ -1559,8 +2134,8 @@ export function OfferGenerator({
                       }
                       className={`rounded-md py-1 text-xs font-semibold transition-colors ${
                         style.watermarkMode === "text"
-                          ? "bg-white text-slate-900 shadow-xs"
-                          : "text-slate-500 hover:text-slate-800"
+                          ? "bg-white dark:bg-[#141923] text-slate-900 dark:text-[#F4F5F7] shadow-xs"
+                          : "text-slate-500 dark:text-[#9CA6B8] hover:text-slate-800"
                       }`}
                     >
                       Tekst
@@ -1572,8 +2147,8 @@ export function OfferGenerator({
                       }
                       className={`rounded-md py-1 text-xs font-semibold transition-colors ${
                         style.watermarkMode === "image"
-                          ? "bg-white text-slate-900 shadow-xs"
-                          : "text-slate-500 hover:text-slate-800"
+                          ? "bg-white dark:bg-[#141923] text-slate-900 dark:text-[#F4F5F7] shadow-xs"
+                          : "text-slate-500 dark:text-[#9CA6B8] hover:text-slate-800"
                       }`}
                     >
                       Obrazek (PNG/JPG)
@@ -1588,7 +2163,7 @@ export function OfferGenerator({
                         setStyle({ ...style, watermarkText: e.target.value })
                       }
                       placeholder="Tekst znaku wodnego"
-                      className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                      className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F4F5F7]"
                     />
                   ) : (
                     <div>
@@ -1602,7 +2177,7 @@ export function OfferGenerator({
                       <div className="flex items-center gap-2">
                         {style.watermarkImageDataUrl && (
                           <div
-                            className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-emerald-300 bg-white p-1 shadow-xs"
+                            className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-amber-300 bg-white p-1 shadow-xs"
                             title="Wgrany znak wodny"
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1611,13 +2186,12 @@ export function OfferGenerator({
                               alt="Podgląd znaku wodnego"
                               className="max-h-full max-w-full object-contain"
                             />
-                            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
                           </div>
                         )}
                         <button
                           type="button"
                           onClick={() => watermarkFileInputRef.current?.click()}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#141923] px-3 py-2 text-xs font-medium text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-100"
                         >
                           <Upload className="h-3.5 w-3.5" />
                           {style.watermarkImageDataUrl
@@ -1633,7 +2207,7 @@ export function OfferGenerator({
                                 watermarkImageDataUrl: null,
                               })
                             }
-                            className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-500 hover:bg-red-50 hover:text-red-600"
+                            className="rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-2 text-xs text-slate-500 dark:text-[#9CA6B8] hover:bg-red-50 hover:text-red-600"
                           >
                             Usuń
                           </button>
@@ -1643,7 +2217,7 @@ export function OfferGenerator({
                   )}
 
                   <div>
-                    <div className="flex justify-between text-[11px] text-slate-500">
+                    <div className="flex justify-between text-[11px] text-slate-500 dark:text-[#9CA6B8]">
                       <span>Widoczność</span>
                       <span>{Math.round(style.watermarkOpacity * 100)}%</span>
                     </div>
@@ -1664,7 +2238,7 @@ export function OfferGenerator({
                   </div>
 
                   <div>
-                    <div className="flex justify-between text-[11px] text-slate-500">
+                    <div className="flex justify-between text-[11px] text-slate-500 dark:text-[#9CA6B8]">
                       <span>Rozmiar znaku wodnego</span>
                       <span>{Math.round((style.watermarkScale || 1) * 100)}%</span>
                     </div>
@@ -1695,7 +2269,7 @@ export function OfferGenerator({
 
                   {/* Watermark Position Selector */}
                   <div>
-                    <div className="mb-1 text-[11px] text-slate-500">
+                    <div className="mb-1 text-[11px] text-slate-500 dark:text-[#9CA6B8]">
                       Pozycja znaku na stronie A4
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -1716,7 +2290,7 @@ export function OfferGenerator({
                           className={`rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
                             (style.watermarkPosition || "right") === pos.id
                               ? "border-slate-900 bg-slate-900 text-white"
-                              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                              : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] hover:bg-slate-50"
                           }`}
                         >
                           {pos.label}
@@ -1730,15 +2304,15 @@ export function OfferGenerator({
           </div>
 
           {/* Optional Sections Toggles */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
+          <div className={SIDE_CARD_CLS}>
+            <div className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#E6E9EF]">
               <Sliders className="h-3.5 w-3.5 text-amber-600" />
               Elementy na stronie A4
             </div>
-            <div className="space-y-2 text-xs text-slate-700">
+            <div className="space-y-1.5 text-xs text-slate-700 dark:text-[#C5CDD9]">
               {[
                 { key: "showCompanySubtitle", label: "Podtytuł / branża firmy" },
-                { key: "showGuaranteeLine", label: "Zielona linia gwarancji" },
+                { key: "showGuaranteeLine", label: "Wyróżnik / linia gwarancji" },
                 { key: "showContactBar", label: "Pasek kontaktowy (adres/tel)" },
                 { key: "showClientCard", label: "Karta: Dane klienta" },
                 { key: "showParamsCard", label: "Karta: Parametry realizacji" },
@@ -1752,7 +2326,7 @@ export function OfferGenerator({
               ].map((opt) => (
                 <label
                   key={opt.key}
-                  className="flex cursor-pointer items-center justify-between rounded-md px-1.5 py-1 hover:bg-slate-50"
+                  className="flex cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 transition-colors hover:bg-amber-50/50"
                 >
                   <span>{opt.label}</span>
                   <input
@@ -1761,7 +2335,7 @@ export function OfferGenerator({
                     onChange={(e) =>
                       setStyle({ ...style, [opt.key]: e.target.checked })
                     }
-                    className="rounded border-slate-300"
+                    className="rounded border-slate-300 dark:border-white/15 accent-amber-600"
                   />
                 </label>
               ))}
@@ -1769,12 +2343,12 @@ export function OfferGenerator({
           </div>
 
           {/* Company Rubber Stamp Generator */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-2.5">
+          <div className={`${SIDE_CARD_CLS} space-y-2.5`}>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              <span className="text-xs font-bold text-slate-800 dark:text-[#E6E9EF]">
                 Pieczątka firmowa na PDF
               </span>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
                 <input
                   type="checkbox"
                   checked={style.showStamp}
@@ -1785,10 +2359,29 @@ export function OfferGenerator({
                       showSignatures: e.target.checked ? true : style.showSignatures,
                     })
                   }
-                  className="rounded border-slate-300"
+                  className="rounded border-slate-300 dark:border-white/15 accent-amber-600"
                 />
                 Włącz
               </label>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowStampModal(true)}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-amber-300/70 dark:border-[#DFA44C]/40 bg-amber-50/70 dark:bg-[#DFA44C]/12 px-2.5 py-1.5 text-[11px] font-bold text-amber-950 dark:text-[#F5DCAB] hover:bg-amber-100 dark:hover:bg-[#DFA44C]/20 cursor-pointer"
+              >
+                <Stamp className="h-3.5 w-3.5" />
+                {style.stampImageDataUrl ? "Edytuj pieczątkę PNG" : "Kreator pieczątki PNG"}
+              </button>
+              {style.stampImageDataUrl && (
+                <button
+                  type="button"
+                  onClick={() => setStyle((prev) => ({ ...prev, stampImageDataUrl: null }))}
+                  className="rounded-lg border border-slate-200 dark:border-white/10 px-2 py-1.5 text-[11px] font-semibold text-slate-500 hover:text-red-600 cursor-pointer"
+                >
+                  Usuń PNG
+                </button>
+              )}
             </div>
             {style.showStamp && (() => {
               const sColor = style.stampColor || "#1E3A8A";
@@ -1801,7 +2394,7 @@ export function OfferGenerator({
               return (
               <div className="space-y-3 pt-1">
                 {/* Live Stamp Preview Box */}
-                <div className="flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/80 py-3.5 px-3">
+                <div className="flex items-center justify-center rounded-xl border border-dashed border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-[#141923] py-3.5 px-3">
                   <div
                     style={{
                       border: sShape === "minimal" ? "none" : `1.5px solid ${sColor}`,
@@ -1844,7 +2437,7 @@ export function OfferGenerator({
                     className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
                       (style.stampMode || "company") === "company"
                         ? "border-slate-900 bg-slate-900 text-white"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] hover:bg-slate-50"
                     }`}
                   >
                     Pieczątka firmowa
@@ -1864,7 +2457,7 @@ export function OfferGenerator({
                     className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
                       style.stampMode === "advisor"
                         ? "border-slate-900 bg-slate-900 text-white"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] hover:bg-slate-50"
                     }`}
                   >
                     Imienna (Doradca)
@@ -1907,7 +2500,7 @@ export function OfferGenerator({
                         className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
                           sShape === sh.id
                             ? "border-slate-900 bg-slate-900 text-white"
-                            : "border-slate-200 bg-white text-slate-600"
+                            : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2]"
                         }`}
                       >
                         {sh.label}
@@ -1923,28 +2516,28 @@ export function OfferGenerator({
                     value={style.stampLine1 ?? ""}
                     onChange={(e) => setStyle({ ...style, stampLine1: e.target.value })}
                     placeholder={data.companyName || "Linia 1 (Nazwa firmy / DORADCA)"}
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-900"
+                    className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-[#F4F5F7]"
                   />
                   <input
                     type="text"
                     value={style.stampLine2 ?? ""}
                     onChange={(e) => setStyle({ ...style, stampLine2: e.target.value })}
                     placeholder={data.contactAddress || "Linia 2 (Adres / Imię i nazwisko)"}
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                    className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F4F5F7]"
                   />
                   <input
                     type="text"
                     value={style.stampLine3 ?? style.stampNip}
                     onChange={(e) => setStyle({ ...style, stampLine3: e.target.value, stampNip: e.target.value })}
                     placeholder="Linia 3 (NIP / REGON / Telefon)"
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                    className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F4F5F7]"
                   />
                   <input
                     type="text"
                     value={style.stampLine4 ?? ""}
                     onChange={(e) => setStyle({ ...style, stampLine4: e.target.value })}
                     placeholder="Linia 4 (Tel. / E-mail / www)"
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                    className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F4F5F7]"
                   />
                 </div>
               </div>
@@ -1953,7 +2546,7 @@ export function OfferGenerator({
           </div>
 
           {/* Handwritten Signature Pad */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className={SIDE_CARD_CLS}>
             <SignaturePad
               value={style.signatureDataUrl}
               onChange={(url) =>
@@ -1966,21 +2559,21 @@ export function OfferGenerator({
             />
           </div>
 
-          {/* Save Style to Browser */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-2">
+          {/* Save Style to Browser & JSON Backup */}
+          <div className={`${SIDE_CARD_CLS} space-y-2`}>
             <button
               type="button"
               onClick={handleSaveToBrowser}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-amber-600"
             >
               {savedNotice ? (
                 <>
-                  <Check className="h-4 w-4 text-emerald-400" />
-                  Zapisano styl w przeglądarce!
+                  <Check className="h-4 w-4 text-amber-300" />
+                  Zapisano styl w przeglądarce
                 </>
               ) : (
                 <>
-                  <Save className="h-4 w-4" />
+                  <Save className="h-4 w-4 text-amber-400" />
                   Zapisz mój styl w przeglądarce
                 </>
               )}
@@ -1988,7 +2581,7 @@ export function OfferGenerator({
             <button
               type="button"
               onClick={handleResetStyle}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-700"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/10 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-[#A7B1C2] transition-colors hover:bg-slate-50 hover:text-slate-900"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Przywróć domyślny styl
@@ -2005,7 +2598,7 @@ export function OfferGenerator({
               <button
                 type="button"
                 onClick={handleExportBackupJson}
-                className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
+                className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-[#C5CDD9] transition-colors hover:border-amber-300 hover:bg-amber-50/50"
               >
                 <FileJson className="h-3.5 w-3.5" />
                 Kopia JSON
@@ -2013,7 +2606,7 @@ export function OfferGenerator({
               <button
                 type="button"
                 onClick={() => backupInputRef.current?.click()}
-                className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
+                className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-[#C5CDD9] transition-colors hover:border-amber-300 hover:bg-amber-50/50"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Wczytaj JSON
@@ -2024,62 +2617,216 @@ export function OfferGenerator({
           )}
         </aside>
       </div>
-
-      {/* A4 Overflow Hint when many items */}
-      {data.items.length > 10 && (
-        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
-          Masz już <strong>{data.items.length} pozycji</strong> w ofercie —
-          sprawdź na <strong>Podglądzie A4</strong>, czy całość mieści się
-          wygodnie na jednej stronie (możesz skrócić opisy lub ukryć niepotrzebne
-          sekcje w prawym panelu).
-        </div>
-      )}
-
-      {/* AdSense-ready Horizontal Slot between Generator & SEO Guide */}
-      <div className="mt-8">
-        <AdSlot variant="leaderboard" slotId="offer-mid-leaderboard" />
       </div>
 
-      {/* SEO & AdSense Value Guide + FAQ below Offer Generator */}
-      <section className="mt-10 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs">
-        <h2 className="text-lg font-bold text-slate-900 mb-4">
-          Jak stworzyć skuteczną ofertę handlową A4? (Poradnik i FAQ)
-        </h2>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3 text-xs text-slate-600 leading-relaxed">
-          <div>
-            <h3 className="font-bold text-slate-900 mb-1.5">
-              1. Co musi zawierać dobra oferta?
-            </h3>
-            <p>
-              Czytelny numer oferty, datę wystawienia i termin ważności (np. 7
-              lub 14 dni), dane kontaktowe wykonawcy, przejrzystą tabelę z
-              rozbiciem na Netto, VAT i Brutto oraz warunki płatności lub
-              zaliczki.
-            </p>
+      {/* FULL-WIDTH STICKY BOTTOM ACTION DOCK — desktop (mobile uses compact MobileGeneratorBar) */}
+      <div className="hidden lg:block sticky bottom-0 z-30 w-full border-t border-white/10 obsidian-2k27 backdrop-blur-xl shadow-[0_-14px_38px_-14px_rgba(2,6,23,0.5)] print:hidden">
+        <div className="mx-auto flex max-w-[1440px] flex-nowrap items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6">
+          {/* Left Group: Workspace Save & New Actions */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={handleNewOffer}
+              title="Utwórz nową pustą ofertę"
+              aria-label="Nowa oferta"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 sm:px-3 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap"
+            >
+              <FilePlus2 className="h-4 w-4 shrink-0" />
+              <span className="hidden md:inline">Nowa oferta</span>
+            </button>
+            {mode === "custom" && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleSaveToBrowser}
+                  title="Zapisz styl w przeglądarce"
+                  aria-label="Zapisz styl"
+                  className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
+                >
+                  {savedNotice ? (
+                    <Check className="h-4 w-4 text-amber-400 shrink-0" />
+                  ) : (
+                    <Save className="h-4 w-4 text-amber-400 shrink-0" />
+                  )}
+                  <span className="hidden lg:inline">
+                    {savedNotice ? "Styl zapisany" : "Zapisz styl"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetStyle}
+                  title="Przywróć domyślny styl"
+                  aria-label="Reset stylu"
+                  className="hidden lg:inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap"
+                >
+                  <RotateCcw className="h-4 w-4 shrink-0" />
+                  <span className="hidden xl:inline">Reset stylu</span>
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              data-testid="offer-save-desk-dock"
+              onClick={handleSaveOfferToHistory}
+              title="Zapisz pełną ofertę z danymi w Moim Biurku"
+              aria-label="Zapisz ofertę do Mojego Biurka"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-500/20 px-2.5 sm:px-3 text-xs font-bold text-amber-100 transition-colors hover:bg-amber-500/30 whitespace-nowrap cursor-pointer"
+            >
+              {offerSavedNotice ? (
+                <Check className="h-4 w-4 text-amber-300 shrink-0" />
+              ) : (
+                <Save className="h-4 w-4 text-amber-400 shrink-0" />
+              )}
+              <span className="hidden sm:inline">
+                {offerSavedNotice ? "Zapisano!" : "Zapisz do Biurka"}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={handleConvertToInvoice}
+              title="Przenieś dane klienta i pozycje do nowej Faktury VAT"
+              aria-label="Wystaw fakturę VAT z tej oferty"
+              className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25 whitespace-nowrap"
+            >
+              <Receipt className="h-4 w-4 text-emerald-300 shrink-0" />
+              <span className="hidden lg:inline">Wystaw fakturę</span>
+            </button>
           </div>
-          <div>
-            <h3 className="font-bold text-slate-900 mb-1.5">
-              2. Dlaczego warto dodać logo i własny styl?
-            </h3>
-            <p>
-              Spójna kolorystyka, logo firmy i dyskretny znak wodny zwiększają
-              wiarygodność wyceny w oczach klienta. W CalcuPDF zapisujesz swój
-              styl raz w przeglądarce i korzystasz z niego przy każdej kolejnej
-              ofercie.
-            </p>
-          </div>
-          <div>
-            <h3 className="font-bold text-slate-900 mb-1.5">
-              3. Prywatność 100% w przeglądarce
-            </h3>
-            <p>
-              Wszystkie kwoty, dane klientów i wgrane pliki graficzne zostają
-              wyłącznie na Twoim komputerze lub telefonie. Pliki PDF i JPG są
-              generowane lokalnie bez wysyłania danych na zewnętrzne serwery.
-            </p>
+
+          {/* Right Group: Live Total + Export & Print Hierarchy */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <div className="mr-1 hidden flex-col items-end leading-tight md:flex">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                Razem brutto
+              </span>
+              <span className="text-sm font-extrabold text-amber-300 tabular-nums whitespace-nowrap">
+                {formattedLiveTotal} {data.currency}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              title="Drukuj ofertę"
+              aria-label="Drukuj ofertę"
+              className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
+            >
+              <Printer className="h-4 w-4 shrink-0" />
+              <span className="hidden md:inline">Drukuj</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportJPG}
+              disabled={exporting !== null}
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white px-3 sm:px-4 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap"
+            >
+              <ImageIcon className="h-4 w-4 shrink-0" />
+              <span className="sm:hidden">{exporting === "jpg" ? "..." : "JPG"}</span>
+              <span className="hidden sm:inline">{exporting === "jpg" ? "JPG..." : "Pobierz JPG"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportPDF}
+              disabled={exporting !== null}
+              className="inline-flex h-10 items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 sm:px-5 text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_22px_-6px_rgba(245,158,11,0.65)] transition-all hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 whitespace-nowrap"
+            >
+              <Download className="h-4 w-4 shrink-0" />
+              <span className="sm:hidden">{exporting === "pdf" ? "..." : "PDF A4"}</span>
+              <span className="hidden sm:inline">{exporting === "pdf" ? "Generuję..." : "Pobierz PDF A4"}</span>
+            </button>
           </div>
         </div>
-      </section>
+      </div>
+      </div>
+
+      {/* Content Below Workspace: AdSense slot cleanly separated from export controls */}
+      <div className="mx-auto max-w-[1440px] px-4 pt-8 pb-4 sm:px-6">
+        {data.items.length > 10 && (
+          <div className="mb-6 rounded-2xl border border-amber-200 dark:border-[#E4AB52]/30 bg-amber-50 dark:bg-[#DFB36B]/15 px-4 py-3 text-xs text-amber-900 dark:text-[#F2D59B]">
+            Masz już <strong>{data.items.length} pozycji</strong> w ofercie —
+            sprawdź na <strong>Podglądzie A4</strong>, czy całość mieści się
+            wygodnie na jednej stronie (możesz skrócić opisy lub ukryć niepotrzebne
+            sekcje w prawym panelu).
+          </div>
+        )}
+
+        {/* AdSense-ready Horizontal Slot — generous spacing from interactive buttons per AdSense policy */}
+        <div className="my-4">
+          <AdSlot variant="leaderboard" slotId="offer-mid-leaderboard" />
+        </div>
+
+        {/* SEO & AdSense Value Guide + FAQ below Offer Generator */}
+        <section className="mt-8 rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-6 sm:p-8 shadow-xs">
+          <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-[#F4F5F7] mb-4">
+            Jak stworzyć skuteczną ofertę handlową A4? (Poradnik i FAQ)
+          </h2>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3 text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+            <div>
+              <h3 className="font-bold text-slate-900 dark:text-[#F4F5F7] mb-1.5">
+                1. Co musi zawierać dobra oferta?
+              </h3>
+              <p>
+                Czytelny numer oferty, datę wystawienia i termin ważności (np. 7
+                lub 14 dni), dane kontaktowe wykonawcy, przejrzystą tabelę z
+                rozbiciem na Netto, VAT i Brutto oraz warunki płatności lub
+                zaliczki.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-bold text-slate-900 dark:text-[#F4F5F7] mb-1.5">
+                2. Dlaczego warto dodać logo i własny styl?
+              </h3>
+              <p>
+                Spójna kolorystyka, logo firmy i dyskretny znak wodny zwiększają
+                wiarygodność wyceny w oczach klienta. W CalcuPDF zapisujesz swój
+                styl raz w przeglądarce i korzystasz z niego przy każdej kolejnej
+                ofercie.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-bold text-slate-900 dark:text-[#F4F5F7] mb-1.5">
+                3. Prywatność 100% w przeglądarce
+              </h3>
+              <p>
+                Wszystkie kwoty, dane klientów i wgrane pliki graficzne zostają
+                wyłącznie na Twoim komputerze lub telefonie. Pliki PDF i JPG są
+                generowane lokalnie bez wysyłania danych na zewnętrzne serwery.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-6 border-t border-slate-200/80 dark:border-white/[0.08] pt-5">
+            <div className="mb-3 text-xs font-semibold text-slate-700 dark:text-[#C5CDD9]">
+              Powiązane narzędzia do następnego kroku:
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/generator-faktur"
+                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#C5CDD9] transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
+              >
+                Generator Faktur VAT
+              </Link>
+              <Link
+                href="/protokol-odbioru"
+                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#C5CDD9] transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
+              >
+                Protokół Odbioru Prac
+              </Link>
+              <Link
+                href="/kalkulator-marzy-vat"
+                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#C5CDD9] transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
+              >
+                Kalkulator Marży i VAT
+              </Link>
+              <Link
+                href="/dokumenty"
+                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#C5CDD9] transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
+              >
+                Wszystkie dokumenty A4 →
+              </Link>
+            </div>
+          </div>
+        </section>
+      </div>
 
       {/* Off-screen A4 node used for instant PDF/JPG export regardless of active tab */}
       <div
@@ -2095,24 +2842,96 @@ export function OfferGenerator({
         <OfferPreviewA4 ref={exportRef} data={data} style={style} />
       </div>
 
-      <WatermarkConstructorModal
-        open={showWatermarkConstructor}
-        data={data}
-        style={style}
-        onChange={(next) => setStyle(next)}
-        onClose={() => setShowWatermarkConstructor(false)}
+      {showWatermarkConstructor && (
+        <WatermarkConstructorModal
+          open={showWatermarkConstructor}
+          data={data}
+          style={style}
+          onChange={(next) => setStyle(next)}
+          onClose={() => setShowWatermarkConstructor(false)}
+        />
+      )}
+
+      {showCatalogModal && (
+        <CatalogPickerModal
+          open={showCatalogModal}
+          onClose={() => setShowCatalogModal(false)}
+          items={catalogItems}
+          onItemsChange={setCatalogItems}
+          onInsert={handleInsertCatalogItem}
+          currency={data.currency}
+        />
+      )}
+
+      {showEmailModal && (
+        <EmailCopyModal
+          open={showEmailModal}
+          onClose={() => setShowEmailModal(false)}
+          params={{
+            kind: "offer",
+            docNumber: data.docNumber,
+            senderName: data.companyName,
+            recipientName: data.clientName,
+            totalGrossLabel: `${formattedLiveTotal} ${data.currency}`,
+            dueDateOrValidity: data.validityText,
+          }}
+        />
+      )}
+
+      {showStampModal && (
+        <StampCreatorModal
+          open={showStampModal}
+          onClose={() => setShowStampModal(false)}
+          initialCompany={data.companyName}
+          initialNip={style.stampNip}
+          initialAddress={data.contactAddress}
+          initialContact={data.contactPhone || data.contactEmail}
+          onApply={(pngDataUrl) =>
+            setStyle((prev) => ({
+              ...prev,
+              stampImageDataUrl: pngDataUrl,
+              showStamp: true,
+              showSignatures: true,
+            }))
+          }
+        />
+      )}
+
+      <MobileGeneratorBar
+        activeMode={activeView === "preview" ? "preview" : "form"}
+        onSelectForm={() => setActiveView("edit")}
+        onSelectPreview={() => setActiveView("preview")}
+        onDownloadPdf={() => void handleExportPDF()}
+        downloading={exporting === "pdf"}
+        totalLabel={`${formattedLiveTotal} ${data.currency}`}
       />
 
-      {(savedNotice || offerSavedNotice) && (
-        <div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 animate-fade-in rounded-full border border-emerald-400/40 bg-slate-950/95 px-4 py-2 text-xs font-bold text-white shadow-xl backdrop-blur flex items-center gap-2">
-          <Check className="h-4 w-4 text-emerald-400" />
-          <span>
-            {savedNotice
-              ? "Styl zapisany! Skrót pojawił się na stronie Start ✓"
-              : "Oferta zapisana! Skrót pojawił się na stronie Start ✓"}
-          </span>
-        </div>
-      )}
+      <SaveToast
+        message={
+          savedNotice
+            ? "Styl zapisany w Moim Biurku"
+            : offerSavedNotice
+              ? "Oferta zapisana w Moim Biurku"
+              : null
+        }
+        actionLabel="Otwórz Biurko"
+        onAction={() => {
+          if (typeof window !== "undefined" && window.location.pathname === "/") {
+            onBack();
+            window.setTimeout(() => {
+              document
+                .getElementById("moje-biurko")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 120);
+          } else {
+            router.push("/#moje-biurko");
+          }
+        }}
+        onDismiss={() => {
+          setSavedNotice(false);
+          setOfferSavedNotice(false);
+        }}
+      />
     </div>
   );
 }

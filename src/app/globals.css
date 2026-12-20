@@ -1,8 +1,67 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f8fafc;
+  --background: #ffffff;
   --foreground: #0f172a;
+  --surface-canvas: #ffffff;
+  --surface-card: #ffffff;
+  --surface-inset: #f8f9fb;
+  --border-hairline: rgba(15, 23, 42, 0.08);
+  --accent-gold: #c97f1d;
+  scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
+  scrollbar-width: thin;
+}
+
+.dark {
+  --background: #090b0f;
+  --foreground: #f4f5f7;
+  --surface-canvas: #090b0f;
+  --surface-card: #10141b;
+  --surface-inset: #151b24;
+  --border-hairline: rgba(255, 255, 255, 0.085);
+  --accent-gold: #dfa44c;
+  color-scheme: dark;
+  scrollbar-color: rgba(223, 164, 76, 0.34) #090b0f;
+  scrollbar-width: thin;
+}
+
+::selection {
+  background-color: rgba(217, 119, 6, 0.18);
+  color: #0f172a;
+}
+
+.dark ::selection {
+  background-color: rgba(228, 171, 82, 0.28);
+  color: #faf6ee;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(15, 23, 42, 0.18);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(180, 83, 9, 0.45);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background-color: rgba(223, 164, 76, 0.28);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(228, 171, 82, 0.52);
 }
 
 @theme inline {
@@ -12,28 +71,76 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* 2k27 Spatial Aurora + Architectural Micro-Grid Backdrop */
+/* Clean Unified Studio Canvas: luminous porcelain white melting into refined cool-alabaster depth */
 .bg-luxury-mesh {
-  background-color: #f8fafc;
+  background-color: #ffffff;
   background-image:
-    radial-gradient(ellipse 75% 42% at 50% -10%, rgba(251, 191, 36, 0.2) 0px, transparent 62%),
-    radial-gradient(at 12% 14%, rgba(245, 158, 11, 0.14) 0px, transparent 46%),
-    radial-gradient(at 88% 10%, rgba(99, 102, 241, 0.13) 0px, transparent 48%),
-    radial-gradient(at 52% 48%, rgba(14, 165, 233, 0.08) 0px, transparent 58%),
-    radial-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+    radial-gradient(58% 32% at 50% 0%, rgba(217, 119, 6, 0.055) 0%, rgba(255, 255, 255, 0) 68%),
+    radial-gradient(36% 24% at 84% 6%, rgba(15, 23, 42, 0.03) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #ffffff 0%, #fcfcfd 34%, #f7f8fa 72%, #f2f4f8 100%);
 }
 
-/* 2k27 Tactile Glass Card with Specular Top Highlight */
+/* Luxury Obsidian & Brushed Champagne Zenith Canvas (Dark Mode) */
+.dark .bg-luxury-mesh {
+  background-color: #090b0f;
+  background-image:
+    radial-gradient(64% 38% at 50% 0%, rgba(223, 164, 76, 0.11) 0%, rgba(9, 11, 15, 0) 70%),
+    radial-gradient(42% 30% at 84% 9%, rgba(242, 206, 146, 0.075) 0%, rgba(9, 11, 15, 0) 74%),
+    radial-gradient(40% 28% at 12% 28%, rgba(148, 163, 184, 0.04) 0%, rgba(9, 11, 15, 0) 70%),
+    linear-gradient(180deg, #0b0e14 0%, #090b0f 36%, #07090d 100%);
+}
+
+/* Crisp Tactile Elevated Card with Hairline Precision */
 .card-3d {
   box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 12px 32px -12px rgba(15, 23, 42, 0.11),
-    0 28px 56px -28px rgba(217, 119, 6, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.24s ease;
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 2px rgba(15, 23, 42, 0.035),
+    0 16px 36px -24px rgba(15, 23, 42, 0.11);
+  transition:
+    transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+/* Velvety Obsidian Architectural Card (top bevel rim + deep soft depth) */
+.dark .card-3d {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.075),
+    0 1px 2px rgba(0, 0, 0, 0.48),
+    0 24px 52px -28px rgba(0, 0, 0, 0.88);
+}
+
+/* Tactile GPU-composited champagne sheen sweep on primary CTAs */
+.premium-cta {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.premium-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.24) 48%,
+    transparent 70%
+  );
+  transform: translateX(-135%);
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.premium-cta:hover::after {
+  transform: translateX(135%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .premium-cta::after {
+    display: none;
+  }
 }
 
 /* 2k27 Deep Obsidian Executive Surface */
@@ -43,6 +150,27 @@
     0 14px 36px -14px rgba(2, 6, 23, 0.55),
     0 4px 12px -4px rgba(245, 158, 11, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.dark .obsidian-2k27 {
+  background: linear-gradient(135deg, #131822 0%, #0e121a 58%, #1a1510 100%);
+  box-shadow:
+    0 18px 42px -16px rgba(0, 0, 0, 0.78),
+    0 4px 18px -6px rgba(212, 149, 58, 0.2),
+    inset 0 1px 0 rgba(245, 222, 179, 0.18);
+}
+
+/* Museum-grade champagne studio vignette frame for hero fox in Dark Mode */
+.dark .fox-dark-frame {
+  border-radius: 2rem;
+  border: 1px solid rgba(228, 171, 82, 0.24);
+  background:
+    radial-gradient(68% 64% at 50% 48%, rgba(255, 251, 243, 0.96) 0%, rgba(244, 235, 220, 0.91) 48%, rgba(196, 176, 146, 0.74) 76%, rgba(28, 26, 24, 0.92) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 220, 0.38),
+    inset 0 0 46px rgba(9, 11, 15, 0.52),
+    0 32px 72px -28px rgba(0, 0, 0, 0.9),
+    0 0 64px -26px rgba(223, 164, 76, 0.28);
 }
 
 /* Gentle floating animation for the 3D Fox Mascot */
@@ -59,37 +187,34 @@
   animation: foxFloat 4.5s ease-in-out infinite;
 }
 
-/* Subtle rhythmic typing motion for the 3D Fox at the laptop */
+/* Subtle calm rhythmic breathing/typing poise for the Fox at the laptop */
 @keyframes foxTyping {
   0%, 100% {
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-2px);
+    transform: translateY(-1.5px);
   }
 }
 
 .animate-fox-typing {
-  animation: foxTyping 2.8s ease-in-out infinite;
+  animation: foxTyping 4.6s ease-in-out infinite;
 }
 
-/* 2027 metallic amber headline gradient with subtle living shimmer */
-@keyframes textShimmer2k27 {
-  0%, 100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
+/* Crisp warm copper-amber editorial headline gradient */
 .text-gradient-2k27 {
-  background: linear-gradient(110deg, #b45309 0%, #f59e0b 32%, #ea580c 60%, #d97706 100%);
-  background-size: 220% 220%;
+  background: linear-gradient(108deg, #b45309 0%, #d97706 48%, #c2410c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: textShimmer2k27 7s ease-in-out infinite;
+}
+
+/* Brushed Champagne-Gold headline gradient in Dark Mode */
+.dark .text-gradient-2k27 {
+  background: linear-gradient(108deg, #f6e2b8 0%, #e4ab52 50%, #c88630 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Soft studio halo breathing behind the transparent 3D Fox */
@@ -248,17 +373,325 @@
   animation: glassGlint 0.85s ease-out forwards;
 }
 
+/* Gentle living tail swish (calm while typing, cheerful when interacting) */
+@keyframes foxTailSwish {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(6.5deg);
+  }
+}
+
+.animate-fox-tail {
+  animation: foxTailSwish 3.6s ease-in-out infinite;
+}
+
+@keyframes foxTailExcited {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(11deg);
+  }
+}
+
+.animate-fox-tail-excited {
+  animation: foxTailExcited 0.85s ease-in-out infinite;
+}
+
+/* Soft natural chest breathing */
+@keyframes foxBreathe {
+  0%, 100% {
+    transform: scaleY(1) translateY(0px);
+  }
+  50% {
+    transform: scaleY(1.022) translateY(-1.5px);
+  }
+}
+
+.animate-fox-breathe {
+  animation: foxBreathe 3.2s ease-in-out infinite;
+}
+
+/* Playful under-desk leg swings */
+@keyframes legSwingA {
+  0% {
+    transform: rotate(0deg);
+  }
+  28% {
+    transform: rotate(-14deg);
+  }
+  58% {
+    transform: rotate(9deg);
+  }
+  82% {
+    transform: rotate(-6deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes legSwingB {
+  0% {
+    transform: rotate(0deg);
+  }
+  26% {
+    transform: rotate(15deg);
+  }
+  54% {
+    transform: rotate(-10deg);
+  }
+  80% {
+    transform: rotate(7deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-leg-swing-a {
+  animation: legSwingA 1.75s cubic-bezier(0.37, 0, 0.63, 1);
+}
+
+.animate-leg-swing-b {
+  animation: legSwingB 1.75s cubic-bezier(0.37, 0, 0.63, 1);
+}
+
+/* Cheerful paw wave side-to-side */
+@keyframes pawWave {
+  0%, 100% {
+    transform: rotate(0deg);
+    transform-origin: 292px 268px;
+  }
+  25% {
+    transform: rotate(-10deg);
+    transform-origin: 292px 268px;
+  }
+  75% {
+    transform: rotate(10deg);
+    transform-origin: 292px 268px;
+  }
+}
+
+.animate-paw-wave {
+  animation: pawWave 0.65s ease-in-out infinite;
+}
+
+/* Subtle diagonal studio sheen sweeping across the brushed silver laptop lid */
+@keyframes silverSheenSweep {
+  0% {
+    transform: skewX(-18deg) translateX(-40px);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  55% {
+    transform: skewX(-18deg) translateX(240px);
+    opacity: 0;
+  }
+  100% {
+    transform: skewX(-18deg) translateX(240px);
+    opacity: 0;
+  }
+}
+
+.animate-silver-sheen {
+  animation: silverSheenSweep 5.8s ease-in-out infinite;
+}
+
+/* Calm poised micro-settle when clicking the Fox */
+@keyframes foxPopBounce {
+  0% {
+    transform: translateY(0px) scale(1);
+  }
+  40% {
+    transform: translateY(-2.5px) scale(1.008);
+  }
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+}
+
+.animate-fox-pop-bounce {
+  animation: foxPopBounce 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes foxPopBounceAlt {
+  0% {
+    transform: translateY(0px) scale(1);
+  }
+  40% {
+    transform: translateY(-2.5px) scale(1.008);
+  }
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+}
+
+.animate-fox-pop-bounce-alt {
+  animation: foxPopBounceAlt 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Calm protective lean when touching the Fox's A4 documents */
+@keyframes foxGuardJolt {
+  0% {
+    transform: translateX(0px) scale(1);
+  }
+  42% {
+    transform: translateX(2.5px) scale(1.01);
+  }
+  100% {
+    transform: translateX(0px) scale(1);
+  }
+}
+
+.animate-fox-guard-jolt {
+  animation: foxGuardJolt 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes foxGuardJoltAlt {
+  0% {
+    transform: translateX(0px) scale(1);
+  }
+  42% {
+    transform: translateX(2.5px) scale(1.01);
+  }
+  100% {
+    transform: translateX(0px) scale(1);
+  }
+}
+
+.animate-fox-guard-jolt-alt {
+  animation: foxGuardJoltAlt 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Quiet editorial speech bubble entrance */
+@keyframes foxSpeechPop {
+  0% {
+    opacity: 0;
+    transform: translateY(5px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+}
+
+.animate-fox-speech-pop {
+  animation: foxSpeechPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Crisp celebratory particle burst around the Fox when clicked */
+@keyframes foxBurstParticle {
+  0% {
+    opacity: 0;
+    transform: translate(0px, 0px) scale(0.4);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(calc(var(--bx, 18px) * 0.45), calc(var(--by, -18px) * 0.45)) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--bx, 18px), var(--by, -18px)) scale(0.25);
+  }
+}
+
+.animate-fox-burst {
+  animation: foxBurstParticle 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Eager lean right when the Fox reaches his paw out toward the A4 documents */
+@keyframes foxReachLean {
+  0% {
+    transform: translateX(0px) rotate(0deg);
+  }
+  55% {
+    transform: translateX(3.5px) rotate(0.45deg);
+  }
+  100% {
+    transform: translateX(2px) rotate(0.25deg);
+  }
+}
+
+.animate-fox-reach-lean {
+  animation: foxReachLean 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Subtle paper draft swoosh gliding left across the desk as the Fox snatches the stack */
+@keyframes docSnatchSwoosh {
+  0% {
+    opacity: 0;
+    transform: translate(0px, 0px) rotate(4deg) scale(0.92);
+  }
+  22% {
+    opacity: 0.92;
+    transform: translate(-42px, -10px) rotate(-5deg) scale(1);
+  }
+  75% {
+    opacity: 0.6;
+    transform: translate(-115px, -3px) rotate(-10deg) scale(0.94);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-145px, 6px) rotate(-6deg) scale(0.85);
+  }
+}
+
+.animate-doc-swoosh {
+  animation: docSnatchSwoosh 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Subtle cheerful perk when the user hovers the Hero CTA buttons */
+@keyframes foxCtaPerk {
+  0% {
+    transform: translateY(0px) scale(1);
+  }
+  45% {
+    transform: translateY(-2.5px) scale(1.01);
+  }
+  100% {
+    transform: translateY(-1px) scale(1.006);
+  }
+}
+
+.animate-fox-cta-perk {
+  animation: foxCtaPerk 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fox-typing,
   .animate-fox-halo,
+  .animate-fox-tail,
+  .animate-fox-tail-excited,
+  .animate-fox-breathe,
+  .animate-leg-swing-a,
+  .animate-leg-swing-b,
+  .animate-paw-wave,
+  .animate-silver-sheen,
   .animate-screen-scan,
   .animate-doc-peek,
+  .animate-doc-swoosh,
   .animate-paw-ripple,
   .animate-glass-glint,
   .animate-key-spark,
   .animate-stat-pop,
+  .animate-fox-pop-bounce,
+  .animate-fox-pop-bounce-alt,
+  .animate-fox-guard-jolt,
+  .animate-fox-guard-jolt-alt,
+  .animate-fox-reach-lean,
+  .animate-fox-cta-perk,
+  .animate-fox-speech-pop,
+  .animate-fox-burst,
+  .animate-fade-in,
+  .card-3d,
   .text-gradient-2k27 {
     animation: none !important;
+    transition: none !important;
   }
 }
 
@@ -291,13 +724,49 @@ html {
   color: #0f172a;
 }
 
-/* Subtle modern 2k27 focus ring for all inputs, selects, textareas */
+.dark ::selection {
+  background-color: rgba(223, 164, 76, 0.34);
+  color: #f8fafc;
+}
+
+/* Strict crisp white A4 paper guarantee inside Dark Mode editors */
+.dark .a4-paper-sheet,
+.dark [data-a4-paper="true"],
+.dark #offer-pdf-root,
+.dark #invoice-pdf-root,
+.dark #cmr-pdf-root,
+.dark #protocol-pdf-root,
+.dark #car-contract-pdf-root,
+.dark #calculator-pdf-root {
+  background-color: #ffffff;
+  color: #0f172a;
+  color-scheme: light;
+}
+
+/* Subtle modern 2k27 focus ring & unified border transition for all inputs, selects, textareas */
+input,
+select,
+textarea {
+  accent-color: #d97706;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    background-color 0.16s ease;
+}
+
 input:focus,
 select:focus,
 textarea:focus {
   outline: none;
   border-color: rgba(217, 119, 6, 0.65);
   box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+}
+
+.dark input:focus,
+.dark select:focus,
+.dark textarea:focus {
+  border-color: rgba(228, 171, 82, 0.72);
+  box-shadow: 0 0 0 3px rgba(228, 171, 82, 0.2);
 }
 
 /* Crisp tactile micro-feedback on buttons */
@@ -320,16 +789,89 @@ button:not(:disabled):active {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.7);
 }
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(228, 171, 82, 0.25);
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(228, 171, 82, 0.45);
+}
 
-/* Clean print output: hide site chrome, ads, and cookie bars when printing */
+/* WCAG AA keyboard focus visibility */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #d97706;
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+.dark a:focus-visible,
+.dark button:focus-visible,
+.dark summary:focus-visible,
+.dark [tabindex]:focus-visible {
+  outline-color: #e4ab52;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Focus Mode (#27): clean distraction-free document editing */
+.focus-mode-active header,
+.focus-mode-active footer,
+.focus-mode-active [data-ad-slot],
+.focus-mode-active [data-fox-widget] {
+  display: none !important;
+}
+
+/* Below-the-fold rendering optimization: skip off-screen layout/paint until scrolled near */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
+/* Clean print output: exact A4 portrait, hide site chrome, ads, fox helper, mobile triggers & cookie bars */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
 @media print {
   header,
   footer,
   [role="dialog"],
-  [data-ad-slot] {
+  [data-ad-slot],
+  [data-fox-widget],
+  [data-mobile-preview-trigger],
+  [data-mobile-preview-sheet],
+  .no-print {
     display: none !important;
   }
+  html,
   body {
     background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

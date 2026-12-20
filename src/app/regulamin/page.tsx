@@ -2,60 +2,112 @@ import { SiteNavbar } from "@/components/SiteNavbar";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
+import { CookieConsentBar } from "@/components/CookieConsentBar";
 
 export const metadata: Metadata = {
   title: "Regulamin i Warunki Korzystania — CalcuPDF",
   description:
-    "Regulamin korzystania z darmowych generatorów PDF/JPG i kalkulatorów w serwisie CalcuPDF.",
+    "Regulamin korzystania z darmowych generatorów PDF/JPG, wzorów dokumentów, kalkulatorów i bloga w serwisie CalcuPDF.",
   alternates: { canonical: "/regulamin" },
 };
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
       <SiteNavbar />
 
-      <main className="mx-auto max-w-4xl flex-1 px-4 py-12 sm:px-8">
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-10 shadow-xs space-y-5 text-sm text-slate-600 leading-relaxed">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            Warunki Korzystania (Regulamin) — CalcuPDF
-          </h1>
-          <p className="text-xs text-slate-400">Ostatnia aktualizacja: 2026</p>
+      <main className="mx-auto max-w-4xl flex-1 px-4 py-10 sm:px-8 sm:py-14">
+        <article className="rounded-3xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#10141B] p-6 sm:p-10 card-3d space-y-5 text-sm text-slate-600 dark:text-[#B6C0D0] leading-relaxed">
+          <header className="border-b border-slate-100 dark:border-white/[0.08] pb-5">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-[#F4F5F7]">
+              Warunki Korzystania (Regulamin) — CalcuPDF
+            </h1>
+            <p className="mt-1.5 text-xs text-slate-400 dark:text-[#8E98A8]">
+              Ostatnia aktualizacja: 20 grudnia 2026 r.
+            </p>
+          </header>
 
-          <h2 className="text-base font-bold text-slate-900 pt-2">
-            1. Postanowienia ogólne
+          <h2 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] pt-1">
+            1. Postanowienia ogólne i kontakt
           </h2>
           <p>
-            Serwis <strong>CalcuPDF</strong> udostępnia bezpłatne narzędzia
+            Serwis <strong className="text-slate-950 dark:text-[#F4F5F7]">CalcuPDF</strong> udostępnia bezpłatne narzędzia
             online działające w przeglądarce internetowej do tworzenia dokumentów
-            A4 (PDF/JPG) oraz wykonywania kalkulacji budowlanych i biznesowych.
+            A4 (PDF/JPG/XML), wzorów pism i umów, wykonywania kalkulacji
+            budowlanych, finansowych i biznesowych oraz korzystania z bazy
+            poradników na{" "}
+            <Link
+              href="/blog"
+              className="font-semibold text-slate-900 dark:text-[#F5DCAB] underline decoration-slate-300 dark:decoration-[#DFA44C]/50 underline-offset-2 hover:text-amber-700 dark:hover:text-[#E4AB52]"
+            >
+              Blogu CalcuPDF
+            </Link>
+            . Kontakt z usługodawcą:{" "}
+            <a
+              href="mailto:kontakt@calcupdf.com"
+              className="font-semibold text-slate-900 dark:text-[#F5DCAB] underline decoration-slate-300 dark:decoration-[#DFA44C]/50 underline-offset-2 hover:text-amber-700 dark:hover:text-[#E4AB52]"
+            >
+              kontakt@calcupdf.com
+            </a>
+            .
           </p>
 
-          <h2 className="text-base font-bold text-slate-900 pt-2">
-            2. Charakter pomocniczy i odpowiedzialność użytkownika
+          <h2 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] pt-2">
+            2. Wymagania techniczne i zasady korzystania (UŚUDE)
+          </h2>
+          <p>
+            Do korzystania z serwisu wymagane jest urządzenie z dostępem do
+            Internetu, aktualną przeglądarką internetową obsługującą JavaScript
+            oraz pamięć lokalną (<code className="font-mono text-slate-900 dark:text-[#F5DCAB]">localStorage</code>). Użytkownik
+            zobowiązuje się do niedostarczania treści o charakterze bezprawnym
+            oraz niekorzystania z serwisu w sposób zakłócający jego działanie.
+          </p>
+
+          <h2 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] pt-2">
+            3. Charakter pomocniczy i brak porady prawnej / podatkowej
           </h2>
           <p>
             Wszystkie generowane w serwisie dokumenty (oferty, faktury,
-            proformy, rachunki, zamówienia PO, listy CMR, protokoły) oraz wyniki
-            kalkulatorów (płytki, farba, panele, marża, VAT) mają{" "}
-            <strong>charakter wyłącznie pomocniczy i poglądowy</strong>.
-            Użytkownik jest zobowiązany do samodzielnej weryfikacji ich
-            poprawności merytorycznej, rachunkowej, prawnej i podatkowej przed
-            oficjalnym użyciem, wysłaniem do klienta lub rozliczeniem.
+            proformy, rachunki, zamówienia PO, WZ, listy CMR, umowy, protokoły,
+            wezwania, reklamacje), artykuły na blogu, odpowiedzi Pomocnika AI
+            „Lisek” oraz wyniki kalkulatorów (w tym wynagrodzeń, VAT, marży i
+            materiałów) mają{" "}
+            <strong className="text-slate-950 dark:text-[#F4F5F7]">charakter wyłącznie pomocniczy i poglądowy</strong>. Nie
+            stanowią porady prawnej, podatkowej ani księgowej. Użytkownik jest
+            zobowiązany do samodzielnej weryfikacji ich poprawności
+            merytorycznej, rachunkowej, prawnej i podatkowej (np. obowiązków
+            KSeF, stawek podatkowych czy terminów urzędowych) przed oficjalnym
+            użyciem.
           </p>
 
-          <h2 className="text-base font-bold text-slate-900 pt-2">
-            3. Brak gwarancji i dostępność
+          <h2 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] pt-2">
+            4. Dostępność, odpowiedzialność i reklamacje
           </h2>
           <p>
-            Narzędzia udostępniane są w modelu „tak jak jest” (as-is).
-            Administrator nie ponosi odpowiedzialności za decyzje finansowe,
-            zakupowe lub podatkowe podjęte na podstawie wygenerowanych plików.
+            Narzędzia udostępniane są bezpłatnie w modelu „tak jak jest”
+            (as-is). Usługodawca nie ponosi odpowiedzialności za decyzje
+            finansowe, zakupowe, prawne lub podatkowe podjęte na podstawie
+            wygenerowanych plików lub artykułów edukacyjnych. Uwagi i reklamacje
+            dotyczące działania serwisu można zgłaszać na adres{" "}
+            <strong className="text-slate-950 dark:text-[#F4F5F7]">kontakt@calcupdf.com</strong>; zgłoszenia rozpatrywane są
+            bez zbędnej zwłoki, nie później niż w terminie 14 dni.
+          </p>
+
+          <p className="border-t border-slate-100 dark:border-white/[0.08] pt-4 text-xs text-slate-500 dark:text-[#9CA6B8]">
+            Zasady przetwarzania danych osobowych i plików cookies opisuje{" "}
+            <Link
+              href="/polityka-prywatnosci"
+              className="font-semibold text-slate-900 dark:text-[#F5DCAB] underline decoration-slate-300 dark:decoration-[#DFA44C]/50 underline-offset-2 hover:text-amber-700 dark:hover:text-[#E4AB52]"
+            >
+              Polityka Prywatności
+            </Link>
+            .
           </p>
         </article>
       </main>
 
       <SiteFooter />
+      <CookieConsentBar />
     </div>
   );
 }

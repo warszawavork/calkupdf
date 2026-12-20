@@ -1,0 +1,99 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { buildKsefFa3Xml, getKsefReadinessIssues } from "./ksefXml";
+import { computeInvoiceSummary } from "./invoiceMath";
+import { InvoiceData } from "@/types/invoice";
+
+function sampleInvoice(overrides: Partial<InvoiceData> = {}): InvoiceData {
+  return {
+    subtype: "vat-invoice",
+    docNumber: "FV/2026/12/001",
+    customBadge: "FAKTURA VAT",
+    showPrices: true,
+    issuePlace: "Warszawa",
+    issueDate: "2026-12-20",
+    saleDate: "2026-12-20",
+    dueDate: "2027-01-03",
+    sellerName: 'ACME & "Beta" <Sp. z o.o.>',
+    sellerNip: "123-456-32-18",
+    sellerAddress: "ul. Testowa 1, 00-001 Warszawa",
+    buyerName: "KLIENT S.A.",
+    buyerNip: "111-111-11-11",
+    buyerAddress: "ul. Główna 2, 30-001 Kraków",
+    currency: "zł",
+    discountPercent: 0,
+    nbpExchangeRate: 4.3,
+    nbpTableInfo: "",
+    items: [
+      {
+        id: "1",
+        name: "Usługa & Konsulting",
+        qty: 1,
+        unit: "kpl.",
+        netPrice: 1000,
+        vatRate: 23,
+      },
+    ],
+    paymentMethod: "Przelew bankowy",
+    paymentStatus: "Do zapłaty",
+    paidAmount: 0,
+    bankAccount: "PL 61 1090 1014 0000 0712 1981 2874",
+    isVatExempt: false,
+    vatExemptBasis: "",
+    splitPayment: false,
+    cashAccounting: false,
+    reverseCharge: false,
+    notes: "",
+    issuerSignatureLabel: "Wystawca",
+    buyerSignatureLabel: "Odbiorca",
+    ...overrides,
+  };
+}
+
+describe("ksefXml FA(3) draft builder", () => {
+  it("escapes XML special characters and sets FA(3) header & RodzajFaktury", () => {
+    const inv = sampleInvoice();
+    const xml = buildKsefFa3Xml(inv, computeInvoiceSummary(inv));
+
+    assert.ok(xml.includes('kodSystemowy="FA (3)"'));
+    assert.ok(xml.includes("<RodzajFaktury>VAT</RodzajFaktury>"));
+    assert.ok(xml.includes("ACME &amp; &quot;Beta&quot; &lt;Sp. z o.o.&gt;"));
+    assert.ok(xml.includes("Usługa &amp; Konsulting"));
+    assert.ok(xml.includes("<P_13_1>1000.00</P_13_1>"));
+    assert.ok(xml.includes("<P_14_1>230.00</P_14_1>"));
+    assert.ok(xml.includes("<P_15>1230.00</P_15>"));
+    assert.ok(xml.includes("<NrRB>PL61109010140000071219812874</NrRB>"));
+  });
+
+  it("emits KOR tags for correction-invoice and ZAL for advance-invoice", () => {
+    const kor = sampleInvoice({
+      subtype: "correction-invoice",
+      correctionRefNumber: "FV/2026/11/099",
+      correctionRefDate: "2026-11-30",
+      correctionReason: "Rabat posprzedażowy",
+    });
+    const korXml = buildKsefFa3Xml(kor, computeInvoiceSummary(kor));
+    assert.ok(korXml.includes("<RodzajFaktury>KOR</RodzajFaktury>"));
+    assert.ok(korXml.includes("<NrFaKorygowanej>FV/2026/11/099</NrFaKorygowanej>"));
+    assert.ok(korXml.includes("<PrzyczynaKorekty>Rabat posprzedażowy</PrzyczynaKorekty>"));
+
+    const zal = sampleInvoice({
+      subtype: "advance-invoice",
+      advanceOrderRef: "ZAM/2026/12/05",
+    });
+    const zalXml = buildKsefFa3Xml(zal, computeInvoiceSummary(zal));
+    assert.ok(zalXml.includes("<RodzajFaktury>ZAL</RodzajFaktury>"));
+    assert.ok(zalXml.includes("<ZamowienieOpis>ZAM/2026/12/05</ZamowienieOpis>"));
+  });
+
+  it("flags missing correction ref and invalid NIP in readiness check", () => {
+    const korMissing = sampleInvoice({
+      subtype: "correction-invoice",
+      sellerNip: "123-456-78-90",
+      correctionRefNumber: "",
+    });
+    const issues = getKsefReadinessIssues(korMissing, computeInvoiceSummary(korMissing));
+    assert.ok(issues.some((i) => i.level === "error" && i.message.includes("NIP Sprzedawcy")));
+    assert.ok(issues.some((i) => i.level === "error" && i.message.includes("faktury pierwotnej")));
+  });
+});

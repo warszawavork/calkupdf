@@ -1,6 +1,5 @@
 import { SiteNavbar } from "@/components/SiteNavbar";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ToolGuide } from "@/components/ToolGuide";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function KalkulatorSpalaniaPage() {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
       <SiteNavbar />
 
       <main className="flex-1">

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   InvoiceGenerator,
   InvoiceSubtypeId,
@@ -8,25 +9,40 @@ import {
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
 
 export function InvoicePageClient() {
+  const router = useRouter();
   const [subtype, setSubtype] = useState<InvoiceSubtypeId>("vat-invoice");
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || typeof window === "undefined") return;
+      const param = new URLSearchParams(window.location.search).get("subtype");
+      if (param && INVOICE_SUBTYPES.some((s) => s.id === param)) {
+        setSubtype(param as InvoiceSubtypeId);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div>
-      {/* Quick Subtype Switcher Bar */}
-      <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 px-4 py-3 sm:px-8">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
-            Typ dokumentu:
+      {/* Clean Subtype Switcher Bar */}
+      <div className="border-b border-slate-200/80 dark:border-white/[0.08] bg-white/80 dark:bg-[#0C0F15]/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-1.5 px-4 py-2.5 sm:px-6">
+          <span className="mr-1.5 text-xs font-semibold text-slate-500 dark:text-[#9CA6B8]">
+            Dokument:
           </span>
           {INVOICE_SUBTYPES.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setSubtype(item.id as InvoiceSubtypeId)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`whitespace-nowrap shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                 subtype === item.id
-                  ? "bg-slate-900 text-white shadow-xs"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                  ? "bg-slate-900 dark:bg-[#DFA44C] text-white dark:text-[#0B0D11] shadow-xs"
+                  : "bg-slate-100/90 dark:bg-[#141923] text-slate-600 dark:text-[#C5CDD9] hover:bg-amber-50 dark:hover:bg-[#1C2331] hover:text-amber-900 dark:hover:text-[#F5DCAB]"
               }`}
             >
               {item.title}
@@ -38,9 +54,7 @@ export function InvoicePageClient() {
       <InvoiceGenerator
         key={subtype}
         subtype={subtype}
-        onBack={() => {
-          window.location.href = "/";
-        }}
+        onBack={() => router.push("/")}
       />
     </div>
   );

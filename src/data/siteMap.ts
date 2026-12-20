@@ -35,6 +35,33 @@ export const INVOICE_SUBTYPES: InvoiceSubtypeItem[] = [
     badge: "Najpopularniejsze",
   },
   {
+    id: "correction-invoice",
+    slug: "/generator-faktur?subtype=correction-invoice",
+    title: "Korekta (art. 106j)",
+    enTitle: "Correction Invoice",
+    description:
+      "Faktura korygująca z referencją do pierwotnego dokumentu, daty i przyczyny korekty.",
+    badge: "VAT",
+  },
+  {
+    id: "advance-invoice",
+    slug: "/generator-faktur?subtype=advance-invoice",
+    title: "Zaliczkowa (art. 106f)",
+    enTitle: "Advance Invoice",
+    description:
+      "Faktura zaliczkowa dokumentująca otrzymaną przedpłatę na poczet zamówienia.",
+    badge: "VAT",
+  },
+  {
+    id: "margin-invoice",
+    slug: "/generator-faktur?subtype=margin-invoice",
+    title: "VAT marża",
+    enTitle: "Margin Scheme Invoice",
+    description:
+      "Faktura w procedurze marży (towary używane, dzieła sztuki, antyki, biura podróży).",
+    badge: "Art. 119/120",
+  },
+  {
     id: "proforma",
     slug: "/generator-faktur/proforma",
     title: "Faktura Proforma",
@@ -94,7 +121,7 @@ export const SITE_MAP_TOOLS: ToolRegistryItem[] = [
     shortDescription:
       "Szybka biała kartka A4 lub indywidualny design z logo, kolorami i znakiem wodnym.",
     status: "active",
-    badge: "Start",
+    badge: "Aktywne",
   },
   {
     id: "invoice-hub",
@@ -102,9 +129,9 @@ export const SITE_MAP_TOOLS: ToolRegistryItem[] = [
     category: "generator",
     title: "Generator Faktur i Dokumentów",
     shortDescription:
-      "Faktura VAT, Proforma, Receipt (Rachunek), Purchase Order (PO) oraz Packing Slip / WZ.",
-    status: "next",
-    badge: "5 typów",
+      "Faktura VAT, Bez VAT, Korekta, Zaliczkowa, VAT marża, Proforma, Rachunek, Zamówienie (PO) oraz Wydanie WZ.",
+    status: "active",
+    badge: "9 typów",
   },
   {
     id: "cmr-generator",

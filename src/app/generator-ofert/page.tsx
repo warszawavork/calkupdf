@@ -1,15 +1,15 @@
 import { SiteNavbar } from "@/components/SiteNavbar";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { OfferGeneratorClient } from "./OfferGeneratorClient";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ToolGuide } from "@/components/ToolGuide";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
+import { SITE_URL } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
   title: "Darmowy Generator Ofert PDF i JPG Online (A4) — CalcuPDF",
   description:
-    "Stwórz profesjonalną ofertę handlową lub kosztorys A4 w PDF i JPG za darmo. Wgraj logo firmy, dodaj znak wodny, podpis odręczny i zapisz swój styl w przeglądarce — bez rejestracji.",
+    "Stwórz ofertę handlową lub kosztorys A4 w PDF i JPG za darmo. Dodaj logo firmy, znak wodny, podpis i zapisz styl lokalnie — bez rejestracji.",
   alternates: {
     canonical: "/generator-ofert",
   },
@@ -23,20 +23,20 @@ const offerJsonLd = {
       "@type": "ListItem",
       position: 1,
       name: "CalcuPDF",
-      item: "https://calkupdf.vercel.app/",
+      item: `${SITE_URL}/`,
     },
     {
       "@type": "ListItem",
       position: 2,
       name: "Generator Ofert PDF i JPG",
-      item: "https://calkupdf.vercel.app/generator-ofert",
+      item: `${SITE_URL}/generator-ofert`,
     },
   ],
 };
 
 export default function GeneratorOfertPage() {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(offerJsonLd) }}

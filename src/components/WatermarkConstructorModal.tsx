@@ -7,8 +7,9 @@ import { ScaledA4Preview } from "./ScaledA4Preview";
 
 interface WatermarkConstructorModalProps {
   open: boolean;
-  data: OfferData;
+  data?: OfferData;
   style: OfferStyle;
+  sheet?: React.ReactNode;
   onChange: (next: OfferStyle) => void;
   onClose: () => void;
 }
@@ -22,6 +23,7 @@ export function WatermarkConstructorModal({
   open,
   data,
   style,
+  sheet,
   onChange,
   onClose,
 }: WatermarkConstructorModalProps) {
@@ -104,7 +106,11 @@ export function WatermarkConstructorModal({
               className="relative w-full max-w-[460px] cursor-crosshair select-none touch-none rounded-lg ring-2 ring-amber-500/60 shadow-xl"
               title="Kliknij lub przeciągnij, aby przesunąć znak wodny"
             >
-              <ScaledA4Preview data={data} style={style} />
+              {sheet ? (
+                <ScaledA4Preview>{sheet}</ScaledA4Preview>
+              ) : (
+                <ScaledA4Preview data={data} style={style} />
+              )}
               <div className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-slate-950/80 px-2.5 py-1 text-[10px] font-bold text-amber-300 backdrop-blur">
                 Kliknij lub przeciągnij po kartce A4
               </div>

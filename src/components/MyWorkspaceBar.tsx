@@ -1,187 +1,2434 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  Sparkles,
-  FileText,
-  Calculator,
-  ArrowUpRight,
-  X,
+  ArrowLeft,
+  Check,
+  Copy,
+  Download,
+  Eye,
+  EyeOff,
+  FileSpreadsheet,
+  FolderOpen,
+  FolderPlus,
+  HardDrive,
+  LayoutGrid,
+  List,
+  Lock,
+  Monitor,
+  Palette,
   Plus,
-  Receipt,
-  Car,
-  Grid2x2,
-  Wallet,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Star,
+  StickyNote,
+  Table2,
+  Trash2,
+  Truck,
+  Upload,
+  X,
 } from "lucide-react";
 import {
+  createWorkspaceFolder,
+  CustomWorkspaceTile,
+  DEFAULT_WORKSPACE_CONFIG,
+  deleteTrashedItemPermanently,
+  emptyWorkspaceTrash,
+  isExternalHref,
+  moveFolderToTrash,
+  moveItemToFolder,
+  parseWorkspaceConfig,
+  pushItemToTrash,
+  renameWorkspaceItem,
+  restoreTrashedItemFromConfig,
+  sanitizeWorkspaceHref,
+  togglePinnedTool,
+  TrashedWorkspaceItem,
+  WORKSPACE_CATALOG,
+  WORKSPACE_CONFIG_KEY,
+  WorkspaceAccent,
+  WorkspaceConfig,
+  WorkspaceFolder,
+  WorkspaceIconKey,
+} from "@/lib/workspaceConfig";
+import {
   loadWorkspaceShortcuts,
+  removeWorkspaceShortcutFromStorage,
+  restoreShortcutStorageBackup,
+  ShortcutSourceKind,
+  snapshotShortcutStorageBackup,
   WorkspaceShortcut,
 } from "@/lib/workspaceShortcuts";
-import { STORAGE_KEY_HISTORY, STORAGE_KEY_STYLES_LIST } from "@/types/offer";
+import {
+  applyCalcupdfBackupEntries,
+  collectAllCalcupdfLocalStorage,
+  parseAndValidateBackupPayload,
+} from "@/lib/workspaceBackup";
+import {
+  exportContractorsCsv,
+  importContractorsCsv,
+  loadContractors,
+  saveContractors,
+} from "@/lib/contractors";
+import { hydrateFromIdbIfMissing } from "@/lib/idbMirror";
+import {
+  DRAFT_ONLY_STORAGE_KEYS,
+  formatBytesLabel,
+  humanizeStorageKey,
+  measureBrowserLocalStorage,
+  StorageUsageReport,
+} from "@/lib/localStorageHealth";
+import {
+  STORAGE_KEY_HISTORY,
+  STORAGE_KEY_STYLES_LIST,
+} from "@/types/offer";
+import { STORAGE_KEY_INVOICE_HISTORY } from "@/types/invoice";
+import { DesktopFileIcon } from "@/components/DesktopFileIcon";
+import {
+  buildSalesRegisterCsv,
+  computeDeskFinancialSummary,
+  DEFAULT_DESK_META,
+  DESK_STATUS_OPTIONS,
+  DeskDocStatus,
+  DeskMetaState,
+  DeskSortMode,
+  duplicateDeskDocumentInStorage,
+  getDaysSinceBackup,
+  getDeskStatusMeta,
+  loadDeskMeta,
+  markBackupExported,
+  readLastBackupAt,
+  saveDeskMeta,
+  setDeskBulkStatus,
+  setDeskItemStatus,
+  shouldShowBackupReminder,
+  sortDeskEntries,
+  toggleDeskItemPin,
+} from "@/lib/workspaceDesk";
+import dynamic from "next/dynamic";
 import { Lang } from "@/lib/i18n";
+
+const EncryptedBackupModal = dynamic(
+  () => import("@/components/EncryptedBackupModal").then((m) => m.EncryptedBackupModal),
+  { ssr: false }
+);
 
 interface MyWorkspaceBarProps {
   lang: Lang;
 }
 
-/**
- * Always-visible interactive "Twoje Biuro" ecosystem command bar on Start.
- * - For new visitors: displays 1-click quick launchers (+ Oferta, + Faktura, + Umowa Auta, + Płytki 3D, + Wynagrodzenia)
- * - Once the user saves styles, offers, car details, fuel log, or house budget:
- *   their personal shortcuts appear right here for instant 1-click access.
- */
-export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
-  const [shortcuts, setShortcuts] = useState<WorkspaceShortcut[]>([]);
+type DeskFilter = "all" | "template" | "document" | "calc" | "custom";
+type DeskView = "desktop" | "folder" | "trash";
 
-  useEffect(() => {
-    setShortcuts(loadWorkspaceShortcuts());
+const FOLDER_COLORS: Array<{ id: WorkspaceAccent; dot: string; labelPl: string; labelEn: string }> = [
+  { id: "amber", dot: "bg-amber-500", labelPl: "Złoty", labelEn: "Gold" },
+  { id: "blue", dot: "bg-blue-500", labelPl: "Niebieski", labelEn: "Blue" },
+  { id: "emerald", dot: "bg-emerald-500", labelPl: "Zielony", labelEn: "Green" },
+  { id: "orange", dot: "bg-orange-500", labelPl: "Miedź", labelEn: "Copper" },
+  { id: "slate", dot: "bg-slate-700", labelPl: "Grafit", labelEn: "Slate" },
+];
+
+const CUSTOM_ICONS: WorkspaceIconKey[] = [
+  "link",
+  "star",
+  "briefcase",
+  "offer",
+  "invoice",
+  "car",
+  "tiles",
+  "house",
+];
+
+function badgeForShortcut(sourceKind: ShortcutSourceKind): string {
+  switch (sourceKind) {
+    case "saved-style":
+    case "active-style":
+      return "STYL";
+    case "invoice":
+    case "invoice-draft":
+      return "VAT";
+    case "protocol-draft":
+      return "PROT";
+    case "pl-doc":
+      return "DOC";
+    case "cmr":
+      return "CMR";
+    case "car":
+      return "AUTO";
+    case "configurator":
+      return "KONF";
+    case "fuel":
+    case "house":
+    case "calc-report":
+      return "KALK";
+    case "offer":
+    case "offer-draft":
+    default:
+      return "OFERTA";
+  }
+}
+
+function badgeForIconKey(icon: WorkspaceIconKey): string {
+  switch (icon) {
+    case "invoice":
+      return "VAT";
+    case "cmr":
+    case "transport":
+      return "CMR";
+    case "car":
+      return "AUTO";
+    case "protocol":
+      return "PROT";
+    case "tiles":
+    case "margin":
+    case "paint":
+    case "floor":
+    case "fuel":
+    case "house":
+    case "salary":
+    case "freelance":
+      return "KALK";
+    case "offer":
+      return "OFERTA";
+    default:
+      return "LINK";
+  }
+}
+
+function readStoredConfig(): WorkspaceConfig {
+  if (typeof window === "undefined") return DEFAULT_WORKSPACE_CONFIG;
+  try {
+    const raw = localStorage.getItem(WORKSPACE_CONFIG_KEY);
+    if (!raw) return DEFAULT_WORKSPACE_CONFIG;
+    return parseWorkspaceConfig(JSON.parse(raw));
+  } catch {
+    return DEFAULT_WORKSPACE_CONFIG;
+  }
+}
+
+function saveStoredConfig(next: WorkspaceConfig) {
+  try {
+    localStorage.setItem(WORKSPACE_CONFIG_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore storage quota errors */
+  }
+}
+
+interface ResolvedDesktopEntry {
+  id: string;
+  kind: "shortcut" | "custom" | "pinned";
+  title: string;
+  subtitle: string;
+  href: string;
+  external: boolean;
+  category: ShortcutCategoryWithCustom;
+  badgeText: string;
+  accentColor?: string;
+  folderId: string | null;
+  shortcut?: WorkspaceShortcut;
+  customTile?: CustomWorkspaceTile;
+  pinnedTool?: (typeof WORKSPACE_CATALOG)[number];
+}
+
+type ShortcutCategoryWithCustom = "template" | "document" | "calc" | "custom";
+
+export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
+  const pl = lang === "pl";
+  const [config, setConfig] = useState<WorkspaceConfig>(DEFAULT_WORKSPACE_CONFIG);
+  const [shortcuts, setShortcuts] = useState<WorkspaceShortcut[]>([]);
+  const [activeFilter, setActiveFilter] = useState<DeskFilter>("all");
+  const [activeView, setActiveView] = useState<DeskView>("desktop");
+  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortMode, setSortMode] = useState<DeskSortMode>("newest");
+  const [statusFilter, setStatusFilter] = useState<DeskDocStatus | "all">("all");
+  const [deskMeta, setDeskMeta] = useState<DeskMetaState>(DEFAULT_DESK_META);
+  const [quickLookEntryId, setQuickLookEntryId] = useState<string | null>(null);
+  const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
+  const [clientNowMs, setClientNowMs] = useState<number | null>(null);
+  const [reminderDismissed, setReminderDismissed] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [encryptedModalOpen, setEncryptedModalOpen] = useState(false);
+  const [storageSnapshot, setStorageSnapshot] = useState<Record<string, string | null>>({});
+
+  const [showNewFolderBar, setShowNewFolderBar] = useState(false);
+  const [newFolderName, setNewFolderName] = useState("");
+  const [newFolderColor, setNewFolderColor] = useState<WorkspaceAccent>("amber");
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [lastTrashedId, setLastTrashedId] = useState<string | null>(null);
+
+  const [newLabel, setNewLabel] = useState("");
+  const [newSub, setNewSub] = useState("");
+  const [newHref, setNewHref] = useState("");
+  const [newIcon, setNewIcon] = useState<WorkspaceIconKey>("link");
+  const [newAccent, setNewAccent] = useState<WorkspaceAccent>("amber");
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const csvInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
+
+  const flash = useCallback((msg: string, undoTrashId?: string) => {
+    setFeedback(msg);
+    setLastTrashedId(undoTrashId ?? null);
+    window.setTimeout(() => {
+      setFeedback((curr) => (curr === msg ? null : curr));
+      setLastTrashedId((curr) => (curr === undoTrashId ? null : curr));
+    }, 4500);
   }, []);
 
-  const removeShortcut = (item: WorkspaceShortcut) => {
-    try {
-      if (item.kind === "style") {
-        const rawId = item.id.replace("style-", "");
-        const raw = localStorage.getItem(STORAGE_KEY_STYLES_LIST);
-        if (raw) {
-          const next = JSON.parse(raw).filter(
-            (s: { id: string }) => s.id !== rawId
-          );
-          localStorage.setItem(STORAGE_KEY_STYLES_LIST, JSON.stringify(next));
-        }
-      } else if (item.kind === "offer") {
-        const rawId = item.id.replace("offer-", "");
-        const raw = localStorage.getItem(STORAGE_KEY_HISTORY);
-        if (raw) {
-          const next = JSON.parse(raw).filter(
-            (o: { id: string }) => o.id !== rawId
-          );
-          localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(next));
-        }
-      }
-    } catch {
-      /* ignore */
+  const [storageReport, setStorageReport] = useState<StorageUsageReport | null>(null);
+
+  const refreshStorageReport = useCallback(() => {
+    setStorageReport(measureBrowserLocalStorage());
+    if (typeof window !== "undefined") {
+      setStorageSnapshot({
+        calcupdf_invoice_history_v1: localStorage.getItem(STORAGE_KEY_INVOICE_HISTORY),
+        calcupdf_offer_history_v1: localStorage.getItem(STORAGE_KEY_HISTORY),
+      });
     }
-    setShortcuts(loadWorkspaceShortcuts());
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setConfig(readStoredConfig());
+      setShortcuts(loadWorkspaceShortcuts(lang));
+      setDeskMeta(loadDeskMeta());
+      setLastBackupAt(readLastBackupAt());
+      setClientNowMs(Date.now());
+      refreshStorageReport();
+      void (async () => {
+        const [h, ih, st] = await Promise.all([
+          hydrateFromIdbIfMissing(STORAGE_KEY_HISTORY),
+          hydrateFromIdbIfMissing(STORAGE_KEY_INVOICE_HISTORY),
+          hydrateFromIdbIfMissing(STORAGE_KEY_STYLES_LIST),
+        ]);
+        if (!active) return;
+        if (h || ih || st) {
+          setShortcuts(loadWorkspaceShortcuts(lang));
+          refreshStorageReport();
+        }
+      })();
+    });
+    return () => {
+      active = false;
+    };
+  }, [lang, refreshStorageReport]);
+
+  useEffect(() => {
+    if (!isEditing) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) refreshStorageReport();
+    });
+    return () => {
+      active = false;
+    };
+  }, [isEditing, shortcuts.length, refreshStorageReport]);
+
+  const handleClearDraftKeys = () => {
+    if (typeof window === "undefined") return;
+    let removed = 0;
+    for (const k of DRAFT_ONLY_STORAGE_KEYS) {
+      try {
+        if (localStorage.getItem(k) !== null) {
+          localStorage.removeItem(k);
+          removed++;
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    setShortcuts(loadWorkspaceShortcuts(lang));
+    refreshStorageReport();
+    flash(
+      removed > 0
+        ? pl
+          ? `Wyczyszczono ${removed} tymczasowych szkiców (zapisane dokumenty bezpieczne)`
+          : `Cleared ${removed} temporary drafts (saved docs intact)`
+        : pl
+          ? "Brak tymczasowych szkiców do usunięcia"
+          : "No temporary drafts to clear"
+    );
   };
 
-  const quickActions =
-    lang === "pl"
-      ? [
-          { label: "Nowa Oferta A4", href: "/generator-ofert", icon: Plus, accent: true },
-          { label: "Faktura VAT", href: "/generator-faktur", icon: Receipt },
-          { label: "Umowa Auta", href: "/umowa-kupna-sprzedazy-samochodu", icon: Car },
-          { label: "Płytki 3D", href: "/kalkulator-plytek", icon: Grid2x2 },
-          { label: "Wynagrodzenia", href: "/kalkulator-wynagrodzen", icon: Wallet },
-        ]
-      : [
-          { label: "New A4 Quote", href: "/generator-ofert", icon: Plus, accent: true },
-          { label: "VAT Invoice", href: "/generator-faktur", icon: Receipt },
-          { label: "Car Contract", href: "/umowa-kupna-sprzedazy-samochodu", icon: Car },
-          { label: "3D Tiles", href: "/kalkulator-plytek", icon: Grid2x2 },
-          { label: "Salary PL", href: "/kalkulator-wynagrodzen", icon: Wallet },
-        ];
+  useEffect(() => {
+    if (showNewFolderBar) {
+      folderInputRef.current?.focus();
+    }
+  }, [showNewFolderBar]);
+
+  const updateConfig = useCallback((updater: (prev: WorkspaceConfig) => WorkspaceConfig) => {
+    setConfig((prev) => {
+      const next = updater(prev);
+      saveStoredConfig(next);
+      return next;
+    });
+  }, []);
+
+  const pinnedTools = useMemo(
+    () =>
+      config.pinnedToolIds
+        .map((id) => WORKSPACE_CATALOG.find((item) => item.id === id))
+        .filter((item): item is (typeof WORKSPACE_CATALOG)[number] => Boolean(item)),
+    [config.pinnedToolIds]
+  );
+
+  const visibleShortcuts = useMemo(
+    () => (config.showSavedShortcuts ? shortcuts : []),
+    [config.showSavedShortcuts, shortcuts]
+  );
+
+  // Unified Desktop Entry List (Documents + Saved Templates + Calculators + Custom + Pinned)
+  const allEntries: ResolvedDesktopEntry[] = useMemo(() => {
+    const entries: ResolvedDesktopEntry[] = [];
+
+    for (const s of visibleShortcuts) {
+      entries.push({
+        id: s.id,
+        kind: "shortcut",
+        title: config.customNames[s.id] || s.label,
+        subtitle: s.meta,
+        href: s.href,
+        external: false,
+        category: s.category,
+        badgeText: badgeForShortcut(s.sourceKind),
+        accentColor: s.accentColor,
+        folderId: config.itemFolders[s.id] ?? null,
+        shortcut: s,
+      });
+    }
+
+    for (const tile of config.customTiles) {
+      entries.push({
+        id: tile.id,
+        kind: "custom",
+        title: config.customNames[tile.id] || tile.label,
+        subtitle: tile.sub || (isExternalHref(tile.href) ? "WWW" : "CalcuPDF"),
+        href: tile.href,
+        external: isExternalHref(tile.href),
+        category: "custom",
+        badgeText: badgeForIconKey(tile.icon),
+        folderId: config.itemFolders[tile.id] ?? null,
+        customTile: tile,
+      });
+    }
+
+    for (const tool of pinnedTools) {
+      const id = `pinned-${tool.id}`;
+      entries.push({
+        id,
+        kind: "pinned",
+        title: config.customNames[id] || (pl ? tool.labelPl : tool.labelEn),
+        subtitle: pl ? tool.subPl : tool.subEn,
+        href: tool.href,
+        external: false,
+        category: tool.category === "doc" ? "document" : "calc",
+        badgeText: badgeForIconKey(tool.icon),
+        folderId: config.itemFolders[id] ?? null,
+        pinnedTool: tool,
+      });
+    }
+
+    return entries;
+  }, [config.customNames, config.customTiles, config.itemFolders, pinnedTools, pl, visibleShortcuts]);
+
+  const folderCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const entry of allEntries) {
+      if (entry.folderId) {
+        counts[entry.folderId] = (counts[entry.folderId] || 0) + 1;
+      }
+    }
+    return counts;
+  }, [allEntries]);
+
+  const activeFolder: WorkspaceFolder | null = useMemo(
+    () => config.folders.find((f) => f.id === activeFolderId) ?? null,
+    [activeFolderId, config.folders]
+  );
+
+  const pinnedIdSet = useMemo(
+    () => new Set(deskMeta.pinnedIds ?? []),
+    [deskMeta.pinnedIds]
+  );
+
+  // Filter & sort visible entries by location, category, status, & search query
+  const filteredEntries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = allEntries
+      .map((entry, idx) => ({
+        ...entry,
+        orderIndex: idx,
+        pinned: pinnedIdSet.has(entry.id),
+      }))
+      .filter((entry) => {
+        if (!q && activeFilter === "all" && statusFilter === "all") {
+          if (activeView === "folder" && activeFolder) {
+            if (entry.folderId !== activeFolder.id) return false;
+          } else if (activeView === "desktop") {
+            if (entry.folderId !== null) return false;
+          }
+        } else if (activeView === "folder" && activeFolder) {
+          if (entry.folderId !== activeFolder.id) return false;
+        }
+
+        if (activeFilter !== "all" && entry.category !== activeFilter) return false;
+        if (statusFilter !== "all") {
+          const entryStatus = deskMeta.statuses[entry.id] ?? "none";
+          if (entryStatus !== statusFilter) return false;
+        }
+        if (q && !`${entry.title} ${entry.subtitle}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    return sortDeskEntries(list, sortMode, lang);
+  }, [activeFilter, activeFolder, activeView, allEntries, deskMeta.statuses, lang, pinnedIdSet, searchQuery, sortMode, statusFilter]);
+
+  const handleSetItemStatus = useCallback(
+    (itemId: string, status: DeskDocStatus) => {
+      setDeskMeta((prev) => {
+        const next = setDeskItemStatus(prev, itemId, status);
+        saveDeskMeta(next);
+        return next;
+      });
+      const meta = getDeskStatusMeta(status);
+      flash(
+        pl
+          ? `Ustawiono status: ${meta.labelPl}`
+          : `Status updated: ${meta.labelEn}`
+      );
+    },
+    [flash, pl]
+  );
+
+  const handleTogglePin = useCallback(
+    (itemId: string) => {
+      setDeskMeta((prev) => {
+        const next = toggleDeskItemPin(prev, itemId);
+        saveDeskMeta(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const handleToggleSelect = useCallback((itemId: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId]
+    );
+  }, []);
+
+  const handleDuplicateEntry = useCallback(
+    (entry: ResolvedDesktopEntry) => {
+      if (!entry.shortcut?.rawId) return;
+      const res = duplicateDeskDocumentInStorage(entry.shortcut.sourceKind, entry.shortcut.rawId);
+      if (!res) {
+        flash(pl ? "Nie można powielić tego typu elementu" : "Cannot duplicate this item");
+        return;
+      }
+      setShortcuts(loadWorkspaceShortcuts(lang));
+      refreshStorageReport();
+      flash(
+        pl
+          ? `Utworzono kopię ${res.newDocNumber} na dzisiejszą datę`
+          : `Created copy ${res.newDocNumber} for today`
+      );
+    },
+    [flash, lang, pl, refreshStorageReport]
+  );
+
+  const handleBulkStatus = useCallback(
+    (status: DeskDocStatus) => {
+      if (selectedIds.length === 0) return;
+      setDeskMeta((prev) => {
+        const next = setDeskBulkStatus(prev, selectedIds, status);
+        saveDeskMeta(next);
+        return next;
+      });
+      const meta = getDeskStatusMeta(status);
+      flash(
+        pl
+          ? `Zmieniono status dla ${selectedIds.length} dokumentów → ${meta.labelPl}`
+          : `Updated ${selectedIds.length} items → ${meta.labelEn}`
+      );
+      setSelectedIds([]);
+    },
+    [flash, pl, selectedIds]
+  );
+
+  const handleBulkMoveToFolder = useCallback(
+    (folderId: string | null) => {
+      if (selectedIds.length === 0) return;
+      updateConfig((prev) => {
+        let next = prev;
+        for (const id of selectedIds) {
+          next = moveItemToFolder(next, id, folderId);
+        }
+        return next;
+      });
+      flash(
+        pl
+          ? `Przeniesiono ${selectedIds.length} dokumentów`
+          : `Moved ${selectedIds.length} items`
+      );
+      setSelectedIds([]);
+    },
+    [flash, pl, selectedIds, updateConfig]
+  );
+
+  const handleExportSalesCsv = useCallback(
+    (onlySelected = false) => {
+      const filterSet = onlySelected && selectedIds.length > 0 ? new Set(selectedIds) : undefined;
+      const csv = buildSalesRegisterCsv(storageSnapshot, deskMeta.statuses, filterSet);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `calcupdf-rejestr-sprzedazy-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      flash(
+        pl
+          ? "Pobrano rejestr sprzedaży CSV dla księgowej"
+          : "Downloaded Sales Register CSV"
+      );
+    },
+    [deskMeta.statuses, flash, pl, selectedIds, storageSnapshot]
+  );
+
+  const monthPrefix = useMemo(
+    () => (clientNowMs ? new Date(clientNowMs).toISOString().slice(0, 7) : ""),
+    [clientNowMs]
+  );
+
+  const financeSummary = useMemo(
+    () =>
+      monthPrefix
+        ? computeDeskFinancialSummary(storageSnapshot, deskMeta.statuses, monthPrefix)
+        : null,
+    [deskMeta.statuses, monthPrefix, storageSnapshot]
+  );
+
+  const isTableView = deskMeta.viewMode === "table";
+
+  const quickLookEntry = useMemo(
+    () => allEntries.find((e) => e.id === quickLookEntryId) ?? null,
+    [allEntries, quickLookEntryId]
+  );
+
+  const showBackupBanner = useMemo(
+    () =>
+      clientNowMs !== null &&
+      !reminderDismissed &&
+      shouldShowBackupReminder(allEntries.length, lastBackupAt, clientNowMs),
+    [allEntries.length, clientNowMs, lastBackupAt, reminderDismissed]
+  );
+
+  const daysSinceBackup = useMemo(
+    () => (clientNowMs !== null ? getDaysSinceBackup(lastBackupAt, clientNowMs) : null),
+    [clientNowMs, lastBackupAt]
+  );
+
+  const visibleFolders = useMemo(() => {
+    if (activeView !== "desktop" || activeFilter !== "all") return [];
+    const q = searchQuery.trim().toLowerCase();
+    return config.folders.filter((f) => !q || f.name.toLowerCase().includes(q));
+  }, [activeFilter, activeView, config.folders, searchQuery]);
+
+  const totalCollected = allEntries.length + config.folders.length;
+  const trashCount = config.trash.length;
+
+  const templateCount = allEntries.filter((e) => e.category === "template").length;
+  const documentCount = allEntries.filter((e) => e.category === "document").length;
+  const calcCount = allEntries.filter((e) => e.category === "calc").length;
+  const customCount = allEntries.filter((e) => e.category === "custom").length;
+
+  const handleCreateFolder = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = newFolderName.trim();
+    if (!cleaned) return;
+    updateConfig((prev) => createWorkspaceFolder(prev, cleaned, newFolderColor));
+    setNewFolderName("");
+    setShowNewFolderBar(false);
+    flash(pl ? `Utworzono folder „${cleaned}”` : `Created folder “${cleaned}”`);
+  };
+
+  const handleMoveEntryToTrash = (entry: ResolvedDesktopEntry) => {
+    let trashEntry: TrashedWorkspaceItem;
+
+    if (entry.kind === "shortcut" && entry.shortcut) {
+      const backup = snapshotShortcutStorageBackup(entry.shortcut);
+      removeWorkspaceShortcutFromStorage(entry.shortcut);
+      setShortcuts(loadWorkspaceShortcuts(lang));
+      trashEntry = {
+        id: entry.id,
+        kind: "shortcut",
+        title: entry.title,
+        subtitle: entry.subtitle,
+        href: entry.href,
+        deletedAt: new Date().toISOString(),
+        restorePayload: { storageBackup: backup },
+      };
+    } else if (entry.kind === "custom" && entry.customTile) {
+      trashEntry = {
+        id: entry.id,
+        kind: "custom",
+        title: entry.title,
+        subtitle: entry.subtitle,
+        href: entry.href,
+        icon: entry.customTile.icon,
+        accent: entry.customTile.accent,
+        deletedAt: new Date().toISOString(),
+        restorePayload: { customTile: entry.customTile },
+      };
+    } else {
+      trashEntry = {
+        id: entry.id,
+        kind: "pinned",
+        title: entry.title,
+        subtitle: entry.subtitle,
+        href: entry.href,
+        icon: entry.pinnedTool?.icon,
+        accent: entry.pinnedTool?.accent,
+        deletedAt: new Date().toISOString(),
+        restorePayload: { pinnedToolId: entry.pinnedTool?.id },
+      };
+    }
+
+    updateConfig((prev) => pushItemToTrash(prev, trashEntry));
+    flash(
+      pl ? `Przeniesiono „${entry.title}” do kosza` : `Moved “${entry.title}” to Trash`,
+      trashEntry.id
+    );
+  };
+
+  const handleTrashById = (draggedId: string) => {
+    const folderMatch = config.folders.find((f) => f.id === draggedId);
+    if (folderMatch) {
+      updateConfig((prev) => moveFolderToTrash(prev, folderMatch.id));
+      flash(
+        pl ? `Folder „${folderMatch.name}” przeniesiony do kosza` : `Moved folder to Trash`,
+        folderMatch.id
+      );
+      return;
+    }
+    const entryMatch = allEntries.find((e) => e.id === draggedId);
+    if (entryMatch) {
+      handleMoveEntryToTrash(entryMatch);
+    }
+  };
+
+  const handleRestoreFromTrash = (trashId: string) => {
+    const { nextConfig, restoredItem } = restoreTrashedItemFromConfig(config, trashId);
+    if (!restoredItem) return;
+    if (restoredItem.kind === "shortcut" && restoredItem.restorePayload?.storageBackup) {
+      restoreShortcutStorageBackup(restoredItem.restorePayload.storageBackup);
+      setShortcuts(loadWorkspaceShortcuts(lang));
+    }
+    updateConfig(() => nextConfig);
+    flash(
+      pl ? `Przywrócono „${restoredItem.title}”` : `Restored “${restoredItem.title}”`
+    );
+  };
+
+  const handleEmptyTrash = () => {
+    updateConfig((prev) => emptyWorkspaceTrash(prev));
+    flash(pl ? "Opróżniono kosz" : "Trash emptied");
+  };
+
+  const handleAddCustomTile = (e: React.FormEvent) => {
+    e.preventDefault();
+    const label = newLabel.trim().slice(0, 40);
+    const safeHref = sanitizeWorkspaceHref(newHref);
+
+    if (!label) {
+      setFormError(pl ? "Podaj nazwę skrótu." : "Enter a shortcut name.");
+      return;
+    }
+    if (!safeHref) {
+      setFormError(
+        pl
+          ? "Podaj poprawny adres (np. /generator-cmr lub https://twojafirma.pl)."
+          : "Enter a valid URL (e.g. /generator-cmr or https://example.com)."
+      );
+      return;
+    }
+
+    const tile: CustomWorkspaceTile = {
+      id: `custom-${Date.now()}`,
+      label,
+      sub: newSub.trim().slice(0, 56),
+      href: safeHref,
+      icon: newIcon,
+      accent: newAccent,
+    };
+
+    updateConfig((prev) => ({
+      ...prev,
+      customTiles: [...prev.customTiles, tile].slice(0, 12),
+    }));
+
+    setNewLabel("");
+    setNewSub("");
+    setNewHref("");
+    setFormError(null);
+    flash(pl ? "Dodano własny plik / skrót na biurko" : "Added shortcut to Desktop");
+  };
+
+  const handleExportBackup = () => {
+    try {
+      const payload = collectAllCalcupdfLocalStorage();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `calcupdf-pelna-kopia-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const nowIso = new Date().toISOString();
+      markBackupExported(nowIso);
+      setLastBackupAt(nowIso);
+      setReminderDismissed(true);
+      const count = Object.keys(payload.entries).length;
+      flash(
+        pl
+          ? `Wyeksportowano pełną kopię (${count} sekcji danych)`
+          : `Exported full backup (${count} data sections)`
+      );
+    } catch {
+      flash(pl ? "Nie udało się wyeksportować" : "Export failed");
+    }
+  };
+
+  const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const rawText = String(reader.result || "{}");
+        try {
+          const maybeVault = JSON.parse(rawText) as { format?: unknown };
+          if (maybeVault && maybeVault.format === "calcupdf-encrypted-vault") {
+            setEncryptedModalOpen(true);
+            flash(
+              pl
+                ? "Wykryto zaszyfrowany sejf .calcupdf — wpisz hasło w oknie Szyfrowana kopia."
+                : "Encrypted .calcupdf vault detected — enter your password in Encrypted Backup."
+            );
+            return;
+          }
+        } catch {
+          /* continue to standard validator */
+        }
+        const fullCheck = parseAndValidateBackupPayload(rawText);
+        if (fullCheck.ok) {
+          const restoredCount = applyCalcupdfBackupEntries(fullCheck.entries);
+          setConfig(readStoredConfig());
+          setShortcuts(loadWorkspaceShortcuts(lang));
+          setFormError(null);
+          const s = fullCheck.summary;
+          const detail = s
+            ? ` · oferty: ${s.offersCount}, faktury: ${s.invoicesCount}, kontrahenci: ${s.contractorsCount}`
+            : "";
+          const checkTag = fullCheck.checksumValid ? " ✓ suma OK" : "";
+          flash(
+            pl
+              ? `Przywrócono v${fullCheck.schemaVersion ?? 1} (${restoredCount} sekcji${detail})${checkTag}`
+              : `Restored v${fullCheck.schemaVersion ?? 1} (${restoredCount} sections)${fullCheck.checksumValid ? " ✓" : ""}`
+          );
+          return;
+        }
+        // Backward compatibility with legacy workspace-layout-only JSON
+        const parsed = parseWorkspaceConfig(JSON.parse(rawText));
+        updateConfig(() => parsed);
+        setFormError(null);
+        flash(pl ? "Wczytano układ biurka" : "Workspace layout restored");
+      } catch {
+        setFormError(pl ? "Nieprawidłowy plik JSON." : "Invalid JSON file.");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  const handleExportContractorsCsv = () => {
+    const list = loadContractors();
+    if (list.length === 0) {
+      flash(pl ? "Brak zapisanych kontrahentów do eksportu" : "No saved contractors to export");
+      return;
+    }
+    const csv = exportContractorsCsv(list);
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `calcupdf-kontrahenci-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    flash(
+      pl
+        ? `Wyeksportowano ${list.length} kontrahentów (CSV)`
+        : `Exported ${list.length} contractors (CSV)`
+    );
+  };
+
+  const handleImportContractorsCsv = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const text = String(reader.result || "");
+        const existing = loadContractors();
+        const { list, imported } = importContractorsCsv(existing, text);
+        if (imported === 0) {
+          setFormError(
+            pl ? "Nie znaleziono poprawnych wierszy CSV (name;nip;address)." : "No valid CSV rows found."
+          );
+          return;
+        }
+        saveContractors(list);
+        setFormError(null);
+        flash(
+          pl
+            ? `Zaimportowano ${imported} kontrahentów z CSV`
+            : `Imported ${imported} contractors from CSV`
+        );
+      } catch {
+        setFormError(pl ? "Nie udało się odczytać pliku CSV." : "Failed to read CSV file.");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  const handleReset = () => {
+    updateConfig(() => ({
+      ...DEFAULT_WORKSPACE_CONFIG,
+      pinnedToolIds: [],
+      customTiles: [],
+      folders: [],
+      customNames: {},
+      itemFolders: {},
+      trash: [],
+    }));
+    setActiveView("desktop");
+    setActiveFolderId(null);
+    setActiveFilter("all");
+    setFormError(null);
+    flash(pl ? "Przywrócono domyślne biurko" : "Workspace reset");
+  };
+
+  const titleDisplay =
+    config.deskTitle.trim() || (pl ? "Moje Biurko · Pulpit roboczy" : "My Desk · Workspace");
+
+  const filterTabs: Array<{ id: DeskFilter; label: string; count: number }> = [
+    { id: "all", label: pl ? "Pulpit" : "Desktop", count: totalCollected },
+    { id: "document", label: pl ? "Dokumenty" : "Documents", count: documentCount },
+    { id: "template", label: pl ? "Szablony" : "Templates", count: templateCount },
+    { id: "calc", label: pl ? "Kalkulacje" : "Calculations", count: calcCount },
+    { id: "custom", label: pl ? "Własne" : "Custom", count: customCount },
+  ];
 
   return (
-    <section id="moje-biurko" className="mb-6 scroll-mt-24 animate-fade-in">
-      <div className="obsidian-2k27 relative overflow-hidden rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 text-white ring-1 ring-inset ring-white/10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-amber-500/20 blur-2xl"
-        />
-
-        {/* Header Row */}
-        <div className="relative mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-amber-400" />
-            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-              {shortcuts.length > 0
-                ? lang === "pl"
-                  ? "Moje Biurko · Zapisane skróty i szybki start"
-                  : "My Desk · Saved Shortcuts & Quick Start"
-                : lang === "pl"
-                  ? "Moje Biurko · Szybki Start"
-                  : "My Desk · Quick Launch"}
-            </span>
-          </div>
-          <span className="text-[11px] text-slate-400">
-            {shortcuts.length > 0
-              ? lang === "pl"
-                ? `${shortcuts.length} zapisanych lokalnie`
-                : `${shortcuts.length} saved locally`
-              : lang === "pl"
-                ? "Zapisz własny styl lub ofertę — pojawią się tutaj automatycznie"
-                : "Save any style or offer — your shortcuts will appear here"}
-          </span>
-        </div>
-
-        {/* Interactive Quick-Launch Row (always visible for every visitor) */}
-        <div className="relative flex flex-wrap items-center gap-2">
-          {quickActions.map((act) => {
-            const Icon = act.icon;
-            return (
-              <Link
-                key={act.href}
-                href={act.href}
-                className={`group inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
-                  act.accent
-                    ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm hover:from-amber-600 hover:to-orange-600"
-                    : "border border-white/15 bg-white/10 text-white hover:border-amber-400/60 hover:bg-white/20"
-                }`}
+    <section id="moje-biurko" className="mb-8 scroll-mt-32 sm:scroll-mt-24 animate-fade-in">
+      <div className="overflow-visible rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#10141B] shadow-[0_20px_46px_-26px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_60px_-28px_rgba(0,0,0,0.85)]">
+        {/* TOP WINDOW BAR (macOS Finder / Windows Explorer Style) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-3xl border-b border-slate-200/75 dark:border-white/[0.07] bg-gradient-to-b from-white to-[#FCFBF9] dark:from-[#121721] dark:to-[#10141B] px-5 py-4 sm:px-7">
+          {/* Left: Title or Breadcrumbs */}
+          <div className="flex items-center gap-3 min-w-0">
+            {activeView === "desktop" ? (
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-950 dark:bg-[#DFA44C]/14 dark:ring-1 dark:ring-[#DFA44C]/35 text-amber-400 dark:text-[#E4AB52]">
+                <Monitor className="h-5 w-5" />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveView("desktop");
+                  setActiveFolderId(null);
+                }}
+                aria-label={pl ? "Wróć na pulpit główny" : "Back to Desktop"}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#171D28] text-slate-700 dark:text-[#DCE2EC] hover:bg-slate-100 dark:hover:bg-[#1F2736] hover:text-slate-950 dark:hover:text-[#F5DCAB]"
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span>{act.label}</span>
-              </Link>
-            );
-          })}
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+            )}
 
-          {/* Personal Saved Shortcuts (when user has saved styles/offers/car/calcs) */}
-          {shortcuts.length > 0 && (
-            <>
-              <span className="hidden sm:inline-block h-5 w-px bg-white/15 mx-1" />
-              {shortcuts.map((item) => (
-                <div
-                  key={item.id}
-                  className="inline-flex items-center overflow-hidden rounded-xl border border-amber-400/30 bg-amber-500/10 text-xs font-semibold text-amber-100 transition-all hover:border-amber-400/70"
-                >
-                  <Link
-                    href={item.href}
-                    className="group inline-flex items-center gap-2 px-3 py-1.5 hover:bg-white/10"
-                  >
-                    {item.kind === "style" ? (
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-white/60"
-                        style={{
-                          backgroundColor: item.accentColor || "#F59E0B",
-                        }}
-                      />
-                    ) : item.kind === "offer" ? (
-                      <FileText className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                    ) : (
-                      <Calculator className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                    )}
-
-                    <span className="max-w-[160px] truncate">{item.label}</span>
-
-                    <ArrowUpRight className="h-3.5 w-3.5 text-amber-300/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-amber-300" />
-                  </Link>
-
-                  {(item.kind === "style" || item.kind === "offer") && (
+            <div className="min-w-0">
+              {activeView === "trash" ? (
+                <>
+                  <div className="flex items-center gap-2 text-base sm:text-lg font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
                     <button
                       type="button"
-                      onClick={() => removeShortcut(item)}
-                      title={lang === "pl" ? "Usuń skrót" : "Remove shortcut"}
-                      className="border-l border-white/10 px-2 py-1.5 text-slate-400 hover:bg-red-500/20 hover:text-red-300"
+                      onClick={() => {
+                        setActiveView("desktop");
+                        setActiveFolderId(null);
+                      }}
+                      className="text-slate-400 dark:text-[#8E98AB] hover:text-slate-800 dark:hover:text-[#F5DCAB]"
                     >
-                      <X className="h-3 w-3" />
+                      {pl ? "Pulpit" : "Desktop"}
                     </button>
+                    <span className="text-slate-300 dark:text-white/25">/</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Trash2 className="h-4 w-4 text-slate-600 dark:text-[#E4AB52]" />
+                      {pl ? "Kosz" : "Recycle Bin"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-[#9CA6B8] tabular-nums">
+                    {pl
+                      ? `${trashCount} ${trashCount === 1 ? "element" : "elementów"} w koszu · Możesz przywrócić w 1 kliknięciu`
+                      : `${trashCount} items in Trash · Restore any file anytime`}
+                  </p>
+                </>
+              ) : activeView === "folder" && activeFolder ? (
+                <>
+                  <div className="flex items-center gap-2 text-base sm:text-lg font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2] truncate">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveView("desktop");
+                        setActiveFolderId(null);
+                      }}
+                      className="text-slate-400 dark:text-[#8E98AB] hover:text-slate-800 dark:hover:text-[#F5DCAB] shrink-0"
+                    >
+                      {pl ? "Pulpit" : "Desktop"}
+                    </button>
+                    <span className="text-slate-300 dark:text-white/25 shrink-0">/</span>
+                    <span className="inline-flex items-center gap-1.5 truncate">
+                      <FolderOpen className="h-4 w-4 text-amber-600 dark:text-[#E4AB52] shrink-0" />
+                      <span className="truncate">{activeFolder.name}</span>
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-[#9CA6B8] tabular-nums">
+                    {pl
+                      ? `${folderCounts[activeFolder.id] || 0} plików w tym folderze`
+                      : `${folderCounts[activeFolder.id] || 0} files in this folder`}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2 className="text-base sm:text-xl font-extrabold leading-snug tracking-tight text-slate-950 dark:text-[#F6F5F2] truncate">
+                    {titleDisplay}
+                  </h2>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-[#9CA6B8]">
+                    <span className="tabular-nums font-medium text-slate-700 dark:text-[#DCE2EC]">
+                      {pl
+                        ? `${allEntries.length} ${
+                            allEntries.length === 1
+                              ? "dokument"
+                              : allEntries.length >= 2 && allEntries.length <= 4
+                                ? "dokumenty"
+                                : "dokumentów"
+                          } · ${config.folders.length} ${
+                            config.folders.length === 1
+                              ? "folder"
+                              : config.folders.length >= 2 && config.folders.length <= 4
+                                ? "foldery"
+                                : "folderów"
+                          }`
+                        : `${allEntries.length} ${allEntries.length === 1 ? "file" : "files"} · ${config.folders.length} ${config.folders.length === 1 ? "folder" : "folders"}`}
+                    </span>
+                    <span className="hidden sm:inline" aria-hidden="true">·</span>
+                    <span className="hidden sm:inline">
+                      {pl
+                        ? "Twoja praca zapisuje się tutaj automatycznie"
+                        : "Your work saves here automatically"}
+                    </span>
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Right Toolbar — wraps cleanly on 390px mobile with zero clipping */}
+          <div className="flex w-full sm:w-auto flex-wrap items-center gap-1.5 sm:gap-2">
+            {feedback && (
+              <span className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-400/35 bg-emerald-50 dark:bg-emerald-500/12 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200 whitespace-nowrap">
+                <Check className="h-3.5 w-3.5 shrink-0" />
+                <span>{feedback}</span>
+                {lastTrashedId && (
+                  <button
+                    type="button"
+                    onClick={() => handleRestoreFromTrash(lastTrashedId)}
+                    className="underline font-bold hover:text-emerald-950 dark:hover:text-white"
+                  >
+                    {pl ? "Cofnij" : "Undo"}
+                  </button>
+                )}
+              </span>
+            )}
+
+            {/* Quick Search */}
+            {totalCollected > 0 && activeView !== "trash" && (
+              <div className="relative flex-1 min-w-[140px] sm:flex-initial">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-[#8E98AB]" />
+                <input
+                  type="search"
+                  data-testid="workspace-search-input"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={pl ? "Szukaj pliku..." : "Search files..."}
+                  aria-label={pl ? "Szukaj pliku na biurku" : "Search files on desk"}
+                  className="w-full sm:w-40 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#141923] py-1.5 pl-8 pr-2.5 text-xs text-slate-800 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#7D879A] focus:border-amber-400 dark:focus:border-[#DFA44C] focus:bg-white dark:focus:bg-[#171D28] focus:outline-none"
+                />
+              </div>
+            )}
+
+            {/* View Mode Toggle: Ikony | Lista | Tabela */}
+            {activeView !== "trash" && (
+              <div className="inline-flex items-center rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] p-0.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateConfig((prev) => ({ ...prev, layout: "cards" }));
+                    setDeskMeta((prev) => {
+                      const next = { ...prev, viewMode: "grid" as const };
+                      saveDeskMeta(next);
+                      return next;
+                    });
+                  }}
+                  title={pl ? "Widok ikon pulpitu" : "Desktop icons view"}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    !isTableView && config.layout === "cards"
+                      ? "bg-white dark:bg-[#232B3A] text-slate-900 dark:text-[#F5DCAB] shadow-xs"
+                      : "text-slate-500 dark:text-[#9CA6B8] hover:text-slate-900 dark:hover:text-[#F4F5F7]"
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{pl ? "Ikony" : "Icons"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateConfig((prev) => ({ ...prev, layout: "compact" }));
+                    setDeskMeta((prev) => {
+                      const next = { ...prev, viewMode: "grid" as const };
+                      saveDeskMeta(next);
+                      return next;
+                    });
+                  }}
+                  title={pl ? "Widok listy plików" : "List view"}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    !isTableView && config.layout === "compact"
+                      ? "bg-white dark:bg-[#232B3A] text-slate-900 dark:text-[#F5DCAB] shadow-xs"
+                      : "text-slate-500 dark:text-[#9CA6B8] hover:text-slate-900 dark:hover:text-[#F4F5F7]"
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{pl ? "Lista" : "List"}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="workspace-table-view-btn"
+                  onClick={() => {
+                    setDeskMeta((prev) => {
+                      const next = { ...prev, viewMode: "table" as const };
+                      saveDeskMeta(next);
+                      return next;
+                    });
+                  }}
+                  title={pl ? "Widok tabeli księgowej" : "Table view"}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    isTableView
+                      ? "bg-white dark:bg-[#232B3A] text-slate-900 dark:text-[#F5DCAB] shadow-xs"
+                      : "text-slate-500 dark:text-[#9CA6B8] hover:text-slate-900 dark:hover:text-[#F4F5F7]"
+                  }`}
+                >
+                  <Table2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{pl ? "Tabela" : "Table"}</span>
+                </button>
+              </div>
+            )}
+
+            {/* + New Folder */}
+            {activeView !== "trash" && (
+              <button
+                type="button"
+                data-testid="workspace-new-folder-btn"
+                onClick={() => setShowNewFolderBar((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  showNewFolderBar
+                    ? "border-amber-400 dark:border-[#DFA44C] bg-amber-50 dark:bg-[#DFA44C]/18 text-amber-950 dark:text-[#F5DCAB]"
+                    : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-[#DFA44C]/40 hover:text-slate-950 dark:hover:text-[#F5DCAB]"
+                }`}
+              >
+                <FolderPlus className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
+                <span className="hidden sm:inline">{pl ? "Nowy folder" : "New folder"}</span>
+              </button>
+            )}
+
+            {/* Kosz (Trash) Switch */}
+            <button
+              type="button"
+              data-testid="workspace-trash-btn"
+              onClick={() => {
+                if (activeView === "trash") {
+                  setActiveView("desktop");
+                } else {
+                  setActiveView("trash");
+                  setActiveFolderId(null);
+                }
+              }}
+              className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                activeView === "trash"
+                  ? "border-slate-900 dark:border-[#DFA44C] bg-slate-950 dark:bg-[#DFA44C] text-white dark:text-[#090B0F]"
+                  : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-white/25 hover:text-slate-950 dark:hover:text-[#F5DCAB]"
+              }`}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>{pl ? "Kosz" : "Trash"}</span>
+              <span
+                className={`tabular-nums text-[11px] ${
+                  activeView === "trash" ? "text-amber-300 dark:text-[#090B0F]/80" : "text-slate-400 dark:text-[#8E98AB]"
+                }`}
+              >
+                ({trashCount})
+              </span>
+            </button>
+
+            {/* Quick Note Toggle */}
+            <button
+              type="button"
+              onClick={() => updateConfig((prev) => ({ ...prev, showNote: !prev.showNote }))}
+              aria-label={pl ? "Notatka firmowa" : "Business note"}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                config.showNote
+                  ? "border-amber-300 dark:border-[#DFA44C]/50 bg-amber-50 dark:bg-[#DFA44C]/18 text-amber-900 dark:text-[#F5DCAB]"
+                  : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-white/25 hover:text-slate-950 dark:hover:text-[#F5DCAB]"
+              }`}
+            >
+              <StickyNote className="h-3.5 w-3.5" />
+              <span className="hidden lg:inline">{pl ? "Notatka" : "Note"}</span>
+            </button>
+
+            {/* Customize & Add Shortcuts Drawer Toggle */}
+            <button
+              type="button"
+              data-testid="workspace-customize-btn"
+              onClick={() => {
+                setIsEditing((prev) => !prev);
+                setFormError(null);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                isEditing
+                  ? "border-slate-900 dark:border-[#DFA44C] bg-slate-950 dark:bg-[#DFA44C] text-white dark:text-[#090B0F]"
+                  : "border-amber-300/90 dark:border-[#DFA44C]/35 bg-amber-50/70 dark:bg-[#DFA44C]/12 text-amber-950 dark:text-[#F5DCAB] hover:border-amber-400 dark:hover:border-[#E4AB52] hover:bg-amber-50 dark:hover:bg-[#DFA44C]/20"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{isEditing ? (pl ? "Gotowe" : "Done") : pl ? "Dostosuj" : "Customize"}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 30-day JSON backup reminder strip */}
+        {showBackupBanner && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/70 dark:border-[#DFA44C]/25 bg-amber-50/65 dark:bg-[#DFA44C]/10 px-5 py-2.5 text-xs text-amber-950 dark:text-[#F5DCAB] sm:px-7">
+            <span className="font-medium">
+              {daysSinceBackup !== null
+                ? pl
+                  ? `Ostatnia kopia zapasowa była ${daysSinceBackup} dni temu. Pobierz plik JSON, aby zabezpieczyć dokumenty.`
+                  : `Last backup was ${daysSinceBackup} days ago. Download a JSON backup to keep your documents safe.`
+                : pl
+                  ? "Masz zapisane dokumenty lokalnie w przeglądarce. Pobierz szybką kopię JSON na zapas."
+                  : "You have documents saved locally in this browser. Download a quick JSON backup for safety."}
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleExportBackup}
+                className="inline-flex items-center gap-1 rounded-lg bg-slate-950 dark:bg-[#DFA44C] px-2.5 py-1 text-[11px] font-bold text-white dark:text-[#090B0F] hover:bg-slate-800 dark:hover:bg-[#EFC073]"
+              >
+                <Download className="h-3 w-3" />
+                <span>{pl ? "Pobierz kopię JSON" : "Download JSON"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setReminderDismissed(true)}
+                aria-label={pl ? "Ukryj przypomnienie" : "Dismiss reminder"}
+                className="rounded-lg p-1 text-amber-800/70 dark:text-[#F5DCAB]/70 hover:bg-amber-100/70 dark:hover:bg-white/10"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Inline New Folder Creation Bar */}
+        {showNewFolderBar && activeView !== "trash" && (
+          <form
+            onSubmit={handleCreateFolder}
+            className="flex flex-wrap items-center gap-2.5 border-b border-slate-100 dark:border-white/[0.07] bg-amber-50/40 dark:bg-[#141923] px-5 py-3 sm:px-7"
+          >
+            <FolderPlus className="h-4 w-4 text-amber-600 dark:text-[#E4AB52] shrink-0" />
+            <input
+              ref={folderInputRef}
+              type="text"
+              maxLength={36}
+              value={newFolderName}
+              onChange={(e) => setNewFolderName(e.target.value)}
+              placeholder={pl ? "Nazwa folderu (np. Klienci 2026, Remont)" : "Folder name (e.g. Clients 2026)"}
+              className="min-w-[200px] flex-1 max-w-xs rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0D1118] px-3 py-1.5 text-xs text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#7D879A] focus:border-amber-400 dark:focus:border-[#DFA44C] focus:outline-none"
+            />
+            <div className="flex items-center gap-1.5">
+              {FOLDER_COLORS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setNewFolderColor(c.id)}
+                  aria-label={pl ? c.labelPl : c.labelEn}
+                  className={`h-6 w-6 rounded-full flex items-center justify-center transition-transform ${
+                    newFolderColor === c.id ? "ring-2 ring-slate-900 dark:ring-[#F5DCAB] scale-110" : "opacity-75 hover:opacity-100"
+                  }`}
+                >
+                  <span className={`h-4 w-4 rounded-full ${c.dot}`} />
+                </button>
+              ))}
+            </div>
+            <button
+              type="submit"
+              className="rounded-xl bg-slate-950 dark:bg-[#DFA44C] px-3.5 py-1.5 text-xs font-bold text-white dark:text-[#090B0F] hover:bg-slate-800 dark:hover:bg-[#EFC073] whitespace-nowrap"
+            >
+              {pl ? "Utwórz folder" : "Create folder"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowNewFolderBar(false)}
+              aria-label={pl ? "Zamknij" : "Close"}
+              className="rounded-xl p-1.5 text-slate-400 hover:bg-white dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </form>
+        )}
+
+        {/* Filter Tabs + Status Filter + Sort Row */}
+        {activeView === "desktop" && totalCollected > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-white/[0.07] px-5 py-2.5 sm:px-7 overflow-x-auto">
+            <div className="flex items-center gap-1.5">
+              {filterTabs.map((tab) => {
+                const active = activeFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveFilter(tab.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                      active
+                        ? "bg-slate-950 dark:bg-[#DFA44C] text-white dark:text-[#090B0F]"
+                        : "bg-slate-100/80 dark:bg-[#161C27] text-slate-600 dark:text-[#A7B1C2] hover:bg-slate-200/70 dark:hover:bg-[#1E2635] hover:text-slate-950 dark:hover:text-[#F4F5F7]"
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={`tabular-nums text-[11px] ${
+                        active ? "text-amber-300 dark:text-[#090B0F]/75" : "text-slate-400 dark:text-[#8E98AB]"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <select
+                aria-label={pl ? "Filtr statusu dokumentów" : "Filter by document status"}
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as DeskDocStatus | "all")}
+                className="rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-2 py-1 text-[11px] font-semibold text-slate-700 dark:text-[#DCE2EC] focus:border-amber-400 dark:focus:border-[#DFA44C] focus:outline-none"
+              >
+                <option value="all">{pl ? "Status: Wszystkie" : "Status: All"}</option>
+                {DESK_STATUS_OPTIONS.filter((s) => s.id !== "none").map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {pl ? s.labelPl : s.labelEn}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label={pl ? "Sortuj dokumenty" : "Sort documents"}
+                value={sortMode}
+                onChange={(e) => setSortMode(e.target.value as DeskSortMode)}
+                className="rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-2 py-1 text-[11px] font-semibold text-slate-700 dark:text-[#DCE2EC] focus:border-amber-400 dark:focus:border-[#DFA44C] focus:outline-none"
+              >
+                <option value="newest">{pl ? "Sortuj: Najnowsze" : "Sort: Newest"}</option>
+                <option value="name">{pl ? "Sortuj: Nazwa A–Z" : "Sort: Name A–Z"}</option>
+                <option value="type">{pl ? "Sortuj: Typ" : "Sort: Type"}</option>
+              </select>
+              {financeSummary?.hasData && (
+                <button
+                  type="button"
+                  onClick={() => handleExportSalesCsv(false)}
+                  title={pl ? "Eksportuj rejestr sprzedaży CSV dla księgowej" : "Export Sales CSV"}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-amber-400 dark:hover:border-[#DFA44C]/50 whitespace-nowrap"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600 dark:text-[#E4AB52]" />
+                  <span className="hidden md:inline">{pl ? "Rejestr CSV" : "Sales CSV"}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Local Monthly Financial Summary Strip (collapsible) */}
+        {activeView !== "trash" && financeSummary?.hasData && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-white/[0.07] bg-white/80 dark:bg-[#111620] px-5 py-2 sm:px-7">
+            {deskMeta.hideFinanceStrip ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setDeskMeta((prev) => {
+                    const next = { ...prev, hideFinanceStrip: false };
+                    saveDeskMeta(next);
+                    return next;
+                  })
+                }
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-[#9CA6B8] hover:text-slate-900 dark:hover:text-[#F5DCAB]"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>{pl ? "Pokaż podsumowanie finansowe" : "Show financial summary"}</span>
+              </button>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs tabular-nums">
+                  <span className="text-slate-500 dark:text-[#9CA6B8]">
+                    {pl ? `Miesiąc (${financeSummary.monthLabel}):` : `Month (${financeSummary.monthLabel}):`}{" "}
+                    <strong className="font-bold text-slate-950 dark:text-[#F4F5F7]">
+                      {financeSummary.totalMonthPln.toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł
+                    </strong>
+                  </span>
+                  <span className="text-slate-500 dark:text-[#9CA6B8]">
+                    {pl ? "Do zapłaty:" : "Unpaid:"}{" "}
+                    <strong className="font-bold text-amber-700 dark:text-[#E4AB52]">
+                      {financeSummary.unpaidPln.toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł
+                    </strong>
+                  </span>
+                  <span className="text-slate-500 dark:text-[#9CA6B8]">
+                    {pl ? "Opłacone:" : "Paid:"}{" "}
+                    <strong className="font-bold text-emerald-700 dark:text-emerald-400">
+                      {financeSummary.paidPln.toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł
+                    </strong>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDeskMeta((prev) => {
+                      const next = { ...prev, hideFinanceStrip: true };
+                      saveDeskMeta(next);
+                      return next;
+                    })
+                  }
+                  aria-label={pl ? "Ukryj podsumowanie finansowe" : "Hide financial summary"}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-800 dark:hover:text-[#F4F5F7]"
+                >
+                  <EyeOff className="h-3 w-3" />
+                  <span className="hidden sm:inline">{pl ? "Ukryj" : "Hide"}</span>
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Bulk Actions Bar when 1+ items selected */}
+        {selectedIds.length > 0 && activeView !== "trash" && (
+          <div
+            data-testid="workspace-bulk-bar"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/70 dark:border-[#DFA44C]/35 bg-amber-50/90 dark:bg-[#191E2A] px-5 py-2.5 text-xs sm:px-7"
+          >
+            <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-[#F5DCAB]">
+              <span>
+                {pl ? `Zaznaczono: ${selectedIds.length}` : `Selected: ${selectedIds.length}`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="text-[11px] font-semibold text-slate-500 dark:text-[#9CA6B8] underline hover:text-slate-900 dark:hover:text-white"
+              >
+                {pl ? "Wyczyść" : "Clear"}
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleBulkStatus("paid")}
+                className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+              >
+                {pl ? "Oznacz: Opłacono" : "Mark Paid"}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBulkStatus("sent")}
+                className="rounded-lg bg-amber-600 dark:bg-[#DFA44C] px-2.5 py-1 text-[11px] font-bold text-white dark:text-[#090B0F]"
+              >
+                {pl ? "Oznacz: Wysłano" : "Mark Sent"}
+              </button>
+              {config.folders.length > 0 && (
+                <select
+                  aria-label={pl ? "Przenieś zaznaczone do folderu" : "Move selected to folder"}
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      handleBulkMoveToFolder(e.target.value === "__root__" ? null : e.target.value);
+                      e.target.value = "";
+                    }
+                  }}
+                  className="rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-2 py-1 text-[11px] font-semibold text-slate-700 dark:text-[#DCE2EC]"
+                >
+                  <option value="">{pl ? "Przenieś do folderu..." : "Move to folder..."}</option>
+                  <option value="__root__">{pl ? "Pulpit główny" : "Desktop root"}</option>
+                  {config.folders.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                onClick={() => handleExportSalesCsv(true)}
+                className="rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-[#DCE2EC]"
+              >
+                {pl ? "CSV zaznaczonych" : "Export CSV"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const toTrash = allEntries.filter((e) => selectedIds.includes(e.id));
+                  toTrash.forEach((e) => handleMoveEntryToTrash(e));
+                  setSelectedIds([]);
+                }}
+                className="rounded-lg border border-red-200 dark:border-red-400/35 bg-white dark:bg-red-500/15 px-2.5 py-1 text-[11px] font-bold text-red-600 dark:text-red-300"
+              >
+                {pl ? "Do kosza" : "Trash"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* MAIN DESKTOP SURFACE */}
+        <div className="rounded-b-3xl bg-[#F6F5F1] dark:bg-[#0C1016] px-4 py-5 sm:px-7 sm:py-6 shadow-[inset_0_1px_0_rgba(15,23,42,0.03)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+          {/* 1. TRASH / RECYCLE BIN VIEW */}
+          {activeView === "trash" ? (
+            <div>
+              {config.trash.length === 0 ? (
+                <div className="py-10 text-center">
+                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-[#161C27] text-slate-400 dark:text-[#8E98AB]">
+                    <Trash2 className="h-6 w-6" />
+                  </div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-[#F4F5F7]">
+                    {pl ? "Kosz jest pusty" : "Recycle Bin is empty"}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-[#9CA6B8]">
+                    {pl
+                      ? "Dokumenty i foldery usunięte z biurka trafiają tutaj — zawsze możesz je przywrócić."
+                      : "Documents and folders removed from your Desktop appear here so you can restore them anytime."}
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-500 dark:text-[#9CA6B8]">
+                      {pl
+                        ? "Kliknij Przywróć, aby dokument wrócił dokładnie tak, jak go zostawiłeś."
+                        : "Click Restore to recover the exact document back to your Desktop."}
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="empty-trash-btn"
+                      onClick={handleEmptyTrash}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 dark:border-red-400/35 bg-white dark:bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-500/20 whitespace-nowrap"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>{pl ? "Opróżnij kosz" : "Empty Trash"}</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {config.trash.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-3.5"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-bold text-slate-900 dark:text-[#F4F5F7]">
+                            {item.title}
+                          </div>
+                          <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-[#9CA6B8] tabular-nums">
+                            {item.subtitle || (item.kind === "folder" ? "Folder" : "Dokument")} ·{" "}
+                            {item.deletedAt.slice(0, 10)}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleRestoreFromTrash(item.id)}
+                            className="inline-flex items-center gap-1 rounded-xl bg-slate-950 dark:bg-[#DFA44C] px-2.5 py-1.5 text-[11px] font-bold text-white dark:text-[#090B0F] hover:bg-slate-800 dark:hover:bg-[#EFC073] whitespace-nowrap"
+                          >
+                            <RotateCcw className="h-3 w-3 text-amber-400 dark:text-[#090B0F]" />
+                            <span>{pl ? "Przywróć" : "Restore"}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateConfig((prev) => deleteTrashedItemPermanently(prev, item.id))
+                            }
+                            aria-label={`${pl ? "Usuń trwale" : "Delete permanently"} ${item.title}`}
+                            className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#19202D] p-1.5 text-slate-400 hover:border-red-200 dark:hover:border-red-400/40 hover:bg-red-50 dark:hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-300"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : totalCollected === 0 ? (
+            /* 2. CLEAN FIRST-VISIT DESKTOP (with Kosz icon + clear auto-save starter shortcuts) */
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div className="max-w-xl">
+                <p className="text-sm font-bold text-slate-900 dark:text-[#F6F5F2]">
+                  {pl
+                    ? "Twój osobisty pulpit na dokumenty i wyceny"
+                    : "Your personal desktop for documents & quotes"}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-[#A7B1C2]">
+                  {pl
+                    ? "Każda oferta, faktura, CMR, umowa auta lub wycena zostaje tutaj automatycznie jako ikonka. Wracasz później, otwierasz, zmieniasz nazwę, układasz w foldery albo przenosisz do kosza."
+                    : "Every quote, invoice, CMR note, car contract, or budget saves here automatically as a desktop icon. Come back anytime to open, rename, organize into folders, or move to Trash."}
+                </p>
+                <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/generator-ofert"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 dark:bg-gradient-to-r dark:from-[#E4AB52] dark:to-[#C98B32] px-3.5 py-2 text-xs font-bold text-white dark:text-[#090B0F] transition-colors hover:bg-slate-800 dark:hover:from-[#F0C173] dark:hover:to-[#DFA44C] whitespace-nowrap"
+                  >
+                    <Palette className="h-3.5 w-3.5 text-amber-400 dark:text-[#090B0F]" />
+                    <span>{pl ? "Stwórz pierwszą ofertę" : "Create first quote"}</span>
+                  </Link>
+                  <Link
+                    href="/generator-cmr"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-[#DCE2EC] transition-colors hover:border-slate-300 dark:hover:border-[#DFA44C]/40 hover:text-slate-950 dark:hover:text-[#F5DCAB] whitespace-nowrap"
+                  >
+                    <Truck className="h-3.5 w-3.5 text-slate-500 dark:text-[#E4AB52]" />
+                    <span>{pl ? "Zapisz profil CMR" : "Save CMR profile"}</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditing(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/90 dark:border-[#DFA44C]/35 bg-amber-50/80 dark:bg-[#DFA44C]/12 px-3.5 py-2 text-xs font-semibold text-amber-950 dark:text-[#F5DCAB] transition-colors hover:bg-amber-100/70 dark:hover:bg-[#DFA44C]/20 whitespace-nowrap"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{pl ? "Dodaj własny skrót" : "Add custom shortcut"}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Iconic Desktop Trash tile right on the clean starter desk */}
+              <div className="shrink-0 self-start lg:self-center">
+                <div className="w-28">
+                  <DesktopFileIcon
+                    id="desktop-trash-icon"
+                    testId="desktop-trash-icon"
+                    title={pl ? "Kosz" : "Trash"}
+                    subtitle={
+                      trashCount > 0
+                        ? pl
+                          ? `${trashCount} elem.`
+                          : `${trashCount} items`
+                        : pl
+                          ? "Pusty"
+                          : "Empty"
+                    }
+                    glyph={{ type: "trash", count: trashCount }}
+                    layout="cards"
+                    pl={pl}
+                    folders={config.folders}
+                    currentFolderId={null}
+                    onOpen={() => {
+                      setActiveView("trash");
+                      setActiveFolderId(null);
+                    }}
+                    onDropTarget={handleTrashById}
+                  />
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* 3. POPULATED DESKTOP ICON GRID / LIST VIEW */
+            <div>
+              {visibleFolders.length === 0 && filteredEntries.length === 0 && activeView === "folder" ? (
+                <div className="py-8 text-center text-xs text-slate-500 dark:text-[#9CA6B8]">
+                  {pl
+                    ? "Ten folder jest pusty. Przejdź na Pulpit i kliknij ⋮ na dokumencie, aby przenieść go tutaj."
+                    : "This folder is empty. Go back to Desktop and use ⋮ on any document to move it here."}
+                </div>
+              ) : isTableView ? (
+                <div className="overflow-x-auto rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#10141B]">
+                  <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/80 dark:bg-[#141923] text-[11px] font-bold text-slate-500 dark:text-[#9CA6B8]">
+                        <th className="w-9 px-3 py-2.5">
+                          <input
+                            type="checkbox"
+                            aria-label={pl ? "Zaznacz wszystkie" : "Select all"}
+                            checked={
+                              filteredEntries.length > 0 &&
+                              filteredEntries.every((e) => selectedIds.includes(e.id))
+                            }
+                            onChange={(e) =>
+                              setSelectedIds(
+                                e.target.checked ? filteredEntries.map((x) => x.id) : []
+                              )
+                            }
+                            className="h-3.5 w-3.5 accent-amber-600"
+                          />
+                        </th>
+                        <th className="px-3 py-2.5">{pl ? "Dokument / Nazwa" : "Document"}</th>
+                        <th className="px-3 py-2.5">{pl ? "Typ" : "Type"}</th>
+                        <th className="px-3 py-2.5">{pl ? "Szczegóły / Kwota / Data" : "Details"}</th>
+                        <th className="px-3 py-2.5">{pl ? "Status" : "Status"}</th>
+                        <th className="px-3 py-2.5 text-right">{pl ? "Akcje" : "Actions"}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                      {filteredEntries.map((entry) => {
+                        const entryStatus = deskMeta.statuses[entry.id] ?? "none";
+                        const canDup =
+                          entry.shortcut?.sourceKind === "invoice" ||
+                          entry.shortcut?.sourceKind === "offer";
+                        return (
+                          <tr
+                            key={entry.id}
+                            className="hover:bg-slate-50/80 dark:hover:bg-[#161C27] transition-colors"
+                          >
+                            <td className="px-3 py-2.5">
+                              <input
+                                type="checkbox"
+                                checked={selectedIds.includes(entry.id)}
+                                onChange={() => handleToggleSelect(entry.id)}
+                                aria-label={pl ? `Zaznacz ${entry.title}` : `Select ${entry.title}`}
+                                className="h-3.5 w-3.5 accent-amber-600"
+                              />
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleTogglePin(entry.id)}
+                                  aria-label={pl ? "Przypnij" : "Pin"}
+                                  className="text-slate-300 dark:text-white/25 hover:text-amber-500 dark:hover:text-[#E4AB52]"
+                                >
+                                  <Star
+                                    className={`h-3.5 w-3.5 ${
+                                      entry.pinned
+                                        ? "fill-amber-500 text-amber-500 dark:fill-[#E4AB52] dark:text-[#E4AB52]"
+                                        : ""
+                                    }`}
+                                  />
+                                </button>
+                                <Link
+                                  href={entry.href}
+                                  className="font-bold text-slate-900 dark:text-[#F4F5F7] hover:text-amber-700 dark:hover:text-[#F5DCAB] truncate max-w-[240px]"
+                                >
+                                  {entry.title}
+                                </Link>
+                              </div>
+                            </td>
+                            <td className="px-3 py-2.5 text-[11px] font-semibold text-slate-500 dark:text-[#9CA6B8]">
+                              {entry.badgeText}
+                            </td>
+                            <td className="px-3 py-2.5 text-[11px] text-slate-600 dark:text-[#A7B1C2] tabular-nums">
+                              {entry.subtitle}
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <select
+                                aria-label={`${pl ? "Status dla" : "Status for"} ${entry.title}`}
+                                value={entryStatus}
+                                onChange={(e) =>
+                                  handleSetItemStatus(entry.id, e.target.value as DeskDocStatus)
+                                }
+                                className="rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-2 py-1 text-[11px] font-semibold text-slate-700 dark:text-[#DCE2EC]"
+                              >
+                                {DESK_STATUS_OPTIONS.map((opt) => (
+                                  <option key={opt.id} value={opt.id}>
+                                    {pl ? opt.labelPl : opt.labelEn}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1">
+                                <Link
+                                  href={entry.href}
+                                  className="rounded-lg border border-slate-200 dark:border-white/12 px-2 py-1 text-[11px] font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-amber-400"
+                                >
+                                  {pl ? "Otwórz" : "Open"}
+                                </Link>
+                                {canDup && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDuplicateEntry(entry)}
+                                    title={pl ? "Powiel na nowy miesiąc" : "Duplicate"}
+                                    className="rounded-lg border border-slate-200 dark:border-white/12 p-1 text-slate-500 dark:text-[#9CA6B8] hover:text-amber-700 dark:hover:text-[#F5DCAB]"
+                                  >
+                                    <Copy className="h-3.5 w-3.5" />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleMoveEntryToTrash(entry)}
+                                  title={pl ? "Do kosza" : "Move to trash"}
+                                  className="rounded-lg border border-slate-200 dark:border-white/12 p-1 text-slate-400 hover:border-red-300 hover:text-red-600 dark:hover:text-red-400"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div
+                  className={
+                    config.layout === "cards"
+                      ? "grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7"
+                      : "grid grid-cols-1 gap-2 sm:grid-cols-2"
+                  }
+                >
+                  {/* User Folders */}
+                  {visibleFolders.map((folder) => (
+                    <DesktopFileIcon
+                      key={folder.id}
+                      id={folder.id}
+                      title={folder.name}
+                      subtitle={
+                        pl
+                          ? `${folderCounts[folder.id] || 0} plików`
+                          : `${folderCounts[folder.id] || 0} files`
+                      }
+                      glyph={{
+                        type: "folder",
+                        color: folder.color,
+                        count: folderCounts[folder.id] || 0,
+                      }}
+                      layout={config.layout}
+                      pl={pl}
+                      folders={config.folders}
+                      currentFolderId={null}
+                      draggable
+                      onDragStart={(e) => e.dataTransfer.setData("text/plain", folder.id)}
+                      onDropTarget={(draggedId) =>
+                        updateConfig((prev) => moveItemToFolder(prev, draggedId, folder.id))
+                      }
+                      onOpen={() => {
+                        setActiveFolderId(folder.id);
+                        setActiveView("folder");
+                      }}
+                      onRename={(nextName) =>
+                        updateConfig((prev) => renameWorkspaceItem(prev, folder.id, nextName))
+                      }
+                      onMoveToTrash={() => {
+                        updateConfig((prev) => moveFolderToTrash(prev, folder.id));
+                        flash(
+                          pl ? `Folder „${folder.name}” przeniesiony do kosza` : `Moved folder to Trash`,
+                          folder.id
+                        );
+                      }}
+                    />
+                  ))}
+
+                  {/* Document / Template / Calculator / Custom Icons */}
+                  {filteredEntries.map((entry) => {
+                    const entryStatus = deskMeta.statuses[entry.id] ?? "none";
+                    const statusMeta = getDeskStatusMeta(entryStatus);
+                    const canDup =
+                      entry.shortcut?.sourceKind === "invoice" ||
+                      entry.shortcut?.sourceKind === "offer";
+                    return (
+                      <DesktopFileIcon
+                        key={entry.id}
+                        id={entry.id}
+                        title={entry.title}
+                        subtitle={entry.subtitle}
+                        href={entry.href}
+                        external={entry.external}
+                        pinned={entry.pinned}
+                        onTogglePin={() => handleTogglePin(entry.id)}
+                        onDuplicate={canDup ? () => handleDuplicateEntry(entry) : undefined}
+                        selected={selectedIds.includes(entry.id)}
+                        onToggleSelect={() => handleToggleSelect(entry.id)}
+                        statusLabel={
+                          entryStatus !== "none"
+                            ? pl
+                              ? statusMeta.labelPl
+                              : statusMeta.labelEn
+                            : undefined
+                        }
+                        statusDotClass={entryStatus !== "none" ? statusMeta.dotClass : undefined}
+                        glyph={{
+                          type: "document",
+                          sourceKind: entry.shortcut?.sourceKind,
+                          icon: entry.customTile?.icon ?? entry.pinnedTool?.icon,
+                          accentColor: entry.accentColor,
+                          badgeText: entry.badgeText,
+                        }}
+                        layout={config.layout}
+                        pl={pl}
+                        folders={config.folders}
+                        currentFolderId={activeFolderId}
+                        draggable
+                        onDragStart={(e) => e.dataTransfer.setData("text/plain", entry.id)}
+                        onQuickLook={() => setQuickLookEntryId(entry.id)}
+                        onRename={(nextName) =>
+                          updateConfig((prev) => renameWorkspaceItem(prev, entry.id, nextName))
+                        }
+                        onMoveToFolder={(targetFolderId) =>
+                          updateConfig((prev) => moveItemToFolder(prev, entry.id, targetFolderId))
+                        }
+                        onMoveToTrash={() => handleMoveEntryToTrash(entry)}
+                      />
+                    );
+                  })}
+
+                  {/* Windows / macOS Recycle Bin / Kosz Icon directly on Root Desktop */}
+                  {activeView === "desktop" && activeFilter === "all" && !searchQuery.trim() && (
+                    <DesktopFileIcon
+                      id="desktop-trash-icon"
+                      testId="desktop-trash-icon"
+                      title={pl ? "Kosz" : "Trash"}
+                      subtitle={
+                        trashCount > 0
+                          ? pl
+                            ? `${trashCount} elem.`
+                            : `${trashCount} items`
+                          : pl
+                            ? "Pusty"
+                            : "Empty"
+                      }
+                      glyph={{ type: "trash", count: trashCount }}
+                      layout={config.layout}
+                      pl={pl}
+                      folders={config.folders}
+                      currentFolderId={null}
+                      onOpen={() => {
+                        setActiveView("trash");
+                        setActiveFolderId(null);
+                      }}
+                      onDropTarget={handleTrashById}
+                    />
                   )}
                 </div>
-              ))}
-            </>
+              )}
+            </div>
+          )}
+
+          {/* Optional Personal Quick Note / Scratchpad */}
+          {config.showNote && (
+            <div className="mt-5 border-t border-slate-200/70 dark:border-white/[0.08] pt-4">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-[#F4F5F7]">
+                  <StickyNote className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
+                  {pl
+                    ? "Szybka notatka firmowa (NIP, konto IBAN, stopka oferty)"
+                    : "Quick business note (tax ID, IBAN, standard quote footer)"}
+                </span>
+                <span className="text-[11px] text-slate-400 dark:text-[#8E98AB] tabular-nums">
+                  {config.quickNote.length}/1200
+                </span>
+              </div>
+              <textarea
+                rows={2}
+                value={config.quickNote}
+                onChange={(e) =>
+                  updateConfig((prev) => ({
+                    ...prev,
+                    quickNote: e.target.value.slice(0, 1200),
+                  }))
+                }
+                placeholder={
+                  pl
+                    ? "Wpisz np. NIP, numer konta IBAN lub gotową formułkę do wklejania w ofertach..."
+                    : "Paste tax ID, IBAN, or standard terms you copy into quotes..."
+                }
+                className="w-full resize-y rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3 py-2 text-xs text-slate-800 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#7D879A] focus:border-amber-400 dark:focus:border-[#DFA44C] focus:outline-none"
+              />
+            </div>
+          )}
+
+          {/* Desktop Customization & Backup Drawer */}
+          {isEditing && (
+            <div
+              data-testid="workspace-editor-drawer"
+              className="mt-5 space-y-5 border-t border-slate-200/80 dark:border-white/[0.08] pt-5 animate-fade-in"
+            >
+              {/* Row 1: Desk Title + Visibility toggles + Backup actions */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+                <div className="lg:col-span-5">
+                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-[#DCE2EC]">
+                    {pl ? "Nazwa Twojego biurka" : "Workspace title"}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    value={config.deskTitle}
+                    onChange={(e) =>
+                      updateConfig((prev) => ({ ...prev, deskTitle: e.target.value }))
+                    }
+                    placeholder={pl ? "np. Biuro Remontowe Jana" : "e.g. John's Studio Desk"}
+                    className="w-full rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#7D879A]"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 lg:col-span-7 lg:justify-end">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateConfig((prev) => ({
+                        ...prev,
+                        showSavedShortcuts: !prev.showSavedShortcuts,
+                      }))
+                    }
+                    className={`rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
+                      config.showSavedShortcuts
+                        ? "border-amber-300 dark:border-[#DFA44C]/45 bg-amber-50 dark:bg-[#DFA44C]/15 text-amber-950 dark:text-[#F5DCAB]"
+                        : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2]"
+                    }`}
+                  >
+                    {pl ? "Auto-zapis prac" : "Auto-save work"}:{" "}
+                    {config.showSavedShortcuts ? (pl ? "Wł." : "On") : pl ? "Wył." : "Off"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleExportBackup}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-[#DFA44C]/40 hover:bg-slate-50 dark:hover:bg-[#19202D] whitespace-nowrap"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {pl ? "Pełna kopia JSON" : "Full JSON backup"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-[#DFA44C]/40 hover:bg-slate-50 dark:hover:bg-[#19202D] whitespace-nowrap"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {pl ? "Importuj kopię" : "Import backup"}
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/json"
+                    onChange={handleImportBackup}
+                    className="hidden"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setEncryptedModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/80 dark:border-[#DFA44C]/40 bg-amber-50/70 dark:bg-[#DFA44C]/12 px-3 py-2 text-xs font-bold text-amber-950 dark:text-[#F5DCAB] hover:bg-amber-100/70 dark:hover:bg-[#DFA44C]/20 whitespace-nowrap"
+                  >
+                    <Lock className="h-3.5 w-3.5" />
+                    {pl ? "Szyfrowany sejf (.calcupdf)" : "Encrypted vault"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleExportSalesCsv(false)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-[#DFA44C]/40 hover:bg-slate-50 dark:hover:bg-[#19202D] whitespace-nowrap"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600 dark:text-[#E4AB52]" />
+                    {pl ? "Rejestr sprzedaży CSV" : "Sales CSV"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleExportContractorsCsv}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-[#DFA44C]/40 hover:bg-slate-50 dark:hover:bg-[#19202D] whitespace-nowrap"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {pl ? "Kontrahenci CSV" : "Export CSV"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => csvInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-[#DFA44C]/40 hover:bg-slate-50 dark:hover:bg-[#19202D] whitespace-nowrap"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {pl ? "Import CSV" : "Import CSV"}
+                  </button>
+                  <input
+                    ref={csvInputRef}
+                    type="file"
+                    accept=".csv,text/csv"
+                    onChange={handleImportContractorsCsv}
+                    className="hidden"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-semibold text-slate-600 dark:text-[#A7B1C2] hover:border-red-200 dark:hover:border-red-400/40 hover:bg-red-50 dark:hover:bg-red-500/12 hover:text-red-700 dark:hover:text-red-300 whitespace-nowrap"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    {pl ? "Resetuj" : "Reset"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 1B: Browser Storage Usage Meter & Draft Cleanup */}
+              {storageReport && (
+                <div
+                  data-testid="workspace-storage-meter"
+                  className="rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/80 dark:bg-[#141923] p-3.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#F4F5F7]">
+                      <HardDrive className="h-4 w-4 text-amber-600 dark:text-[#E4AB52] shrink-0" />
+                      <span>
+                        {pl
+                          ? "Pamięć przeglądarki (localStorage + kopia IndexedDB)"
+                          : "Browser storage (localStorage + IndexedDB vault)"}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span
+                        className={`text-xs font-bold tabular-nums ${
+                          storageReport.level === "critical"
+                            ? "text-red-600 dark:text-red-400"
+                            : storageReport.level === "warn"
+                              ? "text-amber-700 dark:text-[#E4AB52]"
+                              : "text-slate-700 dark:text-[#DCE2EC]"
+                        }`}
+                      >
+                        {formatBytesLabel(storageReport.totalBytes)} /{" "}
+                        {formatBytesLabel(storageReport.quotaBytes)} ({storageReport.percent}%)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleClearDraftKeys}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#1A2130] px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-amber-300 dark:hover:border-[#DFA44C]/40 hover:bg-amber-50 dark:hover:bg-[#DFA44C]/12 hover:text-amber-950 dark:hover:text-[#F5DCAB] whitespace-nowrap cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3 text-slate-500 dark:text-[#9CA6B8]" />
+                        {pl ? "Wyczyść tymczasowe szkice" : "Clear temp drafts"}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/[0.08]">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        storageReport.level === "critical"
+                          ? "bg-red-500"
+                          : storageReport.level === "warn"
+                            ? "bg-amber-500 dark:bg-[#DFA44C]"
+                            : "bg-slate-800 dark:bg-[#DFA44C]"
+                      }`}
+                      style={{ width: `${Math.max(2, storageReport.percent)}%` }}
+                    />
+                  </div>
+                  {storageReport.heaviestKeys.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-[#9CA6B8]">
+                      {storageReport.heaviestKeys.slice(0, 3).map((item) => (
+                        <span key={item.key} className="tabular-nums">
+                          {humanizeStorageKey(item.key, pl)}:{" "}
+                          <strong className="font-semibold text-slate-700 dark:text-[#DCE2EC]">
+                            {formatBytesLabel(item.bytes)}
+                          </strong>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Row 2: Optional Pin Tools */}
+              <div>
+                <div className="mb-2 text-xs font-bold text-slate-700 dark:text-[#DCE2EC]">
+                  {pl
+                    ? "Przypnij ulubione narzędzia jako ikony na biurko"
+                    : "Pin favorite tools as desktop icons"}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {WORKSPACE_CATALOG.map((item) => {
+                    const pinned = config.pinnedToolIds.includes(item.id);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() =>
+                          updateConfig((prev) => ({
+                            ...prev,
+                            pinnedToolIds: togglePinnedTool(prev.pinnedToolIds, item.id),
+                          }))
+                        }
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                          pinned
+                            ? "border-slate-900 dark:border-[#DFA44C] bg-slate-950 dark:bg-[#DFA44C] text-white dark:text-[#090B0F]"
+                            : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] hover:border-slate-300 dark:hover:border-white/25 hover:text-slate-950 dark:hover:text-[#F4F5F7]"
+                        }`}
+                      >
+                        {pinned ? (
+                          <Check className="h-3.5 w-3.5 text-amber-400 dark:text-[#090B0F]" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5 text-slate-400 dark:text-[#8E98AB]" />
+                        )}
+                        <span>{pl ? item.labelPl : item.labelEn}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Row 3: Program Custom Desktop Shortcut */}
+              <form
+                onSubmit={handleAddCustomTile}
+                className="rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-4"
+              >
+                <div className="mb-3 flex items-center gap-2">
+                  <Plus className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
+                  <span className="text-xs font-bold text-slate-800 dark:text-[#F4F5F7]">
+                    {pl
+                      ? "Dodaj własną ikonę / skrót na biurko"
+                      : "Add custom desktop shortcut"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+                  <div className="lg:col-span-3">
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-[#9CA6B8]">
+                      {pl ? "Nazwa ikony" : "Icon name"}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={40}
+                      value={newLabel}
+                      onChange={(e) => {
+                        setNewLabel(e.target.value);
+                        if (formError) setFormError(null);
+                      }}
+                      placeholder={pl ? "np. Oferty B2B" : "e.g. Client Portal"}
+                      className="w-full rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0D1118] px-3 py-2 text-xs text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#7D879A]"
+                    />
+                  </div>
+                  <div className="lg:col-span-3">
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-[#9CA6B8]">
+                      {pl ? "Krótki podpis (opcjonalnie)" : "Short note (optional)"}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={56}
+                      value={newSub}
+                      onChange={(e) => setNewSub(e.target.value)}
+                      placeholder={pl ? "np. Klienci stali" : "e.g. Regular clients"}
+                      className="w-full rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0D1118] px-3 py-2 text-xs text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#7D879A]"
+                    />
+                  </div>
+                  <div className="lg:col-span-3">
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-[#9CA6B8]">
+                      {pl ? "Adres URL lub ścieżka" : "Route or URL"}
+                    </label>
+                    <input
+                      type="text"
+                      value={newHref}
+                      onChange={(e) => {
+                        setNewHref(e.target.value);
+                        if (formError) setFormError(null);
+                      }}
+                      placeholder="/generator-ofert"
+                      className="w-full rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0D1118] px-3 py-2 text-xs text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#7D879A]"
+                    />
+                  </div>
+                  <div className="flex items-end gap-2 lg:col-span-3">
+                    <select
+                      aria-label={pl ? "Ikona" : "Icon"}
+                      value={newIcon}
+                      onChange={(e) => setNewIcon(e.target.value as WorkspaceIconKey)}
+                      className="w-1/2 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0D1118] px-2.5 py-2 text-xs text-slate-800 dark:text-[#F4F5F7]"
+                    >
+                      {CUSTOM_ICONS.map((k) => (
+                        <option key={k} value={k}>
+                          {k.toUpperCase()}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label={pl ? "Kolor" : "Color"}
+                      value={newAccent}
+                      onChange={(e) => setNewAccent(e.target.value as WorkspaceAccent)}
+                      className="w-1/2 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0D1118] px-2.5 py-2 text-xs text-slate-800 dark:text-[#F4F5F7]"
+                    >
+                      {FOLDER_COLORS.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {pl ? c.labelPl : c.labelEn}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                {formError && (
+                  <p className="mt-2 text-xs font-semibold text-red-600 dark:text-red-400">{formError}</p>
+                )}
+                <div className="mt-3 flex justify-end">
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 dark:bg-[#DFA44C] px-4 py-2 text-xs font-bold text-white dark:text-[#090B0F] hover:bg-slate-800 dark:hover:bg-[#EFC073] whitespace-nowrap"
+                  >
+                    <Plus className="h-3.5 w-3.5 text-amber-400 dark:text-[#090B0F]" />
+                    <span>{pl ? "Dodaj ikonę na biurko" : "Add icon to Desktop"}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
           )}
         </div>
       </div>
+
+      {/* Quick-Look & Document Status Modal */}
+      {quickLookEntry && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={quickLookEntry.title}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 dark:bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setQuickLookEntryId(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-[#DFA44C]/30 bg-white dark:bg-[#10141B] p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
+                  {quickLookEntry.badgeText}
+                </div>
+                <h3 className="mt-1 text-lg font-extrabold text-slate-950 dark:text-[#F6F5F2] break-words">
+                  {quickLookEntry.title}
+                </h3>
+                {quickLookEntry.subtitle && (
+                  <p className="mt-1 text-xs text-slate-500 dark:text-[#A7B1C2]">
+                    {quickLookEntry.subtitle}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuickLookEntryId(null)}
+                aria-label={pl ? "Zamknij podgląd" : "Close quick look"}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-5">
+              <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#9CA6B8]">
+                {pl ? "Status dokumentu" : "Document status"}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {DESK_STATUS_OPTIONS.map((opt) => {
+                  const active = (deskMeta.statuses[quickLookEntry.id] ?? "none") === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleSetItemStatus(quickLookEntry.id, opt.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? "border-slate-950 dark:border-[#DFA44C] ring-1 ring-slate-950/20 dark:ring-[#DFA44C]/40 " + opt.badgeClass
+                          : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] hover:border-slate-300 dark:hover:border-white/25"
+                      }`}
+                    >
+                      <span className={`h-2 w-2 rounded-full ${opt.dotClass}`} />
+                      <span>{pl ? opt.labelPl : opt.labelEn}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-white/[0.08] pt-4">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = quickLookEntry;
+                    setQuickLookEntryId(null);
+                    handleMoveEntryToTrash(target);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 dark:border-red-400/30 bg-white dark:bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-500/20"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{pl ? "Do kosza" : "Trash"}</span>
+                </button>
+                {(quickLookEntry.shortcut?.sourceKind === "invoice" ||
+                  quickLookEntry.shortcut?.sourceKind === "offer") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = quickLookEntry;
+                      setQuickLookEntryId(null);
+                      handleDuplicateEntry(target);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-amber-400"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>{pl ? "Powiel" : "Duplicate"}</span>
+                  </button>
+                )}
+              </div>
+              <Link
+                href={quickLookEntry.href}
+                onClick={() => setQuickLookEntryId(null)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 dark:bg-gradient-to-r dark:from-[#E4AB52] dark:to-[#C98B32] px-4 py-2 text-xs font-bold text-white dark:text-[#090B0F] hover:bg-slate-800 dark:hover:from-[#F0C173] dark:hover:to-[#DFA44C]"
+              >
+                <span>{pl ? "Otwórz dokument" : "Open document"}</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AES-GCM Encrypted Backup Modal (lazy-loaded on demand) */}
+      {encryptedModalOpen && (
+        <EncryptedBackupModal
+          open={encryptedModalOpen}
+          onClose={() => setEncryptedModalOpen(false)}
+          pl={pl}
+          onExported={() => {
+            const nowIso = new Date().toISOString();
+            markBackupExported(nowIso);
+            setLastBackupAt(nowIso);
+            setReminderDismissed(true);
+            flash(pl ? "Pobrano szyfrowany sejf .calcupdf (AES-256)" : "Downloaded encrypted .calcupdf vault");
+          }}
+          onRestored={(count) => {
+            setConfig(readStoredConfig());
+            setShortcuts(loadWorkspaceShortcuts(lang));
+            refreshStorageReport();
+            flash(
+              pl
+                ? `Odszyfrowano i przywrócono ${count} sekcji Biurka`
+                : `Decrypted & restored ${count} workspace sections`
+            );
+          }}
+        />
+      )}
     </section>
   );
 }

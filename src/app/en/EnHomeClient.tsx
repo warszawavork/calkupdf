@@ -8,6 +8,7 @@ export function EnHomeClient() {
   useEffect(() => {
     try {
       localStorage.setItem(LANG_STORAGE_KEY, "en");
+      window.dispatchEvent(new Event("calcupdf-lang-change"));
     } catch {
       // Ignore
     }

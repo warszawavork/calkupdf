@@ -1,41 +1,85 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { ArrowLeft, Download, Image as ImageIcon, Clock } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Clock,
+  Download,
+  Image as ImageIcon,
+  Save,
+} from "lucide-react";
+import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
+import { computeFreelanceRate } from "@/lib/calcMath";
+import { saveCalcToDesk, stageOfferItemsForNavigation } from "@/lib/calcStorage";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
+import { OfferItem } from "@/types/offer";
 
 interface FreelanceRateCalculatorProps {
   onBack: () => void;
+  onTransferToOffer?: (items: OfferItem[]) => void;
 }
 
 export function FreelanceRateCalculator({
   onBack,
+  onTransferToOffer,
 }: FreelanceRateCalculatorProps) {
+  const router = useRouter();
   const [roleName, setRoleName] = useState("Specjalista B2B / Freelancer");
   const [targetNetMonthly, setTargetNetMonthly] = useState(12000);
-  const [monthlyCosts, setMonthlyCosts] = useState(2400); // ZUS + księgowość + narzędzia
-  const [taxRatePct, setTaxRatePct] = useState(12); // np. ryczałt 12% lub liniowy 19%
+  const [monthlyCosts, setMonthlyCosts] = useState(2400);
+  const [taxRatePct, setTaxRatePct] = useState(12);
   const [billableHoursPerWeek, setBillableHoursPerWeek] = useState(30);
   const [vacationWeeksPerYear, setVacationWeeksPerYear] = useState(4);
+  const [savedNotice, setSavedNotice] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
   const exportRef = useRef<HTMLDivElement>(null);
 
-  const workingWeeksPerYear = Math.max(1, 52 - vacationWeeksPerYear);
-  const annualBillableHours = workingWeeksPerYear * Math.max(1, billableHoursPerWeek);
-  const annualTargetTakeHome = targetNetMonthly * 12;
-  const annualCosts = monthlyCosts * 12;
+  const res = computeFreelanceRate({
+    targetNetMonthly,
+    monthlyCosts,
+    taxRatePct,
+    billableHoursPerWeek,
+    vacationWeeksPerYear,
+  });
 
-  // Revenue needed before income tax so that after tax and fixed costs user keeps targetNetMonthly
-  const taxFactor = Math.max(0.1, 1 - taxRatePct / 100);
-  const annualRevenueNet = (annualTargetTakeHome + annualCosts) / taxFactor;
-  const monthlyRevenueNet = annualRevenueNet / 12;
+  const handleSaveToDesk = () => {
+    saveCalcToDesk({
+      id: "calc-freelance",
+      toolSlug: "freelance",
+      title: `Stawka B2B · ${roleName || "Specjalista"}`,
+      meta: `${Math.ceil(res.hourlyNet)} zł netto/h · Dniówka ${Math.ceil(res.dailyNet8h)} zł`,
+      href: "/kalkulator-stawki-godzinowej",
+    });
+    setSavedNotice(true);
+    window.setTimeout(() => setSavedNotice(false), 2400);
+  };
 
-  const hourlyNet = annualRevenueNet / annualBillableHours;
-  const hourlyGross23 = hourlyNet * 1.23;
-  const dailyNet8h = hourlyNet * 8;
+  const handleTransfer = () => {
+    const items: OfferItem[] = [
+      {
+        id: `b2b-${Date.now()}`,
+        title: `Usługi specjalistyczne — ${roleName}`,
+        description: `Rozliczenie godzinowe (stawka skalkulowana dla ${billableHoursPerWeek} h/tydz. z uwzględnieniem ${vacationWeeksPerYear} tyg. urlopu)`,
+        quantity: billableHoursPerWeek * 4,
+        unit: "godz.",
+        netPrice: Math.ceil(res.hourlyNet),
+        vatRate: 23,
+      },
+    ];
+    if (onTransferToOffer) {
+      onTransferToOffer(items);
+    } else {
+      stageOfferItemsForNavigation(items);
+      router.push("/generator-ofert?fromTransfer=1");
+    }
+  };
 
   const handleExportPDF = async () => {
     if (!exportRef.current) return;
+    handleSaveToDesk();
     setExporting("pdf");
     try {
       await exportElementToPdf(exportRef.current, `stawka_godzinowa_${roleName}`);
@@ -46,6 +90,7 @@ export function FreelanceRateCalculator({
 
   const handleExportJPG = async () => {
     if (!exportRef.current) return;
+    handleSaveToDesk();
     setExporting("jpg");
     try {
       await exportElementToJpg(exportRef.current, `stawka_godzinowa_${roleName}`);
@@ -61,25 +106,45 @@ export function FreelanceRateCalculator({
           <button
             type="button"
             onClick={onBack}
-            className="mt-1 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-xs hover:bg-slate-50"
+            className="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] shadow-xs hover:bg-slate-50"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
+              Wycena czasu pracy B2B · PL 2026
+            </div>
+            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
               Kalkulator Stawki Godzinowej Freelancera / B2B → PDF
             </h1>
-            <p className="text-sm text-slate-500">
-              Policz minimalną stawkę godzinową i dniówkę netto/brutto uwzględniając ZUS, koszty, podatki i urlop.
+            <p className="mt-1 text-sm text-slate-500 dark:text-[#9CA6B8]">
+              Policz minimalną stawkę godzinową i dniówkę netto/brutto uwzględniając ZUS, koszty, podatki (Skala 12%/32%, Ryczałt, Liniowy) i urlop.
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleSaveToDesk}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-slate-950 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
+          >
+            {savedNotice ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                Zapisano w Moim Biurku
+              </>
+            ) : (
+              <>
+                <Save className="h-3.5 w-3.5 text-amber-400" />
+                Zapisz w Biurku
+              </>
+            )}
+          </button>
           <button
             type="button"
             onClick={handleExportJPG}
             disabled={exporting !== null}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50"
           >
             <ImageIcon className="h-4 w-4" />
             JPG
@@ -88,30 +153,30 @@ export function FreelanceRateCalculator({
             type="button"
             onClick={handleExportPDF}
             disabled={exporting !== null}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:from-amber-700 hover:to-orange-600"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-amber-600 to-orange-500 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:from-amber-700 hover:to-orange-600"
           >
             <Download className="h-4 w-4" />
-            Pobierz PDF
+            Pobierz PDF A4
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[1fr_360px]">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+        <section className="card-3d rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
               Stanowisko / Specjalizacja
             </label>
             <input
               type="text"
               value={roleName}
               onChange={(e) => setRoleName(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
             />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
                 Cel zarobków „na rękę” (zł / mies.)
               </label>
               <input
@@ -120,11 +185,11 @@ export function FreelanceRateCalculator({
                 step="500"
                 value={targetNetMonthly}
                 onChange={(e) => setTargetNetMonthly(parseFloat(e.target.value) || 0)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm font-bold tabular-nums focus:border-amber-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
                 Koszty stałe: ZUS, księgowość, biuro (zł / mies.)
               </label>
               <input
@@ -133,30 +198,31 @@ export function FreelanceRateCalculator({
                 step="100"
                 value={monthlyCosts}
                 onChange={(e) => setMonthlyCosts(parseFloat(e.target.value) || 0)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm font-bold tabular-nums focus:border-amber-500 focus:outline-none"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
                 Podatek dochodowy (%)
               </label>
               <select
                 value={taxRatePct}
                 onChange={(e) => setTaxRatePct(Number(e.target.value))}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               >
                 <option value={8.5}>Ryczałt 8,5%</option>
-                <option value={12}>Ryczałt 12%</option>
+                <option value={12}>Ryczałt 12% / Skala 12%</option>
+                <option value={14}>Ryczałt 14%</option>
                 <option value={15}>Ryczałt 15%</option>
                 <option value={19}>Liniowy 19%</option>
-                <option value={17}>Skala ~17%</option>
+                <option value={32}>Skala II próg 32%</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
                 Rozliczane godz. / tydz.
               </label>
               <input
@@ -165,11 +231,11 @@ export function FreelanceRateCalculator({
                 max={60}
                 value={billableHoursPerWeek}
                 onChange={(e) => setBillableHoursPerWeek(parseFloat(e.target.value) || 1)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm font-bold tabular-nums focus:border-amber-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
                 Urlop + choroba (tyg./rok)
               </label>
               <input
@@ -178,7 +244,7 @@ export function FreelanceRateCalculator({
                 max={20}
                 value={vacationWeeksPerYear}
                 onChange={(e) => setVacationWeeksPerYear(parseFloat(e.target.value) || 0)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm font-bold tabular-nums focus:border-amber-500 focus:outline-none"
               />
             </div>
           </div>
@@ -193,28 +259,37 @@ export function FreelanceRateCalculator({
             <div className="text-[11px] uppercase tracking-wider text-slate-300">
               Stawka godzinowa netto
             </div>
-            <div className="text-4xl font-extrabold text-amber-400 mt-1">
-              {Math.ceil(hourlyNet)} zł{" "}
+            <div className="text-4xl font-extrabold text-amber-400 mt-1 tabular-nums">
+              {Math.ceil(res.hourlyNet)} zł{" "}
               <span className="text-base font-semibold text-white">/ h</span>
             </div>
-            <div className="text-xs text-slate-300 mt-1">
-              Brutto (23% VAT): <strong>{Math.ceil(hourlyGross23)} zł / h</strong>
+            <div className="text-xs text-slate-300 mt-1 tabular-nums">
+              Brutto (23% VAT): <strong>{Math.ceil(res.hourlyGross23)} zł / h</strong>
             </div>
           </div>
-          <div className="space-y-2 text-sm">
+          <div className="space-y-2 text-sm tabular-nums">
             <div className="flex justify-between text-slate-300">
               <span>Dniówka (8h netto):</span>
-              <strong className="text-white">{Math.ceil(dailyNet8h).toLocaleString("pl-PL")} zł</strong>
+              <strong className="text-white">{Math.ceil(res.dailyNet8h).toLocaleString("pl-PL")} zł</strong>
             </div>
             <div className="flex justify-between text-slate-300">
               <span>Wymagana faktura / mies.:</span>
-              <strong className="text-white">{Math.ceil(monthlyRevenueNet).toLocaleString("pl-PL")} zł netto</strong>
+              <strong className="text-white">{Math.ceil(res.monthlyRevenueNet).toLocaleString("pl-PL")} zł netto</strong>
             </div>
             <div className="flex justify-between text-slate-300 pt-2 border-t border-white/10">
               <span>Rozliczane godz. / rok:</span>
-              <strong className="text-amber-300">{annualBillableHours} h</strong>
+              <strong className="text-amber-300">{res.annualBillableHours} h</strong>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={handleTransfer}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-500 transition-colors"
+          >
+            Przenieś stawkę do Oferty A4
+            <ArrowRight className="h-4 w-4" />
+          </button>
         </aside>
       </div>
 
@@ -222,23 +297,27 @@ export function FreelanceRateCalculator({
         aria-hidden="true"
         style={{ position: "fixed", left: "-10000px", top: 0, pointerEvents: "none", zIndex: -1 }}
       >
-        <div
+        <CalculatorPdfSheet
           ref={exportRef}
-          style={{ width: "794px", minHeight: "1123px", backgroundColor: "#FFFFFF", color: "#0F172A", padding: "48px", fontFamily: "sans-serif" }}
-        >
-          <div style={{ fontSize: "22px", fontWeight: 800, borderBottom: "2px solid #D97706", paddingBottom: "12px" }}>
-            KALKULACJA STAWKI GODZINOWEJ B2B — {roleName}
-          </div>
-          <div style={{ marginTop: "24px", fontSize: "14px", lineHeight: 2 }}>
-            <div>Cel zarobków na rękę: <strong>{targetNetMonthly.toLocaleString("pl-PL")} zł / mies.</strong></div>
-            <div>Koszty stałe firmy: <strong>{monthlyCosts.toLocaleString("pl-PL")} zł / mies.</strong> · Podatek: <strong>{taxRatePct}%</strong></div>
-            <div>Czas pracy: <strong>{billableHoursPerWeek} h/tydz.</strong> · Urlop: <strong>{vacationWeeksPerYear} tyg./rok</strong> ({annualBillableHours} h/rok)</div>
-            <div style={{ fontSize: "20px", color: "#D97706", marginTop: "12px", fontWeight: 800 }}>
-              Minimalna stawka godzinowa: {Math.ceil(hourlyNet)} zł netto ({Math.ceil(hourlyGross23)} zł brutto)
-            </div>
-            <div>Dniówka (8h): <strong>{Math.ceil(dailyNet8h).toLocaleString("pl-PL")} zł netto</strong> · Przychód miesięczny: <strong>{Math.ceil(monthlyRevenueNet).toLocaleString("pl-PL")} zł netto</strong></div>
-          </div>
-        </div>
+          badge="CALCUPDF · KALKULACJA STAWKI B2B"
+          title={`Stawka Godzinowa — ${roleName}`}
+          subtitle="Kalkulacja minimalnej stawki godzinowej i dniówki netto/brutto uwzględniająca koszty prowadzenia działalności, podatki i urlop."
+          metrics={[
+            { label: "Stawka godzinowa netto", value: `${Math.ceil(res.hourlyNet)} zł/h`, highlight: true },
+            { label: "Stawka brutto (23% VAT)", value: `${Math.ceil(res.hourlyGross23)} zł/h` },
+            { label: "Dniówka (8h netto)", value: `${Math.ceil(res.dailyNet8h).toLocaleString("pl-PL")} zł` },
+          ]}
+          rows={[
+            { label: "Cel wynagrodzenia na rękę", value: `${targetNetMonthly.toLocaleString("pl-PL")} zł / mies.` },
+            { label: "Koszty stałe firmy (ZUS, księgowość, biuro)", value: `${monthlyCosts.toLocaleString("pl-PL")} zł / mies.` },
+            { label: "Stawka podatku dochodowego", value: `${taxRatePct}%` },
+            { label: "Czas pracy i urlop", detail: `${billableHoursPerWeek} h/tydz. × ${52 - vacationWeeksPerYear} tyg. roboczych`, value: `${res.annualBillableHours} h / rok` },
+            { label: "Wymagana kwota faktury B2B miesięcznie", value: `${Math.ceil(res.monthlyRevenueNet).toLocaleString("pl-PL")} zł netto`, strong: true },
+          ]}
+          summaryTitle="Rekomendowana stawka do ofert dla klientów"
+          summaryLeft="Zaokrąglona w górę dla pełnego pokrycia bufora urlopowego i podatkowego."
+          summaryRight={`${Math.ceil(res.hourlyNet)} zł netto / h`}
+        />
       </div>
     </div>
   );

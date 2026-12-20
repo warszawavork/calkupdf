@@ -1,15 +1,19 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  Download,
-  Image as ImageIcon,
-  Home as HomeIcon,
-  Save,
+  ArrowRight,
   Check,
+  Download,
+  Home as HomeIcon,
+  Image as ImageIcon,
+  Save,
 } from "lucide-react";
+import { saveCalcToDesk, stageOfferItemsForNavigation } from "@/lib/calcStorage";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
+import { OfferItem } from "@/types/offer";
 
 interface BudgetItem {
   id: string;
@@ -21,6 +25,7 @@ interface BudgetItem {
 
 interface HouseBuildCalculatorProps {
   onBack: () => void;
+  onTransferToOffer?: (items: OfferItem[]) => void;
 }
 
 const STORAGE_KEY = "calcupdf_house_budget_v1";
@@ -57,7 +62,11 @@ const DEFAULT_ITEMS: BudgetItem[] = [
   { id: "paving", stage: "6. Ogrodzenie i otoczenie", name: "Kostka brukowa (podjazd, taras, opaska) + ogród", enabled: true, cost: 38000 },
 ];
 
-export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
+export function HouseBuildCalculator({
+  onBack,
+  onTransferToOffer,
+}: HouseBuildCalculatorProps) {
+  const router = useRouter();
   const [projectName, setProjectName] = useState("Budowa domu jednorodzinnego");
   const [houseAreaM2, setHouseAreaM2] = useState(120);
   const [reservePct, setReservePct] = useState(10);
@@ -67,17 +76,21 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
   const exportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.projectName) setProjectName(parsed.projectName);
-        if (parsed.houseAreaM2) setHouseAreaM2(parsed.houseAreaM2);
-        if (parsed.items) setItems(parsed.items);
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.projectName) setProjectName(parsed.projectName);
+          if (typeof parsed.houseAreaM2 === "number") setHouseAreaM2(parsed.houseAreaM2);
+          if (typeof parsed.reservePct === "number") setReservePct(parsed.reservePct);
+          if (Array.isArray(parsed.items)) setItems(parsed.items);
+        }
+      } catch {
+        /* ignore */
       }
-    } catch {
-      // Ignore
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const saveBudget = () => {
@@ -86,10 +99,20 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
         STORAGE_KEY,
         JSON.stringify({ projectName, houseAreaM2, reservePct, items })
       );
+      const act = items.filter((i) => i.enabled);
+      const sum = act.reduce((s, i) => s + (Number(i.cost) || 0), 0);
+      const grand = sum * (1 + reservePct / 100);
+      saveCalcToDesk({
+        id: "calc-house",
+        toolSlug: "house",
+        title: `Budowa domu · ${projectName}`,
+        meta: `${houseAreaM2} m² · Razem ${Math.round(grand).toLocaleString("pl-PL")} zł`,
+        href: "/kalkulator-budowy-domu",
+      });
       setSavedNotice(true);
-      setTimeout(() => setSavedNotice(false), 2000);
+      window.setTimeout(() => setSavedNotice(false), 2400);
     } catch {
-      // Ignore
+      /* ignore */
     }
   };
 
@@ -126,6 +149,33 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
     }
   };
 
+  const handleTransfer = () => {
+    const offerItems: OfferItem[] = stages
+      .map((st) => {
+        const stageSum = items
+          .filter((i) => i.stage === st && i.enabled)
+          .reduce((a, b) => a + (Number(b.cost) || 0), 0);
+        if (stageSum <= 0) return null;
+        return {
+          id: `house-${st}`,
+          title: `${st} (${projectName})`,
+          description: `Szacunek etapowy dla domu ${houseAreaM2} m² (+ rezerwa ${reservePct}% w kosztorysie)`,
+          quantity: 1,
+          unit: "etap",
+          netPrice: Math.round(stageSum),
+          vatRate: 8,
+        };
+      })
+      .filter((x): x is OfferItem => x !== null);
+    if (offerItems.length === 0) return;
+    if (onTransferToOffer) {
+      onTransferToOffer(offerItems);
+    } else {
+      stageOfferItemsForNavigation(offerItems);
+      router.push("/generator-ofert?fromTransfer=1");
+    }
+  };
+
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -133,16 +183,19 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
           <button
             type="button"
             onClick={onBack}
-            className="mt-1 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-xs hover:bg-slate-50"
+            className="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] shadow-xs hover:bg-slate-50"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
+              Kosztorys Inwestorski · 6 Etapów
+            </div>
+            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
               Kalkulator Budowy Domu (Kompletny Kosztorys A4)
             </h1>
-            <p className="text-sm text-slate-500">
-              Działka, papierologia, media (prąd, woda/studnia, szambo/oczyszczalnia), fundament, stan surowy, wykończenie i płot — pobierz pełny budżet PDF/JPG.
+            <p className="mt-1 text-sm text-slate-500 dark:text-[#9CA6B8]">
+              Działka, papierologia, media, fundament, stan surowy, wykończenie i płot — pobierz budżet PDF/JPG lub wyeksportuj do oferty.
             </p>
           </div>
         </div>
@@ -151,17 +204,17 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
           <button
             type="button"
             onClick={saveBudget}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-slate-950 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
           >
             {savedNotice ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
-                Zapisano budżet!
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                Zapisano w Moim Biurku
               </>
             ) : (
               <>
-                <Save className="h-3.5 w-3.5" />
-                Zapisz w przeglądarce
+                <Save className="h-3.5 w-3.5 text-amber-400" />
+                Zapisz w Biurku
               </>
             )}
           </button>
@@ -169,7 +222,7 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
             type="button"
             onClick={handleExportJPG}
             disabled={exporting !== null}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50"
           >
             <ImageIcon className="h-4 w-4" />
             JPG
@@ -178,7 +231,7 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
             type="button"
             onClick={handleExportPDF}
             disabled={exporting !== null}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:from-amber-700 hover:to-orange-600"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-amber-600 to-orange-500 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:from-amber-700 hover:to-orange-600"
           >
             <Download className="h-4 w-4" />
             Pobierz Budżet PDF
@@ -190,20 +243,20 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
         {/* LEFT: 6 Stages */}
         <div className="space-y-5">
           {/* Basic Params */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-5 shadow-xs grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
                 Nazwa inwestycji
               </label>
               <input
                 type="text"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
                 Powierzchnia użytkowa domu (m²)
               </label>
               <input
@@ -211,11 +264,11 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
                 min={20}
                 value={houseAreaM2}
                 onChange={(e) => setHouseAreaM2(parseFloat(e.target.value) || 1)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
                 Rezerwa na nieprzewidziane (%)
               </label>
               <input
@@ -224,7 +277,7 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
                 max={30}
                 value={reservePct}
                 onChange={(e) => setReservePct(parseFloat(e.target.value) || 0)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-3 py-2 text-sm"
               />
             </div>
           </section>
@@ -237,13 +290,13 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
             return (
               <section
                 key={stage}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+                className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-5 shadow-xs"
               >
                 <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800">
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-[#E6E9EF]">
                     {stage}
                   </h2>
-                  <span className="text-xs font-extrabold text-amber-700">
+                  <span className="text-xs font-extrabold text-amber-700 dark:text-[#E4AB52]">
                     {stageSum.toLocaleString("pl-PL")} zł
                   </span>
                 </div>
@@ -253,18 +306,18 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
                       key={item.id}
                       className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${
                         item.enabled
-                          ? "border-slate-200 bg-slate-50/70"
-                          : "border-slate-100 bg-slate-50/30 opacity-55"
+                          ? "border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#141923]"
+                          : "border-slate-100 dark:border-white/[0.05] bg-slate-50/30 dark:bg-[#0F131B]/60 opacity-55"
                       }`}
                     >
-                      <label className="flex flex-1 cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800">
+                      <label className="flex flex-1 cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800 dark:text-[#E6E9EF]">
                         <input
                           type="checkbox"
                           checked={item.enabled}
                           onChange={(e) =>
                             updateItem(item.id, { enabled: e.target.checked })
                           }
-                          className="rounded border-slate-300"
+                          className="rounded border-slate-300 dark:border-white/15"
                         />
                         <span>{item.name}</span>
                       </label>
@@ -280,9 +333,9 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
                               cost: parseFloat(e.target.value) || 0,
                             })
                           }
-                          className="w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-right text-sm font-bold text-slate-900 disabled:bg-slate-100"
+                          className="w-28 rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-2.5 py-1 text-right text-sm font-bold text-slate-900 dark:text-[#F4F5F7] disabled:bg-slate-100"
                         />
-                        <span className="text-xs text-slate-500">zł</span>
+                        <span className="text-xs text-slate-500 dark:text-[#9CA6B8]">zł</span>
                       </div>
                     </div>
                   ))}
@@ -350,6 +403,15 @@ export function HouseBuildCalculator({ onBack }: HouseBuildCalculatorProps) {
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              onClick={handleTransfer}
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-500 transition-colors"
+            >
+              Przenieś wybrane etapy do Oferty A4
+              <ArrowRight className="h-4 w-4" />
+            </button>
           </div>
         </aside>
       </div>
