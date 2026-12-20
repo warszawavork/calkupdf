@@ -284,6 +284,7 @@ export function OfferGenerator({
   const [showCatalogModal, setShowCatalogModal] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [showStampModal, setShowStampModal] = useState(false);
+  const [showPdfPreviewModal, setShowPdfPreviewModal] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
 
   const exportRef = useRef<HTMLDivElement>(null);
@@ -304,6 +305,20 @@ export function OfferGenerator({
       document.documentElement.classList.remove("focus-mode-active");
     };
   }, [focusMode]);
+
+  useEffect(() => {
+    if (!showPdfPreviewModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowPdfPreviewModal(false);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showPdfPreviewModal]);
 
   useUnsavedGuard(isDirty);
 
@@ -2705,6 +2720,17 @@ export function OfferGenerator({
             </div>
             <button
               type="button"
+              data-testid="offer-preview-pdf-dock"
+              onClick={() => setShowPdfPreviewModal(true)}
+              title="Otwórz pełny podgląd PDF A4"
+              aria-label="Podgląd PDF"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-500/15 px-3 text-xs font-bold text-sky-100 transition-colors hover:bg-sky-500/25 hover:text-white whitespace-nowrap cursor-pointer"
+            >
+              <Eye className="h-4 w-4 text-sky-300 shrink-0" />
+              <span>Podgląd PDF</span>
+            </button>
+            <button
+              type="button"
               onClick={() => window.print()}
               title="Drukuj ofertę"
               aria-label="Drukuj ofertę"
@@ -2895,6 +2921,72 @@ export function OfferGenerator({
             }))
           }
         />
+      )}
+
+      {showPdfPreviewModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Podgląd oferty PDF A4"
+          data-testid="offer-pdf-preview-modal"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/75 p-4 sm:p-6 backdrop-blur-sm print:hidden"
+          onClick={() => setShowPdfPreviewModal(false)}
+        >
+          <div
+            className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/12 bg-slate-100 dark:bg-[#0D1017] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-slate-950 px-4 py-3 text-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <Eye className="h-4 w-4 text-amber-400 shrink-0" />
+                <span className="text-sm font-extrabold truncate">
+                  Podgląd PDF A4 · {data.docNumber || "Oferta"}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Drukuj</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportJPG}
+                  disabled={exporting !== null}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-100 disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  <ImageIcon className="h-3.5 w-3.5" />
+                  <span>{exporting === "jpg" ? "JPG..." : "Pobierz JPG"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportPDF}
+                  disabled={exporting !== null}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 text-xs font-extrabold text-white hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{exporting === "pdf" ? "Generuję..." : "Pobierz PDF A4"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPdfPreviewModal(false)}
+                  aria-label="Zamknij podgląd PDF"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-slate-200 hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+              <div className="mx-auto max-w-[794px]">
+                <ScaledA4Preview data={data} style={style} />
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       <MobileGeneratorBar

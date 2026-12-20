@@ -581,7 +581,7 @@
 }
 
 .animate-fox-speech-pop {
-  animation: foxSpeechPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: foxSpeechPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Crisp celebratory particle burst around the Fox when clicked */
@@ -662,6 +662,30 @@
   animation: foxCtaPerk 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Snappy comic-luxury "!" alert pop above the Fox's ear when cursor approaches docs */
+@keyframes foxAlertPop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.5) rotate(-10deg);
+  }
+  38% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.12) rotate(4deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0.96;
+    transform: translateY(-3px) scale(1) rotate(0deg);
+  }
+}
+
+.animate-fox-alert-pop {
+  animation: foxAlertPop 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fox-typing,
   .animate-fox-halo,
@@ -685,6 +709,7 @@
   .animate-fox-guard-jolt-alt,
   .animate-fox-reach-lean,
   .animate-fox-cta-perk,
+  .animate-fox-alert-pop,
   .animate-fox-speech-pop,
   .animate-fox-burst,
   .animate-fade-in,

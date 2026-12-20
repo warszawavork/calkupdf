@@ -2,15 +2,17 @@ import { Lang } from "./i18n";
 
 export type FoxMood =
   | "typing"
+  | "laptop-focus"
   | "looking"
   | "clicked"
+  | "alert"
   | "reaching"
   | "guarding"
   | "cta-cheer";
 
 export type FoxPose = "wave" | "glasses" | "celebrate" | "think";
 
-export type DocsProximityZone = "far" | "approaching" | "touching";
+export type DocsProximityZone = "far" | "alert" | "approaching" | "touching";
 
 export type FoxCtaTarget = "offer" | "docs" | null;
 
@@ -37,6 +39,11 @@ export interface FoxStageRect {
   top: number;
   width: number;
   height: number;
+}
+
+export interface SpringState {
+  value: number;
+  velocity: number;
 }
 
 export interface FoxSpeechContext {
@@ -68,11 +75,40 @@ export function getNextFoxPose(current: FoxPose | null): FoxPose {
 }
 
 /**
- * Computes a 3-zone proximity radar relative to the A4 document stack on the right
- * side of the fox's desk:
- * - "touching": cursor is directly on/above the document stack
- * - "approaching": cursor is nearing the document side of the desk (triggers paw reach!)
- * - "far": cursor is away from the document stack
+ * Damped harmonic spring integrator for silky 60fps 3D stage tilt and physical recoil.
+ */
+export function stepSpringValue(
+  state: SpringState,
+  target: number,
+  stiffness = 180,
+  damping = 18,
+  dtSec = 1 / 60
+): SpringState {
+  const dt = Math.max(0.001, Math.min(0.05, dtSec));
+  const force = (target - state.value) * stiffness;
+  const accel = force - state.velocity * damping;
+  const velocity = state.velocity + accel * dt;
+  const value = state.value + velocity * dt;
+  return { value, velocity };
+}
+
+/**
+ * Organic non-robotic cadence (ms) for live paw-typing alternation (`typing` <-> `typingB`).
+ */
+const TYPING_CADENCE_MS = [290, 180, 240, 420, 195, 560, 220, 340] as const;
+
+export function getNextTypingDelayMs(stepIndex: number, fastMode = false): number {
+  const base = TYPING_CADENCE_MS[Math.abs(stepIndex) % TYPING_CADENCE_MS.length];
+  return fastMode ? Math.max(120, Math.round(base * 0.58)) : base;
+}
+
+/**
+ * Computes a 4-zone proximity radar relative to the white A4 document stack
+ * sitting on the right side of the fox's desk:
+ * - "touching": cursor is directly on the document stack -> snatch under paws!
+ * - "approaching": cursor is nearing the document stack -> paw stretches across desk!
+ * - "alert": cursor enters the outer right corridor -> fox glances sharply with "!" alert!
+ * - "far": cursor is away from the document area
  */
 export function computeDocsProximity(
   cursorX: number,
@@ -81,10 +117,10 @@ export function computeDocsProximity(
 ): DocsProximityZone {
   if (rect.width <= 0 || rect.height <= 0) return "far";
 
-  const stackCenterX = rect.left + rect.width * 0.77;
-  const stackCenterY = rect.top + rect.height * 0.47;
+  const stackCenterX = rect.left + rect.width * 0.79;
+  const stackCenterY = rect.top + rect.height * 0.49;
 
-  const rx = Math.max(rect.width * 0.125, 42);
+  const rx = Math.max(rect.width * 0.12, 42);
   const ry = Math.max(rect.height * 0.125, 34);
 
   const normDist = Math.hypot(
@@ -96,14 +132,24 @@ export function computeDocsProximity(
     return "touching";
   }
 
-  const inRightDeskCorridor =
-    cursorX >= rect.left + rect.width * 0.48 &&
+  const inApproachingCorridor =
+    cursorX >= rect.left + rect.width * 0.52 &&
     cursorX <= rect.left + rect.width * 1.08 &&
-    cursorY >= rect.top + rect.height * 0.12 &&
-    cursorY <= rect.top + rect.height * 0.86;
+    cursorY >= rect.top + rect.height * 0.15 &&
+    cursorY <= rect.top + rect.height * 0.85;
 
-  if (inRightDeskCorridor && normDist <= 2.45) {
+  if (inApproachingCorridor && normDist <= 2.3) {
     return "approaching";
+  }
+
+  const inAlertCorridor =
+    cursorX >= rect.left + rect.width * 0.44 &&
+    cursorX <= rect.left + rect.width * 1.14 &&
+    cursorY >= rect.top + rect.height * 0.08 &&
+    cursorY <= rect.top + rect.height * 0.92;
+
+  if (inAlertCorridor && normDist <= 3.15) {
+    return "alert";
   }
 
   return "far";
@@ -149,14 +195,17 @@ export function computeHeadTransform(
   const cx = clamp(nx, 0.6);
   const cy = clamp(ny, 0.6);
 
+  if (mood === "alert") {
+    return { x: 3.2, y: -1, rotateDeg: 3.2 };
+  }
   if (mood === "reaching") {
-    return { x: 5.5, y: 1.5, rotateDeg: 5.5 };
+    return { x: 6, y: 1.5, rotateDeg: 5.8 };
   }
   if (mood === "guarding") {
-    return { x: 7, y: 2, rotateDeg: 7.5 };
+    return { x: 7.5, y: 2, rotateDeg: 7.5 };
   }
   if (mood === "cta-cheer") {
-    return { x: -4, y: -2, rotateDeg: -4.5 };
+    return { x: -4.2, y: -2, rotateDeg: -4.5 };
   }
   if (mood === "looking") {
     return {
@@ -184,6 +233,8 @@ const GUARD_LINES_PL = [
   "Hej, łapki precz od mojego stosu A4! Kliknij i wygeneruj własne.",
   "Znowu zaglądasz w moje oferty? Twoje zrobisz w 3 minuty!",
   "To moje tajne wyceny! Stwórz własną ofertę albo fakturę poniżej.",
+  "Nic tu nie podpatrzysz — lepiej kliknij i złóż swój PDF A4!",
+  "Pilnuję ich jak oka w głowie! Twoje dokumenty czekają jeden klik stąd.",
 ] as const;
 
 const GUARD_LINES_EN = [
@@ -191,6 +242,8 @@ const GUARD_LINES_EN = [
   "Hey, paws off my A4 stack! Click below to generate your own.",
   "Still peeking at my quotes? Yours will be ready in 3 minutes!",
   "Those are my secret estimates! Build your own quote or invoice below.",
+  "No peeking here — click below and craft your own A4 PDF!",
+  "Guarding these closely! Your own document is just one click away.",
 ] as const;
 
 /**
@@ -228,7 +281,7 @@ export function getFoxBubblePayload({
         : (stealAttempts - 1) % lines.length;
 
     const badge =
-      stealAttempts >= 3
+      stealAttempts >= 2
         ? pl
           ? `Próba #${stealAttempts} · nadal moje!`
           : `Attempt #${stealAttempts} · still mine!`
@@ -239,6 +292,15 @@ export function getFoxBubblePayload({
       badge,
       ctaLabel: pl ? "Stwórz swoje" : "Create yours",
       ctaHref: "/generator-ofert",
+      tone: "guard",
+    };
+  }
+
+  if (mood === "alert" || docsProximity === "alert") {
+    return {
+      text: pl
+        ? "Hmm… widzę, że zmierzasz w stronę moich dokumentów!"
+        : "Hmm… I see you heading toward my documents!",
       tone: "guard",
     };
   }
@@ -260,11 +322,20 @@ export function getFoxBubblePayload({
     };
   }
 
+  if (mood === "laptop-focus") {
+    return {
+      text: pl
+        ? "Składam ofertę A4 na żywo — Twoja też powstanie w 3 minuty!"
+        : "Drafting an A4 quote live — yours takes just 3 minutes too!",
+      tone: "default",
+    };
+  }
+
   if (mood === "looking") {
     return {
       text: pl
-        ? "Dzień dobry! Spróbuj podejść do moich dokumentów obok — zobaczymy co będzie."
-        : "Hello! Try reaching for my documents on the desk — see what happens.",
+        ? "Cześć! Spróbuj podejść do moich dokumentów obok — zobaczymy co będzie."
+        : "Hi! Try reaching for my documents on the desk — see what happens.",
       tone: "default",
     };
   }
@@ -275,7 +346,7 @@ export function getFoxBubblePayload({
         case "wave":
           return {
             text: "Miło Cię widzieć! Twoja wycena A4 może być gotowa w 3 minuty.",
-            tone: "default",
+            tone: "cheer",
           };
         case "glasses":
           return {
@@ -284,7 +355,7 @@ export function getFoxBubblePayload({
           };
         case "celebrate":
           return {
-            text: "Gotowe. Kolejna godzina dziennie spokojnie zaoszczędzona.",
+            text: "Gotowe! Kolejna godzina dziennie spokojnie zaoszczędzona.",
             tone: "cheer",
           };
         case "think":
@@ -298,7 +369,7 @@ export function getFoxBubblePayload({
         case "wave":
           return {
             text: "Good to see you! Your A4 quote can be ready in 3 minutes.",
-            tone: "default",
+            tone: "cheer",
           };
         case "glasses":
           return {
@@ -307,7 +378,7 @@ export function getFoxBubblePayload({
           };
         case "celebrate":
           return {
-            text: "All set. Another calm hour saved in your workday.",
+            text: "All set! Another calm hour saved in your workday.",
             tone: "cheer",
           };
         case "think":
@@ -342,6 +413,9 @@ export function getFoxStatusLabel({
 }: FoxSpeechContext): string {
   const pl = lang === "pl";
 
+  if (mood === "alert" || docsProximity === "alert") {
+    return pl ? "Czujnie obserwuje Twój kursor" : "Watching your cursor closely";
+  }
   if (mood === "reaching" || docsProximity === "approaching") {
     return pl ? "Sięga łapką po swoje dokumenty" : "Reaching paw for his documents";
   }
@@ -350,6 +424,9 @@ export function getFoxStatusLabel({
   }
   if (mood === "cta-cheer" || ctaTarget) {
     return pl ? "Kibicuje Twojemu dokumentowi" : "Cheering on your document";
+  }
+  if (mood === "laptop-focus") {
+    return pl ? "Szybko składa ofertę na laptopie" : "Rapidly drafting a quote";
   }
   if (mood === "looking") {
     return pl ? "Patrzy na Ciebie i uważnie słucha" : "Looking at you & listening";
@@ -392,10 +469,8 @@ export function getFingerLiftOffset(
   isTyping: boolean
 ): number {
   if (!isTyping) return 0;
-  // Stagger each finger with prime-ish multipliers so paws feel genuinely alive
   const speed = 1.0 + (fingerIndex % 3) * 0.24;
   const offset = fingerIndex * 1.37;
   const wave = Math.sin(phaseRad * speed + offset);
-  // Lift cleanly when wave > 0.35; rest lightly on keycap otherwise
   return wave > 0.35 ? Number((-((wave - 0.35) / 0.65) * 4.8).toFixed(2)) : 0;
 }

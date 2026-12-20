@@ -1,17 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, Clock, Search, Zap } from "lucide-react";
 import { Lang } from "@/lib/i18n";
-import {
-  DocsProximityZone,
-  FoxCtaTarget,
-  FoxMood,
-  FoxPose,
-  getFoxBubblePayload,
-  getNextFoxPose,
-} from "@/lib/foxHeroState";
 import { LivingFoxStage } from "@/components/LivingFoxStage";
 import { LiveNbpTicker } from "@/components/LiveNbpTicker";
 
@@ -24,29 +16,14 @@ interface InteractiveFoxHeroProps {
 /**
  * CalcuPDF Quiet-Luxury Minimalist Hero:
  * - Left: editorial headline, 2-metric Chronograph card, focused primary CTA + quick launcher.
- * - Right: frameless hyper-realistic LivingFoxStage with proximity paw-reach & document defense.
+ * - Right: clean static frameless Fox desk visual.
  */
 export function InteractiveFoxHero({
   lang,
   title1,
   titleAccent,
 }: InteractiveFoxHeroProps) {
-  const [mood, setMood] = useState<FoxMood>("typing");
-  const [pose, setPose] = useState<FoxPose>("wave");
-  const [hasClickedFox, setHasClickedFox] = useState(false);
-  const [guardTick, setGuardTick] = useState(0);
-  const [glintTick, setGlintTick] = useState(0);
-  const [popTick, setPopTick] = useState(0);
-  const [docsHover, setDocsHover] = useState(false);
-  const [docsProximity, setDocsProximity] = useState<DocsProximityZone>("far");
-  const [stealAttempts, setStealAttempts] = useState(0);
-  const [ctaTarget, setCtaTarget] = useState<FoxCtaTarget>(null);
-  const [bubbleHovered, setBubbleHovered] = useState(false);
   const [hasSavedWork, setHasSavedWork] = useState(false);
-
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const stageTwoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastApproachBumpRef = useRef<number>(0);
   const pl = lang === "pl";
 
   useEffect(() => {
@@ -77,153 +54,8 @@ export function InteractiveFoxHero({
     return () => {
       window.clearTimeout(t);
       window.removeEventListener("calcupdf-consent-change", syncSavedWork);
-      if (timerRef.current) clearTimeout(timerRef.current);
-      if (stageTwoTimerRef.current) clearTimeout(stageTwoTimerRef.current);
     };
   }, [pl]);
-
-  const scheduleBackToTyping = useCallback((ms: number) => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      setMood((prev) => (prev === "cta-cheer" ? prev : "typing"));
-    }, ms);
-  }, []);
-
-  const handleEnterFox = useCallback(() => {
-    if (mood === "typing") {
-      setMood("looking");
-      setGlintTick((n) => n + 1);
-    }
-  }, [mood]);
-
-  const handleLeaveFox = useCallback(() => {
-    if (mood === "looking") setMood("typing");
-  }, [mood]);
-
-  const handleClickFox = useCallback(() => {
-    const nextPose = hasClickedFox ? getNextFoxPose(pose) : "wave";
-    setHasClickedFox(true);
-    setPose(nextPose);
-    setGlintTick((n) => n + 1);
-    setPopTick((n) => n + 1);
-    setMood("clicked");
-    scheduleBackToTyping(4200);
-  }, [hasClickedFox, pose, scheduleBackToTyping]);
-
-  const handleDocsProximityChange = useCallback(
-    (zone: DocsProximityZone) => {
-      setDocsProximity(zone);
-      if (zone === "approaching") {
-        if (timerRef.current) clearTimeout(timerRef.current);
-        setGlintTick((n) => n + 1);
-        setMood((prev) => (prev === "guarding" ? prev : "reaching"));
-      } else if (zone === "touching") {
-        if (timerRef.current) clearTimeout(timerRef.current);
-        const now = Date.now();
-        if (now - lastApproachBumpRef.current > 900) {
-          lastApproachBumpRef.current = now;
-          setStealAttempts((n) => n + 1);
-        }
-        setGuardTick((n) => n + 1);
-        setGlintTick((n) => n + 1);
-        setMood("guarding");
-      } else if (zone === "far") {
-        setMood((prev) => {
-          if (prev === "reaching" || prev === "guarding") {
-            // Give the user a calm grace window to read the bubble or click "Stwórz swoje"
-            scheduleBackToTyping(bubbleHovered ? 3800 : 1450);
-          }
-          return prev;
-        });
-      }
-    },
-    [bubbleHovered, scheduleBackToTyping]
-  );
-
-  const handleEnterDocs = useCallback(() => {
-    setDocsHover(true);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    const now = Date.now();
-    if (now - lastApproachBumpRef.current > 900) {
-      lastApproachBumpRef.current = now;
-      setStealAttempts((n) => n + 1);
-    }
-    setGuardTick((n) => n + 1);
-    setGlintTick((n) => n + 1);
-    setMood("guarding");
-  }, []);
-
-  const handleLeaveDocs = useCallback(() => {
-    setDocsHover(false);
-    scheduleBackToTyping(bubbleHovered ? 3800 : 1500);
-  }, [bubbleHovered, scheduleBackToTyping]);
-
-  // Click / mobile tap: plays crisp 2-stage choreography (reaching paw -> snatching stack)
-  const handleClickDocs = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
-      if (stageTwoTimerRef.current) clearTimeout(stageTwoTimerRef.current);
-      if (timerRef.current) clearTimeout(timerRef.current);
-
-      const alreadyGuarding = mood === "guarding" || docsHover;
-      setStealAttempts((n) => n + 1);
-      setGlintTick((n) => n + 1);
-
-      if (alreadyGuarding) {
-        setGuardTick((n) => n + 1);
-        setMood("guarding");
-        scheduleBackToTyping(4400);
-        return;
-      }
-
-      // First flash the reaching paw (340ms), then snatch the stack under his paws
-      setMood("reaching");
-      stageTwoTimerRef.current = setTimeout(() => {
-        setGuardTick((n) => n + 1);
-        setMood("guarding");
-        scheduleBackToTyping(4600);
-      }, 340);
-    },
-    [mood, docsHover, scheduleBackToTyping]
-  );
-
-  const handleBubbleHoverChange = useCallback(
-    (hovered: boolean) => {
-      setBubbleHovered(hovered);
-      if (hovered) {
-        if (timerRef.current) clearTimeout(timerRef.current);
-      } else if (
-        docsProximity === "far" &&
-        !docsHover &&
-        (mood === "reaching" || mood === "guarding")
-      ) {
-        scheduleBackToTyping(1000);
-      }
-    },
-    [docsProximity, docsHover, mood, scheduleBackToTyping]
-  );
-
-  const handleCtaEnter = useCallback((target: "offer" | "docs") => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    setCtaTarget(target);
-    setGlintTick((n) => n + 1);
-    setMood("cta-cheer");
-  }, []);
-
-  const handleCtaLeave = useCallback(() => {
-    setCtaTarget(null);
-    setMood((prev) => (prev === "cta-cheer" ? "typing" : prev));
-  }, []);
-
-  const bubble = getFoxBubblePayload({
-    mood,
-    pose,
-    docsHover,
-    docsProximity,
-    stealAttempts,
-    ctaTarget,
-    lang,
-  });
 
   return (
     <div className="relative mx-auto mb-6 sm:mb-8 grid max-w-[1440px] grid-cols-1 items-center gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10">
@@ -271,12 +103,10 @@ export function InteractiveFoxHero({
           </div>
         </div>
 
-        {/* Focused CTA Strip — hovering makes the Fox cheer from his desk */}
+        {/* Focused CTA Strip */}
         <div className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
           <Link
             href="/generator-ofert"
-            onMouseEnter={() => handleCtaEnter("offer")}
-            onMouseLeave={handleCtaLeave}
             className="premium-cta group inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-slate-950 dark:bg-gradient-to-r dark:from-[#E9C37E] dark:via-[#DFA44C] dark:to-[#C98930] px-5 sm:px-6 py-3 text-xs sm:text-sm font-bold text-white dark:text-[#090B0F] shadow-[0_18px_36px_-14px_rgba(15,23,42,0.52)] dark:shadow-[0_18px_40px_-14px_rgba(223,164,76,0.48)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-900 dark:hover:brightness-105 whitespace-nowrap shrink-0"
           >
             <span>{pl ? "Stwórz ofertę A4" : "Create A4 quote"}</span>
@@ -285,8 +115,6 @@ export function InteractiveFoxHero({
 
           <button
             type="button"
-            onMouseEnter={() => handleCtaEnter("docs")}
-            onMouseLeave={handleCtaLeave}
             onClick={() => {
               document
                 .getElementById("generatory-dokumentow")
@@ -347,29 +175,9 @@ export function InteractiveFoxHero({
         <LiveNbpTicker lang={lang} />
       </div>
 
-      {/* Right: Pure Frameless Photorealistic 3D Fox Stage — no z-index isolation so multiply blends seamlessly */}
+      {/* Right: Static Frameless Fox Stage */}
       <div className="relative flex flex-col items-center justify-center lg:col-span-6">
-        <LivingFoxStage
-          mood={mood}
-          pose={pose}
-          docsHover={docsHover}
-          docsProximity={docsProximity}
-          stealAttempts={stealAttempts}
-          ctaTarget={ctaTarget}
-          glintTick={glintTick}
-          guardTick={guardTick}
-          popTick={popTick}
-          bubble={bubble}
-          lang={lang}
-          onEnterFox={handleEnterFox}
-          onLeaveFox={handleLeaveFox}
-          onClickFox={handleClickFox}
-          onEnterDocs={handleEnterDocs}
-          onLeaveDocs={handleLeaveDocs}
-          onClickDocs={handleClickDocs}
-          onDocsProximityChange={handleDocsProximityChange}
-          onBubbleHoverChange={handleBubbleHoverChange}
-        />
+        <LivingFoxStage lang={lang} />
       </div>
     </div>
   );
