@@ -23,6 +23,7 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
   const [rates, setRates] = useState<RateRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [checkedTime, setCheckedTime] = useState<string>("");
   const pl = lang === "pl";
 
   useEffect(() => {
@@ -47,7 +48,13 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
           }
         );
         if (!active) return;
-        if (valid.length > 0) setRates(valid);
+        if (valid.length > 0) {
+          setRates(valid);
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, "0");
+          const mm = String(now.getMinutes()).padStart(2, "0");
+          setCheckedTime(`${hh}:${mm}`);
+        }
       } catch {
         /* silently hide ticker if offline */
       } finally {
@@ -101,6 +108,7 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
           <span>{pl ? "Kursy walut NBP" : "NBP FX Rates"}</span>
           <span className="rounded-md bg-amber-100/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-900 tabular-nums">
             {rates[0].effectiveDate}
+            {checkedTime ? ` · ${checkedTime}` : ""}
           </span>
         </span>
         <span className="text-[10.5px] font-medium text-slate-500">
