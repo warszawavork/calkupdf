@@ -366,17 +366,77 @@ export const OfferPreviewA4 = memo(
               </div>
             )}
 
-          {/* Two Info Cards: Client & Optional Parameters */}
+          {/* Two Info Cards: Issuer + Client (Quick Mode) OR Client + Parameters (Custom Mode) */}
           {(style.showClientCard || style.showParamsCard) && (
             <div
               style={{
                 marginTop: "18px",
                 display: "grid",
                 gridTemplateColumns:
-                  style.showClientCard && style.showParamsCard ? "1fr 1fr" : "1fr",
+                  style.showClientCard ? "1fr 1fr" : "1fr",
                 gap: "16px",
               }}
             >
+              {style.showClientCard && !style.showParamsCard && (
+                <div
+                  style={{
+                    border: "1px solid #E2E8F0",
+                    borderRadius: "8px",
+                    padding: "14px 16px",
+                    backgroundColor: "#F8FAFC",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                      color: style.accentColor,
+                    }}
+                  >
+                    WYSTAWCA / DANE FIRMY
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "15px",
+                      fontWeight: 800,
+                      color: "#0F172A",
+                      marginTop: "4px",
+                      marginBottom: "10px",
+                    }}
+                  >
+                    {data.companyName || "Nazwa Twojej Firmy"}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "5px", fontSize: "11px" }}>
+                    {data.companyNip && data.companyNip.trim() !== "" && (
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+                        <span style={{ color: "#64748B" }}>NIP:</span>
+                        <span style={{ fontWeight: 600, color: "#0F172A", textAlign: "right" }}>{data.companyNip}</span>
+                      </div>
+                    )}
+                    {data.contactAddress && (
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+                        <span style={{ color: "#64748B" }}>Adres:</span>
+                        <span style={{ fontWeight: 600, color: "#0F172A", textAlign: "right" }}>{data.contactAddress}</span>
+                      </div>
+                    )}
+                    {data.contactPhone && (
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+                        <span style={{ color: "#64748B" }}>Telefon:</span>
+                        <span style={{ fontWeight: 600, color: "#0F172A", textAlign: "right" }}>{data.contactPhone}</span>
+                      </div>
+                    )}
+                    {data.contactEmail && (
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+                        <span style={{ color: "#64748B" }}>E-mail:</span>
+                        <span style={{ fontWeight: 600, color: "#0F172A", textAlign: "right" }}>{data.contactEmail}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {style.showClientCard && (
                 <div
                   style={{

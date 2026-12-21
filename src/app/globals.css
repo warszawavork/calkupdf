@@ -18,7 +18,7 @@
 /* Global 90% executive density across desktop screens (rem-scaled so Canvas/PDF/3D stay pixel-exact) */
 @media (min-width: 1024px) {
   html {
-    font-size: 90%;
+    font-size: 92%;
   }
 }
 
