@@ -29,7 +29,7 @@ export function MobileGeneratorBar({
   return (
     <div
       data-testid="mobile-generator-bar"
-      className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-white/10 obsidian-2k27 px-2.5 py-2 backdrop-blur-xl lg:hidden shadow-[0_-10px_28px_-12px_rgba(2,6,23,0.45)]"
+      className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-white/10 obsidian-2k27 px-2.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden shadow-[0_-10px_28px_-12px_rgba(2,6,23,0.45)]"
     >
       <div className="mx-auto flex max-w-md items-center gap-1.5">
         <button

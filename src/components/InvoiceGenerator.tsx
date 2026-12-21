@@ -1532,8 +1532,8 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
               {activeView === "edit" ? (
                 <div className="space-y-4">
                   {/* QUICK COLOR-CODED SECTION TOGGLE BAR */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-2xs">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 shadow-2xs overflow-x-auto sm:flex-wrap">
+                    <div className="flex items-center gap-1.5 shrink-0 sm:flex-wrap">
                       {(
                         [
                           { key: "s1", label: "1. Dokument", activeCls: "border-slate-900 bg-slate-900 text-white", dotCls: "bg-slate-400" },

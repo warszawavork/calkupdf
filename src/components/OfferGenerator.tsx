@@ -1276,8 +1276,8 @@ export function OfferGenerator({
           {activeView === "edit" ? (
             <div className="space-y-3.5">
               {/* Quick Section Accordion Controls — Color-Coded Form Standard */}
-              <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-slate-200/85 bg-white/95 px-3 py-2 shadow-2xs">
-                <div className="flex flex-wrap items-center gap-1">
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/85 bg-white/95 px-2.5 py-2 shadow-2xs overflow-x-auto sm:flex-wrap">
+                <div className="flex items-center gap-1 shrink-0 sm:flex-wrap">
                   {(
                     [
                       { key: "s1", label: "1. Firma", activeCls: "bg-slate-900 text-white", dotCls: "bg-slate-900" },
