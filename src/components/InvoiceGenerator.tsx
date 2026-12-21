@@ -143,10 +143,10 @@ interface InvoiceGeneratorProps {
 }
 
 const INPUT_CLS =
-  "w-full rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#6D7789] transition-colors focus:border-amber-500 dark:focus:border-[#E4AB52] focus:outline-none focus:ring-2 focus:ring-amber-500/15 dark:focus:ring-[#E4AB52]/20";
+  "w-full rounded-xl border border-slate-300/90 bg-slate-50/75 px-3.5 py-2.5 text-[15px] font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:bg-white focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20";
 const INPUT_SM_CLS =
-  "w-full rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-sm text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#6D7789] transition-colors focus:border-amber-500 dark:focus:border-[#E4AB52] focus:outline-none focus:ring-2 focus:ring-amber-500/15 dark:focus:ring-[#E4AB52]/20";
-const LABEL_CLS = "mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#C5CDD9]";
+  "w-full rounded-lg border border-slate-300/90 bg-slate-50/75 px-2.5 py-2 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:bg-white focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20";
+const LABEL_CLS = "mb-1.5 block text-[12.5px] font-bold tracking-tight text-slate-700";
 const CARD_CLS =
   "rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-5 shadow-xs card-3d";
 const SIDE_CARD_CLS =

@@ -1679,11 +1679,12 @@ export function OfferGenerator({
                     </div>
                   </button>
                   {openSections.s2 && (
-                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {style.showClientCard && (
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-amber-700">
+                      <div className="space-y-3 rounded-xl border border-sky-200/80 bg-sky-50/35 p-3.5">
+                        <div className="flex items-center gap-2">
+                          <span className="h-2 w-2 rounded-full bg-sky-600" />
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-sky-900/80">
                             Dane klienta (firma lub osoba prywatna)
                           </span>
                         </div>
@@ -1760,9 +1761,12 @@ export function OfferGenerator({
                     )}
 
                     {style.showParamsCard && (
-                      <div className="space-y-3">
-                        <div className="text-xs font-semibold text-amber-700 dark:text-[#E4AB52]">
-                          Parametry i szczegóły (opcjonalne)
+                      <div className="space-y-3 rounded-xl border border-slate-200/90 bg-slate-50/55 p-3.5">
+                        <div className="flex items-center gap-2">
+                          <span className="h-2 w-2 rounded-full bg-amber-500" />
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                            Parametry i szczegóły (opcjonalne)
+                          </span>
                         </div>
                         <input
                           type="text"

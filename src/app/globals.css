@@ -909,3 +909,17 @@ summary:focus-visible,
     page-break-inside: avoid;
   }
 }
+
+/* Global CalcuPDF Form Readability & Focus Standard (applies across all generators & calculators) */
+@layer base {
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  input[type="email"],
+  input[type="tel"],
+  textarea,
+  select {
+    font-weight: 500;
+    color: #0f172a;
+  }
+}
