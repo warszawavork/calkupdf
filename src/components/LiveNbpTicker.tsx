@@ -108,7 +108,7 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:items-center">
         {rates.map((r) => {
           const isCopied = copiedCode === r.currency;
           return (
@@ -121,7 +121,7 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
                   ? `Kliknij, aby skopiować kurs ${r.currency}`
                   : `Click to copy ${r.currency} rate`
               }
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs tabular-nums transition-all cursor-pointer ${
+              className={`inline-flex items-center justify-center sm:justify-start gap-1.5 rounded-xl border px-2.5 py-1.5 sm:py-1 text-xs tabular-nums transition-all cursor-pointer ${
                 isCopied
                   ? "border-emerald-400 bg-emerald-50 text-emerald-900 shadow-2xs"
                   : "border-slate-200/90 bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-amber-400 hover:bg-amber-50/70"

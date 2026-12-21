@@ -67,15 +67,15 @@ export function SiteNavbar() {
         aria-hidden="true"
         className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-amber-500/40 to-transparent dark:via-[#DFA44C]/45"
       />
-      <div className="mx-auto flex h-16 sm:h-[72px] max-w-[1440px] items-center justify-between gap-6 lg:gap-8 px-4 sm:px-8">
-        <Link href="/" className="flex items-center gap-3 text-left group shrink-0">
-          <FoxLogo className="h-10 w-10 sm:h-11 sm:w-11 transition-transform duration-200 group-hover:scale-[1.03]" />
-          <span className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-950 dark:text-[#F4F5F7] whitespace-nowrap shrink-0">
-            Calcu<span className="text-amber-600 dark:text-[#E4AB52]">PDF</span>
+      <div className="mx-auto flex h-16 sm:h-[72px] max-w-[1440px] items-center justify-between gap-3 lg:gap-5 px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="flex items-center gap-2.5 text-left group shrink-0">
+          <FoxLogo className="h-9 w-9 sm:h-10 sm:w-10 transition-transform duration-200 group-hover:scale-[1.03]" />
+          <span className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-950 whitespace-nowrap shrink-0">
+            Calcu<span className="text-amber-600">PDF</span>
           </span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-5 lg:gap-7" aria-label="Główna nawigacja">
+        <nav className="hidden md:flex items-center gap-3.5 lg:gap-5 xl:gap-7" aria-label="Główna nawigacja">
           <Link href="/" aria-current={isHome ? "page" : undefined} className={navLinkClass(isHome)}>
             {t.navHome}
           </Link>
@@ -101,21 +101,21 @@ export function SiteNavbar() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("calcupdf-open-search"))}
             aria-label={lang === "pl" ? "Szukaj narzędzia (Ctrl+K)" : "Search tools (Ctrl+K)"}
             title={lang === "pl" ? "Szukaj narzędzia (Ctrl+K)" : "Search tools (Ctrl+K)"}
-            className="group inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-slate-200/95 bg-white px-2.5 sm:px-3.5 text-slate-800 shadow-[0_2px_8px_-4px_rgba(15,23,42,0.12)] transition-all duration-150 hover:border-amber-400 hover:bg-amber-50/40 hover:text-slate-950 cursor-pointer whitespace-nowrap shrink-0"
+            className="group inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200/95 bg-white px-2 xl:px-3 text-slate-800 shadow-[0_2px_8px_-4px_rgba(15,23,42,0.12)] transition-all duration-150 hover:border-amber-400 hover:bg-amber-50/40 hover:text-slate-950 cursor-pointer whitespace-nowrap shrink-0"
           >
             <span className="flex h-5 w-5 items-center justify-center rounded-md bg-amber-100/90 text-amber-700 transition-colors group-hover:bg-amber-500 group-hover:text-white">
               <Search className="h-3.5 w-3.5 shrink-0" />
             </span>
-            <span className="hidden sm:inline text-xs font-bold text-slate-800 group-hover:text-slate-950">
+            <span className="hidden xl:inline text-xs font-bold text-slate-800 group-hover:text-slate-950">
               {lang === "pl" ? "Szukaj" : "Search"}
             </span>
-            <kbd className="hidden lg:inline rounded-md bg-slate-100 border border-slate-200/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500">
+            <kbd className="hidden xl:inline rounded-md bg-slate-100 border border-slate-200/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500">
               ⌘K
             </kbd>
           </button>

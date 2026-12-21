@@ -3366,98 +3366,104 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
           </div>
         </div>
 
-        {/* COMPACT FULL-WIDTH STICKY BOTTOM ACTION DOCK — zero right-edge overflow */}
-        <div className="hidden lg:block sticky bottom-0 z-30 w-full border-t border-white/10 obsidian-2k27 backdrop-blur-xl shadow-[0_-14px_38px_-14px_rgba(2,6,23,0.45)] print:hidden">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-2 xl:px-6">
-            {/* Left Group */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handleNewInvoice}
-                title="Utwórz nowy pusty dokument"
-                aria-label="Nowa faktura"
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/6 px-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap cursor-pointer"
-              >
-                <FilePlus2 className="h-3.5 w-3.5 shrink-0" />
-                <span>Nowa</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveToBrowser}
-                title="Zapisz styl w przeglądarce"
-                aria-label="Zapisz styl"
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
-              >
-                {savedNotice ? (
-                  <Check className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                ) : (
-                  <Save className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                )}
-                <span>{savedNotice ? "Styl OK" : "Zapisz styl"}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="invoice-save-desk-dock"
-                onClick={handleSaveInvoiceToHistory}
-                title="Zapisz dokument w Moim Biurku"
-                aria-label="Zapisz do Biurka"
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500/25 whitespace-nowrap cursor-pointer"
-              >
-                {invoiceSavedNotice ? (
-                  <Check className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-                ) : (
-                  <FileText className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                )}
-                <span>
-                  {invoiceSavedNotice
-                    ? "Zapisano!"
-                    : isDirty
-                      ? "Zapisz do Biurka •"
-                      : "Zapisz do Biurka"}
-                </span>
-              </button>
-            </div>
+        {/* FLOATING EXECUTIVE OBSIDIAN ACTION DOCK — desktop (crisp, balanced, zero overflow) */}
+        <div className="hidden lg:block sticky bottom-3 z-30 px-4 xl:px-6 pointer-events-none print:hidden">
+          <div className="pointer-events-auto relative mx-auto max-w-[1400px] overflow-hidden rounded-2xl border border-white/15 obsidian-2k27 backdrop-blur-xl shadow-[0_18px_44px_-14px_rgba(2,6,23,0.65)]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-amber-400/55 to-transparent"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 xl:px-5">
+              {/* Left Group */}
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleNewInvoice}
+                  title="Utwórz nowy pusty dokument"
+                  aria-label="Nowa faktura"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/7 px-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap cursor-pointer"
+                >
+                  <FilePlus2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>Nowa</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveToBrowser}
+                  title="Zapisz styl w przeglądarce"
+                  aria-label="Zapisz styl"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
+                >
+                  {savedNotice ? (
+                    <Check className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                  )}
+                  <span>{savedNotice ? "Styl OK" : "Zapisz styl"}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="invoice-save-desk-dock"
+                  onClick={handleSaveInvoiceToHistory}
+                  title="Zapisz dokument w Moim Biurku"
+                  aria-label="Zapisz do Biurka"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500/25 whitespace-nowrap cursor-pointer"
+                >
+                  {invoiceSavedNotice ? (
+                    <Check className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                  ) : (
+                    <FileText className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                  )}
+                  <span>
+                    {invoiceSavedNotice
+                      ? "Zapisano!"
+                      : isDirty
+                        ? "Zapisz do Biurka •"
+                        : "Zapisz do Biurka"}
+                  </span>
+                </button>
+              </div>
 
-            {/* Right Group */}
-            <div className="flex items-center gap-1.5 xl:gap-2">
-              {data.showPrices && (
-                <div className="mr-1 flex flex-col items-end leading-tight">
-                  <span className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
-                    Razem brutto
-                  </span>
-                  <span className="text-sm font-extrabold text-amber-300 tabular-nums whitespace-nowrap">
-                    {formattedLiveTotal} {data.currency}
-                  </span>
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => window.print()}
-                title="Drukuj dokument"
-                aria-label="Drukuj fakturę"
-                className="inline-flex h-9 w-9 xl:w-auto xl:px-2.5 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
-              >
-                <Printer className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden xl:inline">Drukuj</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleExportJPG}
-                disabled={exporting !== null}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white px-3 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
-              >
-                <ImageIcon className="h-3.5 w-3.5 shrink-0" />
-                <span>{exporting === "jpg" ? "JPG..." : "JPG"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleExportPDF}
-                disabled={exporting !== null}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 xl:px-4 text-xs font-extrabold text-white shadow-[0_8px_20px_-6px_rgba(245,158,11,0.6)] transition-all hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 whitespace-nowrap cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5 shrink-0" />
-                <span>{exporting === "pdf" ? "Generuję..." : "Pobierz PDF A4"}</span>
-              </button>
+              {/* Right Group */}
+              <div className="flex items-center gap-1.5 xl:gap-2">
+                {data.showPrices && (
+                  <div className="flex flex-col items-end leading-tight pr-2 border-r border-white/12">
+                    <span className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
+                      Razem brutto
+                    </span>
+                    <span className="text-sm font-extrabold text-amber-300 tabular-nums whitespace-nowrap">
+                      {formattedLiveTotal} {data.currency}
+                    </span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  title="Drukuj dokument"
+                  aria-label="Drukuj fakturę"
+                  className="inline-flex h-9 w-9 xl:w-auto xl:px-2.5 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
+                >
+                  <Printer className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden xl:inline">Drukuj</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportJPG}
+                  disabled={exporting !== null}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white px-3 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                >
+                  <ImageIcon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{exporting === "jpg" ? "JPG..." : "JPG"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportPDF}
+                  disabled={exporting !== null}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 xl:px-4 text-xs font-extrabold text-white shadow-[0_8px_20px_-6px_rgba(245,158,11,0.65)] transition-all hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 shrink-0" />
+                  <span>{exporting === "pdf" ? "Generuję..." : "Pobierz PDF A4"}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

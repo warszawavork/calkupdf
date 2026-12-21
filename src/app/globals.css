@@ -15,9 +15,19 @@
   scrollbar-width: thin;
 }
 
-/* Lift floating Fox AI button automatically whenever an editor bottom dock is mounted */
+/* Lift floating Fox AI button & compact it to a clean icon orb whenever an editor bottom dock is mounted */
 body.has-editor-dock [data-fox-widget] {
-  bottom: 4.75rem !important;
+  bottom: 5rem !important;
+  right: 1rem !important;
+}
+
+body.has-editor-dock [data-fox-trigger] {
+  padding: 0.375rem !important;
+  border-radius: 9999px !important;
+}
+
+body.has-editor-dock [data-fox-label] {
+  display: none !important;
 }
 
 ::selection {
