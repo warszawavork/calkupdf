@@ -23,7 +23,7 @@ export default function PrivacyPolicyPage() {
               Polityka Prywatności i Cookies — CalcuPDF
             </h1>
             <p className="mt-1.5 text-xs text-slate-400 dark:text-[#8E98A8]">
-              Ostatnia aktualizacja: 20 grudnia 2026 r.
+              Ostatnia aktualizacja: 21 grudnia 2026 r.
             </p>
           </header>
 
@@ -47,15 +47,31 @@ export default function PrivacyPolicyPage() {
 
           <section className="space-y-2.5">
             <h2 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7]">
-              2. Zasada Local-First w generatorach i kalkulatorach
+              2. Tryb Gościa (Local-First) oraz dobrowolne Konto Firmowe (Chmura Google)
             </h2>
             <p>
-              Wszystkie dane wpisywane do generatorów ofert, faktur (w tym
-              szkiców XML KSeF FA(3)), listów przewozowych CMR, umów,
-              protokołów oraz kalkulatorów — w tym wgrane logo firmy, znak wodny
-              i podpis odręczny — są przetwarzane wyłącznie lokalnie w Twojej
-              przeglądarce i nie są przesyłane na serwery CalcuPDF ani
-              zapisywane w zewnętrznych bazach danych.
+              W domyślnym <strong className="text-slate-950 dark:text-[#F4F5F7]">Trybie Gościa</strong> (bez logowania)
+              wszystkie dane wpisywane do generatorów ofert, faktur (w tym szkiców XML KSeF FA(3)), listów
+              przewozowych CMR, umów, protokołów oraz kalkulatorów — w tym wgrane logo firmy, znak wodny i podpis
+              odręczny — są przetwarzane wyłącznie lokalnie w Twojej przeglądarce i nie są przesyłane na serwery
+              CalcuPDF.
+            </p>
+            <p>
+              Jeżeli użytkownik <strong className="text-slate-950 dark:text-[#F4F5F7]">dobrowolnie zaloguje się przez Konto Google</strong>{" "}
+              (usługa <strong className="text-slate-950 dark:text-[#F4F5F7]">Google Firebase Authentication</strong>) oraz włączy synchronizację
+              ustawień firmy, dane profilu firmy (nazwa, NIP, dane kontaktowe, styl, skompresowane logo, profile
+              pracowników/doradców z podpisami oraz katalog usług) są zapisywane w europejskiej bazie{" "}
+              <strong className="text-slate-950 dark:text-[#F4F5F7]">Google Cloud Firestore (region eur3 — Europa/EOG)</strong>{" "}
+              wyłącznie w celu świadczenia usługi synchronizacji między urządzeniami (
+              <strong className="text-slate-950 dark:text-[#F4F5F7]">art. 6 ust. 1 lit. b RODO</strong>). Dostęp do danych w bazie
+              jest ściśle odizolowany regułami bezpieczeństwa wyłącznie do identyfikatora zalogowanego konta
+              (<code className="font-mono text-slate-900">uid</code>). Same generowane dokumenty PDF/JPG nadal pozostają
+              lokalnie w przeglądarce użytkownika. W każdej chwili możesz pobrać kopię JSON (art. 20 RODO) lub trwale
+              usunąć dane z chmury jednym kliknięciem w zakładce{" "}
+              <Link href="/ustawienia-firmy" className="font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 hover:text-amber-700">
+                Ustawienia Firmy
+              </Link>{" "}
+              (art. 17 RODO).
             </p>
           </section>
 
@@ -159,11 +175,15 @@ export default function PrivacyPolicyPage() {
               6. Podstawy prawne (RODO) i prawa użytkownika
             </h2>
             <p>
-              Niezbędne przetwarzanie techniczne służące utrzymaniu działania
-              serwisu oraz ochronie przed nadużyciami (np. tymczasowy limit
+              Hosting, sieć CDN oraz ochronę przed atakami DDoS zapewnia{" "}
+              <strong className="text-slate-950 dark:text-[#F4F5F7]">Cloudflare, Inc.</strong> (przetwarzanie logów technicznych i adresu IP
+              wyłącznie w celu zapewnienia bezpieczeństwa i ciągłości działania serwisu). Niezbędne przetwarzanie
+              techniczne służące utrzymaniu działania serwisu oraz ochronie przed nadużyciami (np. tymczasowy limit
               zapytań do <code className="font-mono text-slate-900 dark:text-[#F5DCAB]">/api/ai</code> według adresu IP) opiera się na
               prawnie uzasadnionym interesie (
-              <strong className="text-slate-950 dark:text-[#F4F5F7]">art. 6 ust. 1 lit. f RODO</strong>). Opcjonalne cookies
+              <strong className="text-slate-950 dark:text-[#F4F5F7]">art. 6 ust. 1 lit. f RODO</strong>). Synchronizacja
+              dobrowolnego Konta Firmowego w Google Firebase opiera się na wykonaniu umowy (
+              <strong className="text-slate-950 dark:text-[#F4F5F7]">art. 6 ust. 1 lit. b RODO</strong>), a opcjonalne cookies
               reklamowe i analityczne wymagają zgody (
               <strong className="text-slate-950 dark:text-[#F4F5F7]">art. 6 ust. 1 lit. a RODO</strong>).
             </p>

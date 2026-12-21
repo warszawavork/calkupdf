@@ -23,7 +23,7 @@ export default function TermsPage() {
               Warunki Korzystania (Regulamin) — CalcuPDF
             </h1>
             <p className="mt-1.5 text-xs text-slate-400 dark:text-[#8E98A8]">
-              Ostatnia aktualizacja: 20 grudnia 2026 r.
+              Ostatnia aktualizacja: 21 grudnia 2026 r.
             </p>
           </header>
 
@@ -53,14 +53,20 @@ export default function TermsPage() {
           </p>
 
           <h2 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] pt-2">
-            2. Wymagania techniczne i zasady korzystania (UŚUDE)
+            2. Wymagania techniczne, Tryb Gościa i dobrowolne Konto Firmowe (UŚUDE)
           </h2>
           <p>
             Do korzystania z serwisu wymagane jest urządzenie z dostępem do
             Internetu, aktualną przeglądarką internetową obsługującą JavaScript
             oraz pamięć lokalną (<code className="font-mono text-slate-900 dark:text-[#F5DCAB]">localStorage</code>). Użytkownik
-            zobowiązuje się do niedostarczania treści o charakterze bezprawnym
-            oraz niekorzystania z serwisu w sposób zakłócający jego działanie.
+            może korzystać z serwisu bez rejestracji (Tryb Gościa) lub dobrowolnie
+            zalogować się przy użyciu Konta Google w celu synchronizacji ustawień
+            firmy, stylów, profili doradców i firmowego katalogu usług w chmurze
+            (w ramach aktualnego bezpłatnego limitu miejsca). Użytkownik może w
+            każdej chwili zrezygnować z usługi i trwale usunąć swoje dane z chmury
+            w zakładce <strong className="text-slate-950">Ustawienia Firmy</strong>, bez okresu wypowiedzenia.
+            Użytkownik zobowiązuje się do niedostarczania treści o charakterze
+            bezprawnym oraz niekorzystania z serwisu w sposób zakłócający jego działanie.
           </p>
 
           <h2 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] pt-2">
