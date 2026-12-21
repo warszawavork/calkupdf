@@ -162,21 +162,49 @@ export default function DokumentyHubPage() {
           </p>
         </div>
 
-        {DOC_CATEGORIES.map((cat, idx) => (
+        {DOC_CATEGORIES.map((cat, idx) => {
+          const accents = [
+            {
+              card: "border-l-amber-500 bg-gradient-to-br from-white to-amber-50/40 hover:border-amber-400",
+              icon: "border-amber-200/90 bg-amber-50 text-amber-700 group-hover:border-amber-500 group-hover:bg-amber-500 group-hover:text-white",
+              tag: "text-amber-700",
+              title: "group-hover:text-amber-900",
+            },
+            {
+              card: "border-l-emerald-600 bg-gradient-to-br from-white to-emerald-50/40 hover:border-emerald-400",
+              icon: "border-emerald-200/90 bg-emerald-50 text-emerald-700 group-hover:border-emerald-600 group-hover:bg-emerald-600 group-hover:text-white",
+              tag: "text-emerald-700",
+              title: "group-hover:text-emerald-900",
+            },
+            {
+              card: "border-l-indigo-600 bg-gradient-to-br from-white to-indigo-50/40 hover:border-indigo-400",
+              icon: "border-indigo-200/90 bg-indigo-50 text-indigo-700 group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white",
+              tag: "text-indigo-700",
+              title: "group-hover:text-indigo-900",
+            },
+            {
+              card: "border-l-sky-600 bg-gradient-to-br from-white to-sky-50/40 hover:border-sky-400",
+              icon: "border-sky-200/90 bg-sky-50 text-sky-700 group-hover:border-sky-600 group-hover:bg-sky-600 group-hover:text-white",
+              tag: "text-sky-700",
+              title: "group-hover:text-sky-900",
+            },
+          ];
+          const acc = accents[idx % accents.length];
+          return (
           <section key={cat.name} className="space-y-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200/80 dark:border-white/[0.08] pb-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200/80 pb-3">
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <span className="text-xs font-bold text-amber-700 dark:text-[#E4AB52] tabular-nums">
+                <span className={`text-xs font-bold tabular-nums ${acc.tag}`}>
                   0{idx + 1}.
                 </span>
-                <h2 className="text-xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
+                <h2 className="text-xl font-extrabold tracking-tight text-slate-950">
                   {cat.name}
                 </h2>
-                <span className="text-xs font-medium text-slate-500 dark:text-[#8E98A8]">
+                <span className="text-xs font-medium text-slate-500">
                   · {cat.badge}
                 </span>
               </div>
-              <span className="text-xs font-semibold text-slate-500 dark:text-[#8E98A8] tabular-nums">
+              <span className="text-xs font-semibold text-slate-500 tabular-nums">
                 {cat.items.length}{" "}
                 {cat.items.length === 1
                   ? "wzór"
@@ -193,34 +221,35 @@ export default function DokumentyHubPage() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="group card-3d rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#10141B] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/60 dark:hover:border-[#DFA44C]/55 dark:hover:bg-[#151B26] flex flex-col justify-between"
+                    className={`group rounded-2xl border border-slate-200/90 border-l-4 p-4 sm:p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between ${acc.card}`}
                   >
                     <div>
-                      <div className="mb-3.5 flex items-center justify-between">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950 dark:bg-[#DFA44C]/14 dark:ring-1 dark:ring-[#DFA44C]/30 text-amber-400 dark:text-[#E4AB52] transition-transform duration-200 group-hover:scale-105">
-                          <Icon className="h-5 w-5" />
+                      <div className="mb-3 flex items-center justify-between">
+                        <div className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${acc.icon}`}>
+                          <Icon className="h-4.5 w-4.5" />
                         </div>
-                        <span className="text-xs font-semibold text-amber-800 dark:text-[#DFB36B]">
+                        <span className={`text-xs font-semibold ${acc.tag}`}>
                           {item.tag}
                         </span>
                       </div>
-                      <h3 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-amber-700 dark:group-hover:text-[#F5DCAB] transition-colors">
+                      <h3 className={`text-base font-bold text-slate-950 transition-colors ${acc.title}`}>
                         {item.title}
                       </h3>
-                      <p className="mt-1.5 text-[13px] text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+                      <p className="mt-1.5 text-[13px] text-slate-600 leading-relaxed">
                         {item.desc}
                       </p>
                     </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-900 dark:text-[#E8ECF2] group-hover:text-amber-700 dark:group-hover:text-[#F5DCAB]">
+                    <div className={`mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-bold text-slate-900 ${acc.title}`}>
                       <span>Otwórz generator</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 dark:text-[#7E899B] transition-transform group-hover:translate-x-1 group-hover:text-amber-700 dark:group-hover:text-[#E4AB52]" />
+                      <ArrowRight className={`h-3.5 w-3.5 transition-transform group-hover:translate-x-1 ${acc.tag}`} />
                     </div>
                   </Link>
                 );
               })}
             </div>
           </section>
-        ))}
+          );
+        })}
 
         <AdSlot variant="leaderboard" slotId="documents-hub-leaderboard" />
       </main>
