@@ -9,6 +9,7 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Loader2,
   SearchCheck,
@@ -48,6 +49,7 @@ interface NbpResult {
  */
 export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
   const pl = lang === "pl";
+  const [expanded, setExpanded] = useState(false);
   const [nip, setNip] = useState("");
   const [account, setAccount] = useState("");
   const [vatLoading, setVatLoading] = useState(false);
@@ -199,44 +201,82 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
   return (
     <section
       id="sprawdz-kontrahenta"
-      className="mt-10 sm:mt-12 scroll-mt-28 rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#10141B] p-6 sm:p-8 card-3d"
+      className="mt-8 sm:mt-10 scroll-mt-28 rounded-3xl border border-slate-200/90 bg-white card-3d overflow-hidden"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-white/[0.07] pb-5">
-        <div className="flex items-center gap-3.5 max-w-2xl">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-[#DFA44C]/30 bg-slate-950 dark:bg-[#DFA44C]/14 text-amber-400 dark:text-[#E4AB52]">
-            <SearchCheck className="h-5 w-5" />
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
+        onClick={() => setExpanded((v) => !v)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setExpanded((v) => !v);
+          }
+        }}
+        className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6 sm:py-4.5 cursor-pointer transition-colors hover:bg-slate-50/70 ${
+          expanded ? "border-b border-slate-100" : ""
+        }`}
+      >
+        <div className="flex items-center gap-3 min-w-0 max-w-2xl">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-amber-400">
+            <SearchCheck className="h-4.5 w-4.5" />
           </div>
-          <div>
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <span className="text-xs font-bold text-amber-700 dark:text-[#E4AB52] tabular-nums">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="text-xs font-bold text-amber-700 tabular-nums">
                 04.
               </span>
-              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
+              <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-950">
                 {pl
                   ? "Biała Lista VAT, bank NRB i kursy NBP"
                   : "VAT White List, Polish IBAN & NBP FX"}
               </h2>
-              <span className="text-xs font-semibold text-slate-500 dark:text-[#9CA6B8]">
-                · {pl ? "Opcja dodatkowa · Rejestry MF i NBP" : "Optional tool · MF & NBP"}
+              <span className="text-[11px] font-semibold text-slate-500">
+                · {pl ? "Narzędzia dodatkowe MF i NBP" : "Optional MF & NBP tools"}
               </span>
             </div>
-            <p className="mt-1 text-sm text-slate-600 dark:text-[#A7B1C2]">
+            <p className="mt-0.5 text-xs text-slate-500 truncate sm:whitespace-normal">
               {pl
-                ? "Sprawdź status podatnika VAT, przypisanie konta NRB (z rozpoznaniem banku) oraz kurs średni NBP z automatycznym cofnięciem z weekendów."
-                : "Verify Polish VAT status, NRB bank account assignment (with bank detection), and NBP average rates with automatic weekend fallback."}
+                ? "Sprawdź status podatnika VAT po NIP, konto NRB w banku oraz historyczny kurs NBP z przelicznikiem na PLN."
+                : "Verify Polish VAT status by NIP, NRB bank account assignment, and historical NBP rates with PLN converter."}
             </p>
           </div>
         </div>
-        <Link
-          href="/generator-faktur"
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-[#141923] px-4 py-2 text-xs font-bold text-slate-900 dark:text-[#E8ECF2] transition-colors hover:border-amber-400 dark:hover:border-[#DFA44C]/55 hover:bg-amber-50/70 dark:hover:bg-[#1B2230] whitespace-nowrap shrink-0"
-        >
-          <span>{pl ? "Otwórz Generator Faktur" : "Open Invoice Generator"}</span>
-          <ArrowRight className="h-3.5 w-3.5 text-amber-700 dark:text-[#E4AB52]" />
-        </Link>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {expanded && (
+            <Link
+              href="/generator-faktur"
+              onClick={(e) => e.stopPropagation()}
+              className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-900 transition-colors hover:border-amber-400 hover:bg-amber-50/70 whitespace-nowrap"
+            >
+              <span>{pl ? "Generator Faktur" : "Invoice Generator"}</span>
+              <ArrowRight className="h-3.5 w-3.5 text-amber-700" />
+            </Link>
+          )}
+          <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-amber-300/90 bg-amber-50/80 px-3.5 py-1.5 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100/80 whitespace-nowrap">
+            <span>
+              {expanded
+                ? pl
+                  ? "Zwiń"
+                  : "Collapse"
+                : pl
+                  ? "Rozwiń narzędzia"
+                  : "Expand tools"}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 text-amber-700 transition-transform duration-200 ${
+                expanded ? "rotate-180" : ""
+              }`}
+            />
+          </span>
+        </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2 lg:divide-x lg:divide-slate-200/80 dark:lg:divide-white/[0.08]">
+      {expanded && (
+      <div className="p-5 sm:p-7">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:divide-x lg:divide-slate-200/80">
         {/* Left: MF VAT White List + NRB Pair & Bank Recognition */}
         <div className="lg:pr-6 space-y-3.5">
           <div className="flex items-center gap-2 text-base font-bold text-slate-950 dark:text-[#F4F5F7]">
@@ -498,13 +538,15 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
           )}
 
           {nbpError && (
-            <div className="flex items-center gap-2 rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-500/10 p-4 text-sm text-rose-950 dark:text-rose-100">
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+            <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50/80 p-4 text-sm text-rose-950">
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
               <span>{nbpError}</span>
             </div>
           )}
         </div>
       </div>
+      </div>
+      )}
     </section>
   );
 }

@@ -12,6 +12,7 @@ interface OfferPreviewA4Props {
 export const OfferPreviewA4 = memo(
   forwardRef<HTMLDivElement, OfferPreviewA4Props>(
     function OfferPreviewA4({ data, style }, ref) {
+    const isVatExempt = Boolean(data.vatExempt);
     const {
       calculatedItems,
       subtotalNet,
@@ -325,7 +326,7 @@ export const OfferPreviewA4 = memo(
 
           {/* Contact Bar */}
           {style.showContactBar &&
-            (data.contactAddress || data.contactPhone || data.contactEmail) && (
+            (data.contactAddress || data.companyNip || data.contactPhone || data.contactEmail) && (
               <div
                 style={{
                   marginTop: "14px",
@@ -342,6 +343,11 @@ export const OfferPreviewA4 = memo(
                   color: "#475569",
                 }}
               >
+                {data.companyNip && data.companyNip.trim() !== "" && (
+                  <span>
+                    NIP: <strong style={{ color: "#0F172A" }}>{data.companyNip}</strong>
+                  </span>
+                )}
                 {data.contactAddress && (
                   <span>
                     Adres: <strong style={{ color: "#0F172A" }}>{data.contactAddress}</strong>
@@ -403,6 +409,12 @@ export const OfferPreviewA4 = memo(
                     {data.clientName || "—"}
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "11px" }}>
+                    {data.clientNip && data.clientNip.trim() !== "" && (
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "#64748B" }}>NIP klienta:</span>
+                        <strong style={{ color: "#0F172A" }}>{data.clientNip}</strong>
+                      </div>
+                    )}
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
                       <span style={{ color: "#64748B" }}>Telefon kontaktowy:</span>
                       <strong style={{ color: "#0F172A" }}>{data.clientPhone || "—"}</strong>
@@ -512,52 +524,56 @@ export const OfferPreviewA4 = memo(
                   >
                     Pozycja kosztorysowa / Zakres prac
                   </th>
+                  {!isVatExempt && (
+                    <>
+                      <th
+                        style={{
+                          padding: "8px 10px",
+                          textAlign: "right",
+                          width: "108px",
+                          fontWeight: 700,
+                          color: "#334155",
+                          borderRight: "1px solid #E2E8F0",
+                        }}
+                      >
+                        Wartość Netto
+                      </th>
+                      <th
+                        style={{
+                          padding: "8px 6px",
+                          textAlign: "center",
+                          width: "48px",
+                          fontWeight: 700,
+                          color: "#334155",
+                          borderRight: "1px solid #E2E8F0",
+                        }}
+                      >
+                        VAT
+                      </th>
+                      <th
+                        style={{
+                          padding: "8px 10px",
+                          textAlign: "right",
+                          width: "96px",
+                          fontWeight: 700,
+                          color: "#334155",
+                          borderRight: "1px solid #E2E8F0",
+                        }}
+                      >
+                        Kwota VAT
+                      </th>
+                    </>
+                  )}
                   <th
                     style={{
                       padding: "8px 10px",
                       textAlign: "right",
-                      width: "108px",
-                      fontWeight: 700,
-                      color: "#334155",
-                      borderRight: "1px solid #E2E8F0",
-                    }}
-                  >
-                    Wartość Netto
-                  </th>
-                  <th
-                    style={{
-                      padding: "8px 6px",
-                      textAlign: "center",
-                      width: "48px",
-                      fontWeight: 700,
-                      color: "#334155",
-                      borderRight: "1px solid #E2E8F0",
-                    }}
-                  >
-                    VAT
-                  </th>
-                  <th
-                    style={{
-                      padding: "8px 10px",
-                      textAlign: "right",
-                      width: "96px",
-                      fontWeight: 700,
-                      color: "#334155",
-                      borderRight: "1px solid #E2E8F0",
-                    }}
-                  >
-                    Kwota VAT
-                  </th>
-                  <th
-                    style={{
-                      padding: "8px 10px",
-                      textAlign: "right",
-                      width: "114px",
+                      width: isVatExempt ? "132px" : "114px",
                       fontWeight: 700,
                       color: "#334155",
                     }}
                   >
-                    Wartość Brutto
+                    {isVatExempt ? "Wartość" : "Wartość Brutto"}
                   </th>
                 </tr>
               </thead>
@@ -565,7 +581,7 @@ export const OfferPreviewA4 = memo(
                 {calculatedItems.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={isVatExempt ? 3 : 6}
                       style={{
                         padding: "16px 12px",
                         textAlign: "center",
@@ -615,7 +631,8 @@ export const OfferPreviewA4 = memo(
                               marginTop: "1px",
                             }}
                           >
-                            {item.qty} {item.unit || "szt."} × {formatOfferMoney(item.unitNet, data.currency)} netto
+                            {item.qty} {item.unit || "szt."} × {formatOfferMoney(item.unitNet, data.currency)}
+                            {!isVatExempt && " netto"}
                             {(item.itemDiscountPercent ?? 0) > 0 && (
                               <span style={{ color: "#15803D", marginLeft: "6px", fontWeight: 700 }}>
                                 (rabat -{item.itemDiscountPercent}%)
@@ -636,42 +653,46 @@ export const OfferPreviewA4 = memo(
                           </div>
                         )}
                       </td>
-                      <td
-                        style={{
-                          padding: "8px 10px",
-                          textAlign: "right",
-                          fontWeight: 700,
-                          color: "#0F172A",
-                          borderRight: "1px solid #E2E8F0",
-                          whiteSpace: "nowrap",
-                          verticalAlign: "top",
-                        }}
-                      >
-                        {formatOfferMoney(item.net, data.currency)}
-                      </td>
-                      <td
-                        style={{
-                          padding: "8px 6px",
-                          textAlign: "center",
-                          color: "#475569",
-                          borderRight: "1px solid #E2E8F0",
-                          verticalAlign: "top",
-                        }}
-                      >
-                        {item.vatRate}%
-                      </td>
-                      <td
-                        style={{
-                          padding: "8px 10px",
-                          textAlign: "right",
-                          color: "#475569",
-                          borderRight: "1px solid #E2E8F0",
-                          whiteSpace: "nowrap",
-                          verticalAlign: "top",
-                        }}
-                      >
-                        {formatOfferMoney(item.vatAmount, data.currency)}
-                      </td>
+                      {!isVatExempt && (
+                        <>
+                          <td
+                            style={{
+                              padding: "8px 10px",
+                              textAlign: "right",
+                              fontWeight: 700,
+                              color: "#0F172A",
+                              borderRight: "1px solid #E2E8F0",
+                              whiteSpace: "nowrap",
+                              verticalAlign: "top",
+                            }}
+                          >
+                            {formatOfferMoney(item.net, data.currency)}
+                          </td>
+                          <td
+                            style={{
+                              padding: "8px 6px",
+                              textAlign: "center",
+                              color: "#475569",
+                              borderRight: "1px solid #E2E8F0",
+                              verticalAlign: "top",
+                            }}
+                          >
+                            {item.vatRate}%
+                          </td>
+                          <td
+                            style={{
+                              padding: "8px 10px",
+                              textAlign: "right",
+                              color: "#475569",
+                              borderRight: "1px solid #E2E8F0",
+                              whiteSpace: "nowrap",
+                              verticalAlign: "top",
+                            }}
+                          >
+                            {formatOfferMoney(item.vatAmount, data.currency)}
+                          </td>
+                        </>
+                      )}
                       <td
                         style={{
                           padding: "8px 10px",
@@ -705,7 +726,7 @@ export const OfferPreviewA4 = memo(
               {discountPct > 0 && (
                 <>
                   <div style={{ display: "flex", justifyContent: "space-between", color: "#64748B" }}>
-                    <span>Wartość netto przed rabatem:</span>
+                    <span>{isVatExempt ? "Wartość przed rabatem:" : "Wartość netto przed rabatem:"}</span>
                     <span>{formatOfferMoney(subtotalNet, data.currency)}</span>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", color: "#15803D", fontWeight: 600 }}>
@@ -714,30 +735,34 @@ export const OfferPreviewA4 = memo(
                   </div>
                 </>
               )}
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#334155" }}>Łączna wartość netto:</span>
-                <strong style={{ color: "#0F172A" }}>{formatOfferMoney(totalNet, data.currency)}</strong>
-              </div>
-              {Object.entries(vatBreakdown).map(([rate, amount]) => (
-                <div
-                  key={rate}
-                  style={{ display: "flex", justifyContent: "space-between", fontSize: "10.5px", color: "#64748B" }}
-                >
-                  <span>• Podatek VAT {rate}%:</span>
-                  <span>{formatOfferMoney(amount, data.currency)}</span>
-                </div>
-              ))}
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#334155" }}>Suma podatku VAT:</span>
-                <strong style={{ color: "#0F172A" }}>{formatOfferMoney(totalVat, data.currency)}</strong>
-              </div>
+              {!isVatExempt && (
+                <>
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <span style={{ color: "#334155" }}>Łączna wartość netto:</span>
+                    <strong style={{ color: "#0F172A" }}>{formatOfferMoney(totalNet, data.currency)}</strong>
+                  </div>
+                  {Object.entries(vatBreakdown).map(([rate, amount]) => (
+                    <div
+                      key={rate}
+                      style={{ display: "flex", justifyContent: "space-between", fontSize: "10.5px", color: "#64748B" }}
+                    >
+                      <span>• Podatek VAT {rate}%:</span>
+                      <span>{formatOfferMoney(amount, data.currency)}</span>
+                    </div>
+                  ))}
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <span style={{ color: "#334155" }}>Suma podatku VAT:</span>
+                    <strong style={{ color: "#0F172A" }}>{formatOfferMoney(totalVat, data.currency)}</strong>
+                  </div>
+                </>
+              )}
             </div>
 
             <div
               style={{
-                marginTop: "10px",
-                paddingTop: "10px",
-                borderTop: `1.5px solid ${style.accentColor}`,
+                marginTop: isVatExempt && discountPct === 0 ? "0px" : "10px",
+                paddingTop: isVatExempt && discountPct === 0 ? "0px" : "10px",
+                borderTop: isVatExempt && discountPct === 0 ? "none" : `1.5px solid ${style.accentColor}`,
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "baseline",
@@ -751,7 +776,7 @@ export const OfferPreviewA4 = memo(
                   letterSpacing: "0.02em",
                 }}
               >
-                ŁĄCZNIE BRUTTO:
+                {isVatExempt ? "ŁĄCZNIE DO ZAPŁATY:" : "ŁĄCZNIE BRUTTO:"}
               </span>
               <span
                 style={{
@@ -763,6 +788,22 @@ export const OfferPreviewA4 = memo(
                 {formatOfferMoney(totalGross, data.currency)}
               </span>
             </div>
+
+            {isVatExempt && (
+              <div
+                style={{
+                  marginTop: "8px",
+                  paddingTop: "8px",
+                  borderTop: "1px dashed #CBD5E1",
+                  fontSize: "10px",
+                  color: "#475569",
+                  fontWeight: 600,
+                }}
+              >
+                {data.vatExemptReason?.trim() ||
+                  "Sprzedawca zwolniony podmiotowo z podatku VAT (art. 113 ust. 1 i 9 ustawy o VAT)."}
+              </div>
+            )}
           </div>
 
           {/* Optional Notes / Payment Terms / Bank Account */}

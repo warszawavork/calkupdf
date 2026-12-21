@@ -29,16 +29,16 @@ export function MobileGeneratorBar({
   return (
     <div
       data-testid="mobile-generator-bar"
-      className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 dark:border-white/[0.1] bg-white/95 dark:bg-[#0D1118]/95 px-2.5 py-2 backdrop-blur-md lg:hidden shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.18)]"
+      className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-white/10 obsidian-2k27 px-2.5 py-2 backdrop-blur-xl lg:hidden shadow-[0_-10px_28px_-12px_rgba(2,6,23,0.45)]"
     >
       <div className="mx-auto flex max-w-md items-center gap-1.5">
         <button
           type="button"
           onClick={onSelectForm}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-colors whitespace-nowrap touch-manipulation cursor-pointer ${
             activeMode === "form"
-              ? "bg-slate-950 dark:bg-[#DFA44C] text-white dark:text-[#090B0F]"
-              : "bg-slate-100 dark:bg-[#171D28] text-slate-700 dark:text-[#DCE2EC]"
+              ? "bg-white text-slate-950 shadow-xs"
+              : "bg-white/10 text-slate-200 hover:bg-white/15"
           }`}
         >
           <FileEdit className="h-3.5 w-3.5 shrink-0" />
@@ -48,10 +48,10 @@ export function MobileGeneratorBar({
         <button
           type="button"
           onClick={onSelectPreview}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-colors whitespace-nowrap touch-manipulation cursor-pointer ${
             activeMode === "preview"
-              ? "bg-slate-950 dark:bg-[#DFA44C] text-white dark:text-[#090B0F]"
-              : "bg-slate-100 dark:bg-[#171D28] text-slate-700 dark:text-[#DCE2EC]"
+              ? "bg-white text-slate-950 shadow-xs"
+              : "bg-white/10 text-slate-200 hover:bg-white/15"
           }`}
         >
           <Eye className="h-3.5 w-3.5 shrink-0" />
@@ -62,7 +62,7 @@ export function MobileGeneratorBar({
           type="button"
           disabled={downloading}
           onClick={onDownloadPdf}
-          className="flex flex-[1.2] items-center justify-center gap-1.5 rounded-xl bg-amber-600 dark:bg-gradient-to-r dark:from-[#E4AB52] dark:to-[#C98B32] px-3 py-2.5 text-xs font-extrabold text-white dark:text-[#090B0F] whitespace-nowrap active:scale-[0.98]"
+          className="flex flex-[1.2] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-2.5 text-xs font-extrabold text-white shadow-[0_6px_16px_-4px_rgba(245,158,11,0.55)] whitespace-nowrap touch-manipulation active:scale-[0.98] cursor-pointer"
         >
           <Download className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">

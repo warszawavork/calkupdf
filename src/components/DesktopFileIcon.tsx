@@ -213,7 +213,7 @@ function renderGlyphSvg(glyph: DesktopGlyphKind, compact = false) {
   );
 }
 
-export function DesktopFileIcon({
+export const DesktopFileIcon = React.memo(function DesktopFileIcon({
   id,
   title,
   subtitle,
@@ -702,7 +702,7 @@ export function DesktopFileIcon({
       )}
     </div>
   );
-}
+});
 
 interface IconContextMenuProps {
   pl: boolean;
@@ -741,7 +741,7 @@ function IconContextMenu({
   return (
     <div
       role="menu"
-      className="absolute right-1 top-9 z-30 w-52 rounded-xl border border-slate-200/95 dark:border-white/[0.12] bg-white dark:bg-[#141923] p-1.5 text-left shadow-lg dark:shadow-[0_24px_48px_-16px_rgba(0,0,0,0.9)]"
+      className="absolute right-1 top-9 z-30 w-52 max-w-[calc(100vw-2.5rem)] rounded-xl border border-slate-200/95 bg-white p-1.5 text-left shadow-lg touch-manipulation"
     >
       {href &&
         (external ? (

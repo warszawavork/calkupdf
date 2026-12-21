@@ -27,6 +27,7 @@ export interface SavedStylePreset {
   style: OfferStyle;
   company: {
     companyName: string;
+    companyNip?: string;
     companySubtitle: string;
     guaranteeLine: string;
     contactAddress: string;
@@ -95,6 +96,7 @@ export interface OfferStyle {
 export interface OfferData {
   // Company
   companyName: string;
+  companyNip?: string;
   companySubtitle: string;
   guaranteeLine: string;
   contactAddress: string;
@@ -110,6 +112,7 @@ export interface OfferData {
   // Client
   clientSectionTitle: string;
   clientName: string;
+  clientNip?: string;
   clientPhone: string;
   clientEmail: string;
   clientLocation: string;
@@ -119,10 +122,12 @@ export interface OfferData {
   paramsHighlight: string;
   params: ExtraParam[];
 
-  // Table
+  // Table & VAT mode
   tableTitle: string;
   currency: string;
   discountPercent: number;
+  vatExempt?: boolean;
+  vatExemptReason?: string;
   items: OfferItem[];
 
   // Optional notes / payment terms / bank account
@@ -263,6 +268,7 @@ export const DEFAULT_OFFER_STYLE: OfferStyle = {
 
 export const DEFAULT_OFFER_DATA: OfferData = {
   companyName: "TWOJA FIRMA SP. Z O.O.",
+  companyNip: "",
   companySubtitle: "Profesjonalne Usługi Budowlane i Wykończeniowe",
   guaranteeLine: "✓ Gwarancja jakości i terminowej realizacji",
   contactAddress: "ul. Przykładowa 12, 00-001 Warszawa",
@@ -272,10 +278,11 @@ export const DEFAULT_OFFER_DATA: OfferData = {
   docBadge: "OFERTA HANDLOWA",
   docNumber: "OF/2026/12/001",
   issueDate: new Date().toISOString().slice(0, 10),
-  validityText: "7 dni",
+  validityText: "14 dni",
 
   clientSectionTitle: "DANE KLIENTA",
   clientName: "Jan Kowalski",
+  clientNip: "",
   clientPhone: "+48 600 123 456",
   clientEmail: "jan.kowalski@email.pl",
   clientLocation: "Warszawa",
@@ -291,6 +298,8 @@ export const DEFAULT_OFFER_DATA: OfferData = {
   tableTitle: "Szczegółowe zestawienie zakresu prac i kosztów",
   currency: "zł",
   discountPercent: 0,
+  vatExempt: false,
+  vatExemptReason: "Sprzedawca zwolniony podmiotowo z podatku VAT (art. 113 ust. 1 i 9 ustawy o VAT).",
   items: [
     {
       id: "1",

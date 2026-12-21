@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { Globe, Search } from "lucide-react";
 import { FoxLogo } from "./FoxLogo";
 import { GlobalSearchModal } from "./GlobalSearchModal";
-import { ThemeToggle } from "./ThemeToggle";
 import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
 
 /**
@@ -103,19 +102,20 @@ export function SiteNavbar() {
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
-          <ThemeToggle lang={lang} />
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("calcupdf-open-search"))}
             aria-label={lang === "pl" ? "Szukaj narzędzia (Ctrl+K)" : "Search tools (Ctrl+K)"}
-            title="Ctrl+K"
-            className="inline-flex h-9 w-9 xl:w-auto xl:px-3 items-center justify-center gap-2 rounded-xl border border-slate-200/90 bg-slate-50/85 text-slate-600 transition-colors hover:border-amber-400/80 hover:bg-white hover:text-slate-950 dark:border-white/12 dark:bg-[#141923] dark:text-[#A7B1C2] dark:hover:border-[#DFA44C]/55 dark:hover:bg-[#1B2230] dark:hover:text-[#F4F5F7] cursor-pointer whitespace-nowrap shrink-0"
+            title={lang === "pl" ? "Szukaj narzędzia (Ctrl+K)" : "Search tools (Ctrl+K)"}
+            className="group inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-slate-200/95 bg-white px-2.5 sm:px-3.5 text-slate-800 shadow-[0_2px_8px_-4px_rgba(15,23,42,0.12)] transition-all duration-150 hover:border-amber-400 hover:bg-amber-50/40 hover:text-slate-950 cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Search className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden xl:inline text-xs font-medium text-slate-500 dark:text-[#9CA6B8]">
+            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-amber-100/90 text-amber-700 transition-colors group-hover:bg-amber-500 group-hover:text-white">
+              <Search className="h-3.5 w-3.5 shrink-0" />
+            </span>
+            <span className="hidden sm:inline text-xs font-bold text-slate-800 group-hover:text-slate-950">
               {lang === "pl" ? "Szukaj" : "Search"}
             </span>
-            <kbd className="hidden xl:inline rounded bg-white dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500 dark:text-[#C5CCD8]">
+            <kbd className="hidden lg:inline rounded-md bg-slate-100 border border-slate-200/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500">
               ⌘K
             </kbd>
           </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -242,6 +242,8 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   const [activeView, setActiveView] = useState<DeskView>("desktop");
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [sortMode, setSortMode] = useState<DeskSortMode>("newest");
   const [statusFilter, setStatusFilter] = useState<DeskDocStatus | "all">("all");
   const [deskMeta, setDeskMeta] = useState<DeskMetaState>(DEFAULT_DESK_META);
@@ -283,8 +285,10 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
 
   const [storageReport, setStorageReport] = useState<StorageUsageReport | null>(null);
 
-  const refreshStorageReport = useCallback(() => {
-    setStorageReport(measureBrowserLocalStorage());
+  const refreshStorageReport = useCallback((measureAll = false) => {
+    if (measureAll) {
+      setStorageReport(measureBrowserLocalStorage());
+    }
     if (typeof window !== "undefined") {
       setStorageSnapshot({
         calcupdf_invoice_history_v1: localStorage.getItem(STORAGE_KEY_INVOICE_HISTORY),
@@ -297,12 +301,15 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
+      if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+        setIsTouchDevice(window.matchMedia("(pointer: coarse)").matches);
+      }
       setConfig(readStoredConfig());
       setShortcuts(loadWorkspaceShortcuts(lang));
       setDeskMeta(loadDeskMeta());
       setLastBackupAt(readLastBackupAt());
       setClientNowMs(Date.now());
-      refreshStorageReport();
+      refreshStorageReport(false);
       void (async () => {
         const [h, ih, st] = await Promise.all([
           hydrateFromIdbIfMissing(STORAGE_KEY_HISTORY),
@@ -312,7 +319,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
         if (!active) return;
         if (h || ih || st) {
           setShortcuts(loadWorkspaceShortcuts(lang));
-          refreshStorageReport();
+          refreshStorageReport(false);
         }
       })();
     });
@@ -325,7 +332,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
     if (!isEditing) return;
     let active = true;
     queueMicrotask(() => {
-      if (active) refreshStorageReport();
+      if (active) refreshStorageReport(true);
     });
     return () => {
       active = false;
@@ -459,9 +466,9 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
     [deskMeta.pinnedIds]
   );
 
-  // Filter & sort visible entries by location, category, status, & search query
+  // Filter & sort visible entries by location, category, status, & deferred search query
   const filteredEntries = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearchQuery.trim().toLowerCase();
     const list = allEntries
       .map((entry, idx) => ({
         ...entry,
@@ -488,7 +495,9 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
         return true;
       });
     return sortDeskEntries(list, sortMode, lang);
-  }, [activeFilter, activeFolder, activeView, allEntries, deskMeta.statuses, lang, pinnedIdSet, searchQuery, sortMode, statusFilter]);
+  }, [activeFilter, activeFolder, activeView, allEntries, deferredSearchQuery, deskMeta.statuses, lang, pinnedIdSet, sortMode, statusFilter]);
+
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
   const handleSetItemStatus = useCallback(
     (itemId: string, status: DeskDocStatus) => {
@@ -637,17 +646,26 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
 
   const visibleFolders = useMemo(() => {
     if (activeView !== "desktop" || activeFilter !== "all") return [];
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearchQuery.trim().toLowerCase();
     return config.folders.filter((f) => !q || f.name.toLowerCase().includes(q));
-  }, [activeFilter, activeView, config.folders, searchQuery]);
+  }, [activeFilter, activeView, config.folders, deferredSearchQuery]);
 
   const totalCollected = allEntries.length + config.folders.length;
   const trashCount = config.trash.length;
 
-  const templateCount = allEntries.filter((e) => e.category === "template").length;
-  const documentCount = allEntries.filter((e) => e.category === "document").length;
-  const calcCount = allEntries.filter((e) => e.category === "calc").length;
-  const customCount = allEntries.filter((e) => e.category === "custom").length;
+  const { templateCount, documentCount, calcCount, customCount } = useMemo(() => {
+    let template = 0;
+    let doc = 0;
+    let calc = 0;
+    let custom = 0;
+    for (const e of allEntries) {
+      if (e.category === "template") template++;
+      else if (e.category === "document") doc++;
+      else if (e.category === "calc") calc++;
+      else if (e.category === "custom") custom++;
+    }
+    return { templateCount: template, documentCount: doc, calcCount: calc, customCount: custom };
+  }, [allEntries]);
 
   const handleCreateFolder = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1831,7 +1849,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                       pl={pl}
                       folders={config.folders}
                       currentFolderId={null}
-                      draggable
+                      draggable={!isTouchDevice}
                       onDragStart={(e) => e.dataTransfer.setData("text/plain", folder.id)}
                       onDropTarget={(draggedId) =>
                         updateConfig((prev) => moveItemToFolder(prev, draggedId, folder.id))
@@ -1871,7 +1889,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                         pinned={entry.pinned}
                         onTogglePin={() => handleTogglePin(entry.id)}
                         onDuplicate={canDup ? () => handleDuplicateEntry(entry) : undefined}
-                        selected={selectedIds.includes(entry.id)}
+                        selected={selectedIdSet.has(entry.id)}
                         onToggleSelect={() => handleToggleSelect(entry.id)}
                         statusLabel={
                           entryStatus !== "none"
@@ -1892,7 +1910,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                         pl={pl}
                         folders={config.folders}
                         currentFolderId={activeFolderId}
-                        draggable
+                        draggable={!isTouchDevice}
                         onDragStart={(e) => e.dataTransfer.setData("text/plain", entry.id)}
                         onQuickLook={() => setQuickLookEntryId(entry.id)}
                         onRename={(nextName) =>

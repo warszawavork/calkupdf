@@ -354,6 +354,14 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
 
   useEffect(() => {
     if (typeof document === "undefined") return;
+    document.body.classList.add("has-editor-dock");
+    return () => {
+      document.body.classList.remove("has-editor-dock");
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
     document.documentElement.classList.toggle("focus-mode-active", focusMode);
     return () => {
       document.documentElement.classList.remove("focus-mode-active");
@@ -520,11 +528,12 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                         qty: item.quantity || 1,
                         unit: item.unit || "szt.",
                         netPrice: item.netPrice || 0,
-                        vatRate:
-                          item.vatRate === 23 ||
-                          item.vatRate === 8 ||
-                          item.vatRate === 5 ||
-                          item.vatRate === 0
+                        vatRate: od.vatExempt
+                          ? ("zw" as VatRateOption)
+                          : item.vatRate === 23 ||
+                              item.vatRate === 8 ||
+                              item.vatRate === 5 ||
+                              item.vatRate === 0
                             ? (item.vatRate as VatRateOption)
                             : 23,
                       }))
@@ -532,10 +541,12 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                 setData((prev) => ({
                   ...prev,
                   sellerName: od.companyName || prev.sellerName,
+                  sellerNip: od.companyNip || prev.sellerNip,
                   sellerAddress: od.contactAddress || prev.sellerAddress,
                   sellerPhone: od.contactPhone || prev.sellerPhone,
                   sellerEmail: od.contactEmail || prev.sellerEmail,
                   buyerName: od.clientName || prev.buyerName,
+                  buyerNip: od.clientNip || prev.buyerNip,
                   buyerAddress: od.clientLocation || prev.buyerAddress,
                   currency: od.currency || prev.currency,
                   discountPercent:
@@ -3355,46 +3366,34 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
           </div>
         </div>
 
-        {/* FULL-WIDTH STICKY BOTTOM ACTION DOCK — desktop (mobile uses compact MobileGeneratorBar) */}
-        <div className="hidden lg:block sticky bottom-0 z-30 w-full border-t border-white/10 obsidian-2k27 backdrop-blur-xl shadow-[0_-14px_38px_-14px_rgba(2,6,23,0.5)] print:hidden">
-          <div className="mx-auto flex max-w-[1440px] flex-nowrap items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6">
+        {/* COMPACT FULL-WIDTH STICKY BOTTOM ACTION DOCK — zero right-edge overflow */}
+        <div className="hidden lg:block sticky bottom-0 z-30 w-full border-t border-white/10 obsidian-2k27 backdrop-blur-xl shadow-[0_-14px_38px_-14px_rgba(2,6,23,0.45)] print:hidden">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-2 xl:px-6">
             {/* Left Group */}
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleNewInvoice}
                 title="Utwórz nowy pusty dokument"
                 aria-label="Nowa faktura"
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 sm:px-3 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/6 px-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap cursor-pointer"
               >
-                <FilePlus2 className="h-4 w-4 shrink-0" />
-                <span className="hidden md:inline">Nowa faktura</span>
+                <FilePlus2 className="h-3.5 w-3.5 shrink-0" />
+                <span>Nowa</span>
               </button>
               <button
                 type="button"
                 onClick={handleSaveToBrowser}
                 title="Zapisz styl w przeglądarce"
                 aria-label="Zapisz styl"
-                className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
               >
                 {savedNotice ? (
-                  <Check className="h-4 w-4 text-amber-400 shrink-0" />
+                  <Check className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                 ) : (
-                  <Save className="h-4 w-4 text-amber-400 shrink-0" />
+                  <Save className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                 )}
-                <span className="hidden lg:inline">
-                  {savedNotice ? "Styl zapisany" : "Zapisz styl"}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={handleResetStyle}
-                title="Przywróć domyślny styl"
-                aria-label="Reset stylu"
-                className="hidden lg:inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap"
-              >
-                <RotateCcw className="h-4 w-4 shrink-0" />
-                <span className="hidden xl:inline">Reset stylu</span>
+                <span>{savedNotice ? "Styl OK" : "Zapisz styl"}</span>
               </button>
               <button
                 type="button"
@@ -3402,14 +3401,14 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                 onClick={handleSaveInvoiceToHistory}
                 title="Zapisz dokument w Moim Biurku"
                 aria-label="Zapisz do Biurka"
-                className="inline-flex h-11 sm:h-10 items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-2.5 sm:px-3 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500/25 whitespace-nowrap cursor-pointer"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500/25 whitespace-nowrap cursor-pointer"
               >
                 {invoiceSavedNotice ? (
-                  <Check className="h-4 w-4 text-amber-300 shrink-0" />
+                  <Check className="h-3.5 w-3.5 text-amber-300 shrink-0" />
                 ) : (
-                  <FileText className="h-4 w-4 text-amber-400 shrink-0" />
+                  <FileText className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                 )}
-                <span className="hidden sm:inline">
+                <span>
                   {invoiceSavedNotice
                     ? "Zapisano!"
                     : isDirty
@@ -3420,10 +3419,10 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
             </div>
 
             {/* Right Group */}
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <div className="flex items-center gap-1.5 xl:gap-2">
               {data.showPrices && (
-                <div className="mr-1 hidden flex-col items-end leading-tight md:flex">
-                  <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                <div className="mr-1 flex flex-col items-end leading-tight">
+                  <span className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
                     Razem brutto
                   </span>
                   <span className="text-sm font-extrabold text-amber-300 tabular-nums whitespace-nowrap">
@@ -3436,34 +3435,28 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                 onClick={() => window.print()}
                 title="Drukuj dokument"
                 aria-label="Drukuj fakturę"
-                className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
+                className="inline-flex h-9 w-9 xl:w-auto xl:px-2.5 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
               >
-                <Printer className="h-4 w-4 shrink-0" />
-                <span className="hidden md:inline">Drukuj</span>
+                <Printer className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden xl:inline">Drukuj</span>
               </button>
               <button
                 type="button"
                 onClick={handleExportJPG}
                 disabled={exporting !== null}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white px-3 sm:px-4 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white px-3 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
-                <ImageIcon className="h-4 w-4 shrink-0" />
-                <span className="sm:hidden">{exporting === "jpg" ? "..." : "JPG"}</span>
-                <span className="hidden sm:inline">
-                  {exporting === "jpg" ? "JPG..." : "Pobierz JPG"}
-                </span>
+                <ImageIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>{exporting === "jpg" ? "JPG..." : "JPG"}</span>
               </button>
               <button
                 type="button"
                 onClick={handleExportPDF}
                 disabled={exporting !== null}
-                className="inline-flex h-10 items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 sm:px-5 text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_22px_-6px_rgba(245,158,11,0.65)] transition-all hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 whitespace-nowrap"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 xl:px-4 text-xs font-extrabold text-white shadow-[0_8px_20px_-6px_rgba(245,158,11,0.6)] transition-all hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
-                <Download className="h-4 w-4 shrink-0" />
-                <span className="sm:hidden">{exporting === "pdf" ? "..." : "PDF A4"}</span>
-                <span className="hidden sm:inline">
-                  {exporting === "pdf" ? "Generuję..." : "Pobierz PDF A4"}
-                </span>
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                <span>{exporting === "pdf" ? "Generuję..." : "Pobierz PDF A4"}</span>
               </button>
             </div>
           </div>

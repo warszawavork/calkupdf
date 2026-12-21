@@ -13,7 +13,7 @@ export function HeroDocPreviewSwitcher({ lang }: { lang: Lang }) {
 
   return (
     <div
-      className="mt-5 overflow-hidden rounded-xl border border-amber-200/85 dark:border-[#DFA44C]/30 bg-white/98 dark:bg-[#0D1118] shadow-[0_12px_26px_-16px_rgba(15,23,42,0.18)] dark:shadow-[inset_0_1px_0_rgba(245,220,171,0.08),0_18px_36px_-18px_rgba(0,0,0,0.88)]"
+      className="mt-3 overflow-hidden rounded-xl border border-amber-200/85 bg-white/98 shadow-[0_8px_20px_-14px_rgba(15,23,42,0.16)]"
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
       role="presentation"
@@ -21,10 +21,10 @@ export function HeroDocPreviewSwitcher({ lang }: { lang: Lang }) {
       {/* Subtle architectural paper top accent rule */}
       <div
         aria-hidden="true"
-        className="h-[2px] w-full bg-gradient-to-r from-amber-500/80 via-amber-400/50 to-transparent dark:from-[#E4AB52] dark:via-[#C98B32]/50 dark:to-transparent"
+        className="h-[2px] w-full bg-gradient-to-r from-amber-500/80 via-amber-400/50 to-transparent"
       />
-      <div className="p-3.5">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.08] pb-2 text-[11px]">
+      <div className="p-2.5">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 text-[11px]">
           <span className="font-extrabold tracking-tight text-slate-900 dark:text-[#F4F5F7]">
             {tab === "a4"
               ? pl

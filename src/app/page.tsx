@@ -273,50 +273,50 @@ export default function Home() {
               )}
             </div>
 
-            {/* FULL-WIDTH SECTION 2: GENERATORY DOKUMENTÓW A4 */}
+            {/* FULL-WIDTH SECTION 2: GENERATORY DOKUMENTÓW A4 (Compact Executive Layout) */}
             <section
               id="generatory-dokumentow"
-              className="mt-5 sm:mt-6 scroll-mt-32 sm:scroll-mt-24 card-3d rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#10141B] p-6 sm:p-8"
+              className="mt-5 scroll-mt-32 sm:scroll-mt-24 card-3d rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-6"
             >
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-white/[0.07] pb-5">
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-950 dark:bg-[#DFA44C]/14 dark:ring-1 dark:ring-[#DFA44C]/30 text-amber-400 dark:text-[#E4AB52] shadow-[0_8px_18px_-10px_rgba(15,23,42,0.5)]">
-                    <FileText className="h-5 w-5" />
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-amber-400 shadow-[0_6px_14px_-8px_rgba(15,23,42,0.5)]">
+                    <FileText className="h-4.5 w-4.5" />
                   </div>
                   <div>
-                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                      <span className="text-xs font-bold text-amber-700 dark:text-[#E4AB52] tabular-nums">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span className="text-xs font-bold text-amber-700 tabular-nums">
                         01.
                       </span>
-                      <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
+                      <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-950">
                         {lang === "pl" ? "Generatory Dokumentów A4" : "A4 Document Generators"}
                       </h2>
-                      <span className="text-xs font-semibold text-amber-700 dark:text-[#E4AB52] tabular-nums">
-                        · {lang === "pl" ? "14 gotowych wzorów · PDF, JPG i XML" : "14 templates · PDF, JPG & XML"}
+                      <span className="text-xs font-semibold text-amber-700 tabular-nums">
+                        · {lang === "pl" ? "14 wzorów · PDF, JPG i XML" : "14 templates · PDF, JPG & XML"}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm text-slate-600 dark:text-[#A7B1C2]">
+                    <p className="mt-0.5 text-xs sm:text-[13px] text-slate-600">
                       {lang === "pl"
-                        ? "Wybierz typ dokumentu, wpisz dane firmy i klienta, dodaj własne logo oraz pobierz gotowy plik A4 do wysłania lub druku."
-                        : "Pick a document type, fill in your company & client details, upload your logo, and export crisp A4 PDF or JPG."}
+                        ? "Wybierz typ dokumentu, dodaj dane i własne logo oraz pobierz gotowy plik A4."
+                        : "Pick a document type, add company & client details, upload your logo, and export A4 PDF or JPG."}
                     </p>
                   </div>
                 </div>
 
                 <Link
                   href="/dokumenty"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-200/90 dark:border-[#DFA44C]/30 bg-amber-50/70 dark:bg-[#DFA44C]/10 px-4 py-2 text-xs font-bold text-slate-900 dark:text-[#F5DCAB] transition-colors hover:border-amber-400 dark:hover:border-[#E4AB52]/60 hover:bg-amber-100/70 dark:hover:bg-[#DFA44C]/18 whitespace-nowrap shrink-0"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-amber-200/90 bg-amber-50/70 px-3.5 py-1.5 text-xs font-bold text-slate-900 transition-colors hover:border-amber-400 hover:bg-amber-100/70 whitespace-nowrap shrink-0"
                 >
                   <span>
                     {lang === "pl"
-                      ? "Centrum Dokumentów (14 wzorów)"
-                      : "Browse all 14 templates"}
+                      ? "Centrum Dokumentów (14)"
+                      : "All 14 templates"}
                   </span>
-                  <ArrowRight className="h-3.5 w-3.5 text-amber-700 dark:text-[#E4AB52]" />
+                  <ArrowRight className="h-3.5 w-3.5 text-amber-700" />
                 </Link>
               </div>
 
-              <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch">
+              <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-stretch">
                 {/* Flagship Spotlight Card: Generator Ofert A4 (5 columns) */}
                 {(homeCategory === "all" ||
                   homeCategory === "popular" ||
@@ -326,27 +326,27 @@ export default function Home() {
                   role="group"
                   aria-label={t.offerTitle}
                   onClick={() => setSection("offers-choice")}
-                  className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-amber-300/85 dark:border-[#DFA44C]/35 bg-gradient-to-br from-white via-white to-[#FFFBF4] dark:from-[#151A24] dark:via-[#141923] dark:to-[#1B1814] p-6 text-left text-slate-900 dark:text-[#F4F5F7] shadow-[0_12px_30px_-22px_rgba(180,83,9,0.28)] dark:shadow-[0_20px_44px_-24px_rgba(0,0,0,0.85)] transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-400 dark:hover:border-[#E4AB52]/70 lg:col-span-5 cursor-pointer"
+                  className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-amber-300/85 bg-gradient-to-br from-white via-white to-[#FFFBF4] p-4 sm:p-5 text-left text-slate-900 shadow-[0_10px_24px_-18px_rgba(180,83,9,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-400 lg:col-span-5 cursor-pointer"
                 >
                   <div>
-                    <div className="mb-4 flex items-center justify-between gap-3">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-950 dark:bg-gradient-to-br dark:from-[#E4AB52] dark:to-[#C98B32] text-amber-400 dark:text-[#090B0F]">
-                        <FileText className="h-5 w-5" />
+                    <div className="mb-2.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-amber-400">
+                          <FileText className="h-4.5 w-4.5" />
+                        </div>
+                        <h3 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-950 group-hover:text-amber-800">
+                          {t.offerTitle}
+                        </h3>
                       </div>
-                      <span className="text-[11px] font-bold text-amber-700 dark:text-[#E4AB52]">
-                        {lang === "pl"
-                          ? "Najczęściej wybierany · 2 tryby"
-                          : "Most popular · 2 modes"}
+                      <span className="text-[11px] font-bold text-amber-700 whitespace-nowrap">
+                        {lang === "pl" ? "2 tryby" : "2 modes"}
                       </span>
                     </div>
 
-                    <h3 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2] group-hover:text-amber-800 dark:group-hover:text-[#F5DCAB]">
-                      {t.offerTitle}
-                    </h3>
-                    <p className="mt-2 text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+                    <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
                       {lang === "pl"
-                        ? "Szybka biała kartka A4 w 60 sekund albo indywidualny design z logo, znakiem wodnym, podpisem odręcznym i 10 paletami kolorów."
-                        : "Quick white A4 sheet in 60 seconds or custom brand design with logo, watermark, handwritten signature, and 10 palettes."}
+                        ? "Szybka oferta A4 (także ze zwolnieniem z VAT) albo indywidualny design z logo, znakiem wodnym, pieczątką i podpisem."
+                        : "Quick white A4 sheet in 60s or custom brand design with logo, watermark, stamp, and signature."}
                     </p>
 
                     {/* Interactive Mini A4 / KSeF FA(3) XML Spec Switcher */}
@@ -359,19 +359,19 @@ export default function Home() {
                       e.stopPropagation();
                       setSection("offers-choice");
                     }}
-                    className="mt-5 flex w-full items-center justify-between border-t border-amber-200/60 dark:border-[#DFA44C]/20 pt-3.5 text-left text-xs font-bold text-slate-950 dark:text-[#F5DCAB] group-hover:text-amber-800 dark:group-hover:text-[#F8E5BE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 rounded-md cursor-pointer"
+                    className="mt-3.5 flex w-full items-center justify-between border-t border-amber-200/60 pt-2.5 text-left text-xs font-bold text-slate-950 group-hover:text-amber-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 rounded-md cursor-pointer"
                   >
                     <span>
                       {lang === "pl" ? "Stwórz nową ofertę A4" : "Create A4 Quote"}
                     </span>
-                    <ArrowRight className="h-4 w-4 text-amber-700 dark:text-[#E4AB52] transition-transform duration-200 group-hover:translate-x-1" />
+                    <ArrowRight className="h-4 w-4 text-amber-700 transition-transform duration-200 group-hover:translate-x-1" />
                   </button>
                 </div>
                 )}
 
                 {/* Companion 2x2 Document Generators Grid (7 or 12 columns) */}
                 <div
-                  className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${
+                  className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${
                     homeCategory === "transport" ? "lg:col-span-12" : "lg:col-span-7"
                   }`}
                 >
@@ -382,27 +382,27 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => navigateTo("invoices-hub")}
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-400/80 dark:hover:border-indigo-400/45 hover:shadow-[0_14px_30px_-20px_rgba(67,56,202,0.18)] dark:hover:bg-[#181E2A] cursor-pointer"
+                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-3.5 sm:p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-400/80 hover:shadow-[0_12px_24px_-18px_rgba(67,56,202,0.18)] cursor-pointer"
                   >
                     <div>
-                      <div className="mb-3.5 flex items-center justify-between gap-2">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-200/90 dark:border-indigo-400/25 bg-indigo-50/90 dark:bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 transition-colors group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white">
-                          <Receipt className="h-5 w-5" />
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-200/90 bg-indigo-50/90 text-indigo-700 transition-colors group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white">
+                          <Receipt className="h-4 w-4" />
                         </div>
-                        <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                        <span className="text-[11px] font-semibold text-indigo-700">
                           · {t.invoiceHubBadge}
                         </span>
                       </div>
-                      <h3 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-indigo-900 dark:group-hover:text-[#F5DCAB]">
+                      <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 group-hover:text-indigo-900">
                         {t.invoiceHubTitle}
                       </h3>
-                      <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+                      <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
                         {t.invoiceHubDesc}
                       </p>
                     </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-800 dark:text-[#DCE2EC] group-hover:text-indigo-800 dark:group-hover:text-[#F5DCAB]">
+                    <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-xs font-bold text-slate-800 group-hover:text-indigo-800">
                       <span>{lang === "pl" ? "Wybierz typ faktury" : "Choose invoice type"}</span>
-                      <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#8E98AB] transition-transform group-hover:translate-x-1 group-hover:text-indigo-700 dark:group-hover:text-[#E4AB52]" />
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-indigo-700" />
                     </div>
                   </button>
                   )}
@@ -412,27 +412,27 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => navigateTo("cmr-editor")}
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/85 dark:hover:border-sky-400/45 hover:shadow-[0_14px_30px_-20px_rgba(3,105,161,0.18)] dark:hover:bg-[#181E2A] cursor-pointer"
+                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-3.5 sm:p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/85 hover:shadow-[0_12px_24px_-18px_rgba(3,105,161,0.18)] cursor-pointer"
                   >
                     <div>
-                      <div className="mb-3.5 flex items-center justify-between gap-2">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200/90 dark:border-sky-400/25 bg-sky-50/90 dark:bg-sky-500/12 text-sky-700 dark:text-sky-300 transition-colors group-hover:border-sky-600 group-hover:bg-sky-700 group-hover:text-white">
-                          <Truck className="h-5 w-5" />
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200/90 bg-sky-50/90 text-sky-700 transition-colors group-hover:border-sky-600 group-hover:bg-sky-700 group-hover:text-white">
+                          <Truck className="h-4 w-4" />
                         </div>
-                        <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                        <span className="text-[11px] font-semibold text-sky-700">
                           · {t.cmrBadge}
                         </span>
                       </div>
-                      <h3 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-sky-900 dark:group-hover:text-[#F5DCAB]">
+                      <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 group-hover:text-sky-900">
                         {t.cmrTitle}
                       </h3>
-                      <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+                      <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
                         {t.cmrDesc}
                       </p>
                     </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-800 dark:text-[#DCE2EC] group-hover:text-sky-800 dark:group-hover:text-[#F5DCAB]">
+                    <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-xs font-bold text-slate-800 group-hover:text-sky-800">
                       <span>{lang === "pl" ? "Wypełnij list CMR" : "Create CMR note"}</span>
-                      <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#8E98AB] transition-transform group-hover:translate-x-1 group-hover:text-sky-700 dark:group-hover:text-[#E4AB52]" />
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-sky-700" />
                     </div>
                   </button>
                   )}
@@ -444,27 +444,27 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => navigateTo("protocol-editor")}
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400/85 dark:hover:border-emerald-400/45 hover:shadow-[0_14px_30px_-20px_rgba(4,120,87,0.18)] dark:hover:bg-[#181E2A] cursor-pointer"
+                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-3.5 sm:p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400/85 hover:shadow-[0_12px_24px_-18px_rgba(4,120,87,0.18)] cursor-pointer"
                   >
                     <div>
-                      <div className="mb-3.5 flex items-center justify-between gap-2">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-200/90 dark:border-emerald-400/25 bg-emerald-50/90 dark:bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 transition-colors group-hover:border-emerald-600 group-hover:bg-emerald-700 group-hover:text-white">
-                          <ClipboardCheck className="h-5 w-5" />
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200/90 bg-emerald-50/90 text-emerald-700 transition-colors group-hover:border-emerald-600 group-hover:bg-emerald-700 group-hover:text-white">
+                          <ClipboardCheck className="h-4 w-4" />
                         </div>
-                        <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        <span className="text-[11px] font-semibold text-emerald-700">
                           · {lang === "pl" ? "Odbiór robót" : "Handover A4"}
                         </span>
                       </div>
-                      <h3 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-emerald-900 dark:group-hover:text-[#F5DCAB]">
+                      <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 group-hover:text-emerald-900">
                         {t.protocolTitle}
                       </h3>
-                      <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+                      <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
                         {t.protocolDesc}
                       </p>
                     </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-800 dark:text-[#DCE2EC] group-hover:text-emerald-800 dark:group-hover:text-[#F5DCAB]">
+                    <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-xs font-bold text-slate-800 group-hover:text-emerald-800">
                       <span>{lang === "pl" ? "Utwórz protokół" : "Create protocol"}</span>
-                      <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#8E98AB] transition-transform group-hover:translate-x-1 group-hover:text-emerald-700 dark:group-hover:text-[#E4AB52]" />
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-emerald-700" />
                     </div>
                   </button>
                   )}
@@ -475,31 +475,31 @@ export default function Home() {
                     homeCategory === "transport") && (
                   <Link
                     href="/umowa-kupna-sprzedazy-samochodu"
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/85 dark:hover:border-sky-400/45 hover:shadow-[0_14px_30px_-20px_rgba(3,105,161,0.18)] dark:hover:bg-[#181E2A]"
+                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-3.5 sm:p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/85 hover:shadow-[0_12px_24px_-18px_rgba(3,105,161,0.18)]"
                   >
                     <div>
-                      <div className="mb-3.5 flex items-center justify-between gap-2">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200/90 dark:border-sky-400/25 bg-sky-50/90 dark:bg-sky-500/12 text-sky-700 dark:text-sky-300 transition-colors group-hover:border-sky-600 group-hover:bg-sky-700 group-hover:text-white">
-                          <Car className="h-5 w-5" />
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200/90 bg-sky-50/90 text-sky-700 transition-colors group-hover:border-sky-600 group-hover:bg-sky-700 group-hover:text-white">
+                          <Car className="h-4 w-4" />
                         </div>
-                        <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                        <span className="text-[11px] font-semibold text-sky-700">
                           · {lang === "pl" ? "Druk A4 z VIN" : "VIN & A4 Ready"}
                         </span>
                       </div>
-                      <h3 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-sky-900 dark:group-hover:text-[#F5DCAB]">
+                      <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 group-hover:text-sky-900">
                         {lang === "pl"
                           ? "Umowa Kupna-Sprzedaży Samochodu"
                           : "Car Sale Contract (A4 PDF)"}
                       </h3>
-                      <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+                      <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
                         {lang === "pl"
                           ? "Gotowy druk A4 z numerem VIN, przebiegiem, ceną słownie i paragrafami do Wydziału Komunikacji."
                           : "Ready A4 vehicle sale agreement with VIN, mileage, amount in words, and legal clauses."}
                       </p>
                     </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-800 dark:text-[#DCE2EC] group-hover:text-sky-800 dark:group-hover:text-[#F5DCAB]">
+                    <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-xs font-bold text-slate-800 group-hover:text-sky-800">
                       <span>{lang === "pl" ? "Wypełnij umowę auta" : "Create car contract"}</span>
-                      <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#8E98AB] transition-transform group-hover:translate-x-1 group-hover:text-sky-700 dark:group-hover:text-[#E4AB52]" />
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-sky-700" />
                     </div>
                   </Link>
                   )}
@@ -507,51 +507,51 @@ export default function Home() {
               </div>
             </section>
 
-            {/* FULL-WIDTH SECTION 3: KALKULATORY BUDOWLANE, KOSZTÓW I WYNAGRODZEŃ -> PDF */}
+            {/* FULL-WIDTH SECTION 3: KALKULATORY (Compact Fast-Navigation Grid) */}
             <section
               id="kalkulatory-sekcja"
-              className="mt-10 sm:mt-12 scroll-mt-32 sm:scroll-mt-24 cv-auto card-3d rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#10141B] p-6 sm:p-8"
+              className="mt-7 sm:mt-8 scroll-mt-32 sm:scroll-mt-24 cv-auto card-3d rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-6"
             >
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-white/[0.07] pb-5">
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-950 dark:bg-[#DFA44C]/14 dark:ring-1 dark:ring-[#DFA44C]/30 text-amber-400 dark:text-[#E4AB52] shadow-[0_8px_18px_-10px_rgba(15,23,42,0.45)]">
-                    <Calculator className="h-5 w-5" />
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-amber-400 shadow-[0_6px_14px_-8px_rgba(15,23,42,0.45)]">
+                    <Calculator className="h-4.5 w-4.5" />
                   </div>
                   <div>
-                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                      <span className="text-xs font-bold text-amber-700 dark:text-[#E4AB52] tabular-nums">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span className="text-xs font-bold text-amber-700 tabular-nums">
                         02.
                       </span>
-                      <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
+                      <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-950">
                         {lang === "pl"
                           ? "Kalkulatory Materiałów, Kosztów i Wynagrodzeń"
                           : "Material, Cost & Salary Calculators"}
                       </h2>
-                      <span className="text-xs font-semibold text-slate-500 dark:text-[#9CA6B8] tabular-nums">
+                      <span className="text-xs font-semibold text-slate-500 tabular-nums">
                         · {lang === "pl" ? "9 kalkulatorów → PDF i JPG" : "9 PDF calculators"}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm text-slate-600 dark:text-[#A7B1C2]">
+                    <p className="mt-0.5 text-xs sm:text-[13px] text-slate-600">
                       {lang === "pl"
-                        ? "Policz dokładne ilości, marżę, budżet budowy lub pensję netto — pobierz gotowy raport A4 albo wyślij pozycje prosto do oferty."
-                        : "Calculate exact quantities, margin, build budget, or net pay — export an A4 report or send items straight into a Quote."}
+                        ? "Policz dokładne ilości, marżę, budżet budowy lub pensję netto — pobierz raport A4 lub przenieś prosto do oferty."
+                        : "Calculate exact quantities, margin, build budget, or net pay — export an A4 report or send straight to a Quote."}
                     </p>
                   </div>
                 </div>
 
                 <Link
                   href="/kalkulatory"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200/90 dark:border-[#DFA44C]/30 bg-slate-50 dark:bg-[#DFA44C]/10 px-4 py-2 text-xs font-bold text-slate-900 dark:text-[#F5DCAB] transition-colors hover:border-amber-400 dark:hover:border-[#E4AB52]/60 hover:bg-amber-50/70 dark:hover:bg-[#DFA44C]/18 whitespace-nowrap shrink-0"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200/90 bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-slate-900 transition-colors hover:border-amber-400 hover:bg-amber-50/70 whitespace-nowrap shrink-0"
                 >
                   <span>
                     {lang === "pl" ? "Wszystkie 9 kalkulatorów" : "Open all 9 calculators"}
                   </span>
-                  <ArrowRight className="h-3.5 w-3.5 text-amber-700 dark:text-[#E4AB52]" />
+                  <ArrowRight className="h-3.5 w-3.5 text-amber-700" />
                 </Link>
               </div>
 
-              {/* Balanced 3x3 Architectural Grid — Zero Orphan Holes */}
-              <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {/* Compact 3x3 Fast-Scan Architectural Grid */}
+              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {/* 1. Flagship: Kalkulator Płytek 3D */}
                 {(homeCategory === "all" ||
                   homeCategory === "popular" ||
@@ -559,27 +559,24 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => setSection("calculators")}
-                  className="group flex flex-col justify-between rounded-2xl border border-amber-300/85 dark:border-[#DFA44C]/35 bg-gradient-to-br from-white via-white to-[#FFFBF4] dark:from-[#151A24] dark:via-[#141923] dark:to-[#1B1814] p-5 text-left text-slate-900 dark:text-[#F4F5F7] shadow-[0_10px_28px_-22px_rgba(180,83,9,0.28)] dark:shadow-[0_18px_36px_-22px_rgba(0,0,0,0.85)] transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-400 dark:hover:border-[#E4AB52]/70 cursor-pointer"
+                  className="group flex items-start gap-3 rounded-2xl border border-amber-300/85 bg-gradient-to-br from-white via-white to-[#FFFBF4] p-3.5 text-left text-slate-900 shadow-[0_6px_18px_-14px_rgba(180,83,9,0.28)] transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-400 cursor-pointer"
                 >
-                  <div>
-                    <div className="mb-3.5 flex items-center justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950 dark:bg-gradient-to-br dark:from-[#E4AB52] dark:to-[#C98B32] text-amber-400 dark:text-[#090B0F]">
-                        <Grid2x2 className="h-5 w-5" />
-                      </div>
-                      <span className="text-[11px] font-bold text-amber-700 dark:text-[#E4AB52]">
-                        · {lang === "pl" ? "Podgląd 3D" : "3D Preview"}
-                      </span>
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-amber-400">
+                    <Grid2x2 className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="truncate text-sm font-bold tracking-tight text-slate-950 group-hover:text-amber-800">
+                        {t.tileTitle}
+                      </h3>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-amber-600 transition-transform group-hover:translate-x-0.5" />
                     </div>
-                    <h3 className="text-base font-bold tracking-tight text-slate-950 dark:text-[#F6F5F2] group-hover:text-amber-800 dark:group-hover:text-[#F5DCAB]">
-                      {t.tileTitle}
-                    </h3>
-                    <p className="mt-1.5 text-xs text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+                    <p className="mt-0.5 text-xs text-slate-600 leading-snug line-clamp-2">
                       {t.tileDesc}
                     </p>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-amber-200/60 dark:border-[#DFA44C]/20 pt-3 text-xs font-bold text-slate-950 dark:text-[#F5DCAB] group-hover:text-amber-800 dark:group-hover:text-[#F8E5BE]">
-                    <span>{lang === "pl" ? "Otwórz kalkulator 3D" : "Open 3D calculator"}</span>
-                    <ArrowRight className="h-4 w-4 text-amber-700 dark:text-[#E4AB52] transition-transform group-hover:translate-x-1" />
+                    <span className="mt-1 inline-block text-[10.5px] font-bold text-amber-700">
+                      {lang === "pl" ? "Podgląd 3D · PDF" : "3D Preview · PDF"}
+                    </span>
                   </div>
                 </button>
                 )}
@@ -591,27 +588,24 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => navigateTo("calc-margin")}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-400/80 dark:hover:border-indigo-400/45 hover:shadow-[0_14px_30px_-20px_rgba(67,56,202,0.16)] dark:hover:bg-[#181E2A] cursor-pointer"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-400/80 hover:shadow-[0_10px_22px_-16px_rgba(67,56,202,0.16)] cursor-pointer"
                 >
-                  <div>
-                    <div className="mb-3.5 flex items-center justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-200/90 dark:border-indigo-400/25 bg-indigo-50/90 dark:bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 transition-colors group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white">
-                        <Percent className="h-4 w-4" />
-                      </div>
-                      <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
-                        · {lang === "pl" ? "Handel i B2B" : "Retail & B2B"}
-                      </span>
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-indigo-200/90 bg-indigo-50/90 text-indigo-700 transition-colors group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white">
+                    <Percent className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="truncate text-sm font-bold text-slate-950 group-hover:text-indigo-900">
+                        {t.marginTitle}
+                      </h3>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-700" />
                     </div>
-                    <h3 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-indigo-900 dark:group-hover:text-[#F5DCAB]">
-                      {t.marginTitle}
-                    </h3>
-                    <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+                    <p className="mt-0.5 text-xs text-slate-600 leading-snug line-clamp-2">
                       {t.marginDesc}
                     </p>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-800 dark:text-[#DCE2EC] group-hover:text-indigo-800 dark:group-hover:text-[#F5DCAB]">
-                    <span>{lang === "pl" ? "Oblicz marżę i VAT" : "Calculate margin"}</span>
-                    <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#8E98AB] transition-transform group-hover:translate-x-1 group-hover:text-indigo-700 dark:group-hover:text-[#E4AB52]" />
+                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-indigo-700">
+                      {lang === "pl" ? "Handel i B2B" : "Retail & B2B"}
+                    </span>
                   </div>
                 </button>
                 )}
@@ -621,27 +615,24 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => navigateTo("calc-paint")}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-orange-400/80 dark:hover:border-orange-400/45 hover:shadow-[0_14px_30px_-20px_rgba(194,65,12,0.16)] dark:hover:bg-[#181E2A] cursor-pointer"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-orange-400/80 hover:shadow-[0_10px_22px_-16px_rgba(194,65,12,0.16)] cursor-pointer"
                 >
-                  <div>
-                    <div className="mb-3.5 flex items-center justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-orange-200/90 dark:border-orange-400/25 bg-orange-50/90 dark:bg-orange-500/12 text-orange-700 dark:text-orange-300 transition-colors group-hover:border-orange-600 group-hover:bg-orange-600 group-hover:text-white">
-                        <PaintBucket className="h-4 w-4" />
-                      </div>
-                      <span className="text-[11px] font-semibold text-orange-700 dark:text-orange-300">
-                        · {lang === "pl" ? "Malowanie" : "Interior"}
-                      </span>
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-orange-200/90 bg-orange-50/90 text-orange-700 transition-colors group-hover:border-orange-600 group-hover:bg-orange-600 group-hover:text-white">
+                    <PaintBucket className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="truncate text-sm font-bold text-slate-950 group-hover:text-orange-900">
+                        {t.paintTitle}
+                      </h3>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-orange-700" />
                     </div>
-                    <h3 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-orange-900 dark:group-hover:text-[#F5DCAB]">
-                      {t.paintTitle}
-                    </h3>
-                    <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+                    <p className="mt-0.5 text-xs text-slate-600 leading-snug line-clamp-2">
                       {t.paintDesc}
                     </p>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-800 dark:text-[#DCE2EC] group-hover:text-orange-800 dark:group-hover:text-[#F5DCAB]">
-                    <span>{lang === "pl" ? "Policz litry farby" : "Calculate paint"}</span>
-                    <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#8E98AB] transition-transform group-hover:translate-x-1 group-hover:text-orange-700 dark:group-hover:text-[#E4AB52]" />
+                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-orange-700">
+                      {lang === "pl" ? "Malowanie" : "Interior"}
+                    </span>
                   </div>
                 </button>
                 )}
@@ -651,27 +642,24 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => navigateTo("calc-flooring")}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-400/80 dark:hover:border-[#DFA44C]/45 hover:shadow-[0_14px_30px_-20px_rgba(180,83,9,0.16)] dark:hover:bg-[#181E2A] cursor-pointer"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-400/80 hover:shadow-[0_10px_22px_-16px_rgba(180,83,9,0.16)] cursor-pointer"
                 >
-                  <div>
-                    <div className="mb-3.5 flex items-center justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-200/90 dark:border-[#DFA44C]/25 bg-amber-50/90 dark:bg-[#DFA44C]/12 text-amber-700 dark:text-[#E4AB52] transition-colors group-hover:border-amber-600 group-hover:bg-amber-600 group-hover:text-white">
-                        <Layers className="h-4 w-4" />
-                      </div>
-                      <span className="text-[11px] font-semibold text-amber-700 dark:text-[#E4AB52]">
-                        · {lang === "pl" ? "Podłogi" : "Flooring"}
-                      </span>
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-200/90 bg-amber-50/90 text-amber-700 transition-colors group-hover:border-amber-600 group-hover:bg-amber-600 group-hover:text-white">
+                    <Layers className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="truncate text-sm font-bold text-slate-950 group-hover:text-amber-900">
+                        {t.floorTitle}
+                      </h3>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-700" />
                     </div>
-                    <h3 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-amber-900 dark:group-hover:text-[#F5DCAB]">
-                      {t.floorTitle}
-                    </h3>
-                    <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+                    <p className="mt-0.5 text-xs text-slate-600 leading-snug line-clamp-2">
                       {t.floorDesc}
                     </p>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-800 dark:text-[#DCE2EC] group-hover:text-amber-800 dark:group-hover:text-[#F5DCAB]">
-                    <span>{lang === "pl" ? "Policz paczki paneli" : "Calculate flooring"}</span>
-                    <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#8E98AB] transition-transform group-hover:translate-x-1 group-hover:text-amber-700 dark:group-hover:text-[#E4AB52]" />
+                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-amber-700">
+                      {lang === "pl" ? "Podłogi" : "Flooring"}
+                    </span>
                   </div>
                 </button>
                 )}
@@ -681,31 +669,28 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => navigateTo("calc-fuel")}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/80 dark:hover:border-sky-400/45 hover:shadow-[0_14px_30px_-20px_rgba(3,105,161,0.16)] dark:hover:bg-[#181E2A] cursor-pointer"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-400/80 hover:shadow-[0_10px_22px_-16px_rgba(3,105,161,0.16)] cursor-pointer"
                 >
-                  <div>
-                    <div className="mb-3.5 flex items-center justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200/90 dark:border-sky-400/25 bg-sky-50/90 dark:bg-sky-500/12 text-sky-700 dark:text-sky-300 transition-colors group-hover:border-sky-600 group-hover:bg-sky-700 group-hover:text-white">
-                        <Fuel className="h-4 w-4" />
-                      </div>
-                      <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                        · {lang === "pl" ? "Raport miesięczny" : "Monthly PDF"}
-                      </span>
-                    </div>
-                    <h3 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-sky-900 dark:group-hover:text-[#F5DCAB]">
-                      {lang === "pl"
-                        ? "Spalanie i Dziennik Tankowań"
-                        : "Fuel & EV Consumption Log"}
-                    </h3>
-                    <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
-                      {lang === "pl"
-                        ? "Benzyna, Diesel i EV — zapisuj tankowania auta w przeglądarce i raz w miesiącu pobierz raport PDF/JPG."
-                        : "Save refuels & EV charges for your car in the browser and export a monthly A4 PDF report."}
-                    </p>
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-200/90 bg-sky-50/90 text-sky-700 transition-colors group-hover:border-sky-600 group-hover:bg-sky-700 group-hover:text-white">
+                    <Fuel className="h-4 w-4" />
                   </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-800 dark:text-[#DCE2EC] group-hover:text-sky-800 dark:group-hover:text-[#F5DCAB]">
-                    <span>{lang === "pl" ? "Otwórz dziennik auta" : "Open fuel log"}</span>
-                    <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#8E98AB] transition-transform group-hover:translate-x-1 group-hover:text-sky-700 dark:group-hover:text-[#E4AB52]" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="truncate text-sm font-bold text-slate-950 group-hover:text-sky-900">
+                        {lang === "pl"
+                          ? "Spalanie i Dziennik Tankowań"
+                          : "Fuel & EV Consumption Log"}
+                      </h3>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-sky-700" />
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-600 leading-snug line-clamp-2">
+                      {lang === "pl"
+                        ? "Benzyna, Diesel i EV — zapisuj tankowania i pobierz miesięczny raport PDF."
+                        : "Save refuels & EV charges in your browser and export a monthly A4 PDF report."}
+                    </p>
+                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-sky-700">
+                      {lang === "pl" ? "Raport miesięczny" : "Monthly PDF"}
+                    </span>
                   </div>
                 </button>
                 )}
@@ -715,31 +700,28 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => navigateTo("calc-house")}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400/80 dark:hover:border-emerald-400/45 hover:shadow-[0_14px_30px_-20px_rgba(4,120,87,0.16)] dark:hover:bg-[#181E2A] cursor-pointer"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-emerald-400/80 hover:shadow-[0_10px_22px_-16px_rgba(4,120,87,0.16)] cursor-pointer"
                 >
-                  <div>
-                    <div className="mb-3.5 flex items-center justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-200/90 dark:border-emerald-400/25 bg-emerald-50/90 dark:bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 transition-colors group-hover:border-emerald-600 group-hover:bg-emerald-700 group-hover:text-white">
-                        <HomeIcon className="h-4 w-4" />
-                      </div>
-                      <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                        · {lang === "pl" ? "6 etapów" : "6 stages"}
-                      </span>
-                    </div>
-                    <h3 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-emerald-900 dark:group-hover:text-[#F5DCAB]">
-                      {lang === "pl"
-                        ? "Budowa Domu 2026 — Budżet"
-                        : "House Construction Budget"}
-                    </h3>
-                    <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
-                      {lang === "pl"
-                        ? "Działka, media, fundament, stan surowy, płot i wykończenie z kosztem za m² → raport PDF."
-                        : "Full 6-stage home building budget with per-m² cost, reserve %, and A4 PDF export."}
-                    </p>
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-200/90 bg-emerald-50/90 text-emerald-700 transition-colors group-hover:border-emerald-600 group-hover:bg-emerald-700 group-hover:text-white">
+                    <HomeIcon className="h-4 w-4" />
                   </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-800 dark:text-[#DCE2EC] group-hover:text-emerald-800 dark:group-hover:text-[#F5DCAB]">
-                    <span>{lang === "pl" ? "Zaplanuj budżet budowy" : "Plan build budget"}</span>
-                    <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#8E98AB] transition-transform group-hover:translate-x-1 group-hover:text-emerald-700 dark:group-hover:text-[#E4AB52]" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="truncate text-sm font-bold text-slate-950 group-hover:text-emerald-900">
+                        {lang === "pl"
+                          ? "Budowa Domu 2026 — Budżet"
+                          : "House Construction Budget"}
+                      </h3>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-700" />
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-600 leading-snug line-clamp-2">
+                      {lang === "pl"
+                        ? "Działka, media, fundament, stan surowy, płot i wykończenie z kosztem za m²."
+                        : "Full 6-stage home building budget with per-m² cost, reserve %, and PDF export."}
+                    </p>
+                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-emerald-700">
+                      {lang === "pl" ? "6 etapów budowy" : "6 build stages"}
+                    </span>
                   </div>
                 </button>
                 )}
@@ -750,31 +732,28 @@ export default function Home() {
                   homeCategory === "business") && (
                 <Link
                   href="/kalkulator-wynagrodzen"
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-400/80 dark:hover:border-indigo-400/45 hover:shadow-[0_14px_30px_-20px_rgba(67,56,202,0.16)] dark:hover:bg-[#181E2A]"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-400/80 hover:shadow-[0_10px_22px_-16px_rgba(67,56,202,0.16)]"
                 >
-                  <div>
-                    <div className="mb-3.5 flex items-center justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-200/90 dark:border-indigo-400/25 bg-indigo-50/90 dark:bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 transition-colors group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white">
-                        <Wallet className="h-4 w-4" />
-                      </div>
-                      <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
-                        · {lang === "pl" ? "ZUS i PIT 2026" : "2026 Payroll"}
-                      </span>
-                    </div>
-                    <h3 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-indigo-900 dark:group-hover:text-[#F5DCAB]">
-                      {lang === "pl"
-                        ? "Wynagrodzenia (Brutto → Netto)"
-                        : "Salary Calculator (Gross → Net)"}
-                    </h3>
-                    <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
-                      {lang === "pl"
-                        ? "UoP, Zlecenie i Dzieło — ZUS, zdrowotna 9%, PIT-2, ulga do 26 lat, PPK oraz koszt pracodawcy → PDF."
-                        : "Full Polish payroll breakdown with ZUS, 9% health, PIT-2, under-26 relief, and PDF export."}
-                    </p>
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-indigo-200/90 bg-indigo-50/90 text-indigo-700 transition-colors group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white">
+                    <Wallet className="h-4 w-4" />
                   </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-800 dark:text-[#DCE2EC] group-hover:text-indigo-800 dark:group-hover:text-[#F5DCAB]">
-                    <span>{lang === "pl" ? "Policz pensję netto" : "Calculate salary"}</span>
-                    <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#8E98AB] transition-transform group-hover:translate-x-1 group-hover:text-indigo-700 dark:group-hover:text-[#E4AB52]" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="truncate text-sm font-bold text-slate-950 group-hover:text-indigo-900">
+                        {lang === "pl"
+                          ? "Wynagrodzenia (Brutto → Netto)"
+                          : "Salary Calculator (Gross → Net)"}
+                      </h3>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-700" />
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-600 leading-snug line-clamp-2">
+                      {lang === "pl"
+                        ? "UoP, Zlecenie i Dzieło — ZUS, zdrowotna 9%, PIT-2, ulga do 26 lat i PPK."
+                        : "Full Polish payroll breakdown with ZUS, 9% health, PIT-2, under-26 relief, and PDF."}
+                    </p>
+                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-indigo-700">
+                      {lang === "pl" ? "ZUS i PIT 2026" : "2026 Payroll"}
+                    </span>
                   </div>
                 </Link>
                 )}
@@ -783,31 +762,28 @@ export default function Home() {
                 {(homeCategory === "all" || homeCategory === "business") && (
                 <Link
                   href="/kalkulator-stawki-godzinowej"
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-400/80 dark:hover:border-indigo-400/45 hover:shadow-[0_14px_30px_-20px_rgba(67,56,202,0.16)] dark:hover:bg-[#181E2A]"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-400/80 hover:shadow-[0_10px_22px_-16px_rgba(67,56,202,0.16)]"
                 >
-                  <div>
-                    <div className="mb-3.5 flex items-center justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-200/90 dark:border-indigo-400/25 bg-indigo-50/90 dark:bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 transition-colors group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white">
-                        <Briefcase className="h-4 w-4" />
-                      </div>
-                      <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
-                        · {lang === "pl" ? "Freelance i B2B" : "B2B Rate"}
-                      </span>
-                    </div>
-                    <h3 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-indigo-900 dark:group-hover:text-[#F5DCAB]">
-                      {lang === "pl"
-                        ? "Stawka Godzinowa B2B / Freelance"
-                        : "B2B / Freelance Hourly Rate"}
-                    </h3>
-                    <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
-                      {lang === "pl"
-                        ? "Uwzględnij ZUS, podatki, dni wolne, urlop i koszty stałe, aby wyznaczyć minimalną stawkę netto/h."
-                        : "Factor in taxes, non-billable days, vacation, and overhead to find your real target hourly rate."}
-                    </p>
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-indigo-200/90 bg-indigo-50/90 text-indigo-700 transition-colors group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white">
+                    <Briefcase className="h-4 w-4" />
                   </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-800 dark:text-[#DCE2EC] group-hover:text-indigo-800 dark:group-hover:text-[#F5DCAB]">
-                    <span>{lang === "pl" ? "Wyznacz stawkę B2B" : "Calculate rate"}</span>
-                    <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#8E98AB] transition-transform group-hover:translate-x-1 group-hover:text-indigo-700 dark:group-hover:text-[#E4AB52]" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="truncate text-sm font-bold text-slate-950 group-hover:text-indigo-900">
+                        {lang === "pl"
+                          ? "Stawka Godzinowa B2B / Freelance"
+                          : "B2B / Freelance Hourly Rate"}
+                      </h3>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-700" />
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-600 leading-snug line-clamp-2">
+                      {lang === "pl"
+                        ? "Uwzględnij ZUS, podatki, urlop i koszty stałe, aby wyznaczyć stawkę netto/h."
+                        : "Factor in taxes, non-billable days, vacation, and overhead for your hourly rate."}
+                    </p>
+                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-indigo-700">
+                      {lang === "pl" ? "Freelance i B2B" : "B2B Rate"}
+                    </span>
                   </div>
                 </Link>
                 )}
@@ -816,31 +792,28 @@ export default function Home() {
                 {(homeCategory === "all" || homeCategory === "transport") && (
                 <Link
                   href="/kalkulator-transportu"
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/80 dark:hover:border-sky-400/45 hover:shadow-[0_14px_30px_-20px_rgba(3,105,161,0.16)] dark:hover:bg-[#181E2A]"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-400/80 hover:shadow-[0_10px_22px_-16px_rgba(3,105,161,0.16)]"
                 >
-                  <div>
-                    <div className="mb-3.5 flex items-center justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200/90 dark:border-sky-400/25 bg-sky-50/90 dark:bg-sky-500/12 text-sky-700 dark:text-sky-300 transition-colors group-hover:border-sky-600 group-hover:bg-sky-700 group-hover:text-white">
-                        <Route className="h-4 w-4" />
-                      </div>
-                      <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                        · {lang === "pl" ? "Transport TSL" : "Freight & TSL"}
-                      </span>
-                    </div>
-                    <h3 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7] group-hover:text-sky-900 dark:group-hover:text-[#F5DCAB]">
-                      {lang === "pl"
-                        ? "Koszty Transportu i Stawka/km"
-                        : "Freight & Per-km Margin"}
-                    </h3>
-                    <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
-                      {lang === "pl"
-                        ? "Policz paliwo, myto, kierowcę, leasing i zysk na trasie — idealne przed wystawieniem listu CMR."
-                        : "Calculate fuel, road tolls, driver cost, and net route profit before issuing a CMR note."}
-                    </p>
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-200/90 bg-sky-50/90 text-sky-700 transition-colors group-hover:border-sky-600 group-hover:bg-sky-700 group-hover:text-white">
+                    <Route className="h-4 w-4" />
                   </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs font-bold text-slate-800 dark:text-[#DCE2EC] group-hover:text-sky-800 dark:group-hover:text-[#F5DCAB]">
-                    <span>{lang === "pl" ? "Policz opłacalność trasy" : "Calculate route"}</span>
-                    <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#8E98AB] transition-transform group-hover:translate-x-1 group-hover:text-sky-700 dark:group-hover:text-[#E4AB52]" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="truncate text-sm font-bold text-slate-950 group-hover:text-sky-900">
+                        {lang === "pl"
+                          ? "Koszty Transportu i Stawka/km"
+                          : "Freight & Per-km Margin"}
+                      </h3>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-sky-700" />
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-600 leading-snug line-clamp-2">
+                      {lang === "pl"
+                        ? "Policz paliwo, myto, kierowcę, leasing i zysk na trasie przed listem CMR."
+                        : "Calculate fuel, road tolls, driver cost, and net route profit before a CMR note."}
+                    </p>
+                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-sky-700">
+                      {lang === "pl" ? "Transport TSL" : "Freight & TSL"}
+                    </span>
                   </div>
                 </Link>
                 )}

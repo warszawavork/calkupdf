@@ -27,22 +27,25 @@ export interface OfferSummary {
  * and OfferPreviewA4 (printable A4 sheet).
  */
 export function computeOfferSummary(offerData: OfferData): OfferSummary {
+  const isVatExempt = Boolean(offerData.vatExempt);
   const calculatedItems: CalculatedOfferItem[] = offerData.items.map((item) => {
     const rawQty = Number(item.quantity);
     const qty = Number.isFinite(rawQty) && rawQty >= 0 ? rawQty : 0;
     const rawPrice = Number(item.netPrice);
     const unitNet = Number.isFinite(rawPrice) && rawPrice >= 0 ? rawPrice : 0;
     const rawVat = Number(item.vatRate);
-    const vatRate = Number.isFinite(rawVat)
-      ? Math.max(0, Math.min(100, rawVat))
-      : 0;
+    const vatRate = isVatExempt
+      ? 0
+      : Number.isFinite(rawVat)
+        ? Math.max(0, Math.min(100, rawVat))
+        : 0;
     const rawItemDisc = Number(item.itemDiscountPercent ?? 0);
     const itemDisc = Number.isFinite(rawItemDisc)
       ? Math.min(100, Math.max(0, rawItemDisc))
       : 0;
 
     const net = qty * unitNet * (1 - itemDisc / 100);
-    const vatAmount = (net * vatRate) / 100;
+    const vatAmount = isVatExempt ? 0 : (net * vatRate) / 100;
     const gross = net + vatAmount;
     return { ...item, qty, unitNet, net, vatRate, vatAmount, gross };
   });

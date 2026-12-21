@@ -112,3 +112,26 @@ test("formatOfferMoney formats whole and fractional PLN values cleanly", () => {
   assert.ok(!whole.includes(",00"));
   assert.ok(frac.includes("50"));
 });
+
+test("computeOfferSummary zeroes VAT cleanly when vatExempt is enabled", () => {
+  const offer = makeOffer({
+    vatExempt: true,
+    discountPercent: 0,
+    items: [
+      {
+        id: "z1",
+        title: "Usługa bez VAT",
+        description: "",
+        quantity: 2,
+        unit: "szt.",
+        netPrice: 500,
+        vatRate: 23,
+      },
+    ],
+  });
+  const summary = computeOfferSummary(offer);
+  assert.equal(summary.totalNet, 1000);
+  assert.equal(summary.totalVat, 0);
+  assert.equal(summary.totalGross, 1000);
+  assert.deepEqual(summary.vatBreakdown, {});
+});

@@ -1,5 +1,6 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
+/* Dark mode disabled for this release — kept as inert selector so light mode is guaranteed everywhere */
+@custom-variant dark (&:where(.calcupdf-dark-disabled, .calcupdf-dark-disabled *));
 
 :root {
   --background: #ffffff;
@@ -9,21 +10,14 @@
   --surface-inset: #f8f9fb;
   --border-hairline: rgba(15, 23, 42, 0.08);
   --accent-gold: #c97f1d;
+  color-scheme: light;
   scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
   scrollbar-width: thin;
 }
 
-.dark {
-  --background: #090b0f;
-  --foreground: #f4f5f7;
-  --surface-canvas: #090b0f;
-  --surface-card: #10141b;
-  --surface-inset: #151b24;
-  --border-hairline: rgba(255, 255, 255, 0.085);
-  --accent-gold: #dfa44c;
-  color-scheme: dark;
-  scrollbar-color: rgba(223, 164, 76, 0.34) #090b0f;
-  scrollbar-width: thin;
+/* Lift floating Fox AI button automatically whenever an editor bottom dock is mounted */
+body.has-editor-dock [data-fox-widget] {
+  bottom: 4.75rem !important;
 }
 
 ::selection {

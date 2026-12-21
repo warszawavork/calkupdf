@@ -102,26 +102,42 @@ const faqJsonLd = {
   mainEntity: [
     {
       "@type": "Question",
-      name: "Czy generator ofert i faktur CalcuPDF jest całkowicie darmowy?",
+      name: "Jak zrobić ofertę handlową w PDF?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Tak, korzystanie z generatora ofert, 9 typów faktur (w tym szkicu XML KSeF FA(3)), listu CMR, wzorów umów oraz kalkulatorów w CalcuPDF jest w 100% bezpłatne i nie wymaga zakładania konta.",
+        text: "Uzupełnij dane firmy, klienta oraz pozycje w generatorze ofert CalcuPDF i kliknij Pobierz PDF A4. Plik zapisze się od razu na komputerze lub telefonie, a tekst jest wyraźny i gotowy do wysłania lub wydruku.",
       },
     },
     {
       "@type": "Question",
-      name: "Czy moje logo firmy i dane klientów są wysyłane na serwer?",
+      name: "Czy generator ofert i faktur CalcuPDF jest darmowy i bezpieczny?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Nie. Całe generowanie PDF, JPG i XML oraz zapis stylu, historii dokumentów i książki kontrahentów odbywa się lokalnie w Twojej przeglądarce (localStorage). Jedynie dobrowolne pytania wpisane w czacie pomocnika AI Liska trafiają do /api/ai.",
+        text: "Tak. Korzystanie z generatora ofert, 9 typów faktur (w tym szkicu XML KSeF FA(3)), listu CMR, wzorów umów oraz kalkulatorów jest bezpłatne i nie wymaga zakładania konta. Dane zostają wyłącznie lokalnie w Twojej przeglądarce (localStorage).",
       },
     },
     {
       "@type": "Question",
-      name: "Jak przenieść wszystkie zapisane dokumenty na inny komputer?",
+      name: "Czy oferta handlowa musi mieć NIP i jak przygotować ofertę dla klienta prywatnego?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "W panelu Moje Biurko kliknij Dostosuj i użyj opcji Pełna kopia JSON, aby wyeksportować lub wczytać wszystkie zapisane oferty, faktury, kontrahentów, style i kalkulacje jednym plikiem.",
+        text: "Oferta handlowa nie musi zawierać NIP, jednak przy wycenie dla firmy warto go wpisać — ułatwia to późniejsze wystawienie faktury VAT. Dla klienta prywatnego wystarczy imię, nazwisko, adres, czytelna cena brutto, opis zakresu prac, termin realizacji i warunki płatności (pole NIP zostawiasz puste).",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "Czy podawać ceny netto czy brutto i co zrobić, jeśli jestem zwolniony z VAT?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Najlepiej pokazać obie wartości — generator CalcuPDF wylicza je automatycznie. Jeśli korzystasz ze zwolnienia z VAT, zaznacz opcję Zwolniony z VAT, a dokument wyświetli jedną cenę oraz stosowną adnotację prawną (np. art. 113 ust. 1 i 9 ustawy o VAT).",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "Jak długo powinna być ważna oferta i czy mogę dodać własne logo?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Najczęściej 7–30 dni — krótszy termin zachęca do decyzji i chroni przed zmianą cen materiałów. W trybie Indywidualny Design możesz wgrać własne logo (PNG, JPG, SVG, WebP), dopasować paletę kolorów, dodać pieczątkę, znak wodny i podpis oraz zapisać styl na kolejne oferty.",
       },
     },
   ],
@@ -138,7 +154,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('calcupdf_theme_v1');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}})();`,
+            __html: `(function(){try{document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';localStorage.removeItem('calcupdf_theme_v1');}catch(e){}})();`,
           }}
         />
         <script
@@ -150,7 +166,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-white text-slate-900 dark:bg-[#090B0F] dark:text-[#F4F5F7] font-sans transition-colors duration-200">
+      <body className="min-h-full flex flex-col bg-white text-slate-900 font-sans">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-xl focus:bg-slate-950 focus:px-4 focus:py-2.5 focus:text-xs focus:font-bold focus:text-amber-300 focus:shadow-xl"

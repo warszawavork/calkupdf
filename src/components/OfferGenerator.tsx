@@ -153,7 +153,7 @@ const QUICK_WHITE_STYLE: OfferStyle = {
   showContactBar: true,
   showClientCard: true,
   showParamsCard: false,
-  showNotes: false,
+  showNotes: true,
   showSignatures: true,
   showPoweredBy: true,
   showWatermark: false,
@@ -286,6 +286,29 @@ export function OfferGenerator({
   const [showStampModal, setShowStampModal] = useState(false);
   const [showPdfPreviewModal, setShowPdfPreviewModal] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
+  const [lastVisualChange, setLastVisualChange] = useState<string | null>(null);
+  const visualChangeTimerRef = useRef<number | null>(null);
+
+  const announceVisualChange = (label: string) => {
+    setLastVisualChange(label);
+    if (visualChangeTimerRef.current) {
+      window.clearTimeout(visualChangeTimerRef.current);
+    }
+    visualChangeTimerRef.current = window.setTimeout(() => {
+      setLastVisualChange(null);
+    }, 2400);
+  };
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.body.classList.add("has-editor-dock");
+    return () => {
+      document.body.classList.remove("has-editor-dock");
+      if (visualChangeTimerRef.current) {
+        window.clearTimeout(visualChangeTimerRef.current);
+      }
+    };
+  }, []);
 
   const exportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -346,6 +369,7 @@ export function OfferGenerator({
           setData((prev) => ({
             ...prev,
             companyName: parsed.companyName ?? prev.companyName,
+            companyNip: parsed.companyNip ?? prev.companyNip,
             companySubtitle: parsed.companySubtitle ?? prev.companySubtitle,
             guaranteeLine: parsed.guaranteeLine ?? prev.guaranteeLine,
             contactAddress: parsed.contactAddress ?? prev.contactAddress,
@@ -595,6 +619,7 @@ export function OfferGenerator({
 
     const companyPayload = {
       companyName: data.companyName,
+      companyNip: data.companyNip || "",
       companySubtitle: data.companySubtitle,
       guaranteeLine: data.guaranteeLine,
       contactAddress: data.contactAddress,
@@ -706,6 +731,7 @@ export function OfferGenerator({
           logoDataUrl: dataUrl,
           showLogo: true,
         }));
+        announceVisualChange("Logo firmy");
       })
       .catch(() => showUiError("Nie udało się wczytać pliku logo."));
   };
@@ -795,6 +821,7 @@ export function OfferGenerator({
       docNumber: nextDocNumber,
       issueDate: new Date().toISOString().slice(0, 10),
       clientName: "",
+      clientNip: "",
       clientPhone: "",
       clientEmail: "",
       clientLocation: "",
@@ -1364,15 +1391,33 @@ export function OfferGenerator({
                       <label className={LABEL_CLS}>
                         Ważność oferty
                       </label>
-                      <input
-                        type="text"
-                        value={data.validityText}
-                        onChange={(e) =>
-                          setData({ ...data, validityText: e.target.value })
-                        }
-                        placeholder="np. 7 dni"
-                        className={INPUT_CLS}
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={data.validityText}
+                          onChange={(e) =>
+                            setData({ ...data, validityText: e.target.value })
+                          }
+                          placeholder="np. 14 dni"
+                          className={INPUT_CLS}
+                        />
+                        <div className="hidden sm:flex shrink-0 items-center gap-1">
+                          {["7 dni", "14 dni", "30 dni"].map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              onClick={() => setData({ ...data, validityText: v })}
+                              className={`rounded-lg border px-1.5 py-1.5 text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                                data.validityText === v
+                                  ? "border-slate-900 bg-slate-900 text-white"
+                                  : "border-slate-200 bg-slate-50 text-slate-600 hover:border-amber-400 hover:text-slate-950"
+                              }`}
+                            >
+                              {v.replace(" dni", "d")}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -1433,7 +1478,22 @@ export function OfferGenerator({
                   )}
 
                   {style.showContactBar && (
-                    <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2 lg:grid-cols-4">
+                      <div>
+                        <label className={LABEL_CLS}>
+                          NIP firmy (opcjonalnie)
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={data.companyNip ?? ""}
+                          onChange={(e) =>
+                            setData({ ...data, companyNip: e.target.value })
+                          }
+                          placeholder="np. 123-456-78-90"
+                          className={`${INPUT_CLS} font-mono tabular-nums`}
+                        />
+                      </div>
                       <div>
                         <label className={LABEL_CLS}>
                           Adres firmy
@@ -1488,8 +1548,10 @@ export function OfferGenerator({
                   <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                     {style.showClientCard && (
                       <div className="space-y-3">
-                        <div className="text-xs font-semibold text-amber-700 dark:text-[#E4AB52]">
-                          Dane klienta
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-amber-700">
+                            Dane klienta (firma lub osoba prywatna)
+                          </span>
                         </div>
                         <input
                           type="text"
@@ -1497,8 +1559,18 @@ export function OfferGenerator({
                           onChange={(e) =>
                             setData({ ...data, clientName: e.target.value })
                           }
-                          placeholder="Imię i nazwisko / Firma klienta"
+                          placeholder="Imię i nazwisko lub Nazwa firmy klienta"
                           className={INPUT_CLS}
+                        />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={data.clientNip ?? ""}
+                          onChange={(e) =>
+                            setData({ ...data, clientNip: e.target.value })
+                          }
+                          placeholder="NIP klienta (opcjonalnie — pomiń dla osoby prywatnej)"
+                          className={`${INPUT_CLS} font-mono tabular-nums`}
                         />
                         <input
                           type="text"
@@ -1524,7 +1596,7 @@ export function OfferGenerator({
                           onChange={(e) =>
                             setData({ ...data, clientLocation: e.target.value })
                           }
-                          placeholder="Lokalizacja / Adres"
+                          placeholder="Adres / Lokalizacja inwestycji"
                           className={INPUT_CLS}
                         />
                       </div>
@@ -1638,6 +1710,47 @@ export function OfferGenerator({
                   </div>
                 </div>
 
+                {/* VAT Exempt Toggle (Zwolniony z VAT — shows single price + legal basis on A4) */}
+                <div className="mb-4 rounded-xl border border-slate-200/85 bg-slate-50/75 px-3.5 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(data.vatExempt)}
+                        onChange={(e) =>
+                          setData((prev) => ({
+                            ...prev,
+                            vatExempt: e.target.checked,
+                            vatExemptReason:
+                              prev.vatExemptReason ||
+                              "Sprzedawca zwolniony podmiotowo z podatku VAT (art. 113 ust. 1 i 9 ustawy o VAT).",
+                          }))
+                        }
+                        className="h-4 w-4 rounded border-slate-300 accent-amber-600"
+                      />
+                      <span>Zwolniony z VAT (jedna cena bez kolumn VAT)</span>
+                    </label>
+                    <span className="text-[11px] font-medium text-slate-500">
+                      {data.vatExempt
+                        ? "Na A4 pojawi się 1 cena i adnotacja prawna"
+                        : "Na A4 pokażemy Netto, VAT i Brutto"}
+                    </span>
+                  </div>
+                  {data.vatExempt && (
+                    <div className="mt-2.5">
+                      <input
+                        type="text"
+                        value={data.vatExemptReason ?? ""}
+                        onChange={(e) =>
+                          setData({ ...data, vatExemptReason: e.target.value })
+                        }
+                        placeholder="Podstawa zwolnienia, np. art. 113 ust. 1 i 9 ustawy o VAT"
+                        className={INPUT_SM_CLS}
+                      />
+                    </div>
+                  )}
+                </div>
+
                 {/* Quick 1-click Industry Templates */}
                 <div className="mb-4 flex flex-wrap items-center gap-1.5">
                   <span className="mr-1 text-xs font-medium text-slate-500 dark:text-[#9CA6B8]">
@@ -1700,7 +1813,13 @@ export function OfferGenerator({
                       key={item.id}
                       className="p-3.5 sm:p-4 transition-colors hover:bg-slate-50/40"
                     >
-                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[1fr_72px_72px_112px_76px_36px]">
+                      <div
+                        className={`grid grid-cols-2 gap-2.5 ${
+                          data.vatExempt
+                            ? "sm:grid-cols-[1fr_72px_72px_124px_36px]"
+                            : "sm:grid-cols-[1fr_72px_72px_112px_76px_36px]"
+                        }`}
+                      >
                         <div className="col-span-2 sm:col-span-1">
                           <label className={LABEL_CLS}>
                             Pozycja #{idx + 1} — Nazwa
@@ -1748,7 +1867,9 @@ export function OfferGenerator({
                         </div>
                         <div>
                           <label className={LABEL_CLS}>
-                            Cena netto ({data.currency})
+                            {data.vatExempt
+                              ? `Cena (${data.currency})`
+                              : `Cena netto (${data.currency})`}
                           </label>
                           <OfferNumberInput
                             min={0}
@@ -1762,6 +1883,7 @@ export function OfferGenerator({
                             className={`${INPUT_SM_CLS} tabular-nums`}
                           />
                         </div>
+                        {!data.vatExempt && (
                         <div>
                           <label className={LABEL_CLS}>
                             VAT (%)
@@ -1792,6 +1914,7 @@ export function OfferGenerator({
                             <option value="7">7% (DE)</option>
                           </datalist>
                         </div>
+                        )}
                         <div className="col-span-2 flex items-end justify-end sm:col-span-1">
                           <button
                             type="button"
@@ -2014,11 +2137,61 @@ export function OfferGenerator({
           {/* STYLE SIDEBAR (Custom mode, Style tab) */}
           {mode === "custom" && rightTab === "style" && (
             <div className="space-y-4">
-          {/* Palette Picker */}
+              {/* LIVE STICKY MINI-A4 VISUAL FEEDBACK CARD — shows every design tweak immediately */}
+              <div
+                className={`sticky top-0 z-20 overflow-hidden rounded-2xl border bg-white/98 p-2.5 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.22)] backdrop-blur-md transition-all duration-200 ${
+                  lastVisualChange
+                    ? "border-amber-400 ring-2 ring-amber-400/35"
+                    : "border-slate-200/95"
+                }`}
+              >
+                <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        lastVisualChange ? "bg-amber-500 animate-ping" : "bg-emerald-500"
+                      }`}
+                    />
+                    <span className="truncate text-[11px] font-bold text-slate-800">
+                      {lastVisualChange
+                        ? `Zmieniono: ${lastVisualChange}`
+                        : "Podgląd zmian na żywo (A4)"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowPdfPreviewModal(true)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-950 px-2 py-1 text-[10px] font-bold text-amber-300 transition-colors hover:bg-slate-800 cursor-pointer"
+                  >
+                    <Eye className="h-3 w-3" />
+                    Powiększ A4
+                  </button>
+                </div>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setShowPdfPreviewModal(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setShowPdfPreviewModal(true);
+                    }
+                  }}
+                  title="Kliknij, aby otworzyć pełny podgląd A4"
+                  className="max-h-[250px] overflow-y-auto rounded-xl border border-slate-200/90 bg-slate-100/90 p-2 cursor-pointer"
+                >
+                  <ScaledA4Preview data={deferredData} style={deferredStyle} />
+                </div>
+              </div>
+
+          {/* Palette Picker with visual mini-A4 accent previews */}
           <div className={SIDE_CARD_CLS}>
-            <div className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-[#F4F5F7]">
-              <Palette className="h-4 w-4 text-amber-600" />
-              Twój styl oferty
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <Palette className="h-4 w-4 text-amber-600" />
+                Paleta kolorów oferty
+              </div>
+              <span className="text-[10.5px] font-semibold text-slate-400">10 stylów</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -2028,7 +2201,7 @@ export function OfferGenerator({
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
                       setStyle((prev) => ({
                         ...prev,
                         paletteId: p.id,
@@ -2036,19 +2209,33 @@ export function OfferGenerator({
                         accentDark: p.accentDark,
                         badgeBg: p.badgeBg,
                         badgeText: p.badgeText,
-                      }))
-                    }
-                    className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-medium transition-all ${
+                      }));
+                      announceVisualChange(`Paleta ${p.name}`);
+                    }}
+                    className={`flex flex-col gap-1.5 rounded-xl border p-2 text-left text-xs font-semibold transition-all cursor-pointer ${
                       active
-                        ? "border-amber-500 bg-amber-50/70 dark:bg-[#DFB36B]/12 text-slate-900 dark:text-[#F4F5F7] ring-1 ring-amber-500/40"
-                        : "border-slate-200 dark:border-white/10 text-slate-700 dark:text-[#C5CDD9] hover:border-slate-300 hover:bg-slate-50"
+                        ? "border-amber-500 bg-amber-50/75 text-slate-950 ring-1 ring-amber-500/40 shadow-xs"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                     }`}
                   >
-                    <span
-                      className="h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10"
-                      style={{ backgroundColor: p.accentColor }}
-                    />
-                    <span className="truncate">{p.name}</span>
+                    {/* Mini A4 visual strip preview */}
+                    <div className="w-full overflow-hidden rounded-md border border-slate-200/80 bg-white">
+                      <div className="h-1.5 w-full" style={{ backgroundColor: p.accentColor }} />
+                      <div className="flex items-center justify-between px-1.5 py-1">
+                        <span className="h-1.5 w-8 rounded-full bg-slate-200" />
+                        <span
+                          className="h-2 w-6 rounded-[2px]"
+                          style={{ backgroundColor: p.badgeBg }}
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/10"
+                        style={{ backgroundColor: p.accentColor }}
+                      />
+                      <span className="truncate text-[11px]">{p.name}</span>
+                    </div>
                   </button>
                 );
               })}
@@ -2347,9 +2534,10 @@ export function OfferGenerator({
                   <input
                     type="checkbox"
                     checked={style[opt.key as keyof OfferStyle] as boolean}
-                    onChange={(e) =>
-                      setStyle({ ...style, [opt.key]: e.target.checked })
-                    }
+                    onChange={(e) => {
+                      setStyle({ ...style, [opt.key]: e.target.checked });
+                      announceVisualChange(opt.label);
+                    }}
                     className="rounded border-slate-300 dark:border-white/15 accent-amber-600"
                   />
                 </label>
@@ -2367,14 +2555,15 @@ export function OfferGenerator({
                 <input
                   type="checkbox"
                   checked={style.showStamp}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setStyle({
                       ...style,
                       showStamp: e.target.checked,
                       showSignatures: e.target.checked ? true : style.showSignatures,
-                    })
-                  }
-                  className="rounded border-slate-300 dark:border-white/15 accent-amber-600"
+                    });
+                    announceVisualChange(e.target.checked ? "Pieczątka włączona" : "Pieczątka ukryta");
+                  }}
+                  className="rounded border-slate-300 accent-amber-600"
                 />
                 Włącz
               </label>
@@ -2492,7 +2681,10 @@ export function OfferGenerator({
                         key={c.hex}
                         type="button"
                         title={`Tusz: ${c.label}`}
-                        onClick={() => setStyle({ ...style, stampColor: c.hex })}
+                        onClick={() => {
+                          setStyle({ ...style, stampColor: c.hex });
+                          announceVisualChange(`Tusz pieczątki: ${c.label}`);
+                        }}
                         className={`h-5 w-5 rounded-full transition-transform ${
                           sColor === c.hex ? "scale-110 ring-2 ring-amber-500 ring-offset-1" : "opacity-75 hover:opacity-100"
                         }`}
@@ -2511,13 +2703,26 @@ export function OfferGenerator({
                       <button
                         key={sh.id}
                         type="button"
-                        onClick={() => setStyle({ ...style, stampShape: sh.id })}
-                        className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
+                        onClick={() => {
+                          setStyle({ ...style, stampShape: sh.id });
+                          announceVisualChange(`Styl pieczątki: ${sh.label}`);
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold cursor-pointer ${
                           sShape === sh.id
                             ? "border-slate-900 bg-slate-900 text-white"
-                            : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2]"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                         }`}
                       >
+                        <span
+                          aria-hidden="true"
+                          className={`inline-block h-2.5 w-3.5 ${
+                            sh.id === "classic"
+                              ? "border border-current"
+                              : sh.id === "modern"
+                                ? "rounded-[3px] border border-current"
+                                : "border-y border-current"
+                          }`}
+                        />
                         {sh.label}
                       </button>
                     ))}
@@ -2564,13 +2769,14 @@ export function OfferGenerator({
           <div className={SIDE_CARD_CLS}>
             <SignaturePad
               value={style.signatureDataUrl}
-              onChange={(url) =>
+              onChange={(url) => {
                 setStyle((prev) => ({
                   ...prev,
                   signatureDataUrl: url,
                   showSignatures: url ? true : prev.showSignatures,
-                }))
-              }
+                }));
+                announceVisualChange(url ? "Podpis odręczny" : "Podpis usunięty");
+              }}
             />
           </div>
 
@@ -2634,65 +2840,35 @@ export function OfferGenerator({
       </div>
       </div>
 
-      {/* FULL-WIDTH STICKY BOTTOM ACTION DOCK — desktop (mobile uses compact MobileGeneratorBar) */}
-      <div className="hidden lg:block sticky bottom-0 z-30 w-full border-t border-white/10 obsidian-2k27 backdrop-blur-xl shadow-[0_-14px_38px_-14px_rgba(2,6,23,0.5)] print:hidden">
-        <div className="mx-auto flex max-w-[1440px] flex-nowrap items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6">
-          {/* Left Group: Workspace Save & New Actions */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      {/* COMPACT FULL-WIDTH STICKY BOTTOM ACTION DOCK — balanced & zero right-edge overflow */}
+      <div className="hidden lg:block sticky bottom-0 z-30 w-full border-t border-white/10 obsidian-2k27 backdrop-blur-xl shadow-[0_-14px_38px_-14px_rgba(2,6,23,0.45)] print:hidden">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-2 xl:px-6">
+          {/* Left Group: Concise Core Actions (Style Save/Reset live cleanly in the Style sidebar) */}
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={handleNewOffer}
               title="Utwórz nową pustą ofertę"
               aria-label="Nowa oferta"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 sm:px-3 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/6 px-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap cursor-pointer"
             >
-              <FilePlus2 className="h-4 w-4 shrink-0" />
-              <span className="hidden md:inline">Nowa oferta</span>
+              <FilePlus2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Nowa</span>
             </button>
-            {mode === "custom" && (
-              <>
-                <button
-                  type="button"
-                  onClick={handleSaveToBrowser}
-                  title="Zapisz styl w przeglądarce"
-                  aria-label="Zapisz styl"
-                  className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
-                >
-                  {savedNotice ? (
-                    <Check className="h-4 w-4 text-amber-400 shrink-0" />
-                  ) : (
-                    <Save className="h-4 w-4 text-amber-400 shrink-0" />
-                  )}
-                  <span className="hidden lg:inline">
-                    {savedNotice ? "Styl zapisany" : "Zapisz styl"}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetStyle}
-                  title="Przywróć domyślny styl"
-                  aria-label="Reset stylu"
-                  className="hidden lg:inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap"
-                >
-                  <RotateCcw className="h-4 w-4 shrink-0" />
-                  <span className="hidden xl:inline">Reset stylu</span>
-                </button>
-              </>
-            )}
             <button
               type="button"
               data-testid="offer-save-desk-dock"
               onClick={handleSaveOfferToHistory}
               title="Zapisz pełną ofertę z danymi w Moim Biurku"
               aria-label="Zapisz ofertę do Mojego Biurka"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-500/20 px-2.5 sm:px-3 text-xs font-bold text-amber-100 transition-colors hover:bg-amber-500/30 whitespace-nowrap cursor-pointer"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-500/20 px-3 text-xs font-bold text-amber-100 transition-colors hover:bg-amber-500/30 whitespace-nowrap cursor-pointer"
             >
               {offerSavedNotice ? (
-                <Check className="h-4 w-4 text-amber-300 shrink-0" />
+                <Check className="h-3.5 w-3.5 text-amber-300 shrink-0" />
               ) : (
-                <Save className="h-4 w-4 text-amber-400 shrink-0" />
+                <Save className="h-3.5 w-3.5 text-amber-400 shrink-0" />
               )}
-              <span className="hidden sm:inline">
+              <span>
                 {offerSavedNotice ? "Zapisano!" : "Zapisz do Biurka"}
               </span>
             </button>
@@ -2701,18 +2877,19 @@ export function OfferGenerator({
               onClick={handleConvertToInvoice}
               title="Przenieś dane klienta i pozycje do nowej Faktury VAT"
               aria-label="Wystaw fakturę VAT z tej oferty"
-              className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25 whitespace-nowrap"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-2.5 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25 whitespace-nowrap cursor-pointer"
             >
-              <Receipt className="h-4 w-4 text-emerald-300 shrink-0" />
-              <span className="hidden lg:inline">Wystaw fakturę</span>
+              <Receipt className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
+              <span className="hidden xl:inline">Wystaw fakturę</span>
+              <span className="xl:hidden">Faktura</span>
             </button>
           </div>
 
-          {/* Right Group: Live Total + Export & Print Hierarchy */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-            <div className="mr-1 hidden flex-col items-end leading-tight md:flex">
-              <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                Razem brutto
+          {/* Right Group: Live Total + Compact Export & Print Controls */}
+          <div className="flex items-center gap-1.5 xl:gap-2">
+            <div className="mr-1 flex flex-col items-end leading-tight">
+              <span className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
+                {data.vatExempt ? "Do zapłaty" : "Razem brutto"}
               </span>
               <span className="text-sm font-extrabold text-amber-300 tabular-nums whitespace-nowrap">
                 {formattedLiveTotal} {data.currency}
@@ -2724,40 +2901,38 @@ export function OfferGenerator({
               onClick={() => setShowPdfPreviewModal(true)}
               title="Otwórz pełny podgląd PDF A4"
               aria-label="Podgląd PDF"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-500/15 px-3 text-xs font-bold text-sky-100 transition-colors hover:bg-sky-500/25 hover:text-white whitespace-nowrap cursor-pointer"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-500/15 px-2.5 text-xs font-bold text-sky-100 transition-colors hover:bg-sky-500/25 hover:text-white whitespace-nowrap cursor-pointer"
             >
-              <Eye className="h-4 w-4 text-sky-300 shrink-0" />
-              <span>Podgląd PDF</span>
+              <Eye className="h-3.5 w-3.5 text-sky-300 shrink-0" />
+              <span>Podgląd</span>
             </button>
             <button
               type="button"
               onClick={() => window.print()}
               title="Drukuj ofertę"
               aria-label="Drukuj ofertę"
-              className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
+              className="inline-flex h-9 w-9 xl:w-auto xl:px-2.5 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
             >
-              <Printer className="h-4 w-4 shrink-0" />
-              <span className="hidden md:inline">Drukuj</span>
+              <Printer className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden xl:inline">Drukuj</span>
             </button>
             <button
               type="button"
               onClick={handleExportJPG}
               disabled={exporting !== null}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white px-3 sm:px-4 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white px-3 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
-              <ImageIcon className="h-4 w-4 shrink-0" />
-              <span className="sm:hidden">{exporting === "jpg" ? "..." : "JPG"}</span>
-              <span className="hidden sm:inline">{exporting === "jpg" ? "JPG..." : "Pobierz JPG"}</span>
+              <ImageIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>{exporting === "jpg" ? "JPG..." : "JPG"}</span>
             </button>
             <button
               type="button"
               onClick={handleExportPDF}
               disabled={exporting !== null}
-              className="inline-flex h-10 items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 sm:px-5 text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_22px_-6px_rgba(245,158,11,0.65)] transition-all hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 xl:px-4 text-xs font-extrabold text-white shadow-[0_8px_20px_-6px_rgba(245,158,11,0.6)] transition-all hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
-              <Download className="h-4 w-4 shrink-0" />
-              <span className="sm:hidden">{exporting === "pdf" ? "..." : "PDF A4"}</span>
-              <span className="hidden sm:inline">{exporting === "pdf" ? "Generuję..." : "Pobierz PDF A4"}</span>
+              <Download className="h-3.5 w-3.5 shrink-0" />
+              <span>{exporting === "pdf" ? "Generuję..." : "Pobierz PDF A4"}</span>
             </button>
           </div>
         </div>
@@ -2780,42 +2955,40 @@ export function OfferGenerator({
           <AdSlot variant="leaderboard" slotId="offer-mid-leaderboard" />
         </div>
 
-        {/* SEO & AdSense Value Guide + FAQ below Offer Generator */}
-        <section className="mt-8 rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-6 sm:p-8 shadow-xs">
-          <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-[#F4F5F7] mb-4">
-            Jak stworzyć skuteczną ofertę handlową A4? (Poradnik i FAQ)
+        {/* SEO & Practical Offer FAQ below Offer Generator */}
+        <section className="mt-8 rounded-2xl border border-slate-200/90 bg-white/95 p-6 sm:p-8 shadow-xs">
+          <h2 className="text-lg font-bold tracking-tight text-slate-900 mb-4">
+            Najczęstsze pytania o tworzenie ofert handlowych PDF (Poradnik i prawo)
           </h2>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3 text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3 text-sm text-slate-600 leading-relaxed">
             <div>
-              <h3 className="font-bold text-slate-900 dark:text-[#F4F5F7] mb-1.5">
-                1. Co musi zawierać dobra oferta?
+              <h3 className="font-bold text-slate-900 mb-1">
+                1. Czy oferta musi mieć NIP? (Firma vs klient prywatny)
               </h3>
               <p>
-                Czytelny numer oferty, datę wystawienia i termin ważności (np. 7
-                lub 14 dni), dane kontaktowe wykonawcy, przejrzystą tabelę z
-                rozbiciem na Netto, VAT i Brutto oraz warunki płatności lub
-                zaliczki.
+                Oferta nie musi mieć NIP, ale przy wycenie B2B warto podać NIP firmy i klienta —
+                ułatwia późniejsze wystawienie faktury VAT jednym kliknięciem. Dla klienta
+                prywatnego podaj imię, nazwisko, adres, wyraźną cenę brutto i zostaw pole NIP puste.
               </p>
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 dark:text-[#F4F5F7] mb-1.5">
-                2. Dlaczego warto dodać logo i własny styl?
+              <h3 className="font-bold text-slate-900 mb-1">
+                2. Netto czy brutto? A jeśli jestem zwolniony z VAT?
               </h3>
               <p>
-                Spójna kolorystyka, logo firmy i dyskretny znak wodny zwiększają
-                wiarygodność wyceny w oczach klienta. W CalcuPDF zapisujesz swój
-                styl raz w przeglądarce i korzystasz z niego przy każdej kolejnej
-                ofercie.
+                Najlepiej pokazać obie kwoty — generator wylicza Netto, VAT i Brutto automatycznie.
+                Jeśli korzystasz ze zwolnienia z VAT, zaznacz opcję <strong>„Zwolniony z VAT”</strong>,
+                a oferta wyświetli jedną cenę oraz gotową adnotację prawną (art. 113 ustawy o VAT).
               </p>
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 dark:text-[#F4F5F7] mb-1.5">
-                3. Prywatność 100% w przeglądarce
+              <h3 className="font-bold text-slate-900 mb-1">
+                3. Ważność oferty, logo i prywatność danych
               </h3>
               <p>
-                Wszystkie kwoty, dane klientów i wgrane pliki graficzne zostają
-                wyłącznie na Twoim komputerze lub telefonie. Pliki PDF i JPG są
-                generowane lokalnie bez wysyłania danych na zewnętrzne serwery.
+                Standardowa ważność oferty to 7–30 dni — chroni przed wzrostem cen materiałów.
+                Możesz dodać logo (PNG, JPG, SVG), dopasować paletę kolorów, pieczątkę i podpis.
+                Wszystkie dane zostają wyłącznie w Twojej przeglądarce bez rejestracji.
               </p>
             </div>
           </div>

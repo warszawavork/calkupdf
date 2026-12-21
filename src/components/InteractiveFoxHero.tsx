@@ -142,32 +142,32 @@ export function InteractiveFoxHero({
           )}
         </div>
 
-        {/* Quiet Quick-Launcher & Live NBP Strip */}
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-[11px] font-medium text-slate-500 dark:text-[#9CA6B8] lg:justify-start">
+        {/* Crisp Quick-Launcher Strip */}
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs font-medium text-slate-600 lg:justify-start">
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("calcupdf-open-search"))}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/12 bg-white/90 dark:bg-[#131822] px-2.5 py-1 font-semibold text-slate-700 dark:text-[#E4E7EC] hover:border-amber-400 dark:hover:border-[#DFA44C]/55 hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer"
+            className="group inline-flex items-center gap-1.5 rounded-xl border border-slate-200/95 bg-white px-3 py-1.5 font-bold text-slate-800 shadow-[0_2px_8px_-4px_rgba(15,23,42,0.1)] hover:border-amber-400 hover:bg-amber-50/50 hover:text-slate-950 transition-all cursor-pointer"
           >
-            <Search className="h-3 w-3 text-amber-700 dark:text-[#E4AB52]" />
+            <Search className="h-3.5 w-3.5 text-amber-600 transition-transform group-hover:scale-110" />
             <span>{pl ? "Szukaj narzędzia" : "Quick search"}</span>
-            <kbd className="rounded bg-slate-100 dark:bg-white/10 px-1 py-0.5 font-mono text-[10px] text-slate-500 dark:text-[#C5CCD8]">
+            <kbd className="rounded bg-slate-100 border border-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500">
               Ctrl+K
             </kbd>
           </button>
-          <Link href="/generator-faktur" className="hover:text-slate-950 dark:hover:text-[#F5E6C8] underline-offset-2 hover:underline">
+          <Link href="/generator-faktur" className="hover:text-slate-950 underline-offset-2 hover:underline">
             {pl ? "Faktura VAT" : "VAT Invoice"}
           </Link>
-          <span aria-hidden="true" className="text-slate-300 dark:text-white/20">·</span>
-          <Link href="/generator-cmr" className="hover:text-slate-950 dark:hover:text-[#F5E6C8] underline-offset-2 hover:underline">
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <Link href="/generator-cmr" className="hover:text-slate-950 underline-offset-2 hover:underline">
             CMR
           </Link>
-          <span aria-hidden="true" className="text-slate-300 dark:text-white/20">·</span>
-          <Link href="/kalkulator-wynagrodzen" className="hover:text-slate-950 dark:hover:text-[#F5E6C8] underline-offset-2 hover:underline">
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <Link href="/kalkulator-wynagrodzen" className="hover:text-slate-950 underline-offset-2 hover:underline">
             {pl ? "Wynagrodzenia" : "Salary"}
           </Link>
-          <span aria-hidden="true" className="text-slate-300 dark:text-white/20">·</span>
-          <Link href="/protokol-odbioru" className="hover:text-slate-950 dark:hover:text-[#F5E6C8] underline-offset-2 hover:underline">
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <Link href="/protokol-odbioru" className="hover:text-slate-950 underline-offset-2 hover:underline">
             {pl ? "Protokół" : "Protocol"}
           </Link>
         </div>

@@ -6,18 +6,18 @@ import { Lang } from "@/lib/i18n";
 import { clientApiCache } from "@/lib/clientApiCache";
 
 interface RateRow {
-  currency: "EUR" | "USD" | "CHF";
+  currency: "EUR" | "USD" | "CHF" | "GBP";
   rate: number;
   effectiveDate: string;
 }
 
-const NBP_BATCH_KEY = "nbp:batch:EUR,USD,CHF";
+const NBP_BATCH_KEY = "nbp:batch:EUR,USD,CHF,GBP";
 const NBP_CLIENT_TTL_MS = 10 * 60 * 1000;
 
 /**
- * Quiet, unboxed live NBP Table A exchange rate strip backed by a single batched
- * `/api/nbp?batch=EUR,USD,CHF` call (1 HTTP request instead of 3) with client TTL deduplication.
- * Click any currency rate to copy it to the clipboard.
+ * High-contrast, executive live NBP Table A exchange rate bar backed by a single batched
+ * `/api/nbp?batch=EUR,USD,CHF,GBP` call with client TTL deduplication.
+ * Click any currency chip to copy its official rate straight to the clipboard.
  */
 export function LiveNbpTicker({ lang }: { lang: Lang }) {
   const [rates, setRates] = useState<RateRow[]>([]);
@@ -33,7 +33,7 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
           NBP_BATCH_KEY,
           NBP_CLIENT_TTL_MS,
           async () => {
-            const res = await fetch("/api/nbp?batch=EUR,USD,CHF");
+            const res = await fetch("/api/nbp?batch=EUR,USD,CHF,GBP");
             if (!res.ok) throw new Error("nbp_fetch_failed");
             const json = (await res.json()) as { rates?: RateRow[] };
             return Array.isArray(json.rates)
@@ -76,11 +76,12 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
     return (
       <div
         aria-hidden="true"
-        className="mt-4 flex items-center justify-center gap-3 lg:justify-start"
+        className="mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-amber-200/80 bg-white/90 px-3.5 py-2.5 shadow-xs lg:justify-start"
       >
-        <span className="h-4 w-28 rounded bg-slate-200/70 dark:bg-white/[0.06] animate-pulse" />
-        <span className="h-4 w-20 rounded bg-slate-200/60 dark:bg-white/[0.05] animate-pulse" />
-        <span className="h-4 w-20 rounded bg-slate-200/60 dark:bg-white/[0.05] animate-pulse" />
+        <span className="h-5 w-24 rounded-lg bg-slate-200/80 animate-pulse" />
+        <span className="h-6 w-24 rounded-lg bg-amber-100/70 animate-pulse" />
+        <span className="h-6 w-24 rounded-lg bg-amber-100/70 animate-pulse" />
+        <span className="h-6 w-24 rounded-lg bg-amber-100/70 animate-pulse" />
       </div>
     );
   }
@@ -90,41 +91,51 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
   return (
     <div
       aria-label={pl ? "Aktualne średnie kursy walut NBP" : "Live NBP reference exchange rates"}
-      className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-[#9CA6B8] lg:justify-start"
+      className="mt-5 inline-flex max-w-full flex-col gap-2 rounded-2xl border border-amber-300/85 bg-gradient-to-r from-white via-[#FFFDF8] to-amber-50/60 px-3.5 py-2.5 text-left shadow-[0_10px_26px_-18px_rgba(180,83,9,0.28)]"
     >
-      <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-[#DFB36B]">
-        <ArrowRightLeft className="h-3 w-3 text-amber-700 dark:text-[#E4AB52]" />
-        NBP ({rates[0].effectiveDate}):
-      </span>
-      {rates.map((r, idx) => (
-        <React.Fragment key={r.currency}>
-          {idx > 0 && (
-            <span aria-hidden="true" className="text-slate-300 dark:text-white/20">
-              ·
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => handleCopy(r)}
-            title={
-              pl
-                ? `Kliknij, aby skopiować kurs ${r.currency}`
-                : `Click to copy ${r.currency} rate`
-            }
-            className="inline-flex items-center gap-1 rounded px-1 py-0.5 tabular-nums transition-colors hover:bg-slate-100 dark:hover:bg-white/[0.07] cursor-pointer"
-          >
-            <strong className="font-semibold text-slate-900 dark:text-[#F4F5F7]">
-              {r.currency}
-            </strong>{" "}
-            <span className="font-mono text-slate-700 dark:text-[#C5CCD8]">
-              {r.rate.toFixed(4).replace(".", pl ? "," : ".")} zł
-            </span>
-            {copiedCode === r.currency && (
-              <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-            )}
-          </button>
-        </React.Fragment>
-      ))}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-900">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-slate-950 text-amber-400">
+            <ArrowRightLeft className="h-3 w-3" />
+          </span>
+          <span>{pl ? "Kursy walut NBP" : "NBP FX Rates"}</span>
+          <span className="rounded-md bg-amber-100/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-900 tabular-nums">
+            {rates[0].effectiveDate}
+          </span>
+        </span>
+        <span className="text-[10.5px] font-medium text-slate-500">
+          {pl ? "Kliknij kurs, aby skopiować" : "Click rate to copy"}
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        {rates.map((r) => {
+          const isCopied = copiedCode === r.currency;
+          return (
+            <button
+              key={r.currency}
+              type="button"
+              onClick={() => handleCopy(r)}
+              title={
+                pl
+                  ? `Kliknij, aby skopiować kurs ${r.currency}`
+                  : `Click to copy ${r.currency} rate`
+              }
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs tabular-nums transition-all cursor-pointer ${
+                isCopied
+                  ? "border-emerald-400 bg-emerald-50 text-emerald-900 shadow-2xs"
+                  : "border-slate-200/90 bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-amber-400 hover:bg-amber-50/70"
+              }`}
+            >
+              <strong className="font-extrabold text-amber-700">{r.currency}</strong>
+              <span className="font-mono font-bold text-slate-950">
+                {r.rate.toFixed(4).replace(".", pl ? "," : ".")} zł
+              </span>
+              {isCopied && <Check className="h-3.5 w-3.5 text-emerald-600" />}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
