@@ -134,24 +134,19 @@ export function Navbar({
           </Link>
         </nav>
 
-        {/* Zone 3: Crisp Search Trigger + Minimalist PL / EN Switcher */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* Zone 3: Clean Search Trigger + Minimalist PL / EN Switcher */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("calcupdf-open-search"))}
-            aria-label={lang === "pl" ? "Szukaj narzędzia (Ctrl+K)" : "Search tools (Ctrl+K)"}
+            aria-label={lang === "pl" ? "Szukaj narzędzia" : "Search tools"}
             title={lang === "pl" ? "Szukaj narzędzia (Ctrl+K)" : "Search tools (Ctrl+K)"}
-            className="group inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200/95 bg-white px-2 xl:px-3 text-slate-800 shadow-[0_2px_8px_-4px_rgba(15,23,42,0.12)] transition-all duration-150 hover:border-amber-400 hover:bg-amber-50/40 hover:text-slate-950 cursor-pointer whitespace-nowrap shrink-0"
+            className="group inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-3 text-slate-700 transition-all duration-150 hover:border-amber-400 hover:bg-white hover:text-slate-950 hover:shadow-xs cursor-pointer whitespace-nowrap shrink-0"
           >
-            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-amber-100/90 text-amber-700 transition-colors group-hover:bg-amber-500 group-hover:text-white">
-              <Search className="h-3.5 w-3.5 shrink-0" />
-            </span>
-            <span className="hidden xl:inline text-xs font-bold text-slate-800 group-hover:text-slate-950">
+            <Search className="h-4 w-4 shrink-0 text-slate-600 transition-colors group-hover:text-amber-600" />
+            <span className="hidden sm:inline text-xs font-semibold text-slate-700 group-hover:text-slate-950">
               {lang === "pl" ? "Szukaj" : "Search"}
             </span>
-            <kbd className="hidden xl:inline rounded-md bg-slate-100 border border-slate-200/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500">
-              ⌘K
-            </kbd>
           </button>
           <div className="inline-flex items-center rounded-xl border border-slate-200/90 bg-slate-50/80 p-0.5 dark:border-white/12 dark:bg-[#141923]">
             <Globe className="ml-2 mr-1 h-3.5 w-3.5 text-slate-400 dark:text-[#8E98A8]" />

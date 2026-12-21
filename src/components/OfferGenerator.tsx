@@ -1275,17 +1275,19 @@ export function OfferGenerator({
         <div className="min-w-0">
           {activeView === "edit" ? (
             <div className="space-y-3.5">
-              {/* Quick Section Accordion Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-slate-200/85 bg-white/90 px-3 py-2 shadow-2xs">
+              {/* Quick Section Accordion Controls — Color-Coded Form Standard */}
+              <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-slate-200/85 bg-white/95 px-3 py-2 shadow-2xs">
                 <div className="flex flex-wrap items-center gap-1">
                   {(
                     [
-                      { key: "s1", label: "1. Firma" },
-                      { key: "s2", label: "2. Klient" },
-                      { key: "s3", label: "3. Pozycje" },
-                      { key: "s4", label: "4. Uwagi" },
-                      ...(mode === "custom" ? [{ key: "s5" as const, label: "5. Twój styl" }] : []),
-                    ] as Array<{ key: keyof typeof openSections; label: string }>
+                      { key: "s1", label: "1. Firma", activeCls: "bg-slate-900 text-white", dotCls: "bg-slate-900" },
+                      { key: "s2", label: "2. Klient", activeCls: "bg-sky-600 text-white", dotCls: "bg-sky-600" },
+                      { key: "s3", label: "3. Pozycje", activeCls: "bg-emerald-600 text-white", dotCls: "bg-emerald-600" },
+                      { key: "s4", label: "4. Uwagi", activeCls: "bg-amber-500 text-white", dotCls: "bg-amber-500" },
+                      ...(mode === "custom"
+                        ? [{ key: "s5" as const, label: "5. Twój styl", activeCls: "bg-indigo-600 text-white", dotCls: "bg-indigo-600" }]
+                        : []),
+                    ] as Array<{ key: keyof typeof openSections; label: string; activeCls: string; dotCls: string }>
                   ).map((sec) => {
                     const isOpen = openSections[sec.key];
                     return (
@@ -1293,12 +1295,13 @@ export function OfferGenerator({
                         key={sec.key}
                         type="button"
                         onClick={() => toggleSection(sec.key)}
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
                           isOpen
-                            ? "bg-slate-900 text-white"
+                            ? `${sec.activeCls} shadow-2xs`
                             : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900"
                         }`}
                       >
+                        {!isOpen && <span className={`h-1.5 w-1.5 rounded-full ${sec.dotCls}`} />}
                         {sec.label}
                       </button>
                     );
@@ -1338,8 +1341,8 @@ export function OfferGenerator({
                 </div>
               </div>
 
-              {/* Section 1: Company & Document Meta */}
-              <section className={CARD_CLS}>
+              {/* Section 1: Company & Document Meta — Slate/Obsidian Accent */}
+              <section className={`${CARD_CLS} border-l-4 border-l-slate-900`}>
                 <button
                   type="button"
                   onClick={() => toggleSection("s1")}
@@ -1349,7 +1352,9 @@ export function OfferGenerator({
                   }`}
                 >
                   <h2 className={SECTION_HEADING_CLS}>
-                    <span className={NUM_BADGE_CLS}>1</span>
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-extrabold text-amber-400">
+                      1
+                    </span>
                     Nagłówek firmy i dokumentu
                   </h2>
                   <div className="flex items-center gap-2 min-w-0">
@@ -1627,9 +1632,9 @@ export function OfferGenerator({
                 )}
               </section>
 
-              {/* Section 2: Client & Optional Parameters */}
+              {/* Section 2: Client & Optional Parameters — Sky Blue Accent */}
               {(style.showClientCard || style.showParamsCard) && (
-                <section className={CARD_CLS}>
+                <section className={`${CARD_CLS} border-l-4 border-l-sky-600`}>
                   <button
                     type="button"
                     onClick={() => toggleSection("s2")}
@@ -1639,7 +1644,9 @@ export function OfferGenerator({
                     }`}
                   >
                     <h2 className={SECTION_HEADING_CLS}>
-                      <span className={NUM_BADGE_CLS}>2</span>
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sky-600 text-xs font-extrabold text-white">
+                        2
+                      </span>
                       Dane klienta i parametry
                     </h2>
                     <div className="flex items-center gap-2 min-w-0">
@@ -1786,8 +1793,8 @@ export function OfferGenerator({
                 </section>
               )}
 
-              {/* Section 3: Line Items */}
-              <section className={CARD_CLS}>
+              {/* Section 3: Line Items — Emerald Green Finance Accent */}
+              <section className={`${CARD_CLS} border-l-4 border-l-emerald-600`}>
                 <div className={`flex flex-wrap items-center justify-between gap-3 ${openSections.s3 ? "mb-4" : ""}`}>
                   <button
                     type="button"
@@ -1796,7 +1803,9 @@ export function OfferGenerator({
                     className="flex flex-1 items-center justify-between gap-2 text-left cursor-pointer"
                   >
                     <h2 className={SECTION_HEADING_CLS}>
-                      <span className={NUM_BADGE_CLS}>3</span>
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-xs font-extrabold text-white">
+                        3
+                      </span>
                       Pozycje oferty
                       <span className="text-xs font-semibold text-slate-400 tabular-nums">
                         ({data.items.length})
@@ -1972,7 +1981,9 @@ export function OfferGenerator({
                   {data.items.map((item, idx) => (
                     <div
                       key={item.id}
-                      className="p-3.5 sm:p-4 transition-colors hover:bg-slate-50/40"
+                      className={`p-3.5 sm:p-4 transition-colors hover:bg-emerald-50/40 ${
+                        idx % 2 === 1 ? "bg-slate-50/60" : "bg-white"
+                      }`}
                     >
                       <div
                         className={`grid grid-cols-2 gap-2.5 ${
@@ -2148,8 +2159,8 @@ export function OfferGenerator({
                 )}
               </section>
 
-              {/* Section 4: Optional Notes / Payment Terms / Bank Account */}
-              <section className={CARD_CLS}>
+              {/* Section 4: Optional Notes / Payment Terms / Bank Account — Amber Accent */}
+              <section className={`${CARD_CLS} border-l-4 border-l-amber-500`}>
                 <div className={`flex items-center justify-between gap-2 ${openSections.s4 ? "mb-3" : ""}`}>
                   <button
                     type="button"
@@ -2158,7 +2169,9 @@ export function OfferGenerator({
                     className="flex flex-1 items-center justify-between gap-2 text-left cursor-pointer"
                   >
                     <h2 className={SECTION_HEADING_CLS}>
-                      <span className={NUM_BADGE_CLS}>4</span>
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-xs font-extrabold text-white">
+                        4
+                      </span>
                       Uwagi i warunki płatności
                     </h2>
                     <ChevronDown
@@ -2203,9 +2216,9 @@ export function OfferGenerator({
                 )}
               </section>
 
-              {/* Section 5: Custom Design & Style (on Left so Right is ALWAYS Live A4 Preview!) */}
+              {/* Section 5: Custom Design & Style — Indigo Design Accent */}
               {mode === "custom" && (
-                <section className={CARD_CLS}>
+                <section className={`${CARD_CLS} border-l-4 border-l-indigo-600`}>
                   <button
                     type="button"
                     onClick={() => toggleSection("s5")}
@@ -2215,7 +2228,9 @@ export function OfferGenerator({
                     }`}
                   >
                     <h2 className={SECTION_HEADING_CLS}>
-                      <span className={NUM_BADGE_CLS}>5</span>
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-extrabold text-white">
+                        5
+                      </span>
                       Twój styl oferty (Kolory, Logo, Pieczątka, Podpis)
                     </h2>
                     <div className="flex items-center gap-2">
