@@ -87,7 +87,6 @@ import {
 } from "@/types/offer";
 import { STORAGE_KEY_INVOICE_HISTORY } from "@/types/invoice";
 import { DesktopFileIcon } from "@/components/DesktopFileIcon";
-import { WorkspaceDefaultStyleStrip } from "@/components/WorkspaceDefaultStyleStrip";
 import {
   buildSalesRegisterCsv,
   computeDeskFinancialSummary,
@@ -987,7 +986,6 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
       id="moje-biurko"
       className={`mb-8 scroll-mt-32 sm:scroll-mt-24 animate-fade-in ${largeIcons ? "desk-large-mode" : ""}`}
     >
-      <WorkspaceDefaultStyleStrip />
       <div className="overflow-visible rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#10141B] shadow-[0_20px_46px_-26px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_60px_-28px_rgba(0,0,0,0.85)]">
         {/* TOP WINDOW BAR (macOS Finder / Windows Explorer Style) */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-3xl border-b border-slate-200/75 dark:border-white/[0.07] bg-gradient-to-b from-white to-[#FCFBF9] dark:from-[#121721] dark:to-[#10141B] px-5 py-4 sm:px-7">

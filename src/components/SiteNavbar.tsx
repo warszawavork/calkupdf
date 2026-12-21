@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Globe, Search } from "lucide-react";
+import { HeaderAccountMenu } from "./HeaderAccountMenu";
 import { FoxLogo } from "./FoxLogo";
 import { GlobalSearchModal } from "./GlobalSearchModal";
 import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
@@ -114,6 +115,7 @@ export function SiteNavbar() {
               {lang === "pl" ? "Szukaj" : "Search"}
             </span>
           </button>
+          <HeaderAccountMenu lang={lang} />
           <div className="inline-flex items-center rounded-xl border border-slate-200/90 bg-slate-50/80 p-0.5 dark:border-white/12 dark:bg-[#141923]">
             <Globe className="ml-2 mr-1 h-3.5 w-3.5 text-slate-400 dark:text-[#8E98A8]" />
             <button
