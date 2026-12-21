@@ -89,6 +89,7 @@ import { upsertSavedEntry } from "@/lib/localStorageHealth";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import dynamic from "next/dynamic";
 import { InvoicePreviewA4 } from "./InvoicePreviewA4";
+import { DefaultStyleBar } from "./DefaultStyleBar";
 import { SaveToast } from "./SaveToast";
 import { ScaledA4Preview } from "./ScaledA4Preview";
 import { WatermarkConstructorModal } from "./WatermarkConstructorModal";
@@ -2756,6 +2757,12 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                     </button>
                     {openSections.s5 && (
                       <div className="space-y-4">
+                        <DefaultStyleBar
+                          savedStyles={savedStyles}
+                          currentStyle={style}
+                          onApplyPreset={(preset) => setStyle(preset.style)}
+                          onSaveCurrentStyle={handleSaveToBrowser}
+                        />
 
                   {/* Palette Picker */}
                   <div className={SIDE_CARD_CLS}>

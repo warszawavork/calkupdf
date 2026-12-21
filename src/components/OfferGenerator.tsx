@@ -77,6 +77,7 @@ import { CatalogItem, loadCatalogItems } from "@/lib/catalog";
 import { useGeneratorShortcuts } from "@/lib/useGeneratorShortcuts";
 import { useUndoRedo } from "@/lib/useUndoRedo";
 import { MobileGeneratorBar } from "./MobileGeneratorBar";
+import { DefaultStyleBar } from "./DefaultStyleBar";
 
 const SignaturePad = dynamic(
   () => import("./SignaturePad").then((m) => m.SignaturePad),
@@ -2273,6 +2274,12 @@ export function OfferGenerator({
 
                   {openSections.s5 && (
                     <div className="space-y-3">
+                      <DefaultStyleBar
+                        savedStyles={savedStyles}
+                        currentStyle={style}
+                        onApplyPreset={(preset) => setStyle(preset.style)}
+                        onSaveCurrentStyle={handleSaveToBrowser}
+                      />
               {/* Clean 3-Category Style Sub-Tabs — everything reachable in 1 click */}
               <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200/90 bg-slate-50/90 p-1">
                 {(

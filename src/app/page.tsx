@@ -316,194 +316,170 @@ export default function Home() {
                 </Link>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-stretch">
-                {/* Flagship Spotlight Card: Generator Ofert A4 (5 columns) */}
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                {/* 1. Generator Ofert PDF / JPG — Amber */}
                 {(homeCategory === "all" ||
                   homeCategory === "popular" ||
                   homeCategory === "business" ||
                   homeCategory === "construction") && (
-                <div
-                  role="group"
-                  aria-label={t.offerTitle}
+                <button
+                  type="button"
                   onClick={() => setSection("offers-choice")}
-                  className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-amber-300/85 bg-gradient-to-br from-white via-white to-[#FFFBF4] p-4 sm:p-5 text-left text-slate-900 shadow-[0_10px_24px_-18px_rgba(180,83,9,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-400 lg:col-span-5 cursor-pointer"
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 border-l-4 border-l-amber-500 bg-gradient-to-br from-white to-amber-50/40 p-3.5 sm:p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-[0_12px_24px_-18px_rgba(217,119,6,0.22)] cursor-pointer"
                 >
                   <div>
-                    <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-amber-400">
-                          <FileText className="h-4.5 w-4.5" />
-                        </div>
-                        <h3 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-950 group-hover:text-amber-800">
-                          {t.offerTitle}
-                        </h3>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200/90 bg-amber-50 text-amber-700 transition-colors group-hover:border-amber-500 group-hover:bg-amber-500 group-hover:text-white">
+                        <FileText className="h-4 w-4" />
                       </div>
-                      <span className="text-[11px] font-bold text-amber-700 whitespace-nowrap">
-                        {lang === "pl" ? "2 tryby" : "2 modes"}
+                      <span className="text-[11px] font-semibold text-amber-700">
+                        · {lang === "pl" ? "2 tryby" : "2 modes"}
                       </span>
                     </div>
-
-                    <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
+                    <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 group-hover:text-amber-900">
+                      {t.offerTitle}
+                    </h3>
+                    <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
                       {lang === "pl"
-                        ? "Szybka oferta A4 (także ze zwolnieniem z VAT) albo indywidualny design z logo, znakiem wodnym, pieczątką i podpisem."
-                        : "Quick white A4 sheet in 60s or custom brand design with logo, watermark, stamp, and signature."}
+                        ? "Szybka oferta A4 lub indywidualny design z logo, pieczątką i podpisem."
+                        : "Quick A4 quote or custom brand design with logo, stamp & signature."}
                     </p>
-
-                    {/* Interactive Mini A4 / KSeF FA(3) XML Spec Switcher */}
-                    <HeroDocPreviewSwitcher lang={lang} />
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSection("offers-choice");
-                    }}
-                    className="mt-3.5 flex w-full items-center justify-between border-t border-amber-200/60 pt-2.5 text-left text-xs font-bold text-slate-950 group-hover:text-amber-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 rounded-md cursor-pointer"
-                  >
-                    <span>
-                      {lang === "pl" ? "Stwórz nową ofertę A4" : "Create A4 Quote"}
-                    </span>
-                    <ArrowRight className="h-4 w-4 text-amber-700 transition-transform duration-200 group-hover:translate-x-1" />
-                  </button>
-                </div>
+                  <div className="mt-2.5 flex items-center justify-between border-t border-amber-100 pt-2 text-xs font-bold text-slate-800 group-hover:text-amber-800">
+                    <span>{lang === "pl" ? "Stwórz ofertę A4" : "Create A4 Quote"}</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-amber-600 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </button>
                 )}
 
-                {/* Companion 2x2 Document Generators Grid (7 or 12 columns) */}
-                <div
-                  className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${
-                    homeCategory === "transport" ? "lg:col-span-12" : "lg:col-span-7"
-                  }`}
+                {/* 2. Generator Faktur i Dokumentów — Indigo */}
+                {(homeCategory === "all" ||
+                  homeCategory === "popular" ||
+                  homeCategory === "business") && (
+                <button
+                  type="button"
+                  onClick={() => navigateTo("invoices-hub")}
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 border-l-4 border-l-indigo-600 bg-gradient-to-br from-white to-indigo-50/40 p-3.5 sm:p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-[0_12px_24px_-18px_rgba(67,56,202,0.22)] cursor-pointer"
                 >
-                  {/* Generator Faktur i Dokumentów (9 typów) */}
-                  {(homeCategory === "all" ||
-                    homeCategory === "popular" ||
-                    homeCategory === "business") && (
-                  <button
-                    type="button"
-                    onClick={() => navigateTo("invoices-hub")}
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-3.5 sm:p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-400/80 hover:shadow-[0_12px_24px_-18px_rgba(67,56,202,0.18)] cursor-pointer"
-                  >
-                    <div>
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-200/90 bg-indigo-50/90 text-indigo-700 transition-colors group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white">
-                          <Receipt className="h-4 w-4" />
-                        </div>
-                        <span className="text-[11px] font-semibold text-indigo-700">
-                          · {t.invoiceHubBadge}
-                        </span>
+                  <div>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-200/90 bg-indigo-50 text-indigo-700 transition-colors group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white">
+                        <Receipt className="h-4 w-4" />
                       </div>
-                      <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 group-hover:text-indigo-900">
-                        {t.invoiceHubTitle}
-                      </h3>
-                      <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
-                        {t.invoiceHubDesc}
-                      </p>
+                      <span className="text-[11px] font-semibold text-indigo-700">
+                        · {t.invoiceHubBadge}
+                      </span>
                     </div>
-                    <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-xs font-bold text-slate-800 group-hover:text-indigo-800">
-                      <span>{lang === "pl" ? "Wybierz typ faktury" : "Choose invoice type"}</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-indigo-700" />
-                    </div>
-                  </button>
-                  )}
+                    <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 group-hover:text-indigo-900">
+                      {t.invoiceHubTitle}
+                    </h3>
+                    <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
+                      {t.invoiceHubDesc}
+                    </p>
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between border-t border-indigo-100 pt-2 text-xs font-bold text-slate-800 group-hover:text-indigo-800">
+                    <span>{lang === "pl" ? "Wybierz typ faktury" : "Choose invoice type"}</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-indigo-600 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </button>
+                )}
 
-                  {/* Generator CMR */}
-                  {(homeCategory === "all" || homeCategory === "transport") && (
-                  <button
-                    type="button"
-                    onClick={() => navigateTo("cmr-editor")}
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-3.5 sm:p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/85 hover:shadow-[0_12px_24px_-18px_rgba(3,105,161,0.18)] cursor-pointer"
-                  >
-                    <div>
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200/90 bg-sky-50/90 text-sky-700 transition-colors group-hover:border-sky-600 group-hover:bg-sky-700 group-hover:text-white">
-                          <Truck className="h-4 w-4" />
-                        </div>
-                        <span className="text-[11px] font-semibold text-sky-700">
-                          · {t.cmrBadge}
-                        </span>
+                {/* 3. Generator CMR — Sky */}
+                {(homeCategory === "all" || homeCategory === "transport") && (
+                <button
+                  type="button"
+                  onClick={() => navigateTo("cmr-editor")}
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 border-l-4 border-l-sky-600 bg-gradient-to-br from-white to-sky-50/40 p-3.5 sm:p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-[0_12px_24px_-18px_rgba(2,132,199,0.22)] cursor-pointer"
+                >
+                  <div>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200/90 bg-sky-50 text-sky-700 transition-colors group-hover:border-sky-600 group-hover:bg-sky-600 group-hover:text-white">
+                        <Truck className="h-4 w-4" />
                       </div>
-                      <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 group-hover:text-sky-900">
-                        {t.cmrTitle}
-                      </h3>
-                      <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
-                        {t.cmrDesc}
-                      </p>
+                      <span className="text-[11px] font-semibold text-sky-700">
+                        · {t.cmrBadge}
+                      </span>
                     </div>
-                    <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-xs font-bold text-slate-800 group-hover:text-sky-800">
-                      <span>{lang === "pl" ? "Wypełnij list CMR" : "Create CMR note"}</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-sky-700" />
-                    </div>
-                  </button>
-                  )}
+                    <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 group-hover:text-sky-900">
+                      {t.cmrTitle}
+                    </h3>
+                    <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
+                      {t.cmrDesc}
+                    </p>
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between border-t border-sky-100 pt-2 text-xs font-bold text-slate-800 group-hover:text-sky-800">
+                    <span>{lang === "pl" ? "Wypełnij list CMR" : "Create CMR note"}</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-sky-600 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </button>
+                )}
 
-                  {/* Protokół Odbioru Prac */}
-                  {(homeCategory === "all" ||
-                    homeCategory === "business" ||
-                    homeCategory === "construction") && (
-                  <button
-                    type="button"
-                    onClick={() => navigateTo("protocol-editor")}
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-3.5 sm:p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400/85 hover:shadow-[0_12px_24px_-18px_rgba(4,120,87,0.18)] cursor-pointer"
-                  >
-                    <div>
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200/90 bg-emerald-50/90 text-emerald-700 transition-colors group-hover:border-emerald-600 group-hover:bg-emerald-700 group-hover:text-white">
-                          <ClipboardCheck className="h-4 w-4" />
-                        </div>
-                        <span className="text-[11px] font-semibold text-emerald-700">
-                          · {lang === "pl" ? "Odbiór robót" : "Handover A4"}
-                        </span>
+                {/* 4. Protokół Odbioru Prac — Emerald */}
+                {(homeCategory === "all" ||
+                  homeCategory === "business" ||
+                  homeCategory === "construction") && (
+                <button
+                  type="button"
+                  onClick={() => navigateTo("protocol-editor")}
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 border-l-4 border-l-emerald-600 bg-gradient-to-br from-white to-emerald-50/40 p-3.5 sm:p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-[0_12px_24px_-18px_rgba(5,150,105,0.22)] cursor-pointer"
+                >
+                  <div>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200/90 bg-emerald-50 text-emerald-700 transition-colors group-hover:border-emerald-600 group-hover:bg-emerald-600 group-hover:text-white">
+                        <ClipboardCheck className="h-4 w-4" />
                       </div>
-                      <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 group-hover:text-emerald-900">
-                        {t.protocolTitle}
-                      </h3>
-                      <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
-                        {t.protocolDesc}
-                      </p>
+                      <span className="text-[11px] font-semibold text-emerald-700">
+                        · {lang === "pl" ? "Odbiór robót" : "Handover A4"}
+                      </span>
                     </div>
-                    <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-xs font-bold text-slate-800 group-hover:text-emerald-800">
-                      <span>{lang === "pl" ? "Utwórz protokół" : "Create protocol"}</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-emerald-700" />
-                    </div>
-                  </button>
-                  )}
+                    <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 group-hover:text-emerald-900">
+                      {t.protocolTitle}
+                    </h3>
+                    <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
+                      {t.protocolDesc}
+                    </p>
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between border-t border-emerald-100 pt-2 text-xs font-bold text-slate-800 group-hover:text-emerald-800">
+                    <span>{lang === "pl" ? "Utwórz protokół" : "Create protocol"}</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-emerald-600 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </button>
+                )}
 
-                  {/* Umowa Kupna-Sprzedaży Samochodu */}
-                  {(homeCategory === "all" ||
-                    homeCategory === "popular" ||
-                    homeCategory === "transport") && (
-                  <Link
-                    href="/umowa-kupna-sprzedazy-samochodu"
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-3.5 sm:p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/85 hover:shadow-[0_12px_24px_-18px_rgba(3,105,161,0.18)]"
-                  >
-                    <div>
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200/90 bg-sky-50/90 text-sky-700 transition-colors group-hover:border-sky-600 group-hover:bg-sky-700 group-hover:text-white">
-                          <Car className="h-4 w-4" />
-                        </div>
-                        <span className="text-[11px] font-semibold text-sky-700">
-                          · {lang === "pl" ? "Druk A4 z VIN" : "VIN & A4 Ready"}
-                        </span>
+                {/* 5. Umowa Kupna-Sprzedaży Samochodu — Violet */}
+                {(homeCategory === "all" ||
+                  homeCategory === "popular" ||
+                  homeCategory === "transport") && (
+                <Link
+                  href="/umowa-kupna-sprzedazy-samochodu"
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 border-l-4 border-l-violet-600 bg-gradient-to-br from-white to-violet-50/40 p-3.5 sm:p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_12px_24px_-18px_rgba(124,58,237,0.22)]"
+                >
+                  <div>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-violet-200/90 bg-violet-50 text-violet-700 transition-colors group-hover:border-violet-600 group-hover:bg-violet-600 group-hover:text-white">
+                        <Car className="h-4 w-4" />
                       </div>
-                      <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 group-hover:text-sky-900">
-                        {lang === "pl"
-                          ? "Umowa Kupna-Sprzedaży Samochodu"
-                          : "Car Sale Contract (A4 PDF)"}
-                      </h3>
-                      <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
-                        {lang === "pl"
-                          ? "Gotowy druk A4 z numerem VIN, przebiegiem, ceną słownie i paragrafami do Wydziału Komunikacji."
-                          : "Ready A4 vehicle sale agreement with VIN, mileage, amount in words, and legal clauses."}
-                      </p>
+                      <span className="text-[11px] font-semibold text-violet-700">
+                        · {lang === "pl" ? "Druk A4 z VIN" : "VIN & A4 Ready"}
+                      </span>
                     </div>
-                    <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-xs font-bold text-slate-800 group-hover:text-sky-800">
-                      <span>{lang === "pl" ? "Wypełnij umowę auta" : "Create car contract"}</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-sky-700" />
-                    </div>
-                  </Link>
-                  )}
-                </div>
+                    <h3 className="text-sm sm:text-[15px] font-bold text-slate-950 group-hover:text-violet-900">
+                      {lang === "pl"
+                        ? "Umowa Kupna-Sprzedaży Samochodu"
+                        : "Car Sale Contract (A4 PDF)"}
+                    </h3>
+                    <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
+                      {lang === "pl"
+                        ? "Gotowy druk A4 z numerem VIN, przebiegiem, ceną słownie i paragrafami do Wydziału Komunikacji."
+                        : "Ready A4 vehicle sale agreement with VIN, mileage, amount in words, and legal clauses."}
+                    </p>
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between border-t border-violet-100 pt-2 text-xs font-bold text-slate-800 group-hover:text-violet-800">
+                    <span>{lang === "pl" ? "Wypełnij umowę auta" : "Create car contract"}</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-violet-600 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </Link>
+                )}
               </div>
             </section>
 
