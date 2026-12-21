@@ -911,7 +911,7 @@ export function CarSaleContractGenerator({
           }`}
         >
         {/* Date, City & Handover Time */}
-        <section className="card-3d rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <section className="card-3d rounded-2xl border border-slate-200/80 border-l-4 border-l-slate-900 bg-white/95 p-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
               Miejscowość
@@ -961,7 +961,7 @@ export function CarSaleContractGenerator({
         </section>
 
         {/* Seller & Buyer */}
-        <section className="card-3d rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-5 grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <section className="card-3d rounded-2xl border border-slate-200/80 border-l-4 border-l-sky-600 bg-white/95 p-5 grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase text-amber-600 dark:text-[#E4AB52]">
@@ -1094,7 +1094,7 @@ export function CarSaleContractGenerator({
         </section>
 
         {/* Vehicle & Price */}
-        <section className="card-3d rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-5 space-y-4">
+        <section className="card-3d rounded-2xl border border-slate-200/80 border-l-4 border-l-emerald-600 bg-white/95 p-5 space-y-4">
           <div className="flex items-center gap-2 text-xs font-bold uppercase text-slate-700 dark:text-[#C5CDD9]">
             <Car className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
             Dane pojazdu, dokumenty i cena sprzedaży

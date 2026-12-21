@@ -695,7 +695,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
       {/* Main Split Editor + Live Sticky A4 Preview */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <div className="lg:col-span-6 space-y-4">
-          <section className="card-3d rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 space-y-4">
+          <section className="card-3d rounded-2xl border border-slate-200/85 border-l-4 border-l-slate-900 bg-white p-5 space-y-4">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
               Dane nagłówkowe i strony odbioru
             </h2>
@@ -772,7 +772,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
             </div>
           </section>
 
-          <section className="card-3d rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 space-y-4">
+          <section className="card-3d rounded-2xl border border-slate-200/85 border-l-4 border-l-slate-900 bg-white p-5 space-y-4">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
               Zakres prac, wynik odbioru i gwarancja
             </h2>
