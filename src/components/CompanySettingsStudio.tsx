@@ -46,6 +46,7 @@ import { compressImageFileToDataUrl } from "@/lib/imageCompress";
 import type { User } from "firebase/auth";
 import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
 import { deleteCompanyCloudData, pushCompanyToCloud } from "@/lib/cloudSync";
+import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 
 const SignaturePad = dynamic(
   () => import("./SignaturePad").then((m) => m.SignaturePad),
@@ -80,6 +81,26 @@ export function CompanySettingsStudio() {
   const [mfNotice, setMfNotice] = useState<string | null>(null);
   const [cloudUser, setCloudUser] = useState<User | null>(null);
   const [cloudBusy, setCloudBusy] = useState(false);
+  const [lang, setLang] = useState<Lang>("pl");
+  const pl = lang === "pl";
+
+  useEffect(() => {
+    const syncLang = () => {
+      try {
+        const saved = localStorage.getItem(LANG_STORAGE_KEY);
+        if (saved === "en" || saved === "pl") setLang(saved);
+      } catch {
+        // ignore
+      }
+    };
+    syncLang();
+    window.addEventListener("calcupdf-lang-change", syncLang);
+    window.addEventListener("storage", syncLang);
+    return () => {
+      window.removeEventListener("calcupdf-lang-change", syncLang);
+      window.removeEventListener("storage", syncLang);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isFirebaseConfigured()) return;
@@ -419,14 +440,22 @@ export function CompanySettingsStudio() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">
-                Ustawienia Firmy i Katalog Usług
+                {pl ? "Ustawienia Konta, Firmy i Katalog Usług" : "Account, Company Settings & Catalog"}
               </h1>
               <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                Tryb lokalny (RODO)
+                {cloudUser
+                  ? pl
+                    ? "Chmura Google (RODO)"
+                    : "Google Cloud (GDPR)"
+                  : pl
+                    ? "Tryb lokalny (RODO)"
+                    : "Local Mode (GDPR)"}
               </span>
             </div>
             <p className="mt-0.5 text-xs sm:text-sm text-slate-600">
-              Skonfiguruj raz styl firmy, profile pracowników i firmowy katalog towarów — wszystko automatycznie działa w Ofertach i Fakturach.
+              {pl
+                ? "Skonfiguruj raz styl, logo, profile doradców i katalog usług — wszystko automatycznie działa w Ofertach i Fakturach."
+                : "Configure your brand style, logo, advisor profiles, and services catalog once — automatically synced across Quotes & Invoices."}
             </p>
           </div>
         </div>
@@ -438,15 +467,16 @@ export function CompanySettingsStudio() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
-            Kopia JSON
+            {pl ? "Kopia JSON" : "JSON Backup"}
           </button>
           <button
             type="button"
-            onClick={handleSaveCompanyAndStyle}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-amber-600 transition-colors cursor-pointer"
+            onClick={() => void handleSaveCompanyAndStyle()}
+            disabled={cloudBusy}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-amber-600 transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Check className="h-3.5 w-3.5 text-amber-400" />
-            Zapisz ustawienia firmy
+            {pl ? "Zapisz ustawienia" : "Save Settings"}
           </button>
         </div>
       </div>
@@ -467,10 +497,10 @@ export function CompanySettingsStudio() {
             </span>
             <div>
               <h2 className="text-base sm:text-lg font-extrabold text-slate-950">
-                Styl Firmy, Logo, Kolorystyka i Dane Rejestrowe
+                {pl ? "Styl, Logo, Kolorystyka i Dane Rejestrowe" : "Brand Style, Logo, Colors & Company Details"}
               </h2>
               <p className="text-xs text-slate-500">
-                Wspólny wygląd dokumentów całej firmy (Brand Kit)
+                {pl ? "Wspólny wygląd dokumentów PDF i JPG (Brand Kit)" : "Shared visual identity for all A4 PDF & JPG documents"}
               </p>
             </div>
           </div>
@@ -686,10 +716,12 @@ export function CompanySettingsStudio() {
             </span>
             <div>
               <h2 className="text-base sm:text-lg font-extrabold text-slate-950">
-                Osoby pracujące w firmie (Profile Doradców i Handlowców)
+                {pl ? "Osoby pracujące w firmie (Profile Doradców i Handlowców)" : "Team & Advisor Profiles (Individual Signatures)"}
               </h2>
               <p className="text-xs text-slate-500">
-                Każdy pracownik wybiera swój profil (np. Doradca Bogdan) — jego imię, kontakt i podpis automatycznie wskakują na ofertę.
+                {pl
+                  ? "Każdy pracownik wybiera swój profil (np. Doradca Bogdan) — jego imię, kontakt i podpis automatycznie wskakują na ofertę."
+                  : "Each team member picks their profile — their name, contact details, and handwritten signature sync straight to Quotes & Invoices."}
               </p>
             </div>
           </div>
@@ -836,10 +868,12 @@ export function CompanySettingsStudio() {
             </span>
             <div>
               <h2 className="text-base sm:text-lg font-extrabold text-slate-950">
-                Firmowy Katalog Towarów i Usług ({catalog.length})
+                {pl ? `Katalog Towarów i Usług (${catalog.length})` : `Services & Products Catalog (${catalog.length})`}
               </h2>
               <p className="text-xs text-slate-500">
-                Zapisz tutaj swoje stałe usługi i cennik — w Generatorze Ofert i Faktur wstawisz je 1 kliknięciem („Z katalogu”).
+                {pl
+                  ? "Zapisz tutaj swoje stałe usługi i cennik — w Generatorze Ofert i Faktur wstawisz je 1 kliknięciem („Z katalogu”)."
+                  : "Save your recurring services & prices here — insert them in 1 click inside Quote & Invoice Generators."}
               </p>
             </div>
           </div>
