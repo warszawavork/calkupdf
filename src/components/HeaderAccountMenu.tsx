@@ -6,6 +6,9 @@ import {
   Building2,
   Check,
   ChevronDown,
+  CloudUpload,
+  LogIn,
+  LogOut,
   Package,
   Palette,
   Settings2,
@@ -13,6 +16,14 @@ import {
   UserCircle2,
   Users,
 } from "lucide-react";
+import { onAuthStateChanged, User } from "firebase/auth";
+import {
+  getFirebaseAuth,
+  isFirebaseConfigured,
+  signInWithGoogle,
+  signOutUser,
+} from "@/lib/firebase";
+import { pullCompanyFromCloud, pushCompanyToCloud } from "@/lib/cloudSync";
 import {
   SavedStylePreset,
   STORAGE_KEY_DEFAULT_STYLE_ID,
@@ -38,7 +49,69 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
   const [employees, setEmployees] = useState<CompanyEmployee[]>([]);
   const [activeEmployeeId, setActiveEmployeeId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [cloudReady] = useState(() => isFirebaseConfigured());
   const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const auth = getFirebaseAuth();
+    if (!auth) return;
+    const unsub = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+    });
+    return () => unsub();
+  }, []);
+
+  const handleGoogleLogin = async () => {
+    setAuthBusy(true);
+    try {
+      const signedIn = await signInWithGoogle();
+      const pulled = await pullCompanyFromCloud(signedIn.uid);
+      syncFromStorage();
+      setFeedback(
+        pulled
+          ? pl
+            ? "Zalogowano i pobrano ustawienia z chmury!"
+            : "Signed in & synced from cloud!"
+          : pl
+            ? "Zalogowano przez Google!"
+            : "Signed in with Google!"
+      );
+      window.setTimeout(() => setFeedback(null), 2600);
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : pl ? "Nie udało się zalogować." : "Login failed."
+      );
+      window.setTimeout(() => setFeedback(null), 3200);
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSyncToCloud = async () => {
+    if (!user) return;
+    setAuthBusy(true);
+    try {
+      await pushCompanyToCloud(user.uid);
+      setFeedback(pl ? "Zapisano ustawienia firmy w chmurze!" : "Saved to Google Cloud!");
+      window.setTimeout(() => setFeedback(null), 2600);
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : pl ? "Błąd synchronizacji." : "Sync error."
+      );
+      window.setTimeout(() => setFeedback(null), 3500);
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await signOutUser();
+    setUser(null);
+    setFeedback(pl ? "Wylogowano — aktywny Tryb Gościa." : "Signed out — Guest Mode active.");
+    window.setTimeout(() => setFeedback(null), 2500);
+  };
 
   const syncFromStorage = () => {
     try {
@@ -142,30 +215,77 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
 
       {open && (
         <div className="absolute right-0 top-11 z-50 w-[300px] sm:w-[320px] rounded-2xl border border-slate-200/95 bg-white p-3 shadow-[0_20px_50px_-15px_rgba(15,23,42,0.28)]">
-          {/* Account Status Header */}
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2.5">
-            <div className="flex items-center gap-2 min-w-0">
-              <UserCircle2 className="h-7 w-7 text-slate-700 shrink-0" />
-              <div className="min-w-0">
-                <div className="truncate text-xs font-extrabold text-slate-950">
-                  {activeEmp ? activeEmp.fullName : pl ? "Tryb Gościa (Lokalny)" : "Guest Mode (Local)"}
-                </div>
-                <div className="text-[10.5px] font-medium text-slate-500">
-                  {activeEmp
-                    ? activeEmp.role
-                    : pl
-                      ? "Dane w przeglądarce · RODO OK"
-                      : "Local browser storage"}
+          {/* Account Status Header (Google Firebase Auth + Guest Mode) */}
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                {user?.photoURL ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={user.photoURL}
+                    alt=""
+                    className="h-7 w-7 rounded-full border border-slate-200 object-cover shrink-0"
+                  />
+                ) : (
+                  <UserCircle2 className="h-7 w-7 text-slate-700 shrink-0" />
+                )}
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-extrabold text-slate-950">
+                    {user?.displayName ||
+                      activeEmp?.fullName ||
+                      (pl ? "Tryb Gościa (Lokalny)" : "Guest Mode (Local)")}
+                  </div>
+                  <div className="truncate text-[10.5px] font-medium text-slate-500">
+                    {user?.email ||
+                      activeEmp?.role ||
+                      (pl ? "Dane w przeglądarce · RODO OK" : "Local browser storage")}
+                  </div>
                 </div>
               </div>
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  title={pl ? "Wyloguj się" : "Sign out"}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-bold text-slate-700 hover:border-red-300 hover:text-red-700 cursor-pointer shrink-0"
+                >
+                  <LogOut className="h-3 w-3" />
+                  <span>{pl ? "Wyjdź" : "Out"}</span>
+                </button>
+              ) : (
+                <Link
+                  href="/ustawienia-firmy"
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg bg-slate-900 px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-amber-600 transition-colors shrink-0"
+                >
+                  {pl ? "Konfiguruj" : "Setup"}
+                </Link>
+              )}
             </div>
-            <Link
-              href="/ustawienia-firmy"
-              onClick={() => setOpen(false)}
-              className="rounded-lg bg-slate-900 px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-amber-600 transition-colors shrink-0"
-            >
-              {pl ? "Konfiguruj" : "Setup"}
-            </Link>
+
+            {cloudReady && (
+              user ? (
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={() => void handleSyncToCloud()}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+                >
+                  <CloudUpload className="h-3.5 w-3.5" />
+                  <span>{authBusy ? "Synchronizuję..." : pl ? "Zapisz firmę w chmurze Google" : "Sync to Google Cloud"}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={() => void handleGoogleLogin()}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-950 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-amber-600 disabled:opacity-50 cursor-pointer"
+                >
+                  <LogIn className="h-3.5 w-3.5 text-amber-400" />
+                  <span>{authBusy ? "Logowanie..." : pl ? "Zaloguj się przez Google" : "Sign in with Google"}</span>
+                </button>
+              )
+            )}
           </div>
 
           {feedback && (
