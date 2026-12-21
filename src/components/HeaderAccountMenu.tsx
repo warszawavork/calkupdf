@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Check,
   ChevronDown,
+  CloudDownload,
   CloudUpload,
   LogIn,
   LogOut,
@@ -105,6 +106,33 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
     } catch (err) {
       setFeedback(
         err instanceof Error ? err.message : pl ? "Błąd synchronizacji." : "Sync error."
+      );
+      window.setTimeout(() => setFeedback(null), 3500);
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handlePullFromCloud = async () => {
+    if (!user) return;
+    setAuthBusy(true);
+    try {
+      const pulled = await pullCompanyFromCloud(user.uid);
+      syncFromStorage();
+      window.dispatchEvent(new Event("storage"));
+      setFeedback(
+        pulled
+          ? pl
+            ? "Pobrano najnowsze ustawienia z chmury!"
+            : "Pulled latest settings from cloud!"
+          : pl
+            ? "Brak zapisanych danych w chmurze."
+            : "No saved cloud data yet."
+      );
+      window.setTimeout(() => setFeedback(null), 2600);
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : pl ? "Błąd pobierania z chmury." : "Cloud pull error."
       );
       window.setTimeout(() => setFeedback(null), 3500);
     } finally {
@@ -282,15 +310,26 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
 
             {cloudReady && (
               user ? (
-                <button
-                  type="button"
-                  disabled={authBusy}
-                  onClick={() => void handleSyncToCloud()}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
-                >
-                  <CloudUpload className="h-3.5 w-3.5" />
-                  <span>{authBusy ? "Synchronizuję..." : pl ? "Zapisz firmę w chmurze Google" : "Sync to Google Cloud"}</span>
-                </button>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    disabled={authBusy}
+                    onClick={() => void handleSyncToCloud()}
+                    className="inline-flex items-center justify-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+                  >
+                    <CloudUpload className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{pl ? "Zapisz chmurę" : "Push Cloud"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={authBusy}
+                    onClick={() => void handlePullFromCloud()}
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-indigo-800 hover:bg-indigo-50 disabled:opacity-50 cursor-pointer"
+                  >
+                    <CloudDownload className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{pl ? "Pobierz nowe" : "Pull Latest"}</span>
+                  </button>
+                </div>
               ) : (
                 <button
                   type="button"
