@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+    function isAdmin() {
+      return isSignedIn() && userEmail() == "warszawa.vork@gmail.com";
+    }
+
+    // Profile firm — każda firma widzi wyłącznie swój dokument (uid); Admin widzi wszystkie
+    match /companies/{userId} {
+      allow read, write: if isAdmin() || (request.auth != null && request.auth.uid == userId);
+    }
+
+    // Zamknięte konfiguratory — odczyt wyłącznie dla Admina lub uprawnionego e-maila Google
+    match /private_configurators/{cfgId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.active == true && userEmail() in resource.data.allowedEmails);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Globalne ustawienia dostępu (np. blokada /konfiguratory)
+    match /app_settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}

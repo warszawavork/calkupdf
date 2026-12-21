@@ -6,10 +6,13 @@ import { AdSlot } from "@/components/AdSlot";
 import { KonfiguratoryHubView } from "@/components/KonfiguratoryHubView";
 
 export const metadata: Metadata = {
-  title: "Interaktywne Konfiguratory Branżowe 3D → PDF — CalcuPDF",
+  title: "Prywatne Konfiguratory Firmowe — CalcuPDF",
   description:
-    "Skonfiguruj zabudowę kuchni, okna i rolety, instalację fotowoltaiczną lub wykończenie pod klucz w 3D — pobierz specyfikację A4 PDF lub przenieś prosto do Oferty.",
-  alternates: { canonical: "/konfiguratory" },
+    "Zamknięta strefa dedykowanych konfiguratorów 3D dla firm. Zaloguj się uprawnionym kontem Google, aby otworzyć swój konfigurator.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function KonfiguratoryHubPage() {

@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Blinds, ChefHat, KeyRound, SlidersHorizontal, SunMedium } from "lucide-react";
+import { ArrowRight, Blinds, ChefHat, KeyRound, Lock, SlidersHorizontal, SunMedium } from "lucide-react";
 import { IndustryConfigurator } from "@/components/IndustryConfigurator";
 import { Lang } from "@/lib/i18n";
 
@@ -99,27 +99,29 @@ export function ConfiguratorsSection({
               <span className="text-xs font-bold text-amber-700 dark:text-[#E4AB52] tabular-nums">
                 03.
               </span>
-              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">
                 {pl ? "Konfiguratory Branżowe 3D → PDF" : "3D Industry Configurators → PDF"}
               </h2>
-              <span className="text-xs font-semibold text-slate-500 dark:text-[#9CA6B8]">
-                · {pl ? "Podgląd 3D na żywo" : "Live 3D Engine"}
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                <Lock className="h-3 w-3 text-amber-700" />
+                {pl ? "Dostęp prywatny (Logowanie)" : "Private Access (Login)"}
               </span>
             </div>
-            <p className="mt-1 text-sm text-slate-600 dark:text-[#A7B1C2]">
+            <p className="mt-1 text-sm text-slate-600">
               {pl
-                ? "Dobierz krok po kroku wymiary, materiały i warianty w podglądzie 3D, a gotową wycenę przeniesiesz prosto do oferty A4."
-                : "Configure product dimensions, materials, and options in 3D, then transfer straight into an A4 quote."}
+                ? "Dedykowane konfiguratory 3D są obecnie zamknięte dla gości — dostęp po zalogowaniu uprawnionym kontem Google firmy."
+                : "Custom 3D configurators are locked for public visitors — sign in with an authorized company Google account to enter."}
             </p>
           </div>
         </div>
 
         <Link
           href="/konfiguratory"
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200/90 dark:border-[#DFA44C]/30 bg-slate-50 dark:bg-[#DFA44C]/10 px-4 py-2 text-xs font-bold text-slate-900 dark:text-[#F5DCAB] transition-colors hover:border-amber-400 dark:hover:border-[#E4AB52]/60 hover:bg-amber-50/70 dark:hover:bg-[#DFA44C]/18 whitespace-nowrap shrink-0"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-amber-600 whitespace-nowrap shrink-0"
         >
-          <span>{pl ? "Otwórz Konfigurator 3D" : "Open 3D Configurator"}</span>
-          <ArrowRight className="h-3.5 w-3.5 text-amber-700 dark:text-[#E4AB52]" />
+          <Lock className="h-3.5 w-3.5 text-amber-400" />
+          <span>{pl ? "Zaloguj się do konfiguratora" : "Sign in to Configurator"}</span>
+          <ArrowRight className="h-3.5 w-3.5 text-amber-400" />
         </Link>
       </div>
 
@@ -150,9 +152,12 @@ export function ConfiguratorsSection({
                   {pl ? mod.descPl : mod.descEn}
                 </p>
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs sm:text-[13px] font-bold text-slate-900 dark:text-[#E8ECF2] group-hover:text-slate-950 dark:group-hover:text-[#F5DCAB]">
-                <span>{pl ? "Konfiguruj w 3D" : "Configure in 3D"}</span>
-                <ArrowRight className="h-4 w-4 text-slate-400 dark:text-[#7E899B] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-emerald-700 dark:group-hover:text-[#E4AB52]" />
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs sm:text-[13px] font-bold text-slate-900 group-hover:text-amber-800">
+                <span className="inline-flex items-center gap-1">
+                  <Lock className="h-3 w-3 text-amber-600" />
+                  {pl ? "Wejście po zalogowaniu" : "Sign in to open"}
+                </span>
+                <ArrowRight className="h-4 w-4 text-slate-400 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-amber-700" />
               </div>
             </Link>
           );

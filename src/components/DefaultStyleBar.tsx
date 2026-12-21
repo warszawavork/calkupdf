@@ -26,12 +26,15 @@ export function DefaultStyleBar({
   const [justSetId, setJustSetId] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_DEFAULT_STYLE_ID);
-      if (saved) setDefaultStyleId(saved);
-    } catch {
-      // ignore storage errors
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_DEFAULT_STYLE_ID);
+        if (saved) setDefaultStyleId(saved);
+      } catch {
+        // ignore storage errors
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [savedStyles.length]);
 
   const handleSetDefault = (preset: SavedStylePreset) => {

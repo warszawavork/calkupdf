@@ -134,6 +134,7 @@ export function StampCreatorModal({
 
         {/* Live white-paper preview */}
         <div className="mt-4 flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 bg-white p-4 min-h-[136px]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={previewUrl}
             alt={pl ? "Podgląd pieczątki firmowej" : "Company stamp preview"}

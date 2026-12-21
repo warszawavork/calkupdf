@@ -265,13 +265,16 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      if (localStorage.getItem("calcupdf_desk_large_icons_v1") === "1") {
-        setLargeIcons(true);
+    const timer = window.setTimeout(() => {
+      try {
+        if (localStorage.getItem("calcupdf_desk_large_icons_v1") === "1") {
+          setLargeIcons(true);
+        }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const toggleLargeIcons = () => {

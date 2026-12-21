@@ -58,7 +58,6 @@ import { AdSlot } from "@/components/AdSlot";
 import { HomeTrustFaqSection } from "@/components/HomeTrustFaqSection";
 import { HomeBlogPreviewSection } from "@/components/HomeBlogPreviewSection";
 import { HomeBusinessToolsStrip } from "@/components/HomeBusinessToolsStrip";
-import { HeroDocPreviewSwitcher } from "@/components/HeroDocPreviewSwitcher";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
 import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
 import { OfferItem } from "@/types/offer";

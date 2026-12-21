@@ -1,14 +1,52 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { ConfiguratorsSection } from "@/components/ConfiguratorsSection";
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import type { User } from "firebase/auth";
+import {
+  ArrowLeft,
+  Building2,
+  KeyRound,
+  Lock,
+  LogIn,
+  LogOut,
+  Mail,
+  ShieldAlert,
+  ShieldCheck,
+  Sliders,
+} from "lucide-react";
+import { IndustryConfigurator } from "@/components/IndustryConfigurator";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
+import { ConfiguratorModuleId } from "@/lib/configuratorMath";
+import {
+  isFirebaseConfigured,
+  signInWithGoogle,
+  signOutUser,
+  subscribeAuthState,
+} from "@/lib/firebase";
+import {
+  getAppAccessSettings,
+  getUserAllowedConfigurators,
+  isAdminEmail,
+  MODULE_SCOPE_LABELS,
+  PrivateConfiguratorRule,
+} from "@/lib/adminConfig";
 
 export function KonfiguratoryHubView() {
   const [lang, setLang] = useState<Lang>("pl");
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [loadingAccess, setLoadingAccess] = useState(true);
+  const [lockedGlobally, setLockedGlobally] = useState(true);
+  const [allowedRules, setAllowedRules] = useState<PrivateConfiguratorRule[]>([]);
+  const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
+  const [requestedSlug, setRequestedSlug] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const cloudReady = isFirebaseConfigured();
 
   useEffect(() => {
-    const sync = () => {
+    const syncLang = () => {
       try {
         if (window.location.pathname.startsWith("/en")) {
           setLang("en");
@@ -20,40 +58,445 @@ export function KonfiguratoryHubView() {
         /* ignore */
       }
     };
-    const timer = window.setTimeout(sync, 0);
-    window.addEventListener("calcupdf-lang-change", sync);
-    window.addEventListener("storage", sync);
+    const timer = window.setTimeout(() => {
+      syncLang();
+      const priv = new URLSearchParams(window.location.search).get("private");
+      if (priv) setRequestedSlug(priv.trim().toLowerCase());
+    }, 0);
+    window.addEventListener("calcupdf-lang-change", syncLang);
+    window.addEventListener("storage", syncLang);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener("calcupdf-lang-change", sync);
-      window.removeEventListener("storage", sync);
+      window.removeEventListener("calcupdf-lang-change", syncLang);
+      window.removeEventListener("storage", syncLang);
     };
   }, []);
 
-  const pl = lang === "pl";
+  useEffect(() => {
+    if (!cloudReady) {
+      const t = window.setTimeout(() => {
+        setAuthReady(true);
+        setLoadingAccess(false);
+      }, 0);
+      return () => window.clearTimeout(t);
+    }
+    let active = true;
+    let unsub: (() => void) | null = null;
+    void subscribeAuthState((nextUser) => {
+      if (!active) return;
+      setUser(nextUser);
+      setAuthReady(true);
+    }).then((fn) => {
+      if (active) unsub = fn;
+      else fn();
+    });
+    return () => {
+      active = false;
+      if (unsub) unsub();
+    };
+  }, [cloudReady]);
 
-  return (
-    <>
-      <div className="max-w-3xl">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
-          {pl
-            ? "WebGL Studio 3D · Specyfikacja A4 · 1-Click do Oferty"
-            : "WebGL 3D Studio · A4 Spec Export · 1-Click to Quote"}
+  useEffect(() => {
+    if (!authReady) return;
+    let active = true;
+    const loadAccess = async () => {
+      setLoadingAccess(true);
+      setAuthError(null);
+      try {
+        const settings = await getAppAccessSettings();
+        if (!active) return;
+        setLockedGlobally(settings.configuratorsLocked);
+
+        if (user?.email) {
+          const rules = await getUserAllowedConfigurators(user.email);
+          if (!active) return;
+          setAllowedRules(rules);
+        } else {
+          setAllowedRules([]);
+        }
+      } catch (err) {
+        if (!active) return;
+        setAllowedRules([]);
+        setAuthError(
+          err instanceof Error
+            ? err.message
+            : "Nie udało się zweryfikować uprawnień w chmurze."
+        );
+      } finally {
+        if (active) setLoadingAccess(false);
+      }
+    };
+    void loadAccess();
+    return () => {
+      active = false;
+    };
+  }, [authReady, user]);
+
+  const pl = lang === "pl";
+  const isAdmin = isAdminEmail(user?.email);
+
+  const selectedRule = useMemo(() => {
+    if (allowedRules.length === 0) return null;
+    if (selectedRuleId) {
+      return allowedRules.find((r) => r.id === selectedRuleId) ?? null;
+    }
+    if (requestedSlug) {
+      return allowedRules.find((r) => r.slug === requestedSlug) ?? null;
+    }
+    return allowedRules.length === 1 ? allowedRules[0] : null;
+  }, [allowedRules, selectedRuleId, requestedSlug]);
+
+  const allowedModules = useMemo<ConfiguratorModuleId[] | undefined>(() => {
+    if (isAdmin && !selectedRule) return undefined;
+    if (!selectedRule || selectedRule.moduleScope === "all") return undefined;
+    return [selectedRule.moduleScope];
+  }, [isAdmin, selectedRule]);
+
+  const handleLogin = async () => {
+    setBusy(true);
+    setAuthError(null);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : pl
+            ? "Nie udało się zalogować przez Google."
+            : "Google sign-in failed."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSwitchAccount = async () => {
+    setBusy(true);
+    try {
+      await signOutUser();
+      setSelectedRuleId(null);
+      setAllowedRules([]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Loading state
+  if (!authReady || loadingAccess) {
+    return (
+      <div className="mx-auto max-w-2xl py-16">
+        <div className="rounded-3xl border border-slate-200/90 bg-white p-8 text-center shadow-xs space-y-3">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950 text-amber-400">
+            <Lock className="h-5 w-5 animate-pulse" />
+          </div>
+          <p className="text-sm font-bold text-slate-800">
+            {pl ? "Sprawdzam uprawnienia dostępu..." : "Checking access permissions..."}
+          </p>
         </div>
-        <h1 className="mt-1 text-balance text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950">
-          {pl ? "Interaktywne Konfiguratory " : "Interactive 3D Industry "}
-          <span className="text-gradient-2k27">
-            {pl ? "Branżowe 3D → PDF" : "Configurators → PDF"}
-          </span>
-        </h1>
-        <p className="mt-2 text-sm sm:text-base text-slate-500 leading-relaxed">
-          {pl
-            ? "Dobierz warianty produktowe w podglądzie 3D, wyeksportuj czystą specyfikację techniczną A4 PDF/JPG lub jednym kliknięciem przekaż gotowe pozycje do Generatora Ofert."
-            : "Configure dimensions, finishes, and options in live 3D, export a crisp A4 technical PDF/JPG spec, or transfer line items straight into your Offer Generator."}
-        </p>
+      </div>
+    );
+  }
+
+  // Unlocked publicly by Admin in /admin (only when explicitly toggled OFF)
+  if (!lockedGlobally && !requestedSlug && !isAdmin && allowedRules.length === 0) {
+    return (
+      <>
+        <div className="max-w-3xl">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+            {pl
+              ? "WebGL Studio 3D · Specyfikacja A4 · 1-Click do Oferty"
+              : "WebGL 3D Studio · A4 Spec Export · 1-Click to Quote"}
+          </div>
+          <h1 className="mt-1 text-balance text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950">
+            {pl ? "Interaktywne Konfiguratory " : "Interactive 3D Industry "}
+            <span className="text-gradient-2k27">
+              {pl ? "Branżowe 3D → PDF" : "Configurators → PDF"}
+            </span>
+          </h1>
+        </div>
+        <IndustryConfigurator lang={lang} />
+      </>
+    );
+  }
+
+  // CASE 1: NOT SIGNED IN -> PADLOCK LOGIN GATE
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-xl py-10 sm:py-16">
+        <div className="overflow-hidden rounded-3xl border border-amber-300/80 bg-white shadow-[0_24px_60px_-24px_rgba(15,23,42,0.22)]">
+          <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 px-6 py-8 text-center text-white sm:px-8">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-500/15 text-amber-400 shadow-[0_0_30px_-8px_rgba(245,158,11,0.65)]">
+              <Lock className="h-8 w-8" />
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              <KeyRound className="h-3 w-3" />
+              {pl ? "Strefa Prywatna B2B" : "Private B2B Zone"}
+            </span>
+            <h1 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight">
+              {pl ? "Konfiguratory Firmowe — Dostęp Zamknięty" : "Private Company Configurators"}
+            </h1>
+            <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              {requestedSlug
+                ? pl
+                  ? `Zaloguj się uprawnionym kontem Google, aby otworzyć prywatny konfigurator: ${requestedSlug}.`
+                  : `Sign in with an authorized Google account to open private configurator: ${requestedSlug}.`
+                : pl
+                  ? "Panel konfiguratorów jest obecnie zamknięty dla użytkowników publicznych. Zaloguj się kontem Google przypisanym do Twojej firmy, aby przejść do swojego konfiguratora."
+                  : "The configurator studio is currently locked for public visitors. Sign in with your authorized company Google account to enter."}
+            </p>
+          </div>
+
+          <div className="p-6 sm:p-8 space-y-4">
+            {authError && (
+              <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-800">
+                <ShieldAlert className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
+                <span>{authError}</span>
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={busy || !cloudReady}
+              onClick={() => void handleLogin()}
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-slate-950 px-5 py-3.5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-amber-600 disabled:opacity-50 cursor-pointer"
+            >
+              <LogIn className="h-4 w-4 text-amber-400" />
+              <span>
+                {busy
+                  ? pl
+                    ? "Logowanie..."
+                    : "Signing in..."
+                  : pl
+                    ? "Zaloguj się uprawnionym kontem Google"
+                    : "Sign in with Authorized Google Account"}
+              </span>
+            </button>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-2 border-t border-slate-100">
+              <a
+                href="mailto:kontakt@calcupdf.com?subject=Dostep%20do%20konfiguratora%20firmowego"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:border-amber-400 hover:bg-amber-50/50"
+              >
+                <Mail className="h-3.5 w-3.5 text-amber-600" />
+                <span>{pl ? "Poproś o dostęp" : "Request Access"}</span>
+              </a>
+              <Link
+                href="/"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>{pl ? "Wróć na Start" : "Back to Home"}</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // CASE 2: SIGNED IN, NOT ADMIN, NO ASSIGNED CONFIGURATORS
+  if (!isAdmin && allowedRules.length === 0) {
+    return (
+      <div className="mx-auto max-w-xl py-10 sm:py-16">
+        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 text-center shadow-sm space-y-4">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+            <Lock className="h-7 w-7" />
+          </div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-950">
+            {pl ? "Brak przypisanego konfiguratora" : "No Private Configurator Assigned"}
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            {pl ? (
+              <>
+                Twoje konto Google <strong className="text-slate-950">{user.email}</strong> nie ma
+                jeszcze przypisanego dostępu do prywatnego konfiguratora firmowego
+                {requestedSlug ? (
+                  <>
+                    {" "}
+                    (<code className="font-mono text-indigo-700">{requestedSlug}</code>)
+                  </>
+                ) : null}
+                .
+              </>
+            ) : (
+              <>
+                Your Google account <strong className="text-slate-950">{user.email}</strong> does
+                not yet have access to a private company configurator.
+              </>
+            )}
+          </p>
+          {authError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-800">
+              {authError}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => void handleSwitchAccount()}
+              disabled={busy}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-600 cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>{pl ? "Przełącz konto Google" : "Switch Google Account"}</span>
+            </button>
+            <a
+              href={`mailto:kontakt@calcupdf.com?subject=Dostep%20dla%20${encodeURIComponent(
+                user.email || ""
+              )}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-950 hover:bg-amber-100"
+            >
+              <Mail className="h-3.5 w-3.5 text-amber-700" />
+              <span>kontakt@calcupdf.com</span>
+            </a>
+            <Link
+              href="/"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            >
+              {pl ? "Wróć na Start" : "Back Home"}
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // CASE 3: AUTHORIZED COMPANY USER OR ADMIN
+  return (
+    <div className="space-y-6">
+      {/* Access Status Strip */}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 shadow-xs ${
+          isAdmin
+            ? "border-amber-300/80 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 text-white"
+            : "border-emerald-200 bg-emerald-50/70 text-emerald-950"
+        }`}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+              isAdmin ? "bg-amber-500/20 text-amber-400" : "bg-emerald-600 text-white"
+            }`}
+          >
+            {isAdmin ? <ShieldCheck className="h-5 w-5" /> : <Building2 className="h-5 w-5" />}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="truncate text-sm font-extrabold">
+                {selectedRule
+                  ? selectedRule.title
+                  : isAdmin
+                    ? pl
+                      ? "Tryb Administratora — Podgląd Wszystkich Konfiguratorów"
+                      : "Admin Mode — All Configurators Preview"
+                    : pl
+                      ? "Twoje prywatne konfiguratory firmowe"
+                      : "Your Private Company Configurators"}
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                  isAdmin ? "bg-amber-400/20 text-amber-300" : "bg-white text-emerald-800 border border-emerald-200"
+                }`}
+              >
+                {lockedGlobally
+                  ? pl
+                    ? "🔒 Zamek aktywny"
+                    : "🔒 Locked"
+                  : pl
+                    ? "Otwarte"
+                    : "Open"}
+              </span>
+            </div>
+            <p className={`truncate text-xs ${isAdmin ? "text-slate-300" : "text-emerald-800"}`}>
+              {selectedRule?.clientCompany ? `${selectedRule.clientCompany} · ` : ""}
+              {user.email}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {selectedRule && allowedRules.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setSelectedRuleId(null)}
+              className={`rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                isAdmin
+                  ? "border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                  : "border border-emerald-300 bg-white text-emerald-900 hover:bg-emerald-100"
+              }`}
+            >
+              {pl ? "Zmień konfigurator" : "Switch configurator"}
+            </button>
+          )}
+          {isAdmin && (
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-400 transition-colors"
+            >
+              <Sliders className="h-3.5 w-3.5" />
+              <span>{pl ? "Panel Admina" : "Admin Console"}</span>
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => void handleSwitchAccount()}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer ${
+              isAdmin
+                ? "border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>{pl ? "Wyjdź" : "Sign out"}</span>
+          </button>
+        </div>
       </div>
 
-      <ConfiguratorsSection lang={lang} standalone />
-    </>
+      {/* Selector grid when user has multiple assigned private configurators */}
+      {!selectedRule && allowedRules.length > 1 && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {allowedRules.map((rule) => (
+            <button
+              key={rule.id}
+              type="button"
+              onClick={() => setSelectedRuleId(rule.id)}
+              className="group flex flex-col justify-between rounded-2xl border border-slate-200 border-l-4 border-l-indigo-600 bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md cursor-pointer"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase text-indigo-700">
+                    {rule.clientCompany || (pl ? "Konfigurator B2B" : "B2B Configurator")}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      rule.active ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"
+                    }`}
+                  >
+                    {rule.active ? (pl ? "Aktywny" : "Active") : pl ? "Zablokowany" : "Locked"}
+                  </span>
+                </div>
+                <h2 className="mt-1.5 text-base font-extrabold text-slate-950 group-hover:text-indigo-900">
+                  {rule.title}
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  {pl
+                    ? MODULE_SCOPE_LABELS[rule.moduleScope].pl
+                    : MODULE_SCOPE_LABELS[rule.moduleScope].en}
+                </p>
+                {rule.notes && <p className="mt-1.5 text-xs text-slate-600 line-clamp-2">{rule.notes}</p>}
+              </div>
+              <div className="mt-3 border-t border-slate-100 pt-2 text-xs font-bold text-indigo-700">
+                {pl ? "Otwórz konfigurator →" : "Open configurator →"}
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Active 3D Configurator Workspace */}
+      {(selectedRule || isAdmin) && (
+        <IndustryConfigurator lang={lang} allowedModules={allowedModules} />
+      )}
+    </div>
   );
 }

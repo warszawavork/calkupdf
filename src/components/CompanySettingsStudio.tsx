@@ -140,30 +140,33 @@ export function CompanySettingsStudio() {
   const csvInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    try {
-      const rawComp = localStorage.getItem(STORAGE_KEY_COMPANY);
-      if (rawComp) {
-        const parsed = JSON.parse(rawComp);
-        setCompany((prev) => ({
-          companyName: parsed.companyName ?? prev.companyName,
-          companySubtitle: parsed.companySubtitle ?? prev.companySubtitle,
-          companyNip: parsed.companyNip ?? prev.companyNip,
-          contactAddress: parsed.contactAddress ?? prev.contactAddress,
-          contactPhone: parsed.contactPhone ?? prev.contactPhone,
-          contactEmail: parsed.contactEmail ?? prev.contactEmail,
-        }));
+    const timer = window.setTimeout(() => {
+      try {
+        const rawComp = localStorage.getItem(STORAGE_KEY_COMPANY);
+        if (rawComp) {
+          const parsed = JSON.parse(rawComp);
+          setCompany((prev) => ({
+            companyName: parsed.companyName ?? prev.companyName,
+            companySubtitle: parsed.companySubtitle ?? prev.companySubtitle,
+            companyNip: parsed.companyNip ?? prev.companyNip,
+            contactAddress: parsed.contactAddress ?? prev.contactAddress,
+            contactPhone: parsed.contactPhone ?? prev.contactPhone,
+            contactEmail: parsed.contactEmail ?? prev.contactEmail,
+          }));
+        }
+        const rawStyle = localStorage.getItem(STORAGE_KEY_STYLE);
+        if (rawStyle) {
+          const parsedStyle = JSON.parse(rawStyle);
+          setStyle((prev) => ({ ...prev, ...parsedStyle }));
+        }
+      } catch {
+        // ignore
       }
-      const rawStyle = localStorage.getItem(STORAGE_KEY_STYLE);
-      if (rawStyle) {
-        const parsedStyle = JSON.parse(rawStyle);
-        setStyle((prev) => ({ ...prev, ...parsedStyle }));
-      }
-    } catch {
-      // ignore
-    }
-    setEmployees(loadCompanyEmployees());
-    setActiveEmployeeId(loadActiveEmployeeId());
-    setCatalog(loadCatalogItems());
+      setEmployees(loadCompanyEmployees());
+      setActiveEmployeeId(loadActiveEmployeeId());
+      setCatalog(loadCatalogItems());
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const flashBanner = (msg: string) => {

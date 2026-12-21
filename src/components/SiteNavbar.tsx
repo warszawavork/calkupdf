@@ -18,7 +18,7 @@ export function SiteNavbar() {
   const [lang, setLang] = useState<Lang>("pl");
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    const syncLang = () => {
       try {
         if (window.location.pathname.startsWith("/en")) {
           setLang("en");
@@ -29,8 +29,15 @@ export function SiteNavbar() {
       } catch {
         /* ignore */
       }
-    }, 0);
-    return () => window.clearTimeout(timer);
+    };
+    const timer = window.setTimeout(syncLang, 0);
+    window.addEventListener("calcupdf-lang-change", syncLang);
+    window.addEventListener("storage", syncLang);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("calcupdf-lang-change", syncLang);
+      window.removeEventListener("storage", syncLang);
+    };
   }, []);
 
   const handleLangChange = (next: Lang) => {

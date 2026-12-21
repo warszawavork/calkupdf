@@ -54,15 +54,21 @@ import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 
 interface IndustryConfiguratorProps {
   lang?: Lang;
+  allowedModules?: ConfiguratorModuleId[];
 }
 
-export function IndustryConfigurator({ lang: propLang }: IndustryConfiguratorProps) {
+export function IndustryConfigurator({
+  lang: propLang,
+  allowedModules,
+}: IndustryConfiguratorProps) {
   const router = useRouter();
   const [syncedLang, setSyncedLang] = useState<Lang>("pl");
   const lang = propLang ?? syncedLang;
   const pl = lang === "pl";
 
-  const [activeTab, setActiveTab] = useState<ConfiguratorModuleId>("kitchen");
+  const initialTab: ConfiguratorModuleId =
+    allowedModules && allowedModules.length > 0 ? allowedModules[0] : "kitchen";
+  const [activeTab, setActiveTab] = useState<ConfiguratorModuleId>(initialTab);
   const [kitchen, setKitchen] = useState<KitchenConfig>(DEFAULT_KITCHEN_CONFIG);
   const [windowsCfg, setWindowsCfg] = useState<WindowsConfig>(DEFAULT_WINDOWS_CONFIG);
   const [solar, setSolar] = useState<SolarConfig>(DEFAULT_SOLAR_CONFIG);
@@ -88,8 +94,13 @@ export function IndustryConfigurator({ lang: propLang }: IndustryConfiguratorPro
     const timer = window.setTimeout(() => {
       syncLang();
       const tab = new URLSearchParams(window.location.search).get("tab");
-      if (tab === "kitchen" || tab === "windows" || tab === "solar" || tab === "turnkey") {
+      if (
+        (tab === "kitchen" || tab === "windows" || tab === "solar" || tab === "turnkey") &&
+        (!allowedModules || allowedModules.length === 0 || allowedModules.includes(tab))
+      ) {
         setActiveTab(tab);
+      } else if (allowedModules && allowedModules.length > 0) {
+        setActiveTab(allowedModules[0]);
       }
     }, 0);
     window.addEventListener("calcupdf-lang-change", syncLang);
@@ -99,7 +110,7 @@ export function IndustryConfigurator({ lang: propLang }: IndustryConfiguratorPro
       window.removeEventListener("calcupdf-lang-change", syncLang);
       window.removeEventListener("storage", syncLang);
     };
-  }, [propLang]);
+  }, [propLang, allowedModules]);
 
   const currentResult =
     activeTab === "kitchen"
@@ -114,7 +125,7 @@ export function IndustryConfigurator({ lang: propLang }: IndustryConfiguratorPro
   const activeHeadline = pl ? currentResult.headlineMetricPl : currentResult.headlineMetricEn;
   const activeSecondary = pl ? currentResult.secondaryMetricPl : currentResult.secondaryMetricEn;
 
-  const tabMeta: Array<{
+  const allTabMeta: Array<{
     id: ConfiguratorModuleId;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
@@ -124,6 +135,10 @@ export function IndustryConfigurator({ lang: propLang }: IndustryConfiguratorPro
     { id: "solar", label: pl ? "03. Fotowoltaika i PC" : "03. Solar PV & Heat Pump", icon: SunMedium },
     { id: "turnkey", label: pl ? "04. Pod Klucz" : "04. Turnkey Fit-Out", icon: KeyRound },
   ];
+  const tabMeta =
+    allowedModules && allowedModules.length > 0
+      ? allTabMeta.filter((t) => allowedModules.includes(t.id))
+      : allTabMeta;
 
   const handleSaveToDesk = () => {
     saveConfiguratorToDesk({

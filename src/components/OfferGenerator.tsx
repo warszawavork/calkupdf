@@ -178,8 +178,6 @@ const SIDE_CARD_CLS =
   "rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-4 shadow-xs card-3d";
 const SECTION_HEADING_CLS =
   "flex items-center gap-2.5 text-base font-bold tracking-tight text-slate-900 dark:text-[#F6F5F2]";
-const NUM_BADGE_CLS =
-  "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 dark:bg-[#DFB36B]/15 text-xs font-bold text-amber-700 dark:text-[#F5DCAB] ring-1 ring-amber-500/25 dark:ring-[#E4AB52]/30";
 
 function OfferNumberInput({
   value,
@@ -302,8 +300,11 @@ export function OfferGenerator({
   const [activeEmployeeId, setActiveEmployeeId] = useState<string>("");
 
   useEffect(() => {
-    setEmployees(loadCompanyEmployees());
-    setActiveEmployeeId(loadActiveEmployeeId() ?? "");
+    const timer = window.setTimeout(() => {
+      setEmployees(loadCompanyEmployees());
+      setActiveEmployeeId(loadActiveEmployeeId() ?? "");
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const handleSwitchOfferEmployee = (empId: string) => {
@@ -334,6 +335,7 @@ export function OfferGenerator({
   } | null>(null);
 
   const announceVisualChange = (_label: string) => {
+    void _label;
     /* Mini preview removed per user request; live A4 tab updates immediately */
   };
 

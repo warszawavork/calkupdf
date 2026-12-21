@@ -1038,7 +1038,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     readMinutes: 5,
     author: "Redakcja CalcuPDF",
     relatedTool: {
-      href: "/dokumenty/wypowiedzenie-umowy-o-prace",
+      href: "/dokumenty/wypowiedzenie-umowy",
       labelPl: "Wygeneruj Wypowiedzenie Umowy o Pracę PDF",
       labelEn: "Create Termination Notice PDF",
       descPl:
@@ -1090,7 +1090,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     readMinutes: 5,
     author: "Redakcja CalcuPDF",
     relatedTool: {
-      href: "/dokumenty/umowa-zlecenie",
+      href: "/dokumenty/umowa-zlecenie-dzielo",
       labelPl: "Wygeneruj Umowę Zlecenie PDF",
       labelEn: "Create Mandate Contract PDF",
       descPl:
@@ -1191,7 +1191,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     readMinutes: 5,
     author: "Redakcja CalcuPDF",
     relatedTool: {
-      href: "/dokumenty/reklamacja-towaru-rekojmia",
+      href: "/dokumenty/reklamacja-towaru",
       labelPl: "Wygeneruj Reklamację Towaru PDF",
       labelEn: "Create Product Complaint PDF",
       descPl:
@@ -1199,8 +1199,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       descEn: "Ready A4 Polish consumer complaint letter with statutory deadlines.",
     },
     secondaryTool: {
-      href: "/dokumenty/odstapienie-od-umowy-14-dni",
-      labelPl: "Odstąpienie od Umowy (14 dni)",
+      href: "/dokumenty",
+      labelPl: "Wszystkie wzory pism i umów (9)",
     },
     sources: [
       "Ustawa z dnia 30 maja 2014 r. o prawach konsumenta (rozdział 5a — niezgodność towaru z umową)",
