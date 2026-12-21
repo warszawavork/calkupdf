@@ -2,6 +2,7 @@ import { SiteNavbar } from "@/components/SiteNavbar";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
+import { RelatedSeoCluster } from "@/components/RelatedSeoCluster";
 import { ToolGuide } from "@/components/ToolGuide";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { AdSlot } from "@/components/AdSlot";
@@ -107,6 +108,7 @@ export default function GeneratorFakturPage() {
         <ToolGuide slug="generator-faktur" />
       </main>
 
+      <RelatedSeoCluster cluster="business" currentHref="/generator-faktur" />
       <SiteFooter />
       <CookieConsentBar />
     </div>

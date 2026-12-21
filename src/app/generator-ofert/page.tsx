@@ -2,6 +2,7 @@ import { SiteNavbar } from "@/components/SiteNavbar";
 import type { Metadata } from "next";
 import { OfferGeneratorClient } from "./OfferGeneratorClient";
 import { SiteFooter } from "@/components/SiteFooter";
+import { RelatedSeoCluster } from "@/components/RelatedSeoCluster";
 import { ToolGuide } from "@/components/ToolGuide";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { SITE_URL } from "@/lib/siteConfig";
@@ -48,6 +49,7 @@ export default function GeneratorOfertPage() {
               <ToolGuide slug="generator-ofert" />
       </main>
 
+      <RelatedSeoCluster cluster="business" currentHref="/generator-ofert" />
       <SiteFooter />
       <CookieConsentBar />
     </div>

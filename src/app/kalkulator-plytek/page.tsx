@@ -1,6 +1,7 @@
 import { SiteNavbar } from "@/components/SiteNavbar";
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
+import { RelatedSeoCluster } from "@/components/RelatedSeoCluster";
 import { ToolGuide } from "@/components/ToolGuide";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { TileCalcClient } from "./TileCalcClient";
@@ -22,6 +23,7 @@ export default function KalkulatorPlytekPage() {
               <ToolGuide slug="kalkulator-plytek" />
       </main>
 
+      <RelatedSeoCluster cluster="construction" currentHref="/kalkulator-plytek" />
       <SiteFooter />
       <CookieConsentBar />
     </div>

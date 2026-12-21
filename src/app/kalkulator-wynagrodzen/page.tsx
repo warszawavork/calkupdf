@@ -1,6 +1,7 @@
 import { SiteNavbar } from "@/components/SiteNavbar";
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
+import { RelatedSeoCluster } from "@/components/RelatedSeoCluster";
 import { ToolGuide } from "@/components/ToolGuide";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { AdSlot } from "@/components/AdSlot";
@@ -26,6 +27,7 @@ export default function KalkulatorWynagrodzenPage() {
               <ToolGuide slug="kalkulator-wynagrodzen" />
       </main>
 
+      <RelatedSeoCluster cluster="finance" currentHref="/kalkulator-wynagrodzen" />
       <SiteFooter />
       <CookieConsentBar />
     </div>
