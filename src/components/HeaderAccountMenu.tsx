@@ -12,6 +12,7 @@ import {
   Package,
   Palette,
   Settings2,
+  ShieldCheck,
   Star,
   UserCircle2,
   Users,
@@ -24,6 +25,7 @@ import {
   subscribeAuthState,
 } from "@/lib/firebase";
 import { pullCompanyFromCloud, pushCompanyToCloud } from "@/lib/cloudSync";
+import { isAdminEmail } from "@/lib/adminConfig";
 import {
   SavedStylePreset,
   STORAGE_KEY_DEFAULT_STYLE_ID,
@@ -443,6 +445,16 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
 
           {/* Direct Navigation Links */}
           <div className="mt-3 border-t border-slate-100 pt-2 space-y-1">
+            {isAdminEmail(user?.email) && (
+              <Link
+                href="/admin"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 rounded-xl border border-amber-300/80 bg-amber-50/75 px-2.5 py-2 text-xs font-extrabold text-amber-950 hover:bg-amber-100/80 transition-colors"
+              >
+                <ShieldCheck className="h-4 w-4 text-amber-600 shrink-0" />
+                <span>{pl ? "Panel Administratora (/admin)" : "Admin Panel (/admin)"}</span>
+              </Link>
+            )}
             <Link
               href="/ustawienia-firmy"
               onClick={() => setOpen(false)}
