@@ -1,0 +1,885 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import dynamic from "next/dynamic";
+import {
+  ArrowLeft,
+  Building2,
+  Check,
+  Cloud,
+  Download,
+  Loader2,
+  Package,
+  Palette,
+  Plus,
+  Search,
+  SearchCheck,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  UserCheck,
+  Users,
+} from "lucide-react";
+import {
+  DEFAULT_OFFER_DATA,
+  DEFAULT_OFFER_STYLE,
+  OfferStyle,
+  STORAGE_KEY_COMPANY,
+  STORAGE_KEY_STYLE,
+  STYLE_PALETTES,
+} from "@/types/offer";
+import {
+  CatalogItem,
+  filterCatalogItems,
+  loadCatalogItems,
+  saveCatalogItems,
+  upsertCatalogItem,
+} from "@/lib/catalog";
+import {
+  CompanyEmployee,
+  loadActiveEmployeeId,
+  loadCompanyEmployees,
+  saveActiveEmployeeId,
+  saveCompanyEmployees,
+} from "@/lib/companyTeam";
+import { compressImageFileToDataUrl } from "@/lib/imageCompress";
+
+const SignaturePad = dynamic(
+  () => import("./SignaturePad").then((m) => m.SignaturePad),
+  { ssr: false }
+);
+
+const INPUT_CLS =
+  "w-full rounded-xl border border-slate-300/90 bg-slate-50/75 px-3.5 py-2.5 text-[15px] font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:bg-white focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20";
+const LABEL_CLS = "mb-1.5 block text-[12.5px] font-bold tracking-tight text-slate-700";
+
+interface CompanyFormState {
+  companyName: string;
+  companySubtitle: string;
+  companyNip: string;
+  contactAddress: string;
+  contactPhone: string;
+  contactEmail: string;
+}
+
+export function CompanySettingsStudio() {
+  const [company, setCompany] = useState<CompanyFormState>({
+    companyName: DEFAULT_OFFER_DATA.companyName,
+    companySubtitle: DEFAULT_OFFER_DATA.companySubtitle,
+    companyNip: DEFAULT_OFFER_DATA.companyNip ?? "",
+    contactAddress: DEFAULT_OFFER_DATA.contactAddress,
+    contactPhone: DEFAULT_OFFER_DATA.contactPhone,
+    contactEmail: DEFAULT_OFFER_DATA.contactEmail,
+  });
+  const [style, setStyle] = useState<OfferStyle>(DEFAULT_OFFER_STYLE);
+  const [savedBanner, setSavedBanner] = useState<string | null>(null);
+  const [mfLoading, setMfLoading] = useState(false);
+  const [mfNotice, setMfNotice] = useState<string | null>(null);
+
+  // Row 2: Team / Employees
+  const [employees, setEmployees] = useState<CompanyEmployee[]>([]);
+  const [activeEmployeeId, setActiveEmployeeId] = useState<string | null>(null);
+  const [empName, setEmpName] = useState("");
+  const [empRole, setEmpRole] = useState("Doradca klienta");
+  const [empPhone, setEmpPhone] = useState("");
+  const [empEmail, setEmpEmail] = useState("");
+  const [empSig, setEmpSig] = useState<string | null>(null);
+
+  // Row 3: Company Catalog
+  const [catalog, setCatalog] = useState<CatalogItem[]>([]);
+  const [catalogQuery, setCatalogQuery] = useState("");
+  const [itemName, setItemName] = useState("");
+  const [itemDesc, setItemDesc] = useState("");
+  const [itemUnit, setItemUnit] = useState("szt.");
+  const [itemNetPrice, setItemNetPrice] = useState("100");
+  const [itemVatRate, setItemVatRate] = useState<string>("23");
+
+  const logoInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      const rawComp = localStorage.getItem(STORAGE_KEY_COMPANY);
+      if (rawComp) {
+        const parsed = JSON.parse(rawComp);
+        setCompany((prev) => ({
+          companyName: parsed.companyName ?? prev.companyName,
+          companySubtitle: parsed.companySubtitle ?? prev.companySubtitle,
+          companyNip: parsed.companyNip ?? prev.companyNip,
+          contactAddress: parsed.contactAddress ?? prev.contactAddress,
+          contactPhone: parsed.contactPhone ?? prev.contactPhone,
+          contactEmail: parsed.contactEmail ?? prev.contactEmail,
+        }));
+      }
+      const rawStyle = localStorage.getItem(STORAGE_KEY_STYLE);
+      if (rawStyle) {
+        const parsedStyle = JSON.parse(rawStyle);
+        setStyle((prev) => ({ ...prev, ...parsedStyle }));
+      }
+    } catch {
+      // ignore
+    }
+    setEmployees(loadCompanyEmployees());
+    setActiveEmployeeId(loadActiveEmployeeId());
+    setCatalog(loadCatalogItems());
+  }, []);
+
+  const flashBanner = (msg: string) => {
+    setSavedBanner(msg);
+    window.setTimeout(() => setSavedBanner((curr) => (curr === msg ? null : curr)), 3000);
+  };
+
+  const handleSaveCompanyAndStyle = () => {
+    try {
+      localStorage.setItem(STORAGE_KEY_COMPANY, JSON.stringify(company));
+      localStorage.setItem(STORAGE_KEY_STYLE, JSON.stringify(style));
+      flashBanner("Zapisano dane firmy i styl! Nowe oferty i faktury użyją ich automatycznie.");
+    } catch {
+      flashBanner("Nie udało się zapisać w pamięci przeglądarki.");
+    }
+  };
+
+  const handleLookupNip = async () => {
+    const clean = company.companyNip.replace(/[^0-9]/g, "");
+    if (clean.length !== 10) {
+      setMfNotice("Wpisz poprawny 10-cyfrowy numer NIP.");
+      return;
+    }
+    setMfLoading(true);
+    setMfNotice(null);
+    try {
+      const res = await fetch(`/api/vat-check?nip=${encodeURIComponent(clean)}`);
+      const json = await res.json();
+      if (!res.ok || !json.found) {
+        setMfNotice(json.error || "Nie znaleziono firmy w Białej Liście MF.");
+        return;
+      }
+      setCompany((prev) => ({
+        ...prev,
+        companyName: json.name || prev.companyName,
+        contactAddress: json.address || prev.contactAddress,
+      }));
+      setMfNotice(`✓ Pobrano z MF · Status VAT: ${json.statusVat || "Czynny"}`);
+    } catch {
+      setMfNotice("Błąd połączenia z API Ministerstwa Finansów.");
+    } finally {
+      setMfLoading(false);
+    }
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFileToDataUrl(file, {
+        maxWidth: 480,
+        maxHeight: 480,
+        quality: 0.85,
+      });
+      setStyle((prev) => ({ ...prev, logoDataUrl: compressed, showLogo: true }));
+    } catch {
+      // ignore
+    }
+  };
+
+  // Team Handlers
+  const handleAddEmployee = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!empName.trim()) return;
+    const nextEmp: CompanyEmployee = {
+      id: `emp_${Date.now()}`,
+      fullName: empName.trim(),
+      role: empRole.trim() || "Doradca klienta",
+      phone: empPhone.trim(),
+      email: empEmail.trim(),
+      signatureDataUrl: empSig,
+      updatedAt: new Date().toISOString(),
+    };
+    const nextList = [nextEmp, ...employees];
+    setEmployees(nextList);
+    saveCompanyEmployees(nextList);
+    setEmpName("");
+    setEmpPhone("");
+    setEmpEmail("");
+    setEmpSig(null);
+    flashBanner(`Dodano profil pracownika: ${nextEmp.fullName}`);
+  };
+
+  const handleActivateEmployee = (emp: CompanyEmployee) => {
+    setActiveEmployeeId(emp.id);
+    saveActiveEmployeeId(emp.id);
+
+    // Sync active employee's signature + advisor stamp + contact info into default style & company
+    const nextStyle: OfferStyle = {
+      ...style,
+      signatureDataUrl: emp.signatureDataUrl || style.signatureDataUrl,
+      showSignatures: true,
+      showStamp: true,
+      stampMode: "advisor",
+      stampLine1: emp.role.toUpperCase() || "DORADCA KLIENTA",
+      stampLine2: emp.fullName,
+      stampLine3: emp.phone ? `Tel.: ${emp.phone}` : company.contactPhone,
+      stampLine4: emp.email || company.contactEmail,
+    };
+    setStyle(nextStyle);
+    try {
+      localStorage.setItem(STORAGE_KEY_STYLE, JSON.stringify(nextStyle));
+    } catch {
+      // ignore
+    }
+    flashBanner(`Aktywny profil: ${emp.fullName} (${emp.role}) — podpis i pieczątka zsynchronizowane!`);
+  };
+
+  const handleDeleteEmployee = (id: string) => {
+    const nextList = employees.filter((x) => x.id !== id);
+    setEmployees(nextList);
+    saveCompanyEmployees(nextList);
+    if (activeEmployeeId === id) {
+      setActiveEmployeeId(null);
+      saveActiveEmployeeId(null);
+    }
+  };
+
+  // Catalog Handlers
+  const handleAddCatalogItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!itemName.trim()) return;
+    const price = Number(itemNetPrice.replace(",", "."));
+    const vat: number | "zw" = itemVatRate === "zw" ? "zw" : Number(itemVatRate) || 0;
+    const nextList = upsertCatalogItem(
+      catalog,
+      {
+        name: itemName,
+        description: itemDesc,
+        unit: itemUnit,
+        netPrice: Number.isFinite(price) ? price : 0,
+        vatRate: vat,
+      },
+      new Date().toISOString()
+    );
+    setCatalog(nextList);
+    saveCatalogItems(nextList);
+    setItemName("");
+    setItemDesc("");
+    setItemNetPrice("100");
+    flashBanner(`Dodano do katalogu firmowego: ${itemName.trim()}`);
+  };
+
+  const handleDeleteCatalogItem = (id: string) => {
+    const nextList = catalog.filter((x) => x.id !== id);
+    setCatalog(nextList);
+    saveCatalogItems(nextList);
+  };
+
+  const handleExportCompanyBackup = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      company,
+      style,
+      employees,
+      activeEmployeeId,
+      catalog,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `CalcuPDF_Konto_Firmowe_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const filteredCatalog = filterCatalogItems(catalog, catalogQuery);
+
+  return (
+    <div className="mx-auto max-w-[1280px] px-4 py-7 sm:px-6 space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+            title="Wróć na pulpit"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">
+                Ustawienia Firmy i Katalog Usług
+              </h1>
+              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                Tryb lokalny (RODO)
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs sm:text-sm text-slate-600">
+              Skonfiguruj raz styl firmy, profile pracowników i firmowy katalog towarów — wszystko automatycznie działa w Ofertach i Fakturach.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportCompanyBackup}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Kopia JSON
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveCompanyAndStyle}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-amber-600 transition-colors cursor-pointer"
+          >
+            <Check className="h-3.5 w-3.5 text-amber-400" />
+            Zapisz ustawienia firmy
+          </button>
+        </div>
+      </div>
+
+      {savedBanner && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900 shadow-xs">
+          <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+          <span>{savedBanner}</span>
+        </div>
+      )}
+
+      {/* ROW 1: STYL FIRMY I DANE REJESTROWE (INDIGO) */}
+      <section className="rounded-2xl border border-slate-200/90 border-l-4 border-l-indigo-600 bg-white p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-extrabold text-white">
+              1
+            </span>
+            <div>
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-950">
+                Styl Firmy, Logo, Kolorystyka i Dane Rejestrowe
+              </h2>
+              <p className="text-xs text-slate-500">
+                Wspólny wygląd dokumentów całej firmy (Brand Kit)
+              </p>
+            </div>
+          </div>
+          <Building2 className="h-5 w-5 text-indigo-500" />
+        </div>
+
+        {/* Company Data Grid */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <label className={LABEL_CLS}>Nazwa firmy</label>
+            <input
+              type="text"
+              value={company.companyName}
+              onChange={(e) => setCompany({ ...company, companyName: e.target.value })}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>Podtytuł / branża firmy</label>
+            <input
+              type="text"
+              value={company.companySubtitle}
+              onChange={(e) => setCompany({ ...company, companySubtitle: e.target.value })}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>NIP firmy</label>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                inputMode="numeric"
+                value={company.companyNip}
+                onChange={(e) => setCompany({ ...company, companyNip: e.target.value })}
+                placeholder="np. 123-456-78-90"
+                className={`${INPUT_CLS} font-mono`}
+              />
+              <button
+                type="button"
+                onClick={() => void handleLookupNip()}
+                disabled={mfLoading}
+                className="inline-flex h-[42px] shrink-0 items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-950 hover:bg-amber-100 cursor-pointer"
+              >
+                {mfLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <SearchCheck className="h-3.5 w-3.5 text-amber-700" />
+                )}
+                <span>MF</span>
+              </button>
+            </div>
+            {mfNotice && <p className="mt-1 text-[11px] font-semibold text-emerald-700">{mfNotice}</p>}
+          </div>
+          <div>
+            <label className={LABEL_CLS}>Adres siedziby</label>
+            <input
+              type="text"
+              value={company.contactAddress}
+              onChange={(e) => setCompany({ ...company, contactAddress: e.target.value })}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>Telefon firmowy</label>
+            <input
+              type="text"
+              value={company.contactPhone}
+              onChange={(e) => setCompany({ ...company, contactPhone: e.target.value })}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>E-mail firmowy</label>
+            <input
+              type="email"
+              value={company.contactEmail}
+              onChange={(e) => setCompany({ ...company, contactEmail: e.target.value })}
+              className={INPUT_CLS}
+            />
+          </div>
+        </div>
+
+        {/* Visual Identity: Palette + Logo + Watermark */}
+        <div className="grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 lg:grid-cols-3">
+          {/* 5 Business Palettes */}
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5">
+            <div className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+              <Palette className="h-3.5 w-3.5 text-indigo-600" />
+              Kolor firmowy dokumentów
+            </div>
+            <div className="grid grid-cols-1 gap-1.5">
+              {STYLE_PALETTES.map((p) => {
+                const active = style.paletteId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() =>
+                      setStyle((prev) => ({
+                        ...prev,
+                        paletteId: p.id,
+                        accentColor: p.accentColor,
+                        accentDark: p.accentDark,
+                        badgeBg: p.badgeBg,
+                        badgeText: p.badgeText,
+                      }))
+                    }
+                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all cursor-pointer ${
+                      active
+                        ? "border-indigo-500 bg-white text-slate-950 shadow-2xs ring-1 ring-indigo-300"
+                        : "border-slate-200 bg-white/70 text-slate-700 hover:bg-white"
+                    }`}
+                  >
+                    <span
+                      className="h-4 w-4 rounded-full shrink-0 border border-black/10"
+                      style={{ backgroundColor: p.accentColor }}
+                    />
+                    <span>{p.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Logo Upload */}
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 flex flex-col justify-between">
+            <div>
+              <div className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                Logo firmy (PNG / JPG / SVG)
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5">
+                  {style.logoDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={style.logoDataUrl}
+                      alt="Logo firmy"
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <span className="text-xs font-bold text-slate-400">Brak</span>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => void handleLogoUpload(e)}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => logoInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    Wgraj logo
+                  </button>
+                  {style.logoDataUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setStyle((prev) => ({ ...prev, logoDataUrl: null }))}
+                      className="block text-[11px] font-semibold text-red-600 hover:underline cursor-pointer"
+                    >
+                      Usuń logo
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+            <p className="mt-3 text-[11px] text-slate-500">
+              Automatycznie kompresowane do lekkiego formatu dla błyskawicznego generowania PDF.
+            </p>
+          </div>
+
+          {/* Watermark */}
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                Znak wodny na tle A4
+              </span>
+              <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={style.showWatermark}
+                  onChange={(e) => setStyle((prev) => ({ ...prev, showWatermark: e.target.checked }))}
+                  className="rounded accent-indigo-600"
+                />
+                Włączony
+              </label>
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Napis znaku wodnego</label>
+              <input
+                type="text"
+                value={style.watermarkText}
+                onChange={(e) => setStyle((prev) => ({ ...prev, watermarkText: e.target.value }))}
+                placeholder="np. NAZWA FIRMY / OFERTA"
+                className={INPUT_CLS}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ROW 2: ZESPÓŁ I PROFILE PRACOWNIKÓW (SKY) */}
+      <section className="rounded-2xl border border-slate-200/90 border-l-4 border-l-sky-600 bg-white p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-sky-600 text-xs font-extrabold text-white">
+              2
+            </span>
+            <div>
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-950">
+                Osoby pracujące w firmie (Profile Doradców i Handlowców)
+              </h2>
+              <p className="text-xs text-slate-500">
+                Każdy pracownik wybiera swój profil (np. Doradca Bogdan) — jego imię, kontakt i podpis automatycznie wskakują na ofertę.
+              </p>
+            </div>
+          </div>
+          <Users className="h-5 w-5 text-sky-600" />
+        </div>
+
+        {/* Active Employees List */}
+        {employees.length > 0 && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {employees.map((emp) => {
+              const isActive = activeEmployeeId === emp.id;
+              return (
+                <div
+                  key={emp.id}
+                  className={`flex flex-col justify-between rounded-xl border p-3.5 transition-all ${
+                    isActive
+                      ? "border-sky-500 bg-sky-50/50 ring-1 ring-sky-300"
+                      : "border-slate-200 bg-slate-50/40"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-extrabold text-slate-950">{emp.fullName}</div>
+                        <div className="text-xs font-semibold text-sky-700">{emp.role}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteEmployee(emp.id)}
+                        className="rounded-lg p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                        title="Usuń profil"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <div className="mt-2 space-y-0.5 text-xs text-slate-600">
+                      {emp.phone && <div>Tel.: {emp.phone}</div>}
+                      {emp.email && <div>E-mail: {emp.email}</div>}
+                    </div>
+                    {emp.signatureDataUrl && (
+                      <div className="mt-2 rounded-lg border border-slate-200 bg-white p-1.5">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={emp.signatureDataUrl}
+                          alt={`Podpis ${emp.fullName}`}
+                          className="h-10 max-w-full object-contain"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleActivateEmployee(emp)}
+                    className={`mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-sky-600 text-white"
+                        : "border border-slate-200 bg-white text-slate-800 hover:border-sky-400 hover:text-sky-800"
+                    }`}
+                  >
+                    <UserCheck className="h-3.5 w-3.5" />
+                    {isActive ? "Aktywny profil (zalogowany)" : "Wybierz ten profil"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Add Employee Form */}
+        <form
+          onSubmit={handleAddEmployee}
+          className="rounded-xl border border-sky-200/70 bg-sky-50/30 p-4 space-y-3"
+        >
+          <div className="text-xs font-extrabold uppercase tracking-wider text-sky-900">
+            + Dodaj nowego pracownika / doradcę
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label className={LABEL_CLS}>Imię i nazwisko</label>
+              <input
+                type="text"
+                value={empName}
+                onChange={(e) => setEmpName(e.target.value)}
+                placeholder="np. Bogdan Kowalski"
+                className={INPUT_CLS}
+                required
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Stanowisko / Rola</label>
+              <input
+                type="text"
+                value={empRole}
+                onChange={(e) => setEmpRole(e.target.value)}
+                placeholder="np. Doradca klienta"
+                className={INPUT_CLS}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Telefon bezpośredni</label>
+              <input
+                type="text"
+                value={empPhone}
+                onChange={(e) => setEmpPhone(e.target.value)}
+                placeholder="+48 600 000 000"
+                className={INPUT_CLS}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLS}>E-mail służbowy</label>
+              <input
+                type="email"
+                value={empEmail}
+                onChange={(e) => setEmpEmail(e.target.value)}
+                placeholder="bogdan@firma.pl"
+                className={INPUT_CLS}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div>
+              <label className={LABEL_CLS}>Własny podpis odręczny pracownika (opcjonalnie)</label>
+              <SignaturePad value={empSig} onChange={setEmpSig} />
+            </div>
+            <button
+              type="submit"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-5 text-xs font-bold text-white shadow-xs hover:bg-sky-700 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              Dodaj pracownika
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {/* ROW 3: FIRMOWY KATALOG TOWARÓW I USŁUG (EMERALD) */}
+      <section className="rounded-2xl border border-slate-200/90 border-l-4 border-l-emerald-600 bg-white p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-xs font-extrabold text-white">
+              3
+            </span>
+            <div>
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-950">
+                Firmowy Katalog Towarów i Usług ({catalog.length})
+              </h2>
+              <p className="text-xs text-slate-500">
+                Zapisz tutaj swoje stałe usługi i cennik — w Generatorze Ofert i Faktur wstawisz je 1 kliknięciem („Z katalogu”).
+              </p>
+            </div>
+          </div>
+          <Package className="h-5 w-5 text-emerald-600" />
+        </div>
+
+        {/* Add Catalog Item Form */}
+        <form
+          onSubmit={handleAddCatalogItem}
+          className="rounded-xl border border-emerald-200/70 bg-emerald-50/30 p-4 space-y-3"
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+            <div className="sm:col-span-5">
+              <label className={LABEL_CLS}>Nazwa usługi / towaru</label>
+              <input
+                type="text"
+                value={itemName}
+                onChange={(e) => setItemName(e.target.value)}
+                placeholder="np. Układanie płytek gresowych 60×60"
+                className={INPUT_CLS}
+                required
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={LABEL_CLS}>Jednostka</label>
+              <input
+                type="text"
+                value={itemUnit}
+                onChange={(e) => setItemUnit(e.target.value)}
+                placeholder="m² / szt. / kpl."
+                className={INPUT_CLS}
+              />
+            </div>
+            <div className="sm:col-span-3">
+              <label className={LABEL_CLS}>Cena netto (PLN)</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={itemNetPrice}
+                onChange={(e) => setItemNetPrice(e.target.value)}
+                className={`${INPUT_CLS} tabular-nums`}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={LABEL_CLS}>VAT (%)</label>
+              <select
+                value={itemVatRate}
+                onChange={(e) => setItemVatRate(e.target.value)}
+                className={INPUT_CLS}
+              >
+                <option value="23">23%</option>
+                <option value="8">8%</option>
+                <option value="5">5%</option>
+                <option value="0">0%</option>
+                <option value="zw">zw.</option>
+              </select>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex-1 min-w-[220px]">
+              <label className={LABEL_CLS}>Krótki opis na dokument (opcjonalnie)</label>
+              <input
+                type="text"
+                value={itemDesc}
+                onChange={(e) => setItemDesc(e.target.value)}
+                placeholder="np. Montaż na klej elastyczny C2TE S1, fugowanie"
+                className={INPUT_CLS}
+              />
+            </div>
+            <button
+              type="submit"
+              className="inline-flex h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-5 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              Dodaj do katalogu
+            </button>
+          </div>
+        </form>
+
+        {/* Catalog List */}
+        {catalog.length > 0 && (
+          <div className="space-y-3">
+            <div className="relative max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={catalogQuery}
+                onChange={(e) => setCatalogQuery(e.target.value)}
+                placeholder="Szukaj w katalogu firmy..."
+                className={`${INPUT_CLS} pl-9`}
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredCatalog.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/50 p-3"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-bold text-slate-950">{item.name}</div>
+                    {item.description && (
+                      <div className="mt-0.5 line-clamp-1 text-xs text-slate-500">
+                        {item.description}
+                      </div>
+                    )}
+                    <div className="mt-1.5 text-xs font-bold text-emerald-700 tabular-nums">
+                      {item.netPrice.toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł netto / {item.unit} · VAT {item.vatRate === "zw" ? "zw." : `${item.vatRate}%`}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteCatalogItem(item.id)}
+                    className="rounded-lg p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 cursor-pointer shrink-0"
+                    title="Usuń z katalogu"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* ROW 4: CLOUD SYNC & RODO ROADMAP CARD (AMBER) */}
+      <section className="rounded-2xl border border-amber-200/90 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-50/50 via-white to-slate-50/60 p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <Cloud className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm sm:text-base font-extrabold text-slate-950 flex items-center gap-2">
+                Synchronizacja Chmurowa Firmy (Neon UE + Cloudflare R2)
+                <span className="inline-flex items-center gap-1 rounded-full bg-white border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                  <ShieldCheck className="h-3 w-3 text-emerald-600" /> Gotowe pod RODO
+                </span>
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-600 max-w-2xl">
+                Obecnie pracujesz w bezpiecznym trybie lokalnym (100% danych w Twojej przeglądarce). Struktura firmy, pracowników i katalogu jest już gotowa do podpięcia konta w chmurze, aby zespół korzystał z tych samych danych na telefonie i komputerze.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/generator-ofert"
+              className="rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600 transition-colors"
+            >
+              Otwórz Generator Ofert →
+            </Link>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

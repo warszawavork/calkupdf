@@ -21,6 +21,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Settings2,
   SlidersHorizontal,
   Star,
   StickyNote,
@@ -1211,6 +1212,16 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
               <span>A+</span>
               <span className="hidden md:inline">{pl ? "Duże ikony" : "Large"}</span>
             </button>
+
+            {/* Company Settings & Catalog Studio */}
+            <Link
+              href="/ustawienia-firmy"
+              title={pl ? "Styl firmy, profile pracowników i firmowy katalog usług" : "Company Brand Kit, Team Profiles & Catalog"}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-bold text-indigo-950 transition-colors hover:border-indigo-400 hover:bg-indigo-100/80 whitespace-nowrap"
+            >
+              <Settings2 className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+              <span className="hidden sm:inline">{pl ? "Ustawienia Firmy" : "Company Settings"}</span>
+            </Link>
 
             {/* + New Folder */}
             {activeView !== "trash" && (
