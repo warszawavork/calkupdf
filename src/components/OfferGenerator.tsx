@@ -35,8 +35,6 @@ import {
   Redo2,
   Mail,
   Stamp,
-  Maximize2,
-  Minimize2,
   Loader2,
   SearchCheck,
 } from "lucide-react";
@@ -267,7 +265,6 @@ export function OfferGenerator({
     initialMode === "custom" ? "style" : "preview"
   );
   const [styleSubTab, setStyleSubTab] = useState<"brand" | "stamp" | "sections">("brand");
-  const [showMiniPreview, setShowMiniPreview] = useState(true);
   const [history, setHistory] = useState<SavedOfferEntry[]>([]);
   const [savedStyles, setSavedStyles] = useState<SavedStylePreset[]>([]);
   const [showHistory, setShowHistory] = useState(false);
@@ -289,15 +286,16 @@ export function OfferGenerator({
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [showStampModal, setShowStampModal] = useState(false);
   const [showPdfPreviewModal, setShowPdfPreviewModal] = useState(false);
-  const [focusMode, setFocusMode] = useState(false);
-  const [lastVisualChange, setLastVisualChange] = useState<string | null>(null);
   const [mfLoadingTarget, setMfLoadingTarget] = useState<"company" | "client" | null>(null);
   const [mfStatusNotice, setMfStatusNotice] = useState<{
     target: "company" | "client";
     statusVat: string;
     name: string;
   } | null>(null);
-  const visualChangeTimerRef = useRef<number | null>(null);
+
+  const announceVisualChange = (_label: string) => {
+    /* Mini preview removed per user request; live A4 tab updates immediately */
+  };
 
   const handleLookupNipFromMf = async (target: "company" | "client") => {
     const rawNip = target === "company" ? data.companyNip ?? "" : data.clientNip ?? "";
@@ -348,9 +346,6 @@ export function OfferGenerator({
       }
 
       setMfStatusNotice({ target, statusVat, name: fetchedName });
-      announceVisualChange(
-        target === "company" ? "Dane firmy pobrane z MF" : "Dane klienta pobrane z MF"
-      );
     } catch {
       showUiError("Błąd połączenia z Białą Listą VAT Ministerstwa Finansów.");
     } finally {
@@ -358,24 +353,11 @@ export function OfferGenerator({
     }
   };
 
-  const announceVisualChange = (label: string) => {
-    setLastVisualChange(label);
-    if (visualChangeTimerRef.current) {
-      window.clearTimeout(visualChangeTimerRef.current);
-    }
-    visualChangeTimerRef.current = window.setTimeout(() => {
-      setLastVisualChange(null);
-    }, 2400);
-  };
-
   useEffect(() => {
     if (typeof document === "undefined") return;
     document.body.classList.add("has-editor-dock");
     return () => {
       document.body.classList.remove("has-editor-dock");
-      if (visualChangeTimerRef.current) {
-        window.clearTimeout(visualChangeTimerRef.current);
-      }
     };
   }, []);
 
@@ -389,14 +371,6 @@ export function OfferGenerator({
     value: data,
     onChange: setData,
   });
-
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    document.documentElement.classList.toggle("focus-mode-active", focusMode);
-    return () => {
-      document.documentElement.classList.remove("focus-mode-active");
-    };
-  }, [focusMode]);
 
   useEffect(() => {
     if (!showPdfPreviewModal) return;
@@ -1182,67 +1156,23 @@ export function OfferGenerator({
             type="button"
             onClick={() => setShowEmailModal(true)}
             title="Wygeneruj gotową wiadomość e-mail z tą ofertą"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#C5CDD9] hover:border-amber-300 dark:hover:border-[#DFA44C]/50 hover:text-slate-900 dark:hover:text-[#F5DCAB] whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-amber-300 hover:text-slate-900 whitespace-nowrap cursor-pointer"
           >
-            <Mail className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
+            <Mail className="h-3.5 w-3.5 text-amber-600" />
             <span className="hidden sm:inline">E-mail</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setFocusMode((v) => !v)}
-            title={focusMode ? "Wyjdź z trybu skupienia" : "Tryb skupienia (ukryj nawigację i stopkę)"}
-            className={`hidden md:inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-              focusMode
-                ? "border-amber-400 bg-amber-50 dark:bg-[#DFA44C]/20 text-amber-900 dark:text-[#F5DCAB]"
-                : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50 dark:hover:bg-[#1A2130]"
-            }`}
-          >
-            {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            <span>{focusMode ? "Zakończ skupienie" : "Skupienie"}</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="offer-save-desk-top"
-            onClick={handleSaveOfferToHistory}
-            title="Zapisz pełną ofertę z danymi w Moim Biurku"
-            className="inline-flex min-h-[38px] sm:min-h-[34px] items-center gap-1.5 rounded-lg border border-amber-300 dark:border-[#E4AB52]/40 bg-amber-50 dark:bg-[#DFB36B]/15 px-3 py-1.5 text-xs font-bold text-amber-950 dark:text-[#F5DCAB] transition-colors hover:border-amber-400 hover:bg-amber-100 whitespace-nowrap cursor-pointer"
-          >
-            {offerSavedNotice ? (
-              <Check className="h-3.5 w-3.5 text-emerald-700" />
-            ) : (
-              <Save className="h-3.5 w-3.5 text-amber-700 dark:text-[#E4AB52]" />
-            )}
-            <span>
-              {offerSavedNotice
-                ? "Zapisano!"
-                : isDirty
-                  ? "Zapisz do Biurka •"
-                  : "Zapisz do Biurka"}
-            </span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setShowHistory((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               showHistory
                 ? "border-slate-900 bg-slate-900 text-white"
-                : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >
             <History className="h-3.5 w-3.5 text-amber-500" />
             Zapisane ({history.length})
-          </button>
-
-          <button
-            type="button"
-            onClick={handleNewOffer}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
-            <FilePlus2 className="h-3.5 w-3.5" />
-            Nowa
           </button>
         </div>
       </div>
@@ -2221,77 +2151,10 @@ export function OfferGenerator({
             </div>
           )}
 
-          {/* STYLE SIDEBAR (Custom mode, Style tab — organized into 3 clean ergonomic sub-tabs) */}
+          {/* STYLE SIDEBAR (Custom mode, Style tab — clean 3-category layout with maximum room) */}
           {mode === "custom" && rightTab === "style" && (
             <div className="space-y-3">
-              {/* Collapsible Live Mini-A4 Strip (no sticky trap, no nested scrollbar!) */}
-              <div
-                className={`overflow-hidden rounded-2xl border bg-white p-2.5 shadow-xs transition-all duration-200 ${
-                  lastVisualChange
-                    ? "border-amber-400 ring-2 ring-amber-400/30"
-                    : "border-slate-200/90"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 px-0.5">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className={`h-2 w-2 shrink-0 rounded-full ${
-                        lastVisualChange ? "bg-amber-500 animate-ping" : "bg-emerald-500"
-                      }`}
-                    />
-                    <span className="truncate text-[11px] font-bold text-slate-800">
-                      {lastVisualChange
-                        ? `Zmieniono: ${lastVisualChange}`
-                        : "Podgląd zmian (A4)"}
-                    </span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setShowMiniPreview((v) => !v)}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-bold text-slate-600 hover:border-slate-300 hover:text-slate-900 cursor-pointer"
-                    >
-                      {showMiniPreview ? "Zwiń" : "Pokaż"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowPdfPreviewModal(true)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-2 py-1 text-[10px] font-bold text-amber-300 transition-colors hover:bg-slate-800 cursor-pointer"
-                    >
-                      <Eye className="h-3 w-3" />
-                      Powiększ
-                    </button>
-                  </div>
-                </div>
-                {showMiniPreview && (
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setShowPdfPreviewModal(true)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setShowPdfPreviewModal(true);
-                      }
-                    }}
-                    title="Kliknij, aby otworzyć pełny podgląd A4"
-                    className={`mt-2 relative h-[168px] overflow-hidden rounded-xl border border-slate-200/85 bg-slate-100/85 p-1.5 cursor-pointer group ${
-                      styleSubTab === "stamp" ? "flex items-end" : ""
-                    }`}
-                  >
-                    <div className="w-full pointer-events-none">
-                      <ScaledA4Preview data={deferredData} style={deferredStyle} />
-                    </div>
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-slate-900/15 to-transparent flex items-end justify-center pb-1">
-                      <span className="rounded-full bg-white/90 px-2 py-0.5 text-[9.5px] font-bold text-slate-700 shadow-2xs opacity-0 group-hover:opacity-100 transition-opacity">
-                        Kliknij, aby powiększyć cały A4
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Clean 3-Category Style Sub-Tabs — everything reachable in 1 click without endless scrolling */}
+              {/* Clean 3-Category Style Sub-Tabs — everything reachable in 1 click */}
               <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200/90 bg-slate-50/90 p-1">
                 {(
                   [
@@ -2974,25 +2837,25 @@ export function OfferGenerator({
       </div>
       </div>
 
-      {/* FLOATING 2-ROW EXECUTIVE OBSIDIAN ACTION DOCK — desktop (spacious, zero crowding) */}
-      <div className="hidden lg:block sticky bottom-3 z-30 px-4 xl:px-6 pointer-events-none print:hidden">
-        <div className="pointer-events-auto relative mx-auto max-w-[1360px] overflow-hidden rounded-2xl border border-white/15 obsidian-2k27 backdrop-blur-xl shadow-[0_18px_44px_-14px_rgba(2,6,23,0.68)]">
+      {/* SLIM 2-ROW FLOATING OBSIDIAN ACTION DOCK — desktop (compact, zero crowding) */}
+      <div className="hidden lg:block sticky bottom-2 z-30 px-4 xl:px-6 pointer-events-none print:hidden">
+        <div className="pointer-events-auto relative mx-auto max-w-[1320px] overflow-hidden rounded-xl border border-white/15 obsidian-2k27 backdrop-blur-xl shadow-[0_14px_34px_-12px_rgba(2,6,23,0.62)]">
           <div
             aria-hidden="true"
-            className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-amber-400/55 to-transparent"
+            className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-amber-400/50 to-transparent"
           />
 
-          {/* ROW 1: Workspace, Style & Live Total */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2 xl:px-5">
+          {/* ROW 1: Slim Workspace, Style & Live Total */}
+          <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-white/10 px-3 py-1.5 xl:px-4">
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleNewOffer}
                 title="Utwórz nową pustą ofertę"
                 aria-label="Nowa oferta"
-                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/7 px-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap cursor-pointer"
+                className="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/7 px-2 text-[11px] font-semibold text-slate-200 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap cursor-pointer"
               >
-                <FilePlus2 className="h-3.5 w-3.5 shrink-0" />
+                <FilePlus2 className="h-3 w-3 shrink-0" />
                 <span>Nowa oferta</span>
               </button>
 
@@ -3003,12 +2866,12 @@ export function OfferGenerator({
                     onClick={handleSaveToBrowser}
                     title="Zapisz styl w przeglądarce"
                     aria-label="Zapisz styl"
-                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
+                    className="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2 text-[11px] font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
                   >
                     {savedNotice ? (
-                      <Check className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                      <Check className="h-3 w-3 text-amber-400 shrink-0" />
                     ) : (
-                      <Save className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                      <Save className="h-3 w-3 text-amber-400 shrink-0" />
                     )}
                     <span>{savedNotice ? "Styl zapisany" : "Zapisz styl"}</span>
                   </button>
@@ -3017,9 +2880,9 @@ export function OfferGenerator({
                     onClick={handleResetStyle}
                     title="Przywróć domyślny styl"
                     aria-label="Reset stylu"
-                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap cursor-pointer"
+                    className="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 text-[11px] font-semibold text-slate-300 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap cursor-pointer"
                   >
-                    <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                    <RotateCcw className="h-3 w-3 shrink-0" />
                     <span>Reset stylu</span>
                   </button>
                 </>
@@ -3031,14 +2894,16 @@ export function OfferGenerator({
                 onClick={handleSaveOfferToHistory}
                 title="Zapisz pełną ofertę z danymi w Moim Biurku"
                 aria-label="Zapisz ofertę do Mojego Biurka"
-                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/20 px-3 text-xs font-bold text-amber-100 transition-colors hover:bg-amber-500/30 whitespace-nowrap cursor-pointer"
+                className="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-amber-400/45 bg-amber-500/20 px-2.5 text-[11px] font-bold text-amber-100 transition-colors hover:bg-amber-500/30 whitespace-nowrap cursor-pointer"
               >
                 {offerSavedNotice ? (
-                  <Check className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                  <Check className="h-3 w-3 text-amber-300 shrink-0" />
                 ) : (
-                  <Save className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                  <Save className="h-3 w-3 text-amber-400 shrink-0" />
                 )}
-                <span>{offerSavedNotice ? "Zapisano!" : "Zapisz do Biurka"}</span>
+                <span>
+                  {offerSavedNotice ? "Zapisano!" : isDirty ? "Zapisz do Biurka •" : "Zapisz do Biurka"}
+                </span>
               </button>
 
               <button
@@ -3046,35 +2911,35 @@ export function OfferGenerator({
                 onClick={handleConvertToInvoice}
                 title="Przenieś dane klienta i pozycje do nowej Faktury VAT"
                 aria-label="Wystaw fakturę VAT z tej oferty"
-                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2.5 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25 whitespace-nowrap cursor-pointer"
+                className="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2 text-[11px] font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25 whitespace-nowrap cursor-pointer"
               >
-                <Receipt className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
+                <Receipt className="h-3 w-3 text-emerald-300 shrink-0" />
                 <span>Wystaw fakturę</span>
               </button>
             </div>
 
-            <div className="flex items-baseline gap-2 pl-2">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                {data.vatExempt ? "Łącznie do zapłaty" : "Razem brutto"}
+            <div className="flex items-baseline gap-1.5 pl-2">
+              <span className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
+                {data.vatExempt ? "Do zapłaty" : "Razem brutto"}
               </span>
-              <span className="text-base font-extrabold text-amber-300 tabular-nums whitespace-nowrap">
+              <span className="text-sm font-extrabold text-amber-300 tabular-nums whitespace-nowrap">
                 {formattedLiveTotal} {data.currency}
               </span>
             </div>
           </div>
 
-          {/* ROW 2: Spacious Preview, Print & Export Buttons */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 xl:px-5">
-            <div className="flex items-center gap-2">
+          {/* ROW 2: Slim Preview, Print & Export Buttons */}
+          <div className="flex flex-wrap items-center justify-between gap-1.5 px-3 py-1.5 xl:px-4">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 data-testid="offer-preview-pdf-dock"
                 onClick={() => setShowPdfPreviewModal(true)}
                 title="Otwórz pełny podgląd PDF A4"
                 aria-label="Podgląd PDF"
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-500/15 px-3.5 text-xs font-bold text-sky-100 transition-colors hover:bg-sky-500/25 hover:text-white whitespace-nowrap cursor-pointer"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-sky-400/35 bg-sky-500/15 px-3 text-xs font-bold text-sky-100 transition-colors hover:bg-sky-500/25 hover:text-white whitespace-nowrap cursor-pointer"
               >
-                <Eye className="h-4 w-4 text-sky-300 shrink-0" />
+                <Eye className="h-3.5 w-3.5 text-sky-300 shrink-0" />
                 <span>Podgląd PDF A4</span>
               </button>
               <button
@@ -3082,30 +2947,30 @@ export function OfferGenerator({
                 onClick={() => window.print()}
                 title="Drukuj ofertę"
                 aria-label="Drukuj ofertę"
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
               >
-                <Printer className="h-4 w-4 shrink-0" />
+                <Printer className="h-3.5 w-3.5 shrink-0" />
                 <span>Drukuj</span>
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleExportJPG}
                 disabled={exporting !== null}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white px-4 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white px-3.5 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
-                <ImageIcon className="h-4 w-4 shrink-0" />
+                <ImageIcon className="h-3.5 w-3.5 shrink-0" />
                 <span>{exporting === "jpg" ? "JPG..." : "Pobierz JPG"}</span>
               </button>
               <button
                 type="button"
                 onClick={handleExportPDF}
                 disabled={exporting !== null}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_20px_-6px_rgba(245,158,11,0.65)] transition-all hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-4 text-xs font-extrabold text-white shadow-[0_6px_16px_-5px_rgba(245,158,11,0.65)] transition-all hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
-                <Download className="h-4 w-4 shrink-0" />
+                <Download className="h-3.5 w-3.5 shrink-0" />
                 <span>{exporting === "pdf" ? "Generuję..." : "Pobierz PDF A4"}</span>
               </button>
             </div>

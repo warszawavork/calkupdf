@@ -15,7 +15,14 @@
   scrollbar-width: thin;
 }
 
-/* Lift circular Fox AI orb cleanly above the 2-row editor bottom dock */
+/* Global 90% executive density across desktop screens (rem-scaled so Canvas/PDF/3D stay pixel-exact) */
+@media (min-width: 1024px) {
+  html {
+    font-size: 90%;
+  }
+}
+
+/* Lift circular Fox AI orb cleanly above the slim 2-row editor bottom dock */
 body.has-editor-dock [data-fox-widget] {
   bottom: 4.5rem !important;
   right: 0.875rem !important;
@@ -23,7 +30,7 @@ body.has-editor-dock [data-fox-widget] {
 
 @media (min-width: 1024px) {
   body.has-editor-dock [data-fox-widget] {
-    bottom: 7.75rem !important;
+    bottom: 6.5rem !important;
     right: 1rem !important;
   }
 }
