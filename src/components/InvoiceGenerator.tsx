@@ -9,6 +9,7 @@ import {
   ArrowUp,
   Check,
   CheckCircle2,
+  ChevronDown,
   Code2,
   Copy,
   Download,
@@ -97,8 +98,6 @@ import {
   Building2,
   Loader2,
   Mail,
-  Maximize2,
-  Minimize2,
   Redo2,
   RefreshCw,
   Search,
@@ -309,7 +308,16 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
   const deferredToggles = useDeferredValue(toggles);
 
   const [activeView, setActiveView] = useState<"edit" | "preview">("edit");
-  const [rightTab, setRightTab] = useState<"preview" | "style" | "ksef">("preview");
+  const [rightTab, setRightTab] = useState<"preview" | "ksef">("preview");
+  const [openSections, setOpenSections] = useState({
+    s1: true,
+    s2: true,
+    s3: true,
+    s4: false,
+    s5: false,
+  });
+  const toggleSection = (key: keyof typeof openSections) =>
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   const [ksefCopied, setKsefCopied] = useState(false);
   const [history, setHistory] = useState<SavedInvoiceEntry[]>([]);
   const [activeInvoiceId, setActiveInvoiceId] = useState<string | null>(null);
@@ -345,7 +353,6 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
   const [nbpNotice, setNbpNotice] = useState<string | null>(null);
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [showStampModal, setShowStampModal] = useState(false);
-  const [focusMode, setFocusMode] = useState(false);
 
   const { canUndo, canRedo, undo, redo } = useUndoRedo({
     value: data,
@@ -359,14 +366,6 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
       document.body.classList.remove("has-editor-dock");
     };
   }, []);
-
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    document.documentElement.classList.toggle("focus-mode-active", focusMode);
-    return () => {
-      document.documentElement.classList.remove("focus-mode-active");
-    };
-  }, [focusMode]);
 
   const exportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1449,86 +1448,17 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
 
               <button
                 type="button"
-                onClick={() => setFocusMode((v) => !v)}
-                title={focusMode ? "Wyjdź z trybu skupienia" : "Tryb skupienia (ukryj nawigację i stopkę)"}
-                className={`hidden md:inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                  focusMode
-                    ? "border-amber-400 bg-amber-50 dark:bg-[#DFA44C]/20 text-amber-900 dark:text-[#F5DCAB]"
-                    : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50 dark:hover:bg-[#1A2130]"
-                }`}
-              >
-                {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-                <span>{focusMode ? "Zakończ skupienie" : "Skupienie"}</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="invoice-save-desk-top"
-                onClick={handleSaveInvoiceToHistory}
-                title="Zapisz dokument z danymi w Moim Biurku"
-                className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-lg border border-amber-300 dark:border-[#E4AB52]/40 bg-amber-50 dark:bg-[#DFB36B]/15 px-3 py-1.5 text-xs font-bold text-amber-950 dark:text-[#F5DCAB] transition-colors hover:border-amber-400 hover:bg-amber-100 whitespace-nowrap cursor-pointer"
-              >
-                {invoiceSavedNotice ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-700" />
-                ) : (
-                  <Save className="h-3.5 w-3.5 text-amber-700 dark:text-[#E4AB52]" />
-                )}
-                <span>
-                  {invoiceSavedNotice
-                    ? "Zapisano!"
-                    : isDirty
-                      ? "Zapisz do Biurka •"
-                      : "Zapisz do Biurka"}
-                </span>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setShowHistory((v) => !v)}
-                className={`inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                   showHistory
                     ? "border-slate-900 bg-slate-900 text-white"
-                    : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >
                 <History className="h-3.5 w-3.5 text-amber-500" />
                 Zapisane ({history.length})
               </button>
 
-              <button
-                type="button"
-                onClick={handleNewInvoice}
-                className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50"
-              >
-                <FilePlus2 className="h-3.5 w-3.5" />
-                Nowa
-              </button>
-
-              {/* Mobile/Tablet View Switcher */}
-              <div className="inline-flex lg:hidden rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setActiveView("edit")}
-                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ${
-                    activeView === "edit"
-                      ? "bg-slate-900 text-white"
-                      : "text-slate-600 dark:text-[#A7B1C2]"
-                  }`}
-                >
-                  Edytuj
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveView("preview")}
-                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ${
-                    activeView === "preview"
-                      ? "bg-slate-900 text-white"
-                      : "text-slate-600 dark:text-[#A7B1C2]"
-                  }`}
-                >
-                  Podgląd A4
-                </button>
-              </div>
             </div>
           </div>
 
@@ -1600,14 +1530,66 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
             {/* LEFT COLUMN: FORM OR MOBILE PREVIEW */}
             <div className="min-w-0">
               {activeView === "edit" ? (
-                <div className="space-y-5">
+                <div className="space-y-4">
+                  {/* QUICK COLOR-CODED SECTION TOGGLE BAR */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-2xs">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          { key: "s1", label: "1. Dokument", activeCls: "border-slate-900 bg-slate-900 text-white", dotCls: "bg-slate-400" },
+                          { key: "s2", label: "2. Strony", activeCls: "border-sky-600 bg-sky-600 text-white", dotCls: "bg-sky-500" },
+                          { key: "s3", label: "3. Pozycje", activeCls: "border-emerald-600 bg-emerald-600 text-white", dotCls: "bg-emerald-500" },
+                          { key: "s4", label: "4. Płatność i uwagi", activeCls: "border-amber-500 bg-amber-500 text-white", dotCls: "bg-amber-500" },
+                          { key: "s5", label: "5. Styl faktury", activeCls: "border-indigo-600 bg-indigo-600 text-white", dotCls: "bg-indigo-500" },
+                        ] as Array<{ key: keyof typeof openSections; label: string; activeCls: string; dotCls: string }>
+                      ).map((item) => (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onClick={() => toggleSection(item.key)}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer ${
+                            openSections[item.key]
+                              ? `${item.activeCls} shadow-2xs`
+                              : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                          }`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${openSections[item.key] ? "bg-white/90" : item.dotCls}`} />
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setOpenSections({ s1: false, s2: false, s3: false, s4: false, s5: false })}
+                        className="rounded-md px-2 py-1 text-[11px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
+                      >
+                        Zwiń sekcje
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOpenSections({ s1: true, s2: true, s3: true, s4: true, s5: true })}
+                        className="rounded-md px-2 py-1 text-[11px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
+                      >
+                        Rozwiń
+                      </button>
+                    </div>
+                  </div>
+
                   {/* SECTION 1: DOCUMENT HEADER & DATES */}
-                  <section className={CARD_CLS}>
-                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                      <h2 className={SECTION_HEADING_CLS}>
-                        <span className={NUM_BADGE_CLS}>1</span>
-                        Dane dokumentu i daty (art. 106e)
-                      </h2>
+                  <section className={`${CARD_CLS} border-l-4 border-l-slate-900`}>
+                    <div className={`flex flex-wrap items-center justify-between gap-2 ${openSections.s1 ? "mb-4" : ""}`}>
+                      <button
+                        type="button"
+                        onClick={() => toggleSection("s1")}
+                        className="flex items-center gap-2 text-left cursor-pointer group"
+                      >
+                        <h2 className={SECTION_HEADING_CLS}>
+                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white shadow-2xs">1</span>
+                          Dane dokumentu i daty (art. 106e)
+                        </h2>
+                        <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${openSections.s1 ? "rotate-180" : ""}`} />
+                      </button>
 
                       {subtype === "vat-invoice" && (
                         <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#C5CDD9] hover:bg-amber-50/60">
@@ -1622,6 +1604,8 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                       )}
                     </div>
 
+                    {openSections.s1 && (
+                      <>
                     {subtype === "correction-invoice" && (
                       <div className="mb-4 rounded-xl border border-amber-200 dark:border-[#E4AB52]/30 bg-amber-50/70 dark:bg-[#DFB36B]/12 p-3.5 space-y-3">
                         <div className="text-xs font-bold text-amber-950 dark:text-[#F5DCAB]">
@@ -1859,14 +1843,24 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                         </div>
                       )}
                     </div>
+                      </>
+                    )}
                   </section>
 
                   {/* SECTION 2: SELLER & BUYER */}
-                  <section className={CARD_CLS}>
-                    <h2 className={`${SECTION_HEADING_CLS} mb-4`}>
-                      <span className={NUM_BADGE_CLS}>2</span>
-                      Sprzedawca i Nabywca
-                    </h2>
+                  <section className={`${CARD_CLS} border-l-4 border-l-sky-600`}>
+                    <button
+                      type="button"
+                      onClick={() => toggleSection("s2")}
+                      className={`flex w-full items-center justify-between gap-2 text-left cursor-pointer ${openSections.s2 ? "mb-4" : ""}`}
+                    >
+                      <h2 className={SECTION_HEADING_CLS}>
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sky-600 text-xs font-bold text-white shadow-2xs">2</span>
+                        Sprzedawca i Nabywca
+                      </h2>
+                      <ChevronDown className={`h-4 w-4 text-sky-600 transition-transform ${openSections.s2 ? "rotate-180" : ""}`} />
+                    </button>
+                    {openSections.s2 && (
                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                       {/* Seller */}
                       <div className="space-y-3">
@@ -2158,15 +2152,26 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                         </div>
                       </div>
                     </div>
+                    )}
                   </section>
 
                   {/* SECTION 3: LINE ITEMS & VAT */}
-                  <section className={CARD_CLS}>
-                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                      <h2 className={SECTION_HEADING_CLS}>
-                        <span className={NUM_BADGE_CLS}>3</span>
-                        Pozycje dokumentu
-                      </h2>
+                  <section className={`${CARD_CLS} border-l-4 border-l-emerald-600`}>
+                    <div className={`flex flex-wrap items-center justify-between gap-3 ${openSections.s3 ? "mb-4" : ""}`}>
+                      <button
+                        type="button"
+                        onClick={() => toggleSection("s3")}
+                        className="flex items-center gap-2 text-left cursor-pointer"
+                      >
+                        <h2 className={SECTION_HEADING_CLS}>
+                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-xs font-bold text-white shadow-2xs">3</span>
+                          Pozycje dokumentu
+                        </h2>
+                        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700 tabular-nums">
+                          {data.items.length} poz.
+                        </span>
+                        <ChevronDown className={`h-4 w-4 text-emerald-600 transition-transform ${openSections.s3 ? "rotate-180" : ""}`} />
+                      </button>
                       <div className="flex flex-wrap items-center gap-2">
                         {data.showPrices && (
                           <>
@@ -2220,6 +2225,8 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                       </div>
                     </div>
 
+                    {openSections.s3 && (
+                      <>
                     {/* Art. 106e ust. 11 Foreign Currency PLN VAT Exchange Rate */}
                     {data.showPrices && summary.isForeignCurrencyVat && (
                       <div className="mb-4 rounded-xl border border-amber-200 dark:border-[#E4AB52]/30 bg-amber-50/70 dark:bg-[#DFB36B]/10 p-3.5">
@@ -2477,14 +2484,25 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                         </div>
                       ))}
                     </div>
+                      </>
+                    )}
                   </section>
 
                   {/* SECTION 4: PAYMENT, POLISH LEGAL ANNOTATIONS & NOTES */}
-                  <section className={CARD_CLS}>
-                    <h2 className={`${SECTION_HEADING_CLS} mb-4`}>
-                      <span className={NUM_BADGE_CLS}>4</span>
-                      Płatność, adnotacje prawne i uwagi
-                    </h2>
+                  <section className={`${CARD_CLS} border-l-4 border-l-amber-500`}>
+                    <button
+                      type="button"
+                      onClick={() => toggleSection("s4")}
+                      className={`flex w-full items-center justify-between gap-2 text-left cursor-pointer ${openSections.s4 ? "mb-4" : ""}`}
+                    >
+                      <h2 className={SECTION_HEADING_CLS}>
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-xs font-bold text-white shadow-2xs">4</span>
+                        Płatność, adnotacje prawne i uwagi
+                      </h2>
+                      <ChevronDown className={`h-4 w-4 text-amber-600 transition-transform ${openSections.s4 ? "rotate-180" : ""}`} />
+                    </button>
+                    {openSections.s4 && (
+                      <>
 
                     {data.showPrices && (
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -2719,225 +2737,33 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                         </div>
                       )}
                     </div>
+                      </>
+                    )}
                   </section>
 
-                  {/* Post-Export Contextual Next Step */}
-                  {lastExported && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/80 bg-gradient-to-r from-amber-50/90 to-white px-4 py-3.5 shadow-xs">
-                      <div className="flex items-center gap-2.5 text-xs text-slate-800 dark:text-[#E6E9EF]">
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                        <span>
-                          Gotowe! Pobrano dokument <strong>{lastExported.toUpperCase()}</strong>. Co dalej?
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={handleSaveInvoiceToHistory}
-                          className="rounded-xl border border-amber-300 dark:border-[#E4AB52]/40 bg-white dark:bg-[#141923] px-3 py-1.5 text-xs font-semibold text-amber-900 dark:text-[#F2D59B] hover:bg-amber-50"
-                        >
-                          Zapisz w historii
-                        </button>
-                        <Link
-                          href="/generator-ofert"
-                          className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600"
-                        >
-                          Wystaw Ofertę PDF →
-                        </Link>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                /* MOBILE FULL A4 PREVIEW */
-                <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-200/70 dark:bg-[#0C0F15] p-3">
-                  <ScaledA4Preview>
-                    <InvoicePreviewA4
-                      data={deferredData}
-                      style={deferredStyle}
-                      toggles={deferredToggles}
-                    />
-                  </ScaledA4Preview>
-                </div>
-              )}
-            </div>
+                  {/* SECTION 5: STYL FAKTURY (COLOR-CODED INDIGO) */}
+                  <section className={`${CARD_CLS} border-l-4 border-l-indigo-600`}>
+                    <button
+                      type="button"
+                      onClick={() => toggleSection("s5")}
+                      className={`flex w-full items-center justify-between gap-2 text-left cursor-pointer ${openSections.s5 ? "mb-4" : ""}`}
+                    >
+                      <h2 className={SECTION_HEADING_CLS}>
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-2xs">5</span>
+                        Twój styl faktury (kolory, logo, pieczątka, znak wodny)
+                      </h2>
+                      <ChevronDown className={`h-4 w-4 text-indigo-600 transition-transform ${openSections.s5 ? "rotate-180" : ""}`} />
+                    </button>
+                    {openSections.s5 && (
+                      <div className="space-y-4">
 
-            {/* RIGHT COLUMN: STICKY LIVE A4 PREVIEW / STYLE STUDIO */}
-            <aside className="lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto lg:pr-1 pb-4 space-y-4">
-              <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#10141B] p-1 shadow-xs">
-                <button
-                  type="button"
-                  onClick={() => setRightTab("preview")}
-                  className={`inline-flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-bold transition-colors cursor-pointer ${
-                    rightTab === "preview"
-                      ? "bg-slate-900 dark:bg-[#DFA44C] text-white dark:text-[#0B0D11] shadow-xs"
-                      : "text-slate-600 dark:text-[#A7B1C2] hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <Eye className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">Podgląd A4</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRightTab("style")}
-                  className={`inline-flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-bold transition-colors cursor-pointer ${
-                    rightTab === "style"
-                      ? "bg-slate-900 dark:bg-[#DFA44C] text-white dark:text-[#0B0D11] shadow-xs"
-                      : "text-slate-600 dark:text-[#A7B1C2] hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <Palette className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">Styl faktury</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRightTab("ksef")}
-                  className={`inline-flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-bold transition-colors cursor-pointer ${
-                    rightTab === "ksef"
-                      ? "bg-slate-900 dark:bg-[#DFA44C] text-white dark:text-[#0B0D11] shadow-xs"
-                      : "text-slate-600 dark:text-[#A7B1C2] hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <Code2 className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">KSeF / XML</span>
-                </button>
-              </div>
-
-              {/* DESKTOP LIVE PREVIEW (A4 sheet strictly white inside obsidian matte well) */}
-              {rightTab === "preview" && (
-                <div className="hidden lg:block rounded-xl border border-slate-200 dark:border-white/10 bg-slate-200/70 dark:bg-[#0D1017] p-3">
-                  <ScaledA4Preview>
-                    <InvoicePreviewA4
-                      data={deferredData}
-                      style={deferredStyle}
-                      toggles={deferredToggles}
-                    />
-                  </ScaledA4Preview>
-                </div>
-              )}
-
-              {/* KSeF FA(3) XML DRAFT & VALIDATION TAB */}
-              {rightTab === "ksef" && (
-                <div className="space-y-3">
-                  <div className={SIDE_CARD_CLS}>
-                    <div className="flex items-start justify-between gap-2 mb-2.5">
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-[#F6F5F2]">
-                          Szkic KSeF 2026 — XML FA(3)
-                        </h3>
-                        <p className="text-[11px] text-slate-500 dark:text-[#9CA6B8] mt-0.5">
-                          Automatyczna kontrola struktury XML, sum kontrolnych i pól FA(3)
-                        </p>
-                      </div>
-                      <span
-                        className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                          ksefValidation.valid && !ksefIssues.some((i) => i.level === "error")
-                            ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300"
-                            : "bg-amber-100 dark:bg-[#DFB36B]/20 text-amber-800 dark:text-[#F5DCAB]"
-                        }`}
-                      >
-                        {ksefValidation.valid && !ksefIssues.some((i) => i.level === "error")
-                          ? "XML poprawny"
-                          : `${ksefIssues.filter((i) => i.level === "error").length + ksefValidation.errors.length} uwag`}
-                      </span>
-                    </div>
-
-                    <div className="mb-3 grid grid-cols-3 gap-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-[#141923] p-2.5 text-center text-[10px]">
-                      <div>
-                        <div className="text-slate-400 dark:text-[#8E99AD]">Pozycje</div>
-                        <div className="font-bold text-slate-900 dark:text-[#F4F5F7] tabular-nums">
-                          {ksefValidation.summary.lineCount}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-slate-400 dark:text-[#8E99AD]">Waluta</div>
-                        <div className="font-bold text-slate-900 dark:text-[#F4F5F7]">
-                          {ksefValidation.summary.currency}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-slate-400 dark:text-[#8E99AD]">Namespace</div>
-                        <div className="font-bold text-emerald-700 dark:text-emerald-400">
-                          {ksefValidation.summary.hasFaNamespace ? "FA(3) OK" : "Brak"}
-                        </div>
-                      </div>
-                    </div>
-
-                    {(ksefIssues.length > 0 || ksefValidation.errors.length > 0 || ksefValidation.warnings.length > 0) && (
-                      <ul className="mb-3 space-y-1.5 rounded-xl border border-amber-200 dark:border-[#E4AB52]/30 bg-amber-50/70 dark:bg-[#DFB36B]/10 p-3 text-[11px]">
-                        {ksefIssues.map((iss, idx) => (
-                          <li
-                            key={`iss-${idx}`}
-                            className={`flex items-start gap-1.5 ${
-                              iss.level === "error"
-                                ? "text-amber-900 dark:text-[#F5DCAB] font-semibold"
-                                : "text-slate-700 dark:text-[#D5DCE6]"
-                            }`}
-                          >
-                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-[#E4AB52]" />
-                            <span>{iss.message}</span>
-                          </li>
-                        ))}
-                        {ksefValidation.errors.map((err, idx) => (
-                          <li key={`verr-${idx}`} className="flex items-start gap-1.5 text-red-700 dark:text-red-300 font-semibold">
-                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                            <span>{err.messagePl} — {err.tipPl}</span>
-                          </li>
-                        ))}
-                        {ksefValidation.warnings.map((w, idx) => (
-                          <li key={`vwarn-${idx}`} className="flex items-start gap-1.5 text-slate-700 dark:text-[#C5CDD9]">
-                            <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-500" />
-                            <span>{w.messagePl}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    <div className="flex flex-wrap gap-2 mb-3">
-                      <button
-                        type="button"
-                        onClick={handleCopyKsefXml}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-bold text-slate-800 dark:text-[#E6E9EF] hover:bg-slate-50"
-                      >
-                        {ksefCopied ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-emerald-600" />
-                            Skopiowano XML
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5" />
-                            Kopiuj XML
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleDownloadKsefXml}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-amber-600"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Pobierz .xml
-                      </button>
-                    </div>
-
-                    <pre className="max-h-[430px] overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-3 text-[10.5px] leading-relaxed text-amber-200 font-mono">
-                      <code>{ksefXml}</code>
-                    </pre>
-                  </div>
-                </div>
-              )}
-
-              {/* STYLE STUDIO TAB */}
-              {rightTab === "style" && (
-                <div className="space-y-4">
                   {/* Palette Picker */}
                   <div className={SIDE_CARD_CLS}>
                     <div className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-[#F4F5F7]">
                       <Palette className="h-4 w-4 text-amber-600" />
                       Paleta kolorystyczna dokumentu
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2">
                       {STYLE_PALETTES.map((p) => {
                         const active = style.paletteId === p.id;
                         return (
@@ -3360,74 +3186,271 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                       </button>
                     </div>
                   </div>
+
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Post-Export Contextual Next Step */}
+                  {lastExported && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/80 bg-gradient-to-r from-amber-50/90 to-white px-4 py-3.5 shadow-xs">
+                      <div className="flex items-center gap-2.5 text-xs text-slate-800 dark:text-[#E6E9EF]">
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                        <span>
+                          Gotowe! Pobrano dokument <strong>{lastExported.toUpperCase()}</strong>. Co dalej?
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleSaveInvoiceToHistory}
+                          className="rounded-xl border border-amber-300 dark:border-[#E4AB52]/40 bg-white dark:bg-[#141923] px-3 py-1.5 text-xs font-semibold text-amber-900 dark:text-[#F2D59B] hover:bg-amber-50"
+                        >
+                          Zapisz w historii
+                        </button>
+                        <Link
+                          href="/generator-ofert"
+                          className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600"
+                        >
+                          Wystaw Ofertę PDF →
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                /* MOBILE FULL A4 PREVIEW */
+                <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-200/70 dark:bg-[#0C0F15] p-3">
+                  <ScaledA4Preview>
+                    <InvoicePreviewA4
+                      data={deferredData}
+                      style={deferredStyle}
+                      toggles={deferredToggles}
+                    />
+                  </ScaledA4Preview>
                 </div>
               )}
+            </div>
+
+            {/* RIGHT COLUMN: STICKY LIVE A4 PREVIEW / STYLE STUDIO */}
+            <aside className="lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto lg:pr-1 pb-4 space-y-4">
+              <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setRightTab("preview")}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-[11px] font-bold transition-colors cursor-pointer ${
+                    rightTab === "preview"
+                      ? "bg-slate-900 text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <span className={`h-2 w-2 rounded-full ${rightTab === "preview" ? "bg-emerald-400" : "bg-slate-300"}`} />
+                  <span className="truncate">Podgląd A4 na żywo</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRightTab("ksef")}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-[11px] font-bold transition-colors cursor-pointer ${
+                    rightTab === "ksef"
+                      ? "bg-slate-900 text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Code2 className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">KSeF / XML</span>
+                </button>
+              </div>
+
+              {/* DESKTOP LIVE PREVIEW (A4 sheet strictly white inside obsidian matte well) */}
+              {rightTab === "preview" && (
+                <div className="hidden lg:block rounded-xl border border-slate-200 dark:border-white/10 bg-slate-200/70 dark:bg-[#0D1017] p-3">
+                  <ScaledA4Preview>
+                    <InvoicePreviewA4
+                      data={deferredData}
+                      style={deferredStyle}
+                      toggles={deferredToggles}
+                    />
+                  </ScaledA4Preview>
+                </div>
+              )}
+
+              {/* KSeF FA(3) XML DRAFT & VALIDATION TAB */}
+              {rightTab === "ksef" && (
+                <div className="space-y-3">
+                  <div className={SIDE_CARD_CLS}>
+                    <div className="flex items-start justify-between gap-2 mb-2.5">
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-[#F6F5F2]">
+                          Szkic KSeF 2026 — XML FA(3)
+                        </h3>
+                        <p className="text-[11px] text-slate-500 dark:text-[#9CA6B8] mt-0.5">
+                          Automatyczna kontrola struktury XML, sum kontrolnych i pól FA(3)
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                          ksefValidation.valid && !ksefIssues.some((i) => i.level === "error")
+                            ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300"
+                            : "bg-amber-100 dark:bg-[#DFB36B]/20 text-amber-800 dark:text-[#F5DCAB]"
+                        }`}
+                      >
+                        {ksefValidation.valid && !ksefIssues.some((i) => i.level === "error")
+                          ? "XML poprawny"
+                          : `${ksefIssues.filter((i) => i.level === "error").length + ksefValidation.errors.length} uwag`}
+                      </span>
+                    </div>
+
+                    <div className="mb-3 grid grid-cols-3 gap-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-[#141923] p-2.5 text-center text-[10px]">
+                      <div>
+                        <div className="text-slate-400 dark:text-[#8E99AD]">Pozycje</div>
+                        <div className="font-bold text-slate-900 dark:text-[#F4F5F7] tabular-nums">
+                          {ksefValidation.summary.lineCount}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400 dark:text-[#8E99AD]">Waluta</div>
+                        <div className="font-bold text-slate-900 dark:text-[#F4F5F7]">
+                          {ksefValidation.summary.currency}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400 dark:text-[#8E99AD]">Namespace</div>
+                        <div className="font-bold text-emerald-700 dark:text-emerald-400">
+                          {ksefValidation.summary.hasFaNamespace ? "FA(3) OK" : "Brak"}
+                        </div>
+                      </div>
+                    </div>
+
+                    {(ksefIssues.length > 0 || ksefValidation.errors.length > 0 || ksefValidation.warnings.length > 0) && (
+                      <ul className="mb-3 space-y-1.5 rounded-xl border border-amber-200 dark:border-[#E4AB52]/30 bg-amber-50/70 dark:bg-[#DFB36B]/10 p-3 text-[11px]">
+                        {ksefIssues.map((iss, idx) => (
+                          <li
+                            key={`iss-${idx}`}
+                            className={`flex items-start gap-1.5 ${
+                              iss.level === "error"
+                                ? "text-amber-900 dark:text-[#F5DCAB] font-semibold"
+                                : "text-slate-700 dark:text-[#D5DCE6]"
+                            }`}
+                          >
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-[#E4AB52]" />
+                            <span>{iss.message}</span>
+                          </li>
+                        ))}
+                        {ksefValidation.errors.map((err, idx) => (
+                          <li key={`verr-${idx}`} className="flex items-start gap-1.5 text-red-700 dark:text-red-300 font-semibold">
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                            <span>{err.messagePl} — {err.tipPl}</span>
+                          </li>
+                        ))}
+                        {ksefValidation.warnings.map((w, idx) => (
+                          <li key={`vwarn-${idx}`} className="flex items-start gap-1.5 text-slate-700 dark:text-[#C5CDD9]">
+                            <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-500" />
+                            <span>{w.messagePl}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      <button
+                        type="button"
+                        onClick={handleCopyKsefXml}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-bold text-slate-800 dark:text-[#E6E9EF] hover:bg-slate-50"
+                      >
+                        {ksefCopied ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            Skopiowano XML
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            Kopiuj XML
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDownloadKsefXml}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-amber-600"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Pobierz .xml
+                      </button>
+                    </div>
+
+                    <pre className="max-h-[430px] overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-3 text-[10.5px] leading-relaxed text-amber-200 font-mono">
+                      <code>{ksefXml}</code>
+                    </pre>
+                  </div>
+                </div>
+              )}
+
             </aside>
           </div>
         </div>
 
-        {/* FLOATING EXECUTIVE OBSIDIAN ACTION DOCK — desktop (crisp, balanced, zero overflow) */}
-        <div className="hidden lg:block sticky bottom-3 z-30 px-4 xl:px-6 pointer-events-none print:hidden">
-          <div className="pointer-events-auto relative mx-auto max-w-[1400px] overflow-hidden rounded-2xl border border-white/15 obsidian-2k27 backdrop-blur-xl shadow-[0_18px_44px_-14px_rgba(2,6,23,0.65)]">
+        {/* FLOATING EXECUTIVE OBSIDIAN ACTION DOCK — slim 2-row standard matching OfferGenerator */}
+        <div className="hidden lg:block sticky bottom-2 z-30 px-4 xl:px-6 pointer-events-none print:hidden">
+          <div className="pointer-events-auto relative mx-auto max-w-[1320px] overflow-hidden rounded-xl border border-white/15 obsidian-2k27 backdrop-blur-xl shadow-[0_14px_36px_-14px_rgba(2,6,23,0.65)]">
             <div
               aria-hidden="true"
               className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-amber-400/55 to-transparent"
             />
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 xl:px-5">
-              {/* Left Group */}
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleNewInvoice}
-                  title="Utwórz nowy pusty dokument"
-                  aria-label="Nowa faktura"
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/7 px-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap cursor-pointer"
-                >
-                  <FilePlus2 className="h-3.5 w-3.5 shrink-0" />
-                  <span>Nowa</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveToBrowser}
-                  title="Zapisz styl w przeglądarce"
-                  aria-label="Zapisz styl"
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
-                >
-                  {savedNotice ? (
-                    <Check className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                  ) : (
-                    <Save className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                  )}
-                  <span>{savedNotice ? "Styl OK" : "Zapisz styl"}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="invoice-save-desk-dock"
-                  onClick={handleSaveInvoiceToHistory}
-                  title="Zapisz dokument w Moim Biurku"
-                  aria-label="Zapisz do Biurka"
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500/25 whitespace-nowrap cursor-pointer"
-                >
-                  {invoiceSavedNotice ? (
-                    <Check className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-                  ) : (
-                    <FileText className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                  )}
-                  <span>
-                    {invoiceSavedNotice
-                      ? "Zapisano!"
-                      : isDirty
-                        ? "Zapisz do Biurka •"
-                        : "Zapisz do Biurka"}
-                  </span>
-                </button>
-              </div>
+            <div className="flex flex-col gap-1.5 px-3 py-1.5 xl:px-4">
+              {/* Row 1: Secondary Actions + Live Gross Total */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleNewInvoice}
+                    title="Utwórz nowy pusty dokument"
+                    aria-label="Nowa faktura"
+                    className="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/7 px-2.5 text-[11px] font-semibold text-slate-200 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap cursor-pointer"
+                  >
+                    <FilePlus2 className="h-3 w-3 shrink-0" />
+                    <span>Nowa faktura</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveToBrowser}
+                    title="Zapisz styl w przeglądarce"
+                    aria-label="Zapisz styl"
+                    className="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
+                  >
+                    {savedNotice ? (
+                      <Check className="h-3 w-3 text-amber-400 shrink-0" />
+                    ) : (
+                      <Save className="h-3 w-3 text-amber-400 shrink-0" />
+                    )}
+                    <span>{savedNotice ? "Styl OK" : "Zapisz styl"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="invoice-save-desk-dock"
+                    onClick={handleSaveInvoiceToHistory}
+                    title="Zapisz dokument w Moim Biurku"
+                    aria-label="Zapisz do Biurka"
+                    className="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 text-[11px] font-bold text-amber-200 transition-colors hover:bg-amber-500/25 whitespace-nowrap cursor-pointer"
+                  >
+                    {invoiceSavedNotice ? (
+                      <Check className="h-3 w-3 text-amber-300 shrink-0" />
+                    ) : (
+                      <FileText className="h-3 w-3 text-amber-400 shrink-0" />
+                    )}
+                    <span>
+                      {invoiceSavedNotice
+                        ? "Zapisano!"
+                        : isDirty
+                          ? "Zapisz do Biurka •"
+                          : "Zapisz do Biurka"}
+                    </span>
+                  </button>
+                </div>
 
-              {/* Right Group */}
-              <div className="flex items-center gap-1.5 xl:gap-2">
                 {data.showPrices && (
-                  <div className="flex flex-col items-end leading-tight pr-2 border-r border-white/12">
-                    <span className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       Razem brutto
                     </span>
                     <span className="text-sm font-extrabold text-amber-300 tabular-nums whitespace-nowrap">
@@ -3435,34 +3458,41 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                     </span>
                   </div>
                 )}
+              </div>
+
+              {/* Row 2: Print & Primary Export Actions */}
+              <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-1.5">
                 <button
                   type="button"
                   onClick={() => window.print()}
                   title="Drukuj dokument"
                   aria-label="Drukuj fakturę"
-                  className="inline-flex h-9 w-9 xl:w-auto xl:px-2.5 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
+                  className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
                 >
                   <Printer className="h-3.5 w-3.5 shrink-0" />
-                  <span className="hidden xl:inline">Drukuj</span>
+                  <span>Drukuj</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={handleExportJPG}
-                  disabled={exporting !== null}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white px-3 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
-                >
-                  <ImageIcon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{exporting === "jpg" ? "JPG..." : "JPG"}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportPDF}
-                  disabled={exporting !== null}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 xl:px-4 text-xs font-extrabold text-white shadow-[0_8px_20px_-6px_rgba(245,158,11,0.65)] transition-all hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 whitespace-nowrap cursor-pointer"
-                >
-                  <Download className="h-3.5 w-3.5 shrink-0" />
-                  <span>{exporting === "pdf" ? "Generuję..." : "Pobierz PDF A4"}</span>
-                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportJPG}
+                    disabled={exporting !== null}
+                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white px-3.5 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                  >
+                    <ImageIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{exporting === "jpg" ? "JPG..." : "Pobierz JPG"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportPDF}
+                    disabled={exporting !== null}
+                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-4 text-xs font-extrabold text-white shadow-[0_6px_18px_-6px_rgba(245,158,11,0.65)] transition-all hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5 shrink-0" />
+                    <span>{exporting === "pdf" ? "Generuję..." : "Pobierz PDF A4"}</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
