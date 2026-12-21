@@ -37,6 +37,7 @@ import {
   Stamp,
   Loader2,
   SearchCheck,
+  ChevronDown,
 } from "lucide-react";
 import {
   CURRENCIES,
@@ -261,10 +262,17 @@ export function OfferGenerator({
   const deferredData = useDeferredValue(data);
   const deferredStyle = useDeferredValue(style);
   const [activeView, setActiveView] = useState<"edit" | "preview">("edit");
-  const [rightTab, setRightTab] = useState<"preview" | "style">(
-    initialMode === "custom" ? "style" : "preview"
-  );
   const [styleSubTab, setStyleSubTab] = useState<"brand" | "stamp" | "sections">("brand");
+  const [openSections, setOpenSections] = useState({
+    s1: true,
+    s2: true,
+    s3: true,
+    s4: false,
+    s5: initialMode === "custom",
+  });
+  const toggleSection = (key: keyof typeof openSections) => {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
   const [history, setHistory] = useState<SavedOfferEntry[]>([]);
   const [savedStyles, setSavedStyles] = useState<SavedStylePreset[]>([]);
   const [showHistory, setShowHistory] = useState(false);
@@ -637,6 +645,7 @@ export function OfferGenerator({
 
   const switchToCustomMode = () => {
     setMode("custom");
+    setOpenSections((prev) => ({ ...prev, s5: true }));
     try {
       const savedStyle = localStorage.getItem(STORAGE_KEY_STYLE);
       if (savedStyle) {
@@ -1265,13 +1274,98 @@ export function OfferGenerator({
         {/* LEFT / MAIN AREA */}
         <div className="min-w-0">
           {activeView === "edit" ? (
-            <div className="space-y-5">
+            <div className="space-y-3.5">
+              {/* Quick Section Accordion Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-slate-200/85 bg-white/90 px-3 py-2 shadow-2xs">
+                <div className="flex flex-wrap items-center gap-1">
+                  {(
+                    [
+                      { key: "s1", label: "1. Firma" },
+                      { key: "s2", label: "2. Klient" },
+                      { key: "s3", label: "3. Pozycje" },
+                      { key: "s4", label: "4. Uwagi" },
+                      ...(mode === "custom" ? [{ key: "s5" as const, label: "5. Twój styl" }] : []),
+                    ] as Array<{ key: keyof typeof openSections; label: string }>
+                  ).map((sec) => {
+                    const isOpen = openSections[sec.key];
+                    return (
+                      <button
+                        key={sec.key}
+                        type="button"
+                        onClick={() => toggleSection(sec.key)}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                          isOpen
+                            ? "bg-slate-900 text-white"
+                            : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900"
+                        }`}
+                      >
+                        {sec.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenSections({
+                        s1: false,
+                        s2: false,
+                        s3: false,
+                        s4: false,
+                        s5: mode === "custom",
+                      })
+                    }
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10.5px] font-semibold text-slate-600 hover:border-amber-300 hover:text-slate-900 cursor-pointer whitespace-nowrap"
+                  >
+                    Zwiń sekcje
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenSections({
+                        s1: true,
+                        s2: true,
+                        s3: true,
+                        s4: true,
+                        s5: mode === "custom",
+                      })
+                    }
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10.5px] font-semibold text-slate-600 hover:border-amber-300 hover:text-slate-900 cursor-pointer whitespace-nowrap"
+                  >
+                    Rozwiń
+                  </button>
+                </div>
+              </div>
+
               {/* Section 1: Company & Document Meta */}
               <section className={CARD_CLS}>
-                <h2 className={`${SECTION_HEADING_CLS} mb-4`}>
-                  <span className={NUM_BADGE_CLS}>1</span>
-                  Nagłówek firmy i dokumentu
-                </h2>
+                <button
+                  type="button"
+                  onClick={() => toggleSection("s1")}
+                  aria-expanded={openSections.s1}
+                  className={`flex w-full items-center justify-between gap-3 text-left cursor-pointer ${
+                    openSections.s1 ? "mb-4" : ""
+                  }`}
+                >
+                  <h2 className={SECTION_HEADING_CLS}>
+                    <span className={NUM_BADGE_CLS}>1</span>
+                    Nagłówek firmy i dokumentu
+                  </h2>
+                  <div className="flex items-center gap-2 min-w-0">
+                    {!openSections.s1 && (
+                      <span className="hidden sm:inline truncate max-w-[220px] text-xs font-medium text-slate-500">
+                        {data.companyName || "Twoja firma"} · {data.docNumber}
+                      </span>
+                    )}
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
+                        openSections.s1 ? "rotate-180 text-amber-600" : ""
+                      }`}
+                    />
+                  </div>
+                </button>
+                {openSections.s1 && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className={LABEL_CLS}>
@@ -1530,15 +1624,38 @@ export function OfferGenerator({
                     </div>
                   )}
                 </div>
+                )}
               </section>
 
               {/* Section 2: Client & Optional Parameters */}
               {(style.showClientCard || style.showParamsCard) && (
                 <section className={CARD_CLS}>
-                  <h2 className={`${SECTION_HEADING_CLS} mb-4`}>
-                    <span className={NUM_BADGE_CLS}>2</span>
-                    Dane klienta i parametry
-                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => toggleSection("s2")}
+                    aria-expanded={openSections.s2}
+                    className={`flex w-full items-center justify-between gap-3 text-left cursor-pointer ${
+                      openSections.s2 ? "mb-4" : ""
+                    }`}
+                  >
+                    <h2 className={SECTION_HEADING_CLS}>
+                      <span className={NUM_BADGE_CLS}>2</span>
+                      Dane klienta i parametry
+                    </h2>
+                    <div className="flex items-center gap-2 min-w-0">
+                      {!openSections.s2 && (
+                        <span className="hidden sm:inline truncate max-w-[220px] text-xs font-medium text-slate-500">
+                          {data.clientName || "Klient"}
+                        </span>
+                      )}
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
+                          openSections.s2 ? "rotate-180 text-amber-600" : ""
+                        }`}
+                      />
+                    </div>
+                  </button>
+                  {openSections.s2 && (
                   <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                     {style.showClientCard && (
                       <div className="space-y-3">
@@ -1665,16 +1782,40 @@ export function OfferGenerator({
                       </div>
                     )}
                   </div>
+                  )}
                 </section>
               )}
 
               {/* Section 3: Line Items */}
               <section className={CARD_CLS}>
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <h2 className={SECTION_HEADING_CLS}>
-                    <span className={NUM_BADGE_CLS}>3</span>
-                    Pozycje oferty
-                  </h2>
+                <div className={`flex flex-wrap items-center justify-between gap-3 ${openSections.s3 ? "mb-4" : ""}`}>
+                  <button
+                    type="button"
+                    onClick={() => toggleSection("s3")}
+                    aria-expanded={openSections.s3}
+                    className="flex flex-1 items-center justify-between gap-2 text-left cursor-pointer"
+                  >
+                    <h2 className={SECTION_HEADING_CLS}>
+                      <span className={NUM_BADGE_CLS}>3</span>
+                      Pozycje oferty
+                      <span className="text-xs font-semibold text-slate-400 tabular-nums">
+                        ({data.items.length})
+                      </span>
+                    </h2>
+                    <div className="flex items-center gap-2">
+                      {!openSections.s3 && (
+                        <span className="text-xs font-bold text-amber-700 tabular-nums">
+                          {formattedLiveTotal} {data.currency}
+                        </span>
+                      )}
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
+                          openSections.s3 ? "rotate-180 text-amber-600" : ""
+                        }`}
+                      />
+                    </div>
+                  </button>
+                  {openSections.s3 && (
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#141923] px-2.5 py-1.5 text-xs">
                       <span className="font-medium text-slate-600 dark:text-[#A7B1C2]">Rabat %</span>
@@ -1719,14 +1860,17 @@ export function OfferGenerator({
                     <button
                       type="button"
                       onClick={addItem}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-[#DFA44C] px-3.5 py-2 text-xs font-semibold text-white dark:text-[#0B0D11] transition-colors hover:bg-amber-600 dark:hover:bg-[#EBB661] whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-600 whitespace-nowrap cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Dodaj pozycję
                     </button>
                   </div>
+                  )}
                 </div>
 
+                {openSections.s3 && (
+                <>
                 {/* VAT Exempt Toggle (Zwolniony z VAT — shows single price + legal basis on A4) */}
                 <div className="mb-4 rounded-xl border border-slate-200/85 bg-slate-50/75 px-3.5 py-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2000,28 +2144,42 @@ export function OfferGenerator({
                     </div>
                   ))}
                 </div>
+                </>
+                )}
               </section>
 
               {/* Section 4: Optional Notes / Payment Terms / Bank Account */}
               <section className={CARD_CLS}>
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <h2 className={SECTION_HEADING_CLS}>
-                    <span className={NUM_BADGE_CLS}>4</span>
-                    Uwagi i warunki płatności
-                  </h2>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
+                <div className={`flex items-center justify-between gap-2 ${openSections.s4 ? "mb-3" : ""}`}>
+                  <button
+                    type="button"
+                    onClick={() => toggleSection("s4")}
+                    aria-expanded={openSections.s4}
+                    className="flex flex-1 items-center justify-between gap-2 text-left cursor-pointer"
+                  >
+                    <h2 className={SECTION_HEADING_CLS}>
+                      <span className={NUM_BADGE_CLS}>4</span>
+                      Uwagi i warunki płatności
+                    </h2>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
+                        openSections.s4 ? "rotate-180 text-amber-600" : ""
+                      }`}
+                    />
+                  </button>
+                  <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 pl-2 text-xs font-medium text-slate-600">
                     <input
                       type="checkbox"
                       checked={style.showNotes}
                       onChange={(e) =>
                         setStyle({ ...style, showNotes: e.target.checked })
                       }
-                      className="rounded border-slate-300 dark:border-white/15 accent-amber-600"
+                      className="rounded border-slate-300 accent-amber-600"
                     />
                     Pokaż na A4
                   </label>
                 </div>
-                {style.showNotes && (
+                {openSections.s4 && style.showNotes && (
                   <div className="space-y-2.5">
                     <input
                       type="text"
@@ -2045,115 +2203,41 @@ export function OfferGenerator({
                 )}
               </section>
 
-              {/* Helpful Post-Export Next Steps (AdSense-safe internal linking, no deceptive redirects) */}
-              {lastExported && (
-                <div className="rounded-2xl border border-amber-200 dark:border-[#E4AB52]/30 bg-gradient-to-r from-amber-50/90 via-white to-orange-50/60 p-4 sm:p-5 shadow-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-[#F4F5F7]">
-                      <Check className="h-4 w-4 text-amber-600" />
-                      Plik {lastExported.toUpperCase()} został pobrany na Twoje urządzenie. Co dalej?
+              {/* Section 5: Custom Design & Style (on Left so Right is ALWAYS Live A4 Preview!) */}
+              {mode === "custom" && (
+                <section className={CARD_CLS}>
+                  <button
+                    type="button"
+                    onClick={() => toggleSection("s5")}
+                    aria-expanded={openSections.s5}
+                    className={`flex w-full items-center justify-between gap-3 text-left cursor-pointer ${
+                      openSections.s5 ? "mb-4" : ""
+                    }`}
+                  >
+                    <h2 className={SECTION_HEADING_CLS}>
+                      <span className={NUM_BADGE_CLS}>5</span>
+                      Twój styl oferty (Kolory, Logo, Pieczątka, Podpis)
+                    </h2>
+                    <div className="flex items-center gap-2">
+                      {!openSections.s5 && (
+                        <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ backgroundColor: style.accentColor }}
+                          />
+                          {STYLE_PALETTES.find((p) => p.id === style.paletteId)?.name || "Własny styl"}
+                        </span>
+                      )}
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
+                          openSections.s5 ? "rotate-180 text-amber-600" : ""
+                        }`}
+                      />
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setLastExported(null)}
-                      className="text-xs font-medium text-slate-500 dark:text-[#9CA6B8] hover:text-slate-800"
-                    >
-                      Zamknij
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                    <Link
-                      href="/generator-faktur"
-                      className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-[#E6E9EF] transition-colors hover:border-amber-400 dark:hover:border-[#E4AB52]/50 hover:bg-amber-50/50 dark:hover:bg-[#1A2130]"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <Receipt className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
-                        Wystaw Fakturę VAT
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-600 dark:group-hover:text-[#E4AB52]" />
-                    </Link>
-                    <Link
-                      href="/protokol-odbioru"
-                      className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-[#E6E9EF] transition-colors hover:border-amber-400 dark:hover:border-[#E4AB52]/50 hover:bg-amber-50/50 dark:hover:bg-[#1A2130]"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <ClipboardCheck className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
-                        Protokół odbioru
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-600 dark:group-hover:text-[#E4AB52]" />
-                    </Link>
-                    <Link
-                      href="/kalkulator-marzy-vat"
-                      className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-[#E6E9EF] transition-colors hover:border-amber-400 dark:hover:border-[#E4AB52]/50 hover:bg-amber-50/50 dark:hover:bg-[#1A2130]"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <Calculator className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
-                        Sprawdź marżę i VAT
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-600 dark:group-hover:text-[#E4AB52]" />
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            /* Mobile / Tablet Auto-Scaled A4 Preview */
-            <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-200/70 dark:bg-[#0D1017] p-3 sm:p-5">
-              <ScaledA4Preview data={deferredData} style={deferredStyle} />
-            </div>
-          )}
-        </div>
+                  </button>
 
-        {/* RIGHT STICKY PANEL */}
-        <aside className="lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-11.5rem)] lg:overflow-y-auto lg:pr-1 pb-6 space-y-3">
-          {/* Tab bar on desktop when in Custom mode (in Quick mode, always show Live A4 Preview!) */}
-          {mode === "custom" ? (
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
-              <button
-                type="button"
-                onClick={() => setRightTab("preview")}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
-                  rightTab === "preview"
-                    ? "bg-slate-900 text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Eye className="h-3.5 w-3.5" />
-                Podgląd A4 na żywo
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightTab("style")}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
-                  rightTab === "style"
-                    ? "bg-slate-900 text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Palette className="h-3.5 w-3.5" />
-                Twój styl oferty
-              </button>
-            </div>
-          ) : (
-            <div className="hidden lg:flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <Eye className="h-3.5 w-3.5 text-amber-600" />
-                Podgląd A4 na żywo
-              </span>
-              <span className="text-[11px] text-slate-400">Aktualizuje się automatycznie</span>
-            </div>
-          )}
-
-          {/* LIVE A4 PREVIEW (desktop side-by-side) */}
-          {(mode === "quick" || rightTab === "preview") && (
-            <div className="hidden lg:block rounded-xl border border-slate-200 bg-slate-200/70 p-3">
-              <ScaledA4Preview data={deferredData} style={deferredStyle} />
-            </div>
-          )}
-
-          {/* STYLE SIDEBAR (Custom mode, Style tab — clean 3-category layout with maximum room) */}
-          {mode === "custom" && rightTab === "style" && (
-            <div className="space-y-3">
+                  {openSections.s5 && (
+                    <div className="space-y-3">
               {/* Clean 3-Category Style Sub-Tabs — everything reachable in 1 click */}
               <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200/90 bg-slate-50/90 p-1">
                 {(
@@ -2187,10 +2271,10 @@ export function OfferGenerator({
                 <Palette className="h-3.5 w-3.5 text-amber-600" />
                 Paleta kolorów oferty
               </div>
-              <span className="text-[10.5px] font-semibold text-slate-400">10 stylów</span>
+              <span className="text-[10.5px] font-semibold text-slate-400">5 stylów</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-1.5">
               {STYLE_PALETTES.map((p) => {
                 const active = style.paletteId === p.id;
                 return (
@@ -2459,7 +2543,7 @@ export function OfferGenerator({
                     <div className="mb-1 text-[11px] text-slate-500 dark:text-[#9CA6B8]">
                       Pozycja znaku na stronie A4
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-1.5">
                       {(
                         [
                           { id: "right", label: "Prawy bok" },
@@ -2618,7 +2702,7 @@ export function OfferGenerator({
                 </div>
 
                 {/* Preset Mode Switch: Firma vs Doradca */}
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-1.5">
                   <button
                     type="button"
                     onClick={() =>
@@ -2831,8 +2915,90 @@ export function OfferGenerator({
             </div>
           </div>
           )}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* Helpful Post-Export Next Steps (AdSense-safe internal linking, no deceptive redirects) */}
+              {lastExported && (
+                <div className="rounded-2xl border border-amber-200 dark:border-[#E4AB52]/30 bg-gradient-to-r from-amber-50/90 via-white to-orange-50/60 p-4 sm:p-5 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-[#F4F5F7]">
+                      <Check className="h-4 w-4 text-amber-600" />
+                      Plik {lastExported.toUpperCase()} został pobrany na Twoje urządzenie. Co dalej?
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLastExported(null)}
+                      className="text-xs font-medium text-slate-500 dark:text-[#9CA6B8] hover:text-slate-800"
+                    >
+                      Zamknij
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <Link
+                      href="/generator-faktur"
+                      className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-[#E6E9EF] transition-colors hover:border-amber-400 dark:hover:border-[#E4AB52]/50 hover:bg-amber-50/50 dark:hover:bg-[#1A2130]"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Receipt className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
+                        Wystaw Fakturę VAT
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-600 dark:group-hover:text-[#E4AB52]" />
+                    </Link>
+                    <Link
+                      href="/protokol-odbioru"
+                      className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-[#E6E9EF] transition-colors hover:border-amber-400 dark:hover:border-[#E4AB52]/50 hover:bg-amber-50/50 dark:hover:bg-[#1A2130]"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <ClipboardCheck className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
+                        Protokół odbioru
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-600 dark:group-hover:text-[#E4AB52]" />
+                    </Link>
+                    <Link
+                      href="/kalkulator-marzy-vat"
+                      className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-[#E6E9EF] transition-colors hover:border-amber-400 dark:hover:border-[#E4AB52]/50 hover:bg-amber-50/50 dark:hover:bg-[#1A2130]"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Calculator className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
+                        Sprawdź marżę i VAT
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-600 dark:group-hover:text-[#E4AB52]" />
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Mobile / Tablet Auto-Scaled A4 Preview */
+            <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-200/70 dark:bg-[#0D1017] p-3 sm:p-5">
+              <ScaledA4Preview data={deferredData} style={deferredStyle} />
             </div>
           )}
+        </div>
+
+        {/* RIGHT STICKY PANEL — ALWAYS LIVE A4 PREVIEW */}
+        <aside className="hidden lg:block lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-10.5rem)] lg:overflow-y-auto lg:pr-1 pb-6 space-y-2.5">
+          <div className="flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-3.5 py-2 shadow-xs">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <Eye className="h-3.5 w-3.5 text-amber-600" />
+              Podgląd A4 na żywo
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowPdfPreviewModal(true)}
+              className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-2.5 py-1 text-[10.5px] font-bold text-amber-300 transition-colors hover:bg-slate-800 cursor-pointer"
+            >
+              Powiększ A4
+            </button>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200/90 bg-slate-200/70 p-2.5 shadow-inner">
+            <ScaledA4Preview data={deferredData} style={deferredStyle} />
+          </div>
         </aside>
       </div>
       </div>
