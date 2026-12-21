@@ -149,7 +149,7 @@ const QUICK_WHITE_STYLE: OfferStyle = {
   badgeText: "#FFFFFF",
   showLogo: false,
   logoDataUrl: null,
-  showCompanySubtitle: false,
+  showCompanySubtitle: true,
   showGuaranteeLine: false,
   showContactBar: true,
   showClientCard: true,
@@ -161,10 +161,10 @@ const QUICK_WHITE_STYLE: OfferStyle = {
 };
 
 const INPUT_CLS =
-  "w-full rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#6D7789] transition-colors focus:border-amber-500 dark:focus:border-[#E4AB52] focus:outline-none focus:ring-2 focus:ring-amber-500/15 dark:focus:ring-[#E4AB52]/20";
+  "w-full rounded-xl border border-slate-300/90 bg-slate-50/75 px-3.5 py-2.5 text-[15px] font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:bg-white focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20";
 const INPUT_SM_CLS =
-  "w-full rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-sm text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#6D7789] transition-colors focus:border-amber-500 dark:focus:border-[#E4AB52] focus:outline-none focus:ring-2 focus:ring-amber-500/15 dark:focus:ring-[#E4AB52]/20";
-const LABEL_CLS = "mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#C5CDD9]";
+  "w-full rounded-lg border border-slate-300/90 bg-slate-50/75 px-2.5 py-2 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:bg-white focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20";
+const LABEL_CLS = "mb-1.5 block text-[12.5px] font-bold tracking-tight text-slate-700";
 const CARD_CLS =
   "rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-5 shadow-xs card-3d";
 const SIDE_CARD_CLS =
@@ -1432,7 +1432,14 @@ export function OfferGenerator({
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-3">
+                  <div className="sm:col-span-2 border-t border-slate-200/90 pt-4">
+                    <div className="mb-3 flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-amber-500" />
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                        Numeracja, terminy i wariant
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
                       <label className={LABEL_CLS}>
                         Numer oferty
@@ -1479,7 +1486,7 @@ export function OfferGenerator({
                               key={v}
                               type="button"
                               onClick={() => setData({ ...data, validityText: v })}
-                              className={`rounded-lg border px-1.5 py-1.5 text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                              className={`rounded-lg border px-1.5 py-2 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
                                 data.validityText === v
                                   ? "border-slate-900 bg-slate-900 text-white"
                                   : "border-slate-200 bg-slate-50 text-slate-600 hover:border-amber-400 hover:text-slate-950"
@@ -1490,6 +1497,7 @@ export function OfferGenerator({
                           ))}
                         </div>
                       </div>
+                    </div>
                     </div>
                   </div>
 
@@ -1549,8 +1557,15 @@ export function OfferGenerator({
                     </div>
                   )}
 
-                  {style.showContactBar && (
-                    <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2">
+                  {(style.showContactBar || mode === "quick") && (
+                    <div className="sm:col-span-2 rounded-xl border border-sky-200/80 bg-sky-50/35 p-3.5">
+                      <div className="mb-3 flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-sky-600" />
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-sky-900/80">
+                          Dane firmy i kontakt (widoczne na ofercie)
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
                         <label className={LABEL_CLS}>
                           NIP firmy (opcjonalnie)
@@ -1571,7 +1586,7 @@ export function OfferGenerator({
                             onClick={() => void handleLookupNipFromMf("company")}
                             disabled={mfLoadingTarget !== null}
                             title="Pobierz nazwę i adres firmy z Białej Listy VAT MF"
-                            className="inline-flex h-[38px] shrink-0 items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-2.5 text-xs font-bold text-amber-950 transition-colors hover:border-amber-400 hover:bg-amber-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                            className="inline-flex h-[42px] shrink-0 items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-950 transition-colors hover:border-amber-400 hover:bg-amber-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
                           >
                             {mfLoadingTarget === "company" ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-700" />
@@ -1625,6 +1640,7 @@ export function OfferGenerator({
                           }
                           className={INPUT_CLS}
                         />
+                      </div>
                       </div>
                     </div>
                   )}
