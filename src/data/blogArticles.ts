@@ -972,6 +972,253 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
   },
+  {
+    slug: "leasing-czy-kredyt-na-firme-2026-koszty-vat-pit",
+    category: "finanse-i-b2b",
+    titlePl:
+      "Leasing czy kredyt na firmę w 2026 roku? Odliczenie VAT, limity i koszty podatkowe",
+    titleEn:
+      "Business Leasing vs Car Loan in Poland (2026) — VAT Deduction & Tax Limits",
+    excerptPl:
+      "Porównanie leasingu operacyjnego i kredytu firmowego na samochód: odliczenie 50% vs 100% VAT, limity amortyzacji (spalinowe vs EV) oraz wpływ na zdolność kredytową.",
+    excerptEn:
+      "Operational leasing vs business loan comparison in Poland: 50%/100% VAT deduction, tax caps, and cashflow impact.",
+    publishedAt: "2026-12-21",
+    updatedAt: "2026-12-21",
+    readMinutes: 6,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/kalkulator-marzy-vat",
+      labelPl: "Kalkulator Marży, Zysku i VAT",
+      labelEn: "Margin & VAT Calculator",
+      descPl:
+        "Przelicz raty netto/brutto i sprawdź, ile sprzedaży musi wypracować firma, aby bezpiecznie sfinansować nowy pojazd.",
+      descEn: "Calculate net/gross values and required revenue to cover monthly vehicle costs.",
+    },
+    secondaryTool: {
+      href: "/kalkulator-spalania",
+      labelPl: "Kalkulator Spalania i Kosztu 100 km",
+    },
+    keyTakeaways: [
+      "W leasingu operacyjnym całą opłatę wstępną i raty (do ustawowego limitu wartości pojazdu) wrzucasz bezpośrednio w koszty uzyskania przychodu.",
+      "Przy użytku mieszanym (firma + prywatnie) odliczasz 50% VAT od rat, paliwa i serwisu; 100% VAT wymaga zgłoszenia VAT-26 i kilometrówki.",
+      "Dla samochodów elektrycznych (EV) limit podatkowy jest wyższy (225 000 zł) niż dla aut spalinowych.",
+    ],
+    sections: [
+      {
+        heading: "1. Leasing operacyjny vs kredyt firmowy — szybkie porównanie",
+        paragraphs: [
+          "Wybór między leasingiem a kredytem zależy przede wszystkim od formy opodatkowania (skala/liniowy vs ryczałt) oraz tego, czy firma chce szybko obniżyć podatek dochodowy, czy od razu wpisać auto do majątku firmy.",
+        ],
+        table: {
+          headers: ["Kryterium", "Leasing operacyjny", "Kredyt firmowy"],
+          rows: [
+            ["Właściciel pojazdu w trakcie umowy", "Firma leasingowa", "Przedsiębiorca od 1. dnia"],
+            ["Rozliczanie w kosztach PIT/CIT", "Opłata wstępna + raty miesięczne", "Amortyzacja + same odsetki"],
+            ["Odliczenie VAT", "50% lub 100% od każdej faktury za ratę", "50% lub 100% jednorazowo przy zakupie"],
+            ["Wpływ na zdolność kredytową (BIK)", "Mniejsze obciążenie niż kredyt", "Widoczny jako pełne zadłużenie"],
+          ],
+        },
+      },
+    ],
+  },
+  {
+    slug: "wypowiedzenie-umowy-o-prace-2026-okresy-wzor-pdf",
+    category: "prawo-i-faktury",
+    titlePl:
+      "Wypowiedzenie umowy o pracę 2026 — okresy wypowiedzenia, urlop i wzór PDF",
+    titleEn:
+      "Employment Termination Notice in Poland (2026) — Notice Periods & PDF Template",
+    excerptPl:
+      "Ile trwa okres wypowiedzenia (2 tygodnie, 1 miesiąc czy 3 miesiące), od kiedy dokładnie się liczy i jak poprawnie wręczyć wypowiedzenie lub porozumienie stron.",
+    excerptEn:
+      "Statutory notice periods under Polish Labor Code (2 weeks, 1 month, 3 months), start dates, and ready A4 PDF template.",
+    publishedAt: "2026-12-21",
+    updatedAt: "2026-12-21",
+    readMinutes: 5,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/dokumenty/wypowiedzenie-umowy-o-prace",
+      labelPl: "Wygeneruj Wypowiedzenie Umowy o Pracę PDF",
+      labelEn: "Create Termination Notice PDF",
+      descPl:
+        "Gotowy druk A4 zgodny z Kodeksem pracy (za wypowiedzeniem lub za porozumieniem stron) z potwierdzeniem odbioru.",
+      descEn: "Ready A4 termination notice compliant with Polish Labor Code.",
+    },
+    secondaryTool: {
+      href: "/kalkulator-wynagrodzen",
+      labelPl: "Kalkulator Wynagrodzeń 2026 (Brutto → Netto)",
+    },
+    sources: [
+      "Ustawa z dnia 26 czerwca 1974 r. — Kodeks pracy (art. 30–36)",
+    ],
+    keyTakeaways: [
+      "Okres wypowiedzenia liczony w miesiącach kończy się ZAWSZE w ostatnim dniu miesiąca kalendarzowego, a liczony w tygodniach — w sobotę.",
+      "Pracownik składający wypowiedzenie nie musi podawać przyczyny (w przeciwieństwie do pracodawcy przy umowie na czas nieokreślony i określony).",
+      "Sporządź dokument w 2 egzemplarzach i poproś dział kadr lub przełożonego o datę i podpis potwierdzający odbiór na Twojej kopii.",
+    ],
+    sections: [
+      {
+        heading: "1. Ustawowe okresy wypowiedzenia (art. 36 Kodeksu pracy)",
+        paragraphs: [
+          "Długość okresu wypowiedzenia umowy na czas określony i nieokreślony zależy wyłącznie od łącznego stażu pracy u danego pracodawcy (wliczając poprzednie umowy u tego samego pracodawcy).",
+        ],
+        table: {
+          headers: ["Staż pracy u danego pracodawcy", "Okres wypowiedzenia", "Dzień zakończenia umowy"],
+          rows: [
+            ["Krócej niż 6 miesięcy", "2 tygodnie", "Sobota"],
+            ["Co najmniej 6 miesięcy (do 3 lat)", "1 miesiąc", "Ostatni dzień miesiąca"],
+            ["Co najmniej 3 lata", "3 miesiące", "Ostatni dzień miesiąca"],
+          ],
+        },
+      },
+    ],
+  },
+  {
+    slug: "umowa-zlecenie-a-umowa-o-dzielo-2026-zus-podatki-wzor",
+    category: "prawo-i-faktury",
+    titlePl:
+      "Umowa zlecenie a umowa o dzieło w 2026 roku — składki ZUS, PIT i gotowe wzory PDF",
+    titleEn:
+      "Mandate Contract vs Specific-Task Contract in Poland (2026) — ZUS, Tax & PDF",
+    excerptPl:
+      "Kiedy możesz podpisać umowę o dzieło bez ZUS, jak działa ulga dla studentów do 26. roku życia na zleceniu i kiedy zgłosić RUD do ZUS.",
+    excerptEn:
+      "Key legal and ZUS contribution differences between Umowa Zlecenie and Umowa o Dzieło in Poland.",
+    publishedAt: "2026-12-21",
+    updatedAt: "2026-12-21",
+    readMinutes: 5,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/dokumenty/umowa-zlecenie",
+      labelPl: "Wygeneruj Umowę Zlecenie PDF",
+      labelEn: "Create Mandate Contract PDF",
+      descPl:
+        "Gotowy wzór A4 z kwotą wynagrodzenia słownie, zakresem czynności i klauzulami Kodeksu cywilnego.",
+      descEn: "Ready A4 Umowa Zlecenie PDF template with automatic amount in words.",
+    },
+    secondaryTool: {
+      href: "/kalkulator-wynagrodzen",
+      labelPl: "Policz Brutto → Netto (Zlecenie / Dzieło)",
+    },
+    sources: [
+      "Kodeks cywilny (art. 627 — umowa o dzieło, art. 734 — umowa zlecenia)",
+    ],
+    keyTakeaways: [
+      "Umowa o dzieło wymaga konkretnego, mierzalnego rezultatu (np. projekt logo, strona WWW, mebel na wymiar) i nie podlega standardowym składkom ZUS (wymaga zgłoszenia RUD w 7 dni).",
+      "Umowa zlecenie to umowa starannego działania (np. obsługa klienta, prace biurowe, sprzątanie) — dla uczniów i studentów do 26 lat brutto = netto (0% ZUS i 0% PIT).",
+    ],
+    sections: [
+      {
+        heading: "1. Zlecenie vs Dzieło — najważniejsze różnice",
+        paragraphs: [
+          "Błędne nazwanie stałej pracy umową o dzieło może zostać zakwestionowane podczas kontroli ZUS. Zawsze dopasuj rodzaj umowy do rzeczywistego charakteru wykonywanych zadań.",
+        ],
+        table: {
+          headers: ["Cecha", "Umowa Zlecenie", "Umowa o Dzieło"],
+          rows: [
+            ["Przedmiot umowy", "Staranne wykonywanie czynności", "Konkretny, sprawdzalny rezultat"],
+            ["Składki ZUS", "Obowiązkowe (chyba że student < 26 lat lub inny etat ≥ minimalna)", "Brak ZUS (obowiązek zgłoszenia RUD)"],
+            ["Minimalna stawka godzinowa", "TAK (obowiązuje ustawowe minimum)", "NIE"],
+            ["Koszty uzyskania przychodu", "20% (lub 50% z prawami autorskimi)", "20% (lub 50% dla twórców)"],
+          ],
+        },
+      },
+    ],
+  },
+  {
+    slug: "najem-okazjonalny-2026-jak-zrobic-koszt-notariusza-pakiet",
+    category: "prawo-i-faktury",
+    titlePl:
+      "Najem okazjonalny w 2026 roku — jakie dokumenty, koszt notariusza i zgłoszenie do US",
+    titleEn:
+      "Occasional Lease in Poland (2026) — Required Documents, Notary Fee & Tax Office",
+    excerptPl:
+      "Kompletna instrukcja najmu okazjonalnego krok po kroku: 3 obowiązkowe załączniki, ile kosztuje akt u notariusza oraz termin 14 dni na zgłoszenie do Urzędu Skarbowego.",
+    excerptEn:
+      "Step-by-step Polish occasional lease guide: 3 mandatory attachments, notary fee cap, and 14-day tax office reporting.",
+    publishedAt: "2026-12-21",
+    updatedAt: "2026-12-21",
+    readMinutes: 6,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/dokumenty/najem-okazjonalny-pakiet",
+      labelPl: "Wygeneruj Pakiet Najmu Okazjonalnego PDF",
+      labelEn: "Create Occasional Lease Pack PDF",
+      descPl:
+        "Kompletna umowa najmu okazjonalnego wraz ze wskazaniem lokalu zastępczego i zgodą właściciela lokalu.",
+      descEn: "Complete Polish occasional lease pack ready for notary and tax office.",
+    },
+    secondaryTool: {
+      href: "/dokumenty/protokol-zdawczo-odbiorczy-mieszkania",
+      labelPl: "Protokół Zdawczo-Odbiorczy Mieszkania",
+    },
+    sources: [
+      "Ustawa o ochronie praw lokatorów (art. 19a–19e — najem okazjonalny)",
+    ],
+    keyTakeaways: [
+      "Najem okazjonalny może zawrzeć wyłącznie osoba fizyczna nieprowadząca działalności gospodarczej w zakresie wynajmu lokali.",
+      "Właściciel ma dokładnie 14 dni od rozpoczęcia najmu na zgłoszenie umowy do naczelnika Urzędu Skarbowego — bez tego rygor egzekucji jest nieważny!",
+      "Koszt oświadczenia o poddaniu się egzekucji u notariusza jest ustawowo ograniczony (ok. 400–550 zł brutto z wypisami).",
+    ],
+    sections: [
+      {
+        heading: "1. Trzy obowiązkowe załączniki do najmu okazjonalnego",
+        paragraphs: [
+          "Sama umowa najmu okazjonalnego nie wystarczy, aby skorzystać z uproszczonej eksmisji. Zgodnie z art. 19a ustawy muszą jej towarzyszyć trzy załączniki:",
+        ],
+        bullets: [
+          "Oświadczenie najemcy w formie aktu notarialnego o poddaniu się egzekucji i zobowiązaniu do opróżnienia lokalu.",
+          "Wskazanie przez najemcę innego lokalu, w którym będzie mógł zamieszkać w przypadku egzekucji.",
+          "Oświadczenie właściciela tego drugiego lokalu o wyrażeniu zgody na zamieszkanie najemcy (na żądanie właściciela — z podpisem notarialnie poświadczonym).",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "jak-napisac-reklamacje-towaru-rekojmia-2026-wzor-pdf",
+    category: "prawo-i-faktury",
+    titlePl:
+      "Reklamacja towaru i rękojmia w 2026 roku — termin 14 dni, zwrot pieniędzy i wzór PDF",
+    titleEn:
+      "Consumer Product Complaint & Warranty Claim in Poland (2026) — 14-Day Rule & PDF",
+    excerptPl:
+      "Kupiłeś wadliwy sprzęt, buty lub auto? Sprawdź, jak napisać skuteczną reklamację z tytułu niezgodności towaru z umową (2 lata ochrony) i co daje brak odpowiedzi w 14 dni.",
+    excerptEn:
+      "How to file a Polish consumer complaint under the 2-year statutory liability rule and 14-day automatic acceptance.",
+    publishedAt: "2026-12-21",
+    updatedAt: "2026-12-21",
+    readMinutes: 5,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/dokumenty/reklamacja-towaru-rekojmia",
+      labelPl: "Wygeneruj Reklamację Towaru PDF",
+      labelEn: "Create Product Complaint PDF",
+      descPl:
+        "Gotowe pismo reklamacyjne A4 z żądaniem naprawy, wymiany, obniżenia ceny lub zwrotu pieniędzy.",
+      descEn: "Ready A4 Polish consumer complaint letter with statutory deadlines.",
+    },
+    secondaryTool: {
+      href: "/dokumenty/odstapienie-od-umowy-14-dni",
+      labelPl: "Odstąpienie od Umowy (14 dni)",
+    },
+    sources: [
+      "Ustawa z dnia 30 maja 2014 r. o prawach konsumenta (rozdział 5a — niezgodność towaru z umową)",
+    ],
+    keyTakeaways: [
+      "Sprzedawca odpowiada za niezgodność towaru z umową przez 2 lata od wydania towaru — a przez pełne 2 lata obowiązuje domniemanie, że wada istniała w chwili zakupu.",
+      "Jeśli sprzedawca nie odpowie na reklamację konsumenta w ciągu 14 dni kalendarzowych, uznaje się, że reklamacja została w całości ZAAKCEPTOWANA.",
+      "Do złożenia reklamacji nie potrzebujesz papierowego paragonu — wystarczy potwierdzenie płatności kartą, przelew lub faktura.",
+    ],
+    sections: [
+      {
+        heading: "1. Czego możesz żądać w reklamacji?",
+        paragraphs: [
+          "W pierwszym kroku konsument może żądać naprawy lub wymiany towaru na nowy (bez żadnych kosztów przesyłki). Jeśli sprzedawca odmówi, nie naprawi towaru w rozsądnym czasie, wada powróci lub jest bardzo istotna — możesz żądać obniżenia ceny albo pełnego zwrotu pieniędzy (odstąpienie od umowy).",
+        ],
+      },
+    ],
+  },
 ];
 
 export function getBlogArticleBySlug(slug: string): BlogArticle | undefined {
