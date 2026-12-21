@@ -1,3 +1,4 @@
-# Google AdSense ads.txt for CalcuPDF
-# Replace pub-0000000000000000 with your real Google AdSense Publisher ID after approval:
-# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+# Google AdSense ads.txt for calcupdf.com
+# Po otrzymaniu swojego Publisher ID (pub-XXXXXXXXXXXXXXXX) z panelu Google AdSense,
+# odkomentuj poniższą linię i wpisz swój numer:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

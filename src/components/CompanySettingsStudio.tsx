@@ -10,7 +10,6 @@ import {
   Cloud,
   Download,
   Loader2,
-  Package,
   Palette,
   Plus,
   Search,
@@ -117,6 +116,7 @@ export function CompanySettingsStudio() {
   const [itemVatRate, setItemVatRate] = useState<string>("23");
 
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const csvInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     try {
@@ -318,6 +318,70 @@ export function CompanySettingsStudio() {
     const nextList = catalog.filter((x) => x.id !== id);
     setCatalog(nextList);
     saveCatalogItems(nextList);
+  };
+
+  const handleExportCatalogCsv = () => {
+    const header = "Nazwa;Opis;Jednostka;CenaNetto;VAT";
+    const rows = catalog.map((item) => {
+      const esc = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+      return [
+        esc(item.name),
+        esc(item.description || ""),
+        esc(item.unit || "szt."),
+        String(item.netPrice).replace(".", ","),
+        item.vatRate === "zw" ? "zw" : String(item.vatRate),
+      ].join(";");
+    });
+    const csv = "\uFEFF" + [header, ...rows].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `CalcuPDF_Katalog_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportCatalogCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const lines = text
+        .replace(/^\uFEFF/, "")
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (lines.length === 0) return;
+      const sep = lines[0].includes(";") ? ";" : ",";
+      const startIdx = lines[0].toLowerCase().includes("nazwa") ? 1 : 0;
+      let nextList = [...catalog];
+      let added = 0;
+      for (let i = startIdx; i < lines.length; i++) {
+        const cols = lines[i]
+          .split(sep)
+          .map((c) => c.trim().replace(/^"|"$/g, "").replace(/""/g, '"'));
+        const name = cols[0];
+        if (!name) continue;
+        const description = cols[1] || "";
+        const unit = cols[2] || "szt.";
+        const netPrice = Number((cols[3] || "0").replace(",", ".").replace(/\s/g, ""));
+        const rawVat = (cols[4] || "23").toLowerCase().replace("%", "").trim();
+        const vatRate: number | "zw" = rawVat === "zw" ? "zw" : Number(rawVat) || 0;
+        nextList = upsertCatalogItem(
+          nextList,
+          { name, description, unit, netPrice: Number.isFinite(netPrice) ? netPrice : 0, vatRate },
+          new Date().toISOString()
+        );
+        added++;
+      }
+      setCatalog(nextList);
+      saveCatalogItems(nextList);
+      flashBanner(`Zaimportowano ${added} pozycji z pliku CSV do katalogu firmy!`);
+    } catch {
+      flashBanner("Nie udało się odczytać pliku CSV.");
+    }
   };
 
   const handleExportCompanyBackup = () => {
@@ -779,7 +843,32 @@ export function CompanySettingsStudio() {
               </p>
             </div>
           </div>
-          <Package className="h-5 w-5 text-emerald-600" />
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={csvInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(e) => void handleImportCatalogCsv(e)}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => csvInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Importuj CSV
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCatalogCsv}
+              disabled={catalog.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Eksportuj CSV
+            </button>
+          </div>
         </div>
 
         {/* Add Catalog Item Form */}
