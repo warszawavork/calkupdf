@@ -535,7 +535,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => setSection("calculators")}
-                  className="group flex items-start gap-3 rounded-2xl border border-amber-300/85 bg-gradient-to-br from-white via-white to-[#FFFBF4] p-3.5 text-left text-slate-900 shadow-[0_6px_18px_-14px_rgba(180,83,9,0.28)] transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-400 cursor-pointer"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/90 border-l-4 border-l-amber-500 bg-gradient-to-br from-white to-amber-50/40 p-3.5 text-left text-slate-900 transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-[0_10px_22px_-16px_rgba(217,119,6,0.22)] cursor-pointer"
                 >
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-amber-400">
                     <Grid2x2 className="h-4 w-4" />
@@ -564,7 +564,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => navigateTo("calc-margin")}
-                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-400/80 hover:shadow-[0_10px_22px_-16px_rgba(67,56,202,0.16)] cursor-pointer"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/90 border-l-4 border-l-indigo-600 bg-gradient-to-br from-white to-indigo-50/40 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-[0_10px_22px_-16px_rgba(67,56,202,0.22)] cursor-pointer"
                 >
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-indigo-200/90 bg-indigo-50/90 text-indigo-700 transition-colors group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white">
                     <Percent className="h-4 w-4" />
@@ -591,7 +591,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => navigateTo("calc-paint")}
-                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-orange-400/80 hover:shadow-[0_10px_22px_-16px_rgba(194,65,12,0.16)] cursor-pointer"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/90 border-l-4 border-l-orange-500 bg-gradient-to-br from-white to-orange-50/40 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-orange-400 hover:shadow-[0_10px_22px_-16px_rgba(234,88,12,0.22)] cursor-pointer"
                 >
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-orange-200/90 bg-orange-50/90 text-orange-700 transition-colors group-hover:border-orange-600 group-hover:bg-orange-600 group-hover:text-white">
                     <PaintBucket className="h-4 w-4" />
@@ -618,7 +618,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => navigateTo("calc-flooring")}
-                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-400/80 hover:shadow-[0_10px_22px_-16px_rgba(180,83,9,0.16)] cursor-pointer"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/90 border-l-4 border-l-amber-600 bg-gradient-to-br from-white to-amber-50/40 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-[0_10px_22px_-16px_rgba(180,83,9,0.22)] cursor-pointer"
                 >
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-200/90 bg-amber-50/90 text-amber-700 transition-colors group-hover:border-amber-600 group-hover:bg-amber-600 group-hover:text-white">
                     <Layers className="h-4 w-4" />
@@ -645,7 +645,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => navigateTo("calc-fuel")}
-                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-400/80 hover:shadow-[0_10px_22px_-16px_rgba(3,105,161,0.16)] cursor-pointer"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/90 border-l-4 border-l-sky-600 bg-gradient-to-br from-white to-sky-50/40 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-[0_10px_22px_-16px_rgba(2,132,199,0.22)] cursor-pointer"
                 >
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-200/90 bg-sky-50/90 text-sky-700 transition-colors group-hover:border-sky-600 group-hover:bg-sky-700 group-hover:text-white">
                     <Fuel className="h-4 w-4" />
@@ -676,7 +676,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => navigateTo("calc-house")}
-                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-emerald-400/80 hover:shadow-[0_10px_22px_-16px_rgba(4,120,87,0.16)] cursor-pointer"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/90 border-l-4 border-l-emerald-600 bg-gradient-to-br from-white to-emerald-50/40 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-[0_10px_22px_-16px_rgba(5,150,105,0.22)] cursor-pointer"
                 >
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-200/90 bg-emerald-50/90 text-emerald-700 transition-colors group-hover:border-emerald-600 group-hover:bg-emerald-700 group-hover:text-white">
                     <HomeIcon className="h-4 w-4" />
@@ -708,7 +708,7 @@ export default function Home() {
                   homeCategory === "business") && (
                 <Link
                   href="/kalkulator-wynagrodzen"
-                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-400/80 hover:shadow-[0_10px_22px_-16px_rgba(67,56,202,0.16)]"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/90 border-l-4 border-l-violet-600 bg-gradient-to-br from-white to-violet-50/40 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_10px_22px_-16px_rgba(124,58,237,0.22)]"
                 >
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-indigo-200/90 bg-indigo-50/90 text-indigo-700 transition-colors group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white">
                     <Wallet className="h-4 w-4" />
@@ -738,7 +738,7 @@ export default function Home() {
                 {(homeCategory === "all" || homeCategory === "business") && (
                 <Link
                   href="/kalkulator-stawki-godzinowej"
-                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-400/80 hover:shadow-[0_10px_22px_-16px_rgba(67,56,202,0.16)]"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/90 border-l-4 border-l-violet-600 bg-gradient-to-br from-white to-violet-50/40 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-[0_10px_22px_-16px_rgba(124,58,237,0.22)]"
                 >
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-indigo-200/90 bg-indigo-50/90 text-indigo-700 transition-colors group-hover:border-indigo-600 group-hover:bg-indigo-600 group-hover:text-white">
                     <Briefcase className="h-4 w-4" />
@@ -768,7 +768,7 @@ export default function Home() {
                 {(homeCategory === "all" || homeCategory === "transport") && (
                 <Link
                   href="/kalkulator-transportu"
-                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/85 bg-white p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-400/80 hover:shadow-[0_10px_22px_-16px_rgba(3,105,161,0.16)]"
+                  className="group flex items-start gap-3 rounded-2xl border border-slate-200/90 border-l-4 border-l-cyan-600 bg-gradient-to-br from-white to-cyan-50/40 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-[0_10px_22px_-16px_rgba(8,145,178,0.22)]"
                 >
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-200/90 bg-sky-50/90 text-sky-700 transition-colors group-hover:border-sky-600 group-hover:bg-sky-700 group-hover:text-white">
                     <Route className="h-4 w-4" />
