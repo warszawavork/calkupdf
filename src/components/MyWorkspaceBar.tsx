@@ -261,7 +261,30 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   const [newFolderColor, setNewFolderColor] = useState<WorkspaceAccent>("amber");
 
   const [isEditing, setIsEditing] = useState(false);
+  const [largeIcons, setLargeIcons] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("calcupdf_desk_large_icons_v1") === "1") {
+        setLargeIcons(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleLargeIcons = () => {
+    setLargeIcons((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("calcupdf_desk_large_icons_v1", next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
   const [lastTrashedId, setLastTrashedId] = useState<string | null>(null);
 
   const [newLabel, setNewLabel] = useState("");
@@ -959,7 +982,10 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   ];
 
   return (
-    <section id="moje-biurko" className="mb-8 scroll-mt-32 sm:scroll-mt-24 animate-fade-in">
+    <section
+      id="moje-biurko"
+      className={`mb-8 scroll-mt-32 sm:scroll-mt-24 animate-fade-in ${largeIcons ? "desk-large-mode" : ""}`}
+    >
       <WorkspaceDefaultStyleStrip />
       <div className="overflow-visible rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#10141B] shadow-[0_20px_46px_-26px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_60px_-28px_rgba(0,0,0,0.85)]">
         {/* TOP WINDOW BAR (macOS Finder / Windows Explorer Style) */}
@@ -1169,6 +1195,22 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                 </button>
               </div>
             )}
+
+            {/* A+ Accessibility Large Icons Toggle */}
+            <button
+              type="button"
+              onClick={toggleLargeIcons}
+              aria-pressed={largeIcons}
+              title={pl ? "Powiększ ikony i napisy na Biurku (dla lepszej widoczności)" : "Enlarge desktop icons & labels"}
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                largeIcons
+                  ? "border-amber-400 bg-amber-50 text-amber-950 shadow-2xs"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-amber-300 hover:bg-slate-50"
+              }`}
+            >
+              <span>A+</span>
+              <span className="hidden md:inline">{pl ? "Duże ikony" : "Large"}</span>
+            </button>
 
             {/* + New Folder */}
             {activeView !== "trash" && (

@@ -923,3 +923,15 @@ summary:focus-visible,
     color: #0f172a;
   }
 }
+
+/* Moje Biurko: Accessibility Large Icons Mode (A+) */
+#moje-biurko.desk-large-mode svg {
+  transform: scale(1.16);
+}
+#moje-biurko.desk-large-mode [data-testid^="desktop-icon-"] {
+  padding: 1rem !important;
+}
+#moje-biurko.desk-large-mode [data-testid^="desktop-icon-"] .line-clamp-2 {
+  font-size: 16px !important;
+  line-height: 1.35 !important;
+}
