@@ -37,6 +37,8 @@ import {
   Stamp,
   Maximize2,
   Minimize2,
+  Loader2,
+  SearchCheck,
 } from "lucide-react";
 import {
   CURRENCIES,
@@ -287,7 +289,72 @@ export function OfferGenerator({
   const [showPdfPreviewModal, setShowPdfPreviewModal] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [lastVisualChange, setLastVisualChange] = useState<string | null>(null);
+  const [mfLoadingTarget, setMfLoadingTarget] = useState<"company" | "client" | null>(null);
+  const [mfStatusNotice, setMfStatusNotice] = useState<{
+    target: "company" | "client";
+    statusVat: string;
+    name: string;
+  } | null>(null);
   const visualChangeTimerRef = useRef<number | null>(null);
+
+  const handleLookupNipFromMf = async (target: "company" | "client") => {
+    const rawNip = target === "company" ? data.companyNip ?? "" : data.clientNip ?? "";
+    const digits = rawNip.replace(/[^0-9]/g, "");
+    if (digits.length !== 10) {
+      showUiError(
+        target === "company"
+          ? "Wpisz poprawny 10-cyfrowy polski NIP firmy, aby pobrać dane z MF."
+          : "Wpisz poprawny 10-cyfrowy polski NIP klienta, aby pobrać dane z MF."
+      );
+      return;
+    }
+
+    setMfLoadingTarget(target);
+    setMfStatusNotice(null);
+    try {
+      const res = await fetch(`/api/vat-check?nip=${encodeURIComponent(digits)}`);
+      const json = await res.json();
+      if (!res.ok || !json?.ok) {
+        showUiError(json?.error || "Nie znaleziono firmy na Białej Liście VAT MF.");
+        return;
+      }
+
+      const formattedNip: string = json.nip || digits;
+      const fetchedName: string = json.name || "";
+      const fetchedAddress: string = json.workingAddress || "";
+      const statusVat: string = json.statusVat || "Zweryfikowano";
+
+      if (target === "company") {
+        setData((prev) => ({
+          ...prev,
+          companyName: fetchedName || prev.companyName,
+          companyNip: formattedNip,
+          contactAddress: fetchedAddress || prev.contactAddress,
+          ...(statusVat.toLowerCase().includes("zwolniony") ? { vatExempt: true } : {}),
+        }));
+        setStyle((prev) => ({
+          ...prev,
+          stampNip: `NIP: ${formattedNip}`,
+        }));
+      } else {
+        setData((prev) => ({
+          ...prev,
+          clientName: fetchedName || prev.clientName,
+          clientNip: formattedNip,
+          clientLocation: fetchedAddress || prev.clientLocation,
+        }));
+      }
+
+      setMfStatusNotice({ target, statusVat, name: fetchedName });
+      announceVisualChange(
+        target === "company" ? "Dane firmy pobrane z MF" : "Dane klienta pobrane z MF"
+      );
+    } catch {
+      showUiError("Błąd połączenia z Białą Listą VAT Ministerstwa Finansów.");
+    } finally {
+      setMfLoadingTarget(null);
+    }
+  };
 
   const announceVisualChange = (label: string) => {
     setLastVisualChange(label);
@@ -1457,16 +1524,37 @@ export function OfferGenerator({
                         <label className={LABEL_CLS}>
                           NIP firmy (opcjonalnie)
                         </label>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          value={data.companyNip ?? ""}
-                          onChange={(e) =>
-                            setData({ ...data, companyNip: e.target.value })
-                          }
-                          placeholder="np. 123-456-78-90"
-                          className={`${INPUT_CLS} font-mono tabular-nums`}
-                        />
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={data.companyNip ?? ""}
+                            onChange={(e) =>
+                              setData({ ...data, companyNip: e.target.value })
+                            }
+                            placeholder="np. 123-456-78-90"
+                            className={`${INPUT_CLS} font-mono tabular-nums`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void handleLookupNipFromMf("company")}
+                            disabled={mfLoadingTarget !== null}
+                            title="Pobierz nazwę i adres firmy z Białej Listy VAT MF"
+                            className="inline-flex h-[38px] shrink-0 items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-2.5 text-xs font-bold text-amber-950 transition-colors hover:border-amber-400 hover:bg-amber-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                          >
+                            {mfLoadingTarget === "company" ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-700" />
+                            ) : (
+                              <SearchCheck className="h-3.5 w-3.5 text-amber-700" />
+                            )}
+                            <span>Pobierz MF</span>
+                          </button>
+                        </div>
+                        {mfStatusNotice?.target === "company" && (
+                          <p className="mt-1 text-[11px] font-semibold text-emerald-700">
+                            ✓ Pobrano z MF · Status VAT: {mfStatusNotice.statusVat}
+                          </p>
+                        )}
                       </div>
                       <div>
                         <label className={LABEL_CLS}>
@@ -1536,16 +1624,39 @@ export function OfferGenerator({
                           placeholder="Imię i nazwisko lub Nazwa firmy klienta"
                           className={INPUT_CLS}
                         />
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          value={data.clientNip ?? ""}
-                          onChange={(e) =>
-                            setData({ ...data, clientNip: e.target.value })
-                          }
-                          placeholder="NIP klienta (opcjonalnie — pomiń dla osoby prywatnej)"
-                          className={`${INPUT_CLS} font-mono tabular-nums`}
-                        />
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={data.clientNip ?? ""}
+                              onChange={(e) =>
+                                setData({ ...data, clientNip: e.target.value })
+                              }
+                              placeholder="NIP klienta (pomiń dla osoby prywatnej)"
+                              className={`${INPUT_CLS} font-mono tabular-nums`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => void handleLookupNipFromMf("client")}
+                              disabled={mfLoadingTarget !== null}
+                              title="Pobierz nazwę i adres klienta z Białej Listy VAT MF"
+                              className="inline-flex h-[38px] shrink-0 items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-2.5 text-xs font-bold text-amber-950 transition-colors hover:border-amber-400 hover:bg-amber-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                            >
+                              {mfLoadingTarget === "client" ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-700" />
+                              ) : (
+                                <SearchCheck className="h-3.5 w-3.5 text-amber-700" />
+                              )}
+                              <span>Pobierz MF</span>
+                            </button>
+                          </div>
+                          {mfStatusNotice?.target === "client" && (
+                            <p className="mt-1 text-[11px] font-semibold text-emerald-700">
+                              ✓ Pobrano z MF · Status VAT: {mfStatusNotice.statusVat}
+                            </p>
+                          )}
+                        </div>
                         <input
                           type="text"
                           value={data.clientPhone}
