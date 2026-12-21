@@ -767,6 +767,211 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
   },
+  {
+    slug: "umowa-najmu-mieszkania-2026-kaucja-wypowiedzenie-wzor",
+    category: "prawo-i-faktury",
+    titlePl:
+      "Umowa najmu mieszkania 2026 — wzór PDF, kaucja, wypowiedzenie i protokół",
+    titleEn:
+      "Apartment Rental Agreement in Poland (2026) — PDF Template, Deposit & Handover",
+    excerptPl:
+      "Jak bezpiecznie wynająć mieszkanie w Polsce: kaucja zwrotna, rozliczenie mediów, najem okazjonalny vs zwykły oraz obowiązkowy protokół zdawczo-odbiorczy.",
+    excerptEn:
+      "Essential clauses for Polish residential leases: security deposit, utility bills, notice periods, and handover protocol.",
+    publishedAt: "2026-12-21",
+    updatedAt: "2026-12-21",
+    readMinutes: 6,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/dokumenty/umowa-najmu-mieszkania",
+      labelPl: "Wygeneruj Umowę Najmu Mieszkania PDF",
+      labelEn: "Create Apartment Lease PDF",
+      descPl:
+        "Gotowy druk A4 z kwotą czynszu słownie, kaucją, rozliczeniem mediów i miejscem na podpisy stron.",
+      descEn: "Ready A4 Polish lease agreement with deposit, utilities, and automatic amount in words.",
+    },
+    secondaryTool: {
+      href: "/dokumenty/protokol-zdawczo-odbiorczy-mieszkania",
+      labelPl: "Protokół Zdawczo-Odbiorczy Mieszkania",
+    },
+    sources: [
+      "Ustawa z dnia 21 czerwca 2001 r. o ochronie praw lokatorów",
+      "Ustawa z dnia 23 kwietnia 1964 r. — Kodeks cywilny (art. 659–692)",
+    ],
+    keyTakeaways: [
+      "Przy umowie na czas określony wypowiedzenie jest możliwe wyłącznie w przypadkach wprost wpisanych w umowie (art. 673 § 3 KC).",
+      "Kaucja zabezpieczająca w najmie zwykłym nie może przekroczyć 12-krotności miesięcznego czynszu (w praktyce stosuje się 1–2 miesięczny czynsz).",
+      "Zawsze spisuj protokół zdawczo-odbiorczy ze stanem liczników prądu, wody i gazu w dniu przekazania kluczy.",
+    ],
+    sections: [
+      {
+        heading: "1. Najważniejsze zapisy chroniące właściciela i najemcę",
+        paragraphs: [
+          "Dobra umowa najmu mieszkania powinna precyzyjnie rozdzielać czynsz najmu (przychód właściciela) od opłat niezależnych (czynsz administracyjny do spółdzielni/wspólnoty oraz media: prąd, woda, gaz, internet). Dzięki temu przy ryczałcie 8,5% właściciel płaci podatek wyłącznie od czystego czynszu najmu.",
+        ],
+        bullets: [
+          "Dokładne dane obu stron (PESEL, nr dowodu, adres do doręczeń) oraz opis lokalu i wyposażenia.",
+          "Wysokość czynszu, termin płatności (np. do 10. dnia miesiąca) oraz numer rachunku bankowego.",
+          "Wysokość kaucji, warunki jej zwrotu (do 30 dni od opróżnienia lokalu) i katalog potrąceń.",
+          "Zasady wypowiedzenia oraz zakaz podnajmu bez pisemnej zgody wynajmującego.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "faktura-proforma-a-faktura-vat-kiedy-wystawic-2026",
+    category: "prawo-i-faktury",
+    titlePl:
+      "Faktura proforma a faktura VAT w 2026 roku — czy trzeba ją księgować i kiedy wystawić?",
+    titleEn:
+      "Proforma Invoice vs VAT Invoice in Poland (2026) — Accounting & KSeF Rules",
+    excerptPl:
+      "Czym różni się proforma od faktury VAT, czy podlega pod KSeF, kiedy rodzi obowiązek podatkowy i jak w 1 kliknięciu wystawić czystą proformę PDF.",
+    excerptEn:
+      "Key differences between a proforma invoice and a VAT invoice in Poland, KSeF exemption, and when to issue each.",
+    publishedAt: "2026-12-21",
+    updatedAt: "2026-12-21",
+    readMinutes: 5,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/generator-faktur",
+      labelPl: "Wystaw Fakturę Proforma lub VAT PDF",
+      labelEn: "Create Proforma or VAT Invoice PDF",
+      descPl:
+        "Wybierz „Faktura Proforma” w Generatorze Faktur — gotowy dokument A4 z numerem konta, terminem płatności i logo firmy.",
+      descEn: "Switch to Proforma Invoice mode and export a clean A4 PDF with bank details and logo.",
+    },
+    secondaryTool: {
+      href: "/generator-ofert",
+      labelPl: "Generator Ofert Handlowych A4",
+    },
+    sources: [
+      "Ustawa z dnia 11 marca 2004 r. o podatku od towarów i usług (art. 106b i 106e)",
+    ],
+    keyTakeaways: [
+      "Faktura proforma NIE jest dokumentem księgowym — nie księguje się jej w KPiR ani w rejestrze VAT i nie wysyła się jej do KSeF.",
+      "Proforma służy do bezpiecznego pobrania przedpłaty/zaliczki przed wykonaniem usługi lub wysyłką towaru.",
+      "Po otrzymaniu przelewu na podstawie proformy sprzedawca ma obowiązek wystawić właściwą fakturę zaliczkową lub końcową VAT (do 15. dnia kolejnego miesiąca).",
+    ],
+    sections: [
+      {
+        heading: "1. Proforma vs Faktura VAT — szybkie porównanie",
+        paragraphs: [
+          "Wielu przedsiębiorców wystawia proformę zamiast od razu faktury VAT, ponieważ jeśli klient rozmyśli się i nie zapłaci, nie trzeba wystawiać faktury korygującej ani płacić podatku od nieopłaconej sprzedaży.",
+        ],
+        table: {
+          headers: ["Cecha dokumentu", "Faktura Proforma", "Faktura VAT"],
+          rows: [
+            ["Czy jest dokumentem księgowym?", "NIE (tylko wezwanie do przedpłaty)", "TAK (obowiązkowe księgowanie)"],
+            ["Czy rodzi obowiązek VAT / PIT?", "NIE", "TAK"],
+            ["Czy wysyła się do KSeF?", "NIE", "TAK (zgodnie z harmonogramem KSeF)"],
+            ["Co gdy klient nie zapłaci?", "Wystarczy anulować — zero korekt", "Trzeba korygować lub stosować ulgę na złe długi"],
+          ],
+        },
+      },
+    ],
+  },
+  {
+    slug: "wezwanie-do-zaplaty-wzor-pdf-odsetki-termin-2026",
+    category: "finanse-i-b2b",
+    titlePl:
+      "Przedsądowe wezwanie do zapłaty (2026) — wzór PDF, odsetki ustawowe i termin",
+    titleEn:
+      "Pre-Litigation Payment Demand in Poland (2026) — PDF Template & Statutory Interest",
+    excerptPl:
+      "Klient spóźnia się z opłaceniem faktury? Zobacz, co musi zawierać skuteczne wezwanie do zapłaty, jaki termin wyznaczyć (3–7 dni) i kiedy przysługuje 40 EUR rekompensaty.",
+    excerptEn:
+      "How to write an effective payment demand letter in Poland, including statutory interest and B2B recovery compensation.",
+    publishedAt: "2026-12-21",
+    updatedAt: "2026-12-21",
+    readMinutes: 5,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/dokumenty/wezwanie-do-zaplaty",
+      labelPl: "Wygeneruj Wezwanie do Zapłaty PDF",
+      labelEn: "Create Payment Demand PDF",
+      descPl:
+        "Gotowy, formalny druk przedsądowego wezwania do zapłaty z numerem faktury, terminem i numerem rachunku.",
+      descEn: "Formal Polish payment demand letter ready to print or send as A4 PDF.",
+    },
+    secondaryTool: {
+      href: "/generator-faktur",
+      labelPl: "Generator Faktur VAT",
+    },
+    sources: [
+      "Ustawa z dnia 8 marca 2013 r. o przeciwdziałaniu nadmiernym opóźnieniom w transakcjach handlowych",
+      "Kodeks postępowania cywilnego (art. 187 § 1 pkt 3 — próba polubownego rozwiązania sporu)",
+    ],
+    keyTakeaways: [
+      "W transakcjach B2B wierzycielowi przysługuje zryczałtowana rekompensata za koszty odzyskiwania należności: 40 EUR (do 5 000 zł), 70 EUR (do 50 000 zł) lub 100 EUR (powyżej 50 000 zł).",
+      "Wyznacz krótki, konkretny termin zapłaty (najczęściej 3 lub 7 dni od doręczenia wezwania).",
+      "Wyślij wezwanie listem poleconym za potwierdzeniem odbioru (ZPO) oraz równolegle e-mailem jako PDF.",
+    ],
+    sections: [
+      {
+        heading: "1. Elementy skutecznego wezwania do zapłaty",
+        paragraphs: [
+          "Przedsądowe wezwanie do zapłaty jest nie tylko skutecznym narzędziem dyscyplinującym dłużnika, ale również wymogiem formalnym przed złożeniem pozwu w sądzie (art. 187 KPC wymaga wykazania próby polubownego rozwiązania sporu).",
+        ],
+        bullets: [
+          "Data i miejscowość sporządzenia oraz pełne dane wierzyciela i dłużnika (z NIP).",
+          "Dokładne wskazanie podstawy długu: numer faktury lub umowy, data wystawienia i pierwotny termin płatności.",
+          "Kwota główna do zapłaty oraz informacja o naliczaniu odsetek ustawowych za opóźnienie.",
+          "Nowy, ostateczny termin spłaty (np. 7 dni) oraz pełny 26-cyfrowy numer konta bankowego.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "spalanie-auta-i-kilometrowka-2026-jak-liczyc-koszt-trasy",
+    category: "transport-i-umowy",
+    titlePl:
+      "Jak policzyć spalanie auta (benzyna, diesel, EV) i koszt 100 km w 2026 roku?",
+    titleEn:
+      "How to Calculate Car Fuel & EV Consumption (L/100km & kWh/100km) in 2026",
+    excerptPl:
+      "Prosty wzór na realne spalanie w litrach na 100 km oraz kWh/100 km dla elektryka, jak prowadzić miesięczny dziennik tankowań i jak wycenić koszt przejazdu.",
+    excerptEn:
+      "Exact formula for L/100km and kWh/100km, trip cost calculation, and monthly fuel log PDF export.",
+    publishedAt: "2026-12-21",
+    updatedAt: "2026-12-21",
+    readMinutes: 4,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/kalkulator-spalania",
+      labelPl: "Otwórz Kalkulator Spalania i Dziennik Tankowań",
+      labelEn: "Open Fuel & EV Consumption Calculator",
+      descPl:
+        "Zapisuj tankowania (Benzyna, Diesel, LPG, EV) w przeglądarce i pobieraj miesięczny raport kosztów PDF.",
+      descEn: "Track refuels and EV charges locally and export a clean monthly PDF report.",
+    },
+    secondaryTool: {
+      href: "/kalkulator-transportu",
+      labelPl: "Kalkulator Kosztów Transportu TSL",
+    },
+    keyTakeaways: [
+      "Najdokładniejszy pomiar spalania to metoda „pod korek”: (zatankowane litry / przejechane kilometry) × 100.",
+      "Dla samochodu elektrycznego (EV) analogiczny wzór to: (zużyte kWh / przejechane km) × 100, a koszt 100 km = zużycie kWh × cena 1 kWh.",
+      "Prowadząc dziennik tankowań w CalcuPDF, po miesiącu jednym kliknięciem pobierasz gotowy raport PDF do rozliczenia trasy lub kontroli budżetu.",
+    ],
+    sections: [
+      {
+        heading: "1. Wzór na spalanie i koszt 100 km (Spalinowe vs Elektryczne)",
+        paragraphs: [
+          "Komputer pokładowy w samochodzie często zaniża rzeczywiste zużycie paliwa o 0,3–0,8 l/100 km. Aby poznać prawdziwy koszt eksploatacji auta, zatankuj do pełna, wyzeruj licznik dzienny, a przy kolejnym tankowaniu do pełna wpisz litry i przejechany dystans do kalkulatora.",
+        ],
+        table: {
+          headers: ["Typ napędu", "Wzór na zużycie / 100 km", "Przykładowy koszt 100 km"],
+          rows: [
+            ["Benzyna / Diesel (7,0 l/100 km)", "(Litry ÷ Kilometry) × 100", "7,0 × 6,40 zł = 44,80 zł"],
+            ["LPG (9,5 l/100 km)", "(Litry LPG ÷ Kilometry) × 100", "9,5 × 3,10 zł = 29,45 zł"],
+            ["Elektryk EV — ładowanie w domu (17 kWh)", "(kWh ÷ Kilometry) × 100", "17 × 1,10 zł = 18,70 zł"],
+            ["Elektryk EV — szybka ładowarka DC (17 kWh)", "(kWh ÷ Kilometry) × 100", "17 × 2,80 zł = 47,60 zł"],
+          ],
+        },
+      },
+    ],
+  },
 ];
 
 export function getBlogArticleBySlug(slug: string): BlogArticle | undefined {
