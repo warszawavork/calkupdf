@@ -310,11 +310,11 @@ export function FoxHelperWidget() {
         type="button"
         data-fox-trigger
         onClick={() => setOpen((v) => !v)}
-        className="group relative flex h-[54px] w-[54px] items-center justify-center rounded-full border-2 border-amber-400 bg-white p-1 text-slate-900 shadow-[0_12px_30px_-6px_rgba(245,158,11,0.55)] ring-4 ring-amber-400/20 transition-all duration-200 hover:scale-105 hover:ring-amber-400/40 cursor-pointer"
+        className="group relative flex h-[54px] w-[54px] items-center justify-center rounded-2xl border-2 border-amber-400/90 bg-slate-950 p-1 text-white shadow-[0_14px_32px_-8px_rgba(15,23,42,0.65)] ring-2 ring-amber-400/25 transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:border-amber-300 hover:ring-amber-400/50 cursor-pointer"
         aria-label={pl ? "Otwórz Pomocnika Liska AI" : "Open Fox AI Helper"}
         title={pl ? "Zapytaj Liska AI" : "Ask Fox AI"}
       >
-        <div className="relative h-full w-full overflow-hidden rounded-full bg-amber-50/60">
+        <div className="relative h-full w-full overflow-hidden rounded-xl bg-slate-900">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/assets/fox-logo-clickable.webp"
@@ -328,11 +328,11 @@ export function FoxHelperWidget() {
         </div>
         <span
           aria-hidden="true"
-          className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 shadow-xs"
+          className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-slate-950 bg-emerald-400 shadow-xs"
         />
         <span
           aria-hidden="true"
-          className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-1.5 py-[1px] text-[9px] font-extrabold tracking-wider text-white shadow-xs"
+          className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-md border border-slate-950 bg-gradient-to-r from-amber-400 to-orange-500 px-1.5 py-[1px] text-[9px] font-black tracking-wider text-slate-950 shadow-xs"
         >
           AI
         </span>
