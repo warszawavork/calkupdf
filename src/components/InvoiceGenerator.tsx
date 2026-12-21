@@ -90,6 +90,12 @@ import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import dynamic from "next/dynamic";
 import { InvoicePreviewA4 } from "./InvoicePreviewA4";
 import { DefaultStyleBar } from "./DefaultStyleBar";
+import {
+  CompanyEmployee,
+  loadActiveEmployeeId,
+  loadCompanyEmployees,
+  saveActiveEmployeeId,
+} from "@/lib/companyTeam";
 import { SaveToast } from "./SaveToast";
 import { ScaledA4Preview } from "./ScaledA4Preview";
 import { WatermarkConstructorModal } from "./WatermarkConstructorModal";
@@ -354,6 +360,35 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
   const [nbpNotice, setNbpNotice] = useState<string | null>(null);
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [showStampModal, setShowStampModal] = useState(false);
+  const [employees, setEmployees] = useState<CompanyEmployee[]>([]);
+  const [activeEmployeeId, setActiveEmployeeId] = useState<string>("");
+
+  useEffect(() => {
+    setEmployees(loadCompanyEmployees());
+    setActiveEmployeeId(loadActiveEmployeeId() ?? "");
+  }, []);
+
+  const handleSwitchInvoiceEmployee = (empId: string) => {
+    setActiveEmployeeId(empId);
+    saveActiveEmployeeId(empId || null);
+    const emp = employees.find((e) => e.id === empId);
+    if (!emp) return;
+    setData((prev) => ({
+      ...prev,
+      issuerName: emp.fullName,
+    }));
+    setStyle((prev) => ({
+      ...prev,
+      signatureDataUrl: emp.signatureDataUrl || prev.signatureDataUrl,
+      showSignatures: true,
+      showStamp: true,
+      stampMode: "advisor",
+      stampLine1: emp.role.toUpperCase() || "DORADCA KLIENTA",
+      stampLine2: emp.fullName,
+      stampLine3: emp.phone ? `Tel.: ${emp.phone}` : data.sellerPhone,
+      stampLine4: emp.email || data.sellerEmail,
+    }));
+  };
 
   const { canUndo, canRedo, undo, redo } = useUndoRedo({
     value: data,
@@ -1459,6 +1494,23 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                 <History className="h-3.5 w-3.5 text-amber-500" />
                 Zapisane ({history.length})
               </button>
+
+              {employees.length > 0 && (
+                <select
+                  aria-label="Aktywny doradca / wystawca"
+                  value={activeEmployeeId}
+                  onChange={(e) => handleSwitchInvoiceEmployee(e.target.value)}
+                  title="Przełącz osobę wystawiającą, podpis i pieczątkę"
+                  className="h-[34px] rounded-lg border border-sky-200 bg-sky-50/70 px-2.5 text-xs font-bold text-sky-950 focus:border-sky-500 focus:outline-none cursor-pointer"
+                >
+                  <option value="">Wystawca: Domyślny</option>
+                  {employees.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      Wystawca: {emp.fullName}
+                    </option>
+                  ))}
+                </select>
+              )}
 
             </div>
           </div>
