@@ -16,12 +16,12 @@ import {
   UserCircle2,
   Users,
 } from "lucide-react";
-import { onAuthStateChanged, User } from "firebase/auth";
+import type { User } from "firebase/auth";
 import {
-  getFirebaseAuth,
   isFirebaseConfigured,
   signInWithGoogle,
   signOutUser,
+  subscribeAuthState,
 } from "@/lib/firebase";
 import { pullCompanyFromCloud, pushCompanyToCloud } from "@/lib/cloudSync";
 import {
@@ -55,13 +55,20 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const auth = getFirebaseAuth();
-    if (!auth) return;
-    const unsub = onAuthStateChanged(auth, (nextUser) => {
-      setUser(nextUser);
+    if (!cloudReady) return;
+    let active = true;
+    let unsub: (() => void) | null = null;
+    void subscribeAuthState((nextUser) => {
+      if (active) setUser(nextUser);
+    }).then((fn) => {
+      if (active) unsub = fn;
+      else fn();
     });
-    return () => unsub();
-  }, []);
+    return () => {
+      active = false;
+      if (unsub) unsub();
+    };
+  }, [cloudReady]);
 
   const handleGoogleLogin = async () => {
     setAuthBusy(true);

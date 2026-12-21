@@ -1,6 +1,5 @@
 "use client";
 
-import { deleteDoc, doc, getDoc, setDoc } from "firebase/firestore";
 import { getFirebaseDb } from "./firebase";
 import {
   STORAGE_KEY_COMPANY,
@@ -93,7 +92,7 @@ export function applyCloudCompanySnapshot(payload: CloudCompanyPayload): void {
 }
 
 export async function pushCompanyToCloud(uid: string): Promise<{ bytes: number }> {
-  const db = getFirebaseDb();
+  const db = await getFirebaseDb();
   if (!db) throw new Error("Chmura Firebase nie jest jeszcze skonfigurowana.");
 
   const snapshot = collectLocalCompanySnapshot();
@@ -103,14 +102,16 @@ export async function pushCompanyToCloud(uid: string): Promise<{ bytes: number }
     );
   }
 
+  const { doc, setDoc } = await import("firebase/firestore");
   await setDoc(doc(db, "companies", uid), snapshot, { merge: true });
   return { bytes: snapshot.approxBytes };
 }
 
 export async function pullCompanyFromCloud(uid: string): Promise<CloudCompanyPayload | null> {
-  const db = getFirebaseDb();
+  const db = await getFirebaseDb();
   if (!db) return null;
 
+  const { doc, getDoc } = await import("firebase/firestore");
   const snap = await getDoc(doc(db, "companies", uid));
   if (!snap.exists()) return null;
   const data = snap.data() as CloudCompanyPayload;
@@ -119,7 +120,8 @@ export async function pullCompanyFromCloud(uid: string): Promise<CloudCompanyPay
 }
 
 export async function deleteCompanyCloudData(uid: string): Promise<void> {
-  const db = getFirebaseDb();
+  const db = await getFirebaseDb();
   if (!db) return;
+  const { deleteDoc, doc } = await import("firebase/firestore");
   await deleteDoc(doc(db, "companies", uid));
 }

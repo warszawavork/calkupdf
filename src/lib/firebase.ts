@@ -1,15 +1,8 @@
 "use client";
 
-import { FirebaseApp, getApps, initializeApp } from "firebase/app";
-import {
-  Auth,
-  getAuth,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signOut,
-  User,
-} from "firebase/auth";
-import { Firestore, getFirestore } from "firebase/firestore";
+import type { FirebaseApp } from "firebase/app";
+import type { Auth, User } from "firebase/auth";
+import type { Firestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
@@ -33,37 +26,50 @@ let cachedApp: FirebaseApp | null = null;
 let cachedAuth: Auth | null = null;
 let cachedDb: Firestore | null = null;
 
-export function getFirebaseApp(): FirebaseApp | null {
+export async function getFirebaseApp(): Promise<FirebaseApp | null> {
   if (typeof window === "undefined" || !isFirebaseConfigured()) return null;
   if (!cachedApp) {
+    const { getApps, initializeApp } = await import("firebase/app");
     cachedApp = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
   }
   return cachedApp;
 }
 
-export function getFirebaseAuth(): Auth | null {
-  const app = getFirebaseApp();
+export async function getFirebaseAuth(): Promise<Auth | null> {
+  const app = await getFirebaseApp();
   if (!app) return null;
   if (!cachedAuth) {
+    const { getAuth } = await import("firebase/auth");
     cachedAuth = getAuth(app);
   }
   return cachedAuth;
 }
 
-export function getFirebaseDb(): Firestore | null {
-  const app = getFirebaseApp();
+export async function getFirebaseDb(): Promise<Firestore | null> {
+  const app = await getFirebaseApp();
   if (!app) return null;
   if (!cachedDb) {
+    const { getFirestore } = await import("firebase/firestore");
     cachedDb = getFirestore(app);
   }
   return cachedDb;
 }
 
+export async function subscribeAuthState(
+  cb: (user: User | null) => void
+): Promise<() => void> {
+  const auth = await getFirebaseAuth();
+  if (!auth) return () => {};
+  const { onAuthStateChanged } = await import("firebase/auth");
+  return onAuthStateChanged(auth, cb);
+}
+
 export async function signInWithGoogle(): Promise<User> {
-  const auth = getFirebaseAuth();
+  const auth = await getFirebaseAuth();
   if (!auth) {
     throw new Error("Logowanie Google (Firebase) nie jest jeszcze skonfigurowane.");
   }
+  const { GoogleAuthProvider, signInWithPopup } = await import("firebase/auth");
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
   const cred = await signInWithPopup(auth, provider);
@@ -71,7 +77,8 @@ export async function signInWithGoogle(): Promise<User> {
 }
 
 export async function signOutUser(): Promise<void> {
-  const auth = getFirebaseAuth();
+  const auth = await getFirebaseAuth();
   if (!auth) return;
+  const { signOut } = await import("firebase/auth");
   await signOut(auth);
 }
