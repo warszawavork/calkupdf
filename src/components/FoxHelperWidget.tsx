@@ -310,15 +310,26 @@ export function FoxHelperWidget() {
         type="button"
         data-fox-trigger
         onClick={() => setOpen((v) => !v)}
-        className="group flex items-center gap-2 rounded-2xl border border-slate-800 bg-slate-950 py-1.5 pl-1.5 pr-3.5 text-white shadow-[0_14px_30px_-12px_rgba(15,23,42,0.55)] transition-all duration-200 hover:bg-slate-900 hover:-translate-y-0.5 cursor-pointer"
+        className="group relative flex h-11 w-11 items-center justify-center rounded-full border border-slate-800/90 bg-slate-950 p-1 text-white shadow-[0_12px_28px_-10px_rgba(15,23,42,0.6)] ring-2 ring-amber-400/35 transition-all duration-200 hover:scale-105 hover:ring-amber-400/75 cursor-pointer"
         aria-label={pl ? "Otwórz Pomocnika Liska AI" : "Open Fox AI Helper"}
         title={pl ? "Zapytaj Liska AI" : "Ask Fox AI"}
       >
-        <div className="relative h-8 w-8 overflow-hidden rounded-xl bg-white ring-1 ring-amber-400/60">
+        <div className="relative h-full w-full overflow-hidden rounded-full bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/fox-logo-clickable.webp" alt="Lisek 3D" width={32} height={32} loading="lazy" decoding="async" className="h-full w-full object-cover scale-110" />
+          <img
+            src="/assets/fox-logo-clickable.webp"
+            alt="Lisek 3D"
+            width={36}
+            height={36}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover scale-110"
+          />
         </div>
-        <span data-fox-label className="text-xs font-bold tracking-tight whitespace-nowrap">{pl ? "Zapytaj Liska AI" : "Ask Fox AI"}</span>
+        <span
+          aria-hidden="true"
+          className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-slate-950 bg-emerald-400"
+        />
       </button>
     </div>
   );

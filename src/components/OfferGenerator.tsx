@@ -266,6 +266,8 @@ export function OfferGenerator({
   const [rightTab, setRightTab] = useState<"preview" | "style">(
     initialMode === "custom" ? "style" : "preview"
   );
+  const [styleSubTab, setStyleSubTab] = useState<"brand" | "stamp" | "sections">("brand");
+  const [showMiniPreview, setShowMiniPreview] = useState(true);
   const [history, setHistory] = useState<SavedOfferEntry[]>([]);
   const [savedStyles, setSavedStyles] = useState<SavedStylePreset[]>([]);
   const [showHistory, setShowHistory] = useState(false);
@@ -2173,17 +2175,17 @@ export function OfferGenerator({
         </div>
 
         {/* RIGHT STICKY PANEL */}
-        <aside className="lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto lg:pr-1 pb-4 space-y-4">
+        <aside className="lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-11.5rem)] lg:overflow-y-auto lg:pr-1 pb-6 space-y-3">
           {/* Tab bar on desktop when in Custom mode (in Quick mode, always show Live A4 Preview!) */}
           {mode === "custom" ? (
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#10141B] p-1 shadow-xs">
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
               <button
                 type="button"
                 onClick={() => setRightTab("preview")}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
                   rightTab === "preview"
-                    ? "bg-slate-900 dark:bg-[#DFA44C] text-white dark:text-[#0B0D11] shadow-xs"
-                    : "text-slate-600 dark:text-[#A7B1C2] hover:text-slate-900 dark:hover:text-white"
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 <Eye className="h-3.5 w-3.5" />
@@ -2194,8 +2196,8 @@ export function OfferGenerator({
                 onClick={() => setRightTab("style")}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
                   rightTab === "style"
-                    ? "bg-slate-900 dark:bg-[#DFA44C] text-white dark:text-[#0B0D11] shadow-xs"
-                    : "text-slate-600 dark:text-[#A7B1C2] hover:text-slate-900 dark:hover:text-white"
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 <Palette className="h-3.5 w-3.5" />
@@ -2203,8 +2205,8 @@ export function OfferGenerator({
               </button>
             </div>
           ) : (
-            <div className="hidden lg:flex items-center justify-between rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-4 py-2.5 shadow-xs">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-[#F4F5F7]">
+            <div className="hidden lg:flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
                 <Eye className="h-3.5 w-3.5 text-amber-600" />
                 Podgląd A4 na żywo
               </span>
@@ -2214,23 +2216,23 @@ export function OfferGenerator({
 
           {/* LIVE A4 PREVIEW (desktop side-by-side) */}
           {(mode === "quick" || rightTab === "preview") && (
-            <div className="hidden lg:block rounded-xl border border-slate-200 dark:border-white/10 bg-slate-200/70 dark:bg-[#0C0F15] p-3">
+            <div className="hidden lg:block rounded-xl border border-slate-200 bg-slate-200/70 p-3">
               <ScaledA4Preview data={deferredData} style={deferredStyle} />
             </div>
           )}
 
-          {/* STYLE SIDEBAR (Custom mode, Style tab) */}
+          {/* STYLE SIDEBAR (Custom mode, Style tab — organized into 3 clean ergonomic sub-tabs) */}
           {mode === "custom" && rightTab === "style" && (
-            <div className="space-y-4">
-              {/* LIVE STICKY MINI-A4 VISUAL FEEDBACK CARD — shows every design tweak immediately */}
+            <div className="space-y-3">
+              {/* Collapsible Live Mini-A4 Strip (no sticky trap, no nested scrollbar!) */}
               <div
-                className={`sticky top-0 z-20 overflow-hidden rounded-2xl border bg-white/98 p-2.5 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.22)] backdrop-blur-md transition-all duration-200 ${
+                className={`overflow-hidden rounded-2xl border bg-white p-2.5 shadow-xs transition-all duration-200 ${
                   lastVisualChange
-                    ? "border-amber-400 ring-2 ring-amber-400/35"
-                    : "border-slate-200/95"
+                    ? "border-amber-400 ring-2 ring-amber-400/30"
+                    : "border-slate-200/90"
                 }`}
               >
-                <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
+                <div className="flex items-center justify-between gap-2 px-0.5">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span
                       className={`h-2 w-2 shrink-0 rounded-full ${
@@ -2240,46 +2242,92 @@ export function OfferGenerator({
                     <span className="truncate text-[11px] font-bold text-slate-800">
                       {lastVisualChange
                         ? `Zmieniono: ${lastVisualChange}`
-                        : "Podgląd zmian na żywo (A4)"}
+                        : "Podgląd zmian (A4)"}
                     </span>
                   </div>
-                  <button
-                    type="button"
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowMiniPreview((v) => !v)}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-bold text-slate-600 hover:border-slate-300 hover:text-slate-900 cursor-pointer"
+                    >
+                      {showMiniPreview ? "Zwiń" : "Pokaż"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowPdfPreviewModal(true)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-2 py-1 text-[10px] font-bold text-amber-300 transition-colors hover:bg-slate-800 cursor-pointer"
+                    >
+                      <Eye className="h-3 w-3" />
+                      Powiększ
+                    </button>
+                  </div>
+                </div>
+                {showMiniPreview && (
+                  <div
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setShowPdfPreviewModal(true)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-950 px-2 py-1 text-[10px] font-bold text-amber-300 transition-colors hover:bg-slate-800 cursor-pointer"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setShowPdfPreviewModal(true);
+                      }
+                    }}
+                    title="Kliknij, aby otworzyć pełny podgląd A4"
+                    className={`mt-2 relative h-[168px] overflow-hidden rounded-xl border border-slate-200/85 bg-slate-100/85 p-1.5 cursor-pointer group ${
+                      styleSubTab === "stamp" ? "flex items-end" : ""
+                    }`}
                   >
-                    <Eye className="h-3 w-3" />
-                    Powiększ A4
-                  </button>
-                </div>
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setShowPdfPreviewModal(true)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setShowPdfPreviewModal(true);
-                    }
-                  }}
-                  title="Kliknij, aby otworzyć pełny podgląd A4"
-                  className="max-h-[250px] overflow-y-auto rounded-xl border border-slate-200/90 bg-slate-100/90 p-2 cursor-pointer"
-                >
-                  <ScaledA4Preview data={deferredData} style={deferredStyle} />
-                </div>
+                    <div className="w-full pointer-events-none">
+                      <ScaledA4Preview data={deferredData} style={deferredStyle} />
+                    </div>
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-slate-900/15 to-transparent flex items-end justify-center pb-1">
+                      <span className="rounded-full bg-white/90 px-2 py-0.5 text-[9.5px] font-bold text-slate-700 shadow-2xs opacity-0 group-hover:opacity-100 transition-opacity">
+                        Kliknij, aby powiększyć cały A4
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
-          {/* Palette Picker with visual mini-A4 accent previews */}
+              {/* Clean 3-Category Style Sub-Tabs — everything reachable in 1 click without endless scrolling */}
+              <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200/90 bg-slate-50/90 p-1">
+                {(
+                  [
+                    { id: "brand", label: "Kolory i Logo" },
+                    { id: "stamp", label: "Pieczątka / Podpis" },
+                    { id: "sections", label: "Sekcje i Zapis" },
+                  ] as const
+                ).map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setStyleSubTab(sub.id)}
+                    className={`rounded-lg px-2 py-1.5 text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      styleSubTab === sub.id
+                        ? "bg-white text-slate-950 shadow-xs ring-1 ring-slate-200/80"
+                        : "text-slate-500 hover:text-slate-900"
+                    }`}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
+              </div>
+
+          {styleSubTab === "brand" && (
+          <>
+          {/* Compact 10-Palette Grid — all visible at once without scrolling */}
           <div className={SIDE_CARD_CLS}>
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <Palette className="h-4 w-4 text-amber-600" />
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                <Palette className="h-3.5 w-3.5 text-amber-600" />
                 Paleta kolorów oferty
               </div>
               <span className="text-[10.5px] font-semibold text-slate-400">10 stylów</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1.5">
               {STYLE_PALETTES.map((p) => {
                 const active = style.paletteId === p.id;
                 return (
@@ -2297,30 +2345,19 @@ export function OfferGenerator({
                       }));
                       announceVisualChange(`Paleta ${p.name}`);
                     }}
-                    className={`flex flex-col gap-1.5 rounded-xl border p-2 text-left text-xs font-semibold transition-all cursor-pointer ${
+                    className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition-all cursor-pointer ${
                       active
-                        ? "border-amber-500 bg-amber-50/75 text-slate-950 ring-1 ring-amber-500/40 shadow-xs"
+                        ? "border-amber-500 bg-amber-50/80 text-slate-950 ring-1 ring-amber-500/40 shadow-xs"
                         : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                     }`}
                   >
-                    {/* Mini A4 visual strip preview */}
-                    <div className="w-full overflow-hidden rounded-md border border-slate-200/80 bg-white">
-                      <div className="h-1.5 w-full" style={{ backgroundColor: p.accentColor }} />
-                      <div className="flex items-center justify-between px-1.5 py-1">
-                        <span className="h-1.5 w-8 rounded-full bg-slate-200" />
-                        <span
-                          className="h-2 w-6 rounded-[2px]"
-                          style={{ backgroundColor: p.badgeBg }}
-                        />
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/10"
-                        style={{ backgroundColor: p.accentColor }}
-                      />
-                      <span className="truncate text-[11px]">{p.name}</span>
-                    </div>
+                    <span className="flex h-5 w-7 shrink-0 flex-col overflow-hidden rounded border border-slate-200 bg-white">
+                      <span className="h-1.5 w-full" style={{ backgroundColor: p.accentColor }} />
+                      <span className="flex flex-1 items-center justify-end pr-0.5">
+                        <span className="h-1.5 w-3 rounded-[1px]" style={{ backgroundColor: p.badgeBg }} />
+                      </span>
+                    </span>
+                    <span className="truncate text-[11px]">{p.name}</span>
                   </button>
                 );
               })}
@@ -2589,10 +2626,14 @@ export function OfferGenerator({
               )}
             </div>
           </div>
+          </>
+          )}
 
-          {/* Optional Sections Toggles */}
+          {/* Optional Sections Toggles + Save Style (Sub-tab: Sekcje i Zapis) */}
+          {styleSubTab === "sections" && (
+          <>
           <div className={SIDE_CARD_CLS}>
-            <div className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#E6E9EF]">
+            <div className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-800">
               <Sliders className="h-3.5 w-3.5 text-amber-600" />
               Elementy na stronie A4
             </div>
@@ -2629,8 +2670,12 @@ export function OfferGenerator({
               ))}
             </div>
           </div>
+          </>
+          )}
 
-          {/* Company Rubber Stamp Generator */}
+          {/* Company Rubber Stamp & Signature Pad (Sub-tab: Pieczątka / Podpis) */}
+          {styleSubTab === "stamp" && (
+          <>
           <div className={`${SIDE_CARD_CLS} space-y-2.5`}>
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-800 dark:text-[#E6E9EF]">
@@ -2864,8 +2909,11 @@ export function OfferGenerator({
               }}
             />
           </div>
+          </>
+          )}
 
-          {/* Save Style to Browser & JSON Backup */}
+          {/* Save Style to Browser & JSON Backup (shown in Sekcje i Zapis) */}
+          {styleSubTab === "sections" && (
           <div className={`${SIDE_CARD_CLS} space-y-2`}>
             <button
               type="button"
@@ -2919,109 +2967,145 @@ export function OfferGenerator({
               </button>
             </div>
           </div>
+          )}
             </div>
           )}
         </aside>
       </div>
       </div>
 
-      {/* FLOATING EXECUTIVE OBSIDIAN ACTION DOCK — desktop (crisp, balanced, zero overflow) */}
+      {/* FLOATING 2-ROW EXECUTIVE OBSIDIAN ACTION DOCK — desktop (spacious, zero crowding) */}
       <div className="hidden lg:block sticky bottom-3 z-30 px-4 xl:px-6 pointer-events-none print:hidden">
-        <div className="pointer-events-auto relative mx-auto max-w-[1400px] overflow-hidden rounded-2xl border border-white/15 obsidian-2k27 backdrop-blur-xl shadow-[0_18px_44px_-14px_rgba(2,6,23,0.65)]">
+        <div className="pointer-events-auto relative mx-auto max-w-[1360px] overflow-hidden rounded-2xl border border-white/15 obsidian-2k27 backdrop-blur-xl shadow-[0_18px_44px_-14px_rgba(2,6,23,0.68)]">
           <div
             aria-hidden="true"
             className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-amber-400/55 to-transparent"
           />
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 xl:px-5">
-            {/* Left Group: Concise Core Actions */}
-            <div className="flex items-center gap-1.5">
+
+          {/* ROW 1: Workspace, Style & Live Total */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2 xl:px-5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleNewOffer}
                 title="Utwórz nową pustą ofertę"
                 aria-label="Nowa oferta"
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/7 px-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap cursor-pointer"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/7 px-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap cursor-pointer"
               >
                 <FilePlus2 className="h-3.5 w-3.5 shrink-0" />
-                <span>Nowa</span>
+                <span>Nowa oferta</span>
               </button>
+
+              {mode === "custom" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleSaveToBrowser}
+                    title="Zapisz styl w przeglądarce"
+                    aria-label="Zapisz styl"
+                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
+                  >
+                    {savedNotice ? (
+                      <Check className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                    ) : (
+                      <Save className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                    )}
+                    <span>{savedNotice ? "Styl zapisany" : "Zapisz styl"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetStyle}
+                    title="Przywróć domyślny styl"
+                    aria-label="Reset stylu"
+                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/15 hover:text-white whitespace-nowrap cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                    <span>Reset stylu</span>
+                  </button>
+                </>
+              )}
+
               <button
                 type="button"
                 data-testid="offer-save-desk-dock"
                 onClick={handleSaveOfferToHistory}
                 title="Zapisz pełną ofertę z danymi w Moim Biurku"
                 aria-label="Zapisz ofertę do Mojego Biurka"
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-500/20 px-3 text-xs font-bold text-amber-100 transition-colors hover:bg-amber-500/30 whitespace-nowrap cursor-pointer"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/20 px-3 text-xs font-bold text-amber-100 transition-colors hover:bg-amber-500/30 whitespace-nowrap cursor-pointer"
               >
                 {offerSavedNotice ? (
                   <Check className="h-3.5 w-3.5 text-amber-300 shrink-0" />
                 ) : (
                   <Save className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                 )}
-                <span>
-                  {offerSavedNotice ? "Zapisano!" : "Zapisz do Biurka"}
-                </span>
+                <span>{offerSavedNotice ? "Zapisano!" : "Zapisz do Biurka"}</span>
               </button>
+
               <button
                 type="button"
                 onClick={handleConvertToInvoice}
                 title="Przenieś dane klienta i pozycje do nowej Faktury VAT"
                 aria-label="Wystaw fakturę VAT z tej oferty"
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-2.5 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25 whitespace-nowrap cursor-pointer"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2.5 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25 whitespace-nowrap cursor-pointer"
               >
                 <Receipt className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
-                <span className="hidden xl:inline">Wystaw fakturę</span>
-                <span className="xl:hidden">Faktura</span>
+                <span>Wystaw fakturę</span>
               </button>
             </div>
 
-            {/* Right Group: Live Total + Clear Visual Divider + Export Controls */}
-            <div className="flex items-center gap-1.5 xl:gap-2">
-              <div className="flex flex-col items-end leading-tight pr-2 border-r border-white/12">
-                <span className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
-                  {data.vatExempt ? "Do zapłaty" : "Razem brutto"}
-                </span>
-                <span className="text-sm font-extrabold text-amber-300 tabular-nums whitespace-nowrap">
-                  {formattedLiveTotal} {data.currency}
-                </span>
-              </div>
+            <div className="flex items-baseline gap-2 pl-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                {data.vatExempt ? "Łącznie do zapłaty" : "Razem brutto"}
+              </span>
+              <span className="text-base font-extrabold text-amber-300 tabular-nums whitespace-nowrap">
+                {formattedLiveTotal} {data.currency}
+              </span>
+            </div>
+          </div>
+
+          {/* ROW 2: Spacious Preview, Print & Export Buttons */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 xl:px-5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 data-testid="offer-preview-pdf-dock"
                 onClick={() => setShowPdfPreviewModal(true)}
                 title="Otwórz pełny podgląd PDF A4"
                 aria-label="Podgląd PDF"
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-500/15 px-2.5 text-xs font-bold text-sky-100 transition-colors hover:bg-sky-500/25 hover:text-white whitespace-nowrap cursor-pointer"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-500/15 px-3.5 text-xs font-bold text-sky-100 transition-colors hover:bg-sky-500/25 hover:text-white whitespace-nowrap cursor-pointer"
               >
-                <Eye className="h-3.5 w-3.5 text-sky-300 shrink-0" />
-                <span>Podgląd</span>
+                <Eye className="h-4 w-4 text-sky-300 shrink-0" />
+                <span>Podgląd PDF A4</span>
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
                 title="Drukuj ofertę"
                 aria-label="Drukuj ofertę"
-                className="inline-flex h-9 w-9 xl:w-auto xl:px-2.5 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap cursor-pointer"
               >
-                <Printer className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden xl:inline">Drukuj</span>
+                <Printer className="h-4 w-4 shrink-0" />
+                <span>Drukuj</span>
               </button>
+            </div>
+
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleExportJPG}
                 disabled={exporting !== null}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white px-3 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white px-4 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
-                <ImageIcon className="h-3.5 w-3.5 shrink-0" />
-                <span>{exporting === "jpg" ? "JPG..." : "JPG"}</span>
+                <ImageIcon className="h-4 w-4 shrink-0" />
+                <span>{exporting === "jpg" ? "JPG..." : "Pobierz JPG"}</span>
               </button>
               <button
                 type="button"
                 onClick={handleExportPDF}
                 disabled={exporting !== null}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 xl:px-4 text-xs font-extrabold text-white shadow-[0_8px_20px_-6px_rgba(245,158,11,0.65)] transition-all hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_20px_-6px_rgba(245,158,11,0.65)] transition-all hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 shrink-0" />
+                <Download className="h-4 w-4 shrink-0" />
                 <span>{exporting === "pdf" ? "Generuję..." : "Pobierz PDF A4"}</span>
               </button>
             </div>
