@@ -21,11 +21,12 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const ADSENSE_CLIENT =
+  process.env.NEXT_PUBLIC_ADSENSE_CLIENT || "ca-pub-8011563163490345";
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  ...(process.env.NEXT_PUBLIC_ADSENSE_CLIENT
-    ? { other: { "google-adsense-account": process.env.NEXT_PUBLIC_ADSENSE_CLIENT } }
-    : {}),
+  other: { "google-adsense-account": ADSENSE_CLIENT },
   icons: {
     icon: [
       { url: "/assets/fox-favicon.png?v=8", type: "image/png", sizes: "128x128" },
@@ -158,6 +159,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
+        <script
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+          crossOrigin="anonymous"
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';localStorage.removeItem('calcupdf_theme_v1');}catch(e){}})();`,
