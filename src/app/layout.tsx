@@ -25,11 +25,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   icons: {
     icon: [
-      { url: "/assets/fox-favicon.png?v=7", type: "image/png", sizes: "64x64" },
-      { url: "/favicon.ico?v=7", sizes: "any" },
+      { url: "/assets/fox-favicon.png?v=8", type: "image/png", sizes: "128x128" },
+      { url: "/favicon.ico?v=8", sizes: "any" },
     ],
-    shortcut: "/favicon.ico?v=7",
-    apple: "/assets/fox-logo-3d.jpg?v=7",
+    shortcut: "/favicon.ico?v=8",
+    apple: "/apple-icon.jpg?v=8",
   },
   alternates: {
     canonical: "/",

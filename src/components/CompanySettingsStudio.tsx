@@ -44,6 +44,9 @@ import {
   saveCompanyEmployees,
 } from "@/lib/companyTeam";
 import { compressImageFileToDataUrl } from "@/lib/imageCompress";
+import type { User } from "firebase/auth";
+import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
+import { deleteCompanyCloudData, pushCompanyToCloud } from "@/lib/cloudSync";
 
 const SignaturePad = dynamic(
   () => import("./SignaturePad").then((m) => m.SignaturePad),
@@ -76,6 +79,24 @@ export function CompanySettingsStudio() {
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
   const [mfLoading, setMfLoading] = useState(false);
   const [mfNotice, setMfNotice] = useState<string | null>(null);
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [cloudBusy, setCloudBusy] = useState(false);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured()) return;
+    let active = true;
+    let unsub: (() => void) | null = null;
+    void subscribeAuthState((u) => {
+      if (active) setCloudUser(u);
+    }).then((fn) => {
+      if (active) unsub = fn;
+      else fn();
+    });
+    return () => {
+      active = false;
+      if (unsub) unsub();
+    };
+  }, []);
 
   // Row 2: Team / Employees
   const [employees, setEmployees] = useState<CompanyEmployee[]>([]);
@@ -129,13 +150,41 @@ export function CompanySettingsStudio() {
     window.setTimeout(() => setSavedBanner((curr) => (curr === msg ? null : curr)), 3000);
   };
 
-  const handleSaveCompanyAndStyle = () => {
+  const handleSaveCompanyAndStyle = async () => {
     try {
       localStorage.setItem(STORAGE_KEY_COMPANY, JSON.stringify(company));
       localStorage.setItem(STORAGE_KEY_STYLE, JSON.stringify(style));
-      flashBanner("Zapisano dane firmy i styl! Nowe oferty i faktury użyją ich automatycznie.");
+      if (cloudUser) {
+        setCloudBusy(true);
+        await pushCompanyToCloud(cloudUser.uid);
+        flashBanner("Zapisano lokalnie i zsynchronizowano z chmurą Google!");
+      } else {
+        flashBanner("Zapisano dane firmy i styl! Nowe oferty i faktury użyją ich automatycznie.");
+      }
+    } catch (err) {
+      flashBanner(
+        err instanceof Error
+          ? err.message
+          : "Nie udało się zapisać w pamięci przeglądarki."
+      );
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleDeleteCloudData = async () => {
+    if (!cloudUser) return;
+    if (!window.confirm("Czy na pewno chcesz trwale usunąć dane firmy z chmury Google (RODO Art. 17)?")) {
+      return;
+    }
+    setCloudBusy(true);
+    try {
+      await deleteCompanyCloudData(cloudUser.uid);
+      flashBanner("Usunięto trwale dane firmy z chmury Google (RODO Art. 17).");
     } catch {
-      flashBanner("Nie udało się zapisać w pamięci przeglądarki.");
+      flashBanner("Nie udało się usunąć danych z chmury.");
+    } finally {
+      setCloudBusy(false);
     }
   };
 
@@ -884,12 +933,24 @@ export function CompanySettingsStudio() {
                   </p>
                 </div>
               </div>
-              <Link
-                href="/generator-ofert"
-                className="rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600 transition-colors shrink-0"
-              >
-                Otwórz Generator Ofert →
-              </Link>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {cloudUser && (
+                  <button
+                    type="button"
+                    disabled={cloudBusy}
+                    onClick={() => void handleDeleteCloudData()}
+                    className="rounded-xl border border-red-200 bg-white px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 cursor-pointer"
+                  >
+                    Usuń dane z chmury (RODO)
+                  </button>
+                )}
+                <Link
+                  href="/generator-ofert"
+                  className="rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600 transition-colors"
+                >
+                  Otwórz Generator Ofert →
+                </Link>
+              </div>
             </div>
 
             {/* Quota Progress Bar */}
