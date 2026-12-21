@@ -72,7 +72,7 @@ const DOC_RIBBON_STYLES: Record<string, { bg: string; fg: string; accent: string
 };
 
 function renderGlyphSvg(glyph: DesktopGlyphKind, compact = false) {
-  const sizeClass = compact ? "h-9 w-9" : "h-12 w-12 sm:h-[52px] sm:w-[52px]";
+  const sizeClass = compact ? "h-11 w-11" : "h-14 w-14 sm:h-[64px] sm:w-[64px]";
 
   if (glyph.type === "folder") {
     const palette = FOLDER_FILLS[glyph.color] || FOLDER_FILLS.amber;
@@ -632,11 +632,11 @@ export const DesktopFileIcon = React.memo(function DesktopFileIcon({
               {renderGlyphSvg(glyph)}
             </div>
             <div className="w-full text-center">
-              <div className="line-clamp-2 break-words text-[12px] sm:text-[13px] font-semibold leading-snug text-slate-900 dark:text-[#F4F5F7] group-hover:text-amber-800 dark:group-hover:text-[#F5DCAB]">
+              <div className="line-clamp-2 break-words text-[13.5px] sm:text-[14.5px] font-bold leading-snug text-slate-950 group-hover:text-amber-800">
                 {title}
               </div>
               {subtitle && (
-                <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-[#9CA6B8] tabular-nums">
+                <div className="mt-0.5 truncate text-[12px] font-medium text-slate-600 tabular-nums">
                   {subtitle}
                 </div>
               )}
