@@ -5,7 +5,7 @@ export const LANG_STORAGE_KEY = "calcupdf_lang_v1";
 export const UI_TEXT = {
   pl: {
     brandSub: "Dokumenty i Kalkulatory PDF",
-    navHome: "Panel główny",
+    navHome: "Start",
     navGenerators: "Dokumenty",
     navCalculators: "Kalkulatory",
     navConfigurators: "Konfiguratory",

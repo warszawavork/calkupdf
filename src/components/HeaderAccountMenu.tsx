@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  Building2,
   Check,
   ChevronDown,
   CloudUpload,
@@ -196,11 +195,13 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
   };
 
   const activeEmp = employees.find((e) => e.id === activeEmployeeId);
-  const triggerLabel = activeEmp
-    ? activeEmp.fullName.split(" ")[0]
-    : pl
-      ? "Firma"
-      : "Company";
+  const triggerLabel = user?.displayName
+    ? user.displayName.split(" ")[0]
+    : activeEmp
+      ? activeEmp.fullName.split(" ")[0]
+      : pl
+        ? "Twoje konto"
+        : "Your Account";
 
   return (
     <div ref={wrapRef} className="relative">
@@ -208,15 +209,24 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-label={pl ? "Konto firmy, szablony i ustawienia" : "Company account, styles & settings"}
+        aria-label={pl ? "Twoje konto, logowanie i ustawienia" : "Your account, login & settings"}
         className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
           open
             ? "border-slate-900 bg-slate-950 text-white shadow-xs"
             : "border-slate-200 bg-white text-slate-800 hover:border-amber-400 hover:bg-amber-50/40"
         }`}
       >
-        <Building2 className={`h-3.5 w-3.5 shrink-0 ${open ? "text-amber-400" : "text-indigo-600"}`} />
-        <span className="hidden sm:inline max-w-[90px] truncate">{triggerLabel}</span>
+        {user?.photoURL ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={user.photoURL}
+            alt=""
+            className="h-4 w-4 rounded-full object-cover shrink-0"
+          />
+        ) : (
+          <UserCircle2 className={`h-4 w-4 shrink-0 ${open ? "text-amber-400" : "text-indigo-600"}`} />
+        )}
+        <span className="hidden sm:inline max-w-[105px] truncate">{triggerLabel}</span>
         <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
@@ -345,11 +355,11 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
                       </span>
                       {isDefault ? (
                         <span className="rounded bg-amber-400/30 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950 shrink-0">
-                          ★ Domyślny
+                          {pl ? "★ Domyślny" : "★ Default"}
                         </span>
                       ) : (
                         <span className="text-[10px] font-semibold text-slate-400 shrink-0">
-                          Ustaw
+                          {pl ? "Ustaw" : "Set"}
                         </span>
                       )}
                     </button>
@@ -400,7 +410,7 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
               className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 hover:bg-indigo-50/60 hover:text-indigo-900 transition-colors"
             >
               <Settings2 className="h-4 w-4 text-indigo-600 shrink-0" />
-              <span>{pl ? "Ustawienia Firmy, Zespół i Styl" : "Company Settings & Team"}</span>
+              <span>{pl ? "Ustawienia konta, stylu i firmy" : "Account, Style & Company Settings"}</span>
             </Link>
             <Link
               href="/ustawienia-firmy"
