@@ -565,6 +565,208 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
   },
+  {
+    slug: "oferta-handlowa-bez-vat-zwolnienie-2026",
+    category: "prawo-i-faktury",
+    titlePl:
+      "Oferta handlowa bez VAT (zwolnienie 2026) — wzór, podstawa prawna i jak ją wystawić",
+    titleEn:
+      "VAT-Exempt Commercial Quote in Poland (2026) — Template & Legal Rules",
+    excerptPl:
+      "Prowadzisz firmę zwolnioną z VAT (art. 113 ust. 1) lub działalność nierejestrowaną? Sprawdź, jak prawidłowo opisać ceny i adnotację na ofercie handlowej PDF.",
+    excerptEn:
+      "How to prepare a clean VAT-exempt commercial quote for B2B and private clients in Poland, including legal notes and pricing clarity.",
+    publishedAt: "2026-12-21",
+    updatedAt: "2026-12-21",
+    readMinutes: 5,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/generator-ofert",
+      labelPl: "Wystaw Ofertę Bez VAT w 60 sekund",
+      labelEn: "Create VAT-Exempt Quote PDF",
+      descPl:
+        "Zaznacz tryb „Zwolniony z VAT” w Generatorze Ofert — automatycznie ukryje kolumny VAT i dopisze właściwą podstawę prawną.",
+      descEn:
+        "Switch on VAT-exempt mode to hide VAT columns automatically and print clean total prices with legal annotation.",
+    },
+    secondaryTool: {
+      href: "/generator-faktur",
+      labelPl: "Faktura bez VAT / Rachunek PDF",
+    },
+    sources: [
+      "Ustawa z dnia 11 marca 2004 r. o podatku od towarów i usług (art. 113 ust. 1 i art. 43)",
+      "Ustawa z dnia 23 kwietnia 1964 r. — Kodeks cywilny (art. 66 — oferta)",
+    ],
+    keyTakeaways: [
+      "Podatnik zwolniony z VAT nie dolicza podatku i nie wpisuje na ofercie stawki „0%” — na dokumencie widnieje jedna cena końcowa oraz adnotacja o zwolnieniu z VAT.",
+      "Dla klienta prywatnego (konsumenta) nie trzeba podawać NIP klienta — wystarczy imię, nazwisko, adres i jasna cena całkowita.",
+      "Zawsze dopisz termin ważności oferty (np. 7 lub 14 dni), aby chronić się przed zmianą cen materiałów i podwykonawców.",
+    ],
+    sections: [
+      {
+        heading: "1. Czym różni się oferta bez VAT od oferty ze stawką 0%?",
+        paragraphs: [
+          "Wielu początkujących przedsiębiorców myli zwolnienie z VAT ze stawką 0%. To poważny błąd formalny: stawka 0% dotyczy wyłącznie czynnych podatników VAT (np. w eksporcie czy WDT), natomiast firma korzystająca ze zwolnienia podmiotowego (art. 113 ust. 1 ustawy o VAT) albo prowadząca działalność nierejestrowaną powinna pokazać na ofercie jedną, czytelną cenę końcową bez rozbicia na netto/VAT.",
+          "Dobrą praktyką jest umieszczenie w podsumowaniu wyraźnej adnotacji: „Sprzedawca zwolniony podmiotowo z podatku VAT (art. 113 ust. 1 ustawy o VAT)” — klient B2B od razu wie, że podana kwota jest ostateczną kwotą do zapłaty i nie musi dopłacać 23% VAT.",
+        ],
+        table: {
+          headers: ["Element na ofercie", "Czynny podatnik VAT", "Zwolniony z VAT (art. 113)"],
+          rows: [
+            ["Kolumny w tabeli pozycji", "Netto, Stawka VAT, Kwota VAT, Brutto", "Ilość, Jedn., Cena jedn., Wartość końcowa"],
+            ["Podsumowanie ceny", "Suma netto + VAT + Razem brutto", "Razem do zapłaty (bez VAT)"],
+            ["Adnotacja prawna", "Nie wymagana przy standardowych stawkach", "Podstawa zwolnienia z VAT (np. art. 113 ust. 1)"],
+            ["NIP klienta", "Zalecany dla firm B2B", "Opcjonalny (dla osób prywatnych pomiń)"],
+          ],
+        },
+      },
+      {
+        heading: "2. Co musi zawierać dobra oferta handlowa (checklista)",
+        paragraphs: [
+          "Zgodnie z art. 66 Kodeksu cywilnego oferta wiąże składającego, jeśli określa istotne postanowienia umowy. Aby uniknąć sporów z klientem, każda profesjonalna oferta A4 powinna jasno definiować zakres prac, cenę i warunki płatności.",
+        ],
+        bullets: [
+          "Dane wystawcy: nazwa firmy, NIP (jeśli posiadasz), adres, telefon i e-mail — możesz je pobrać 1 klikiem z Białej Listy MF.",
+          "Dane klienta: nazwa firmy i NIP dla B2B lub samo imię, nazwisko i adres dla osoby prywatnej.",
+          "Szczegółowa lista pozycji z jednostkami (m², szt., godz., kpl.) i krótkim opisem co jest w cenie.",
+          "Termin ważności oferty (najczęściej 7–14 dni), przewidywany czas realizacji oraz numer rachunku do zaliczki.",
+        ],
+        callout: {
+          title: "Szybki trik w CalcuPDF",
+          body: "W Generatorze Ofert CalcuPDF wystarczy zaznaczyć przełącznik „Zwolniony z VAT”, a dokument natychmiast przeliczy tabelę na jedną cenę końcową i doda czytelną podstawę prawną na wydruku PDF i JPG.",
+        },
+      },
+    ],
+  },
+  {
+    slug: "protokol-odbioru-prac-budowlanych-remontu-wzor-2026",
+    category: "budowa-i-wyceny",
+    titlePl:
+      "Protokół odbioru prac budowlanych i remontu (2026) — wzór PDF, usterki i gwarancja",
+    titleEn:
+      "Construction & Renovation Handover Protocol (2026) — PDF Template & Checklist",
+    excerptPl:
+      "Dlaczego bez podpisanego protokołu odbioru trudno odzyskać ostatnią transzę lub wyegzekwować poprawki? Sprawdź obowiązkowe punkty protokołu i wygeneruj druk A4.",
+    excerptEn:
+      "Why a signed handover protocol protects both contractor and investor: defect list, warranty dates, key handover, and ready A4 PDF.",
+    publishedAt: "2026-12-21",
+    updatedAt: "2026-12-21",
+    readMinutes: 5,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/protokol-odbioru",
+      labelPl: "Wygeneruj Protokół Odbioru Prac A4",
+      labelEn: "Create Handover Protocol A4 PDF",
+      descPl:
+        "Wpisz zakres prac, listę kontrolną, ewentualne usterki, gwarancję i dołącz zdjęcia — gotowy druk PDF z miejscem na pieczątkę.",
+      descEn:
+        "Fill scope, checklist, defects, warranty terms, and photo evidence to export a clean A4 PDF protocol.",
+    },
+    secondaryTool: {
+      href: "/generator-ofert",
+      labelPl: "Generator Ofert i Kosztorysów PDF",
+    },
+    sources: [
+      "Ustawa z dnia 23 kwietnia 1964 r. — Kodeks cywilny (art. 647–658 — umowa o roboty budowlane)",
+    ],
+    keyTakeaways: [
+      "Podpisany protokół odbioru bez zastrzeżeń jest dla wykonawcy podstawą do wystawienia faktury końcowej i uruchomienia biegu rękojmi/gwarancji.",
+      "Dla inwestora protokół z precyzyjną listą usterek i terminem ich usunięcia (np. 7 lub 14 dni) jest jedynym twardym dowodem przy sporze o poprawki.",
+      "Do protokołu warto dołączyć dokumentację zdjęciową oraz potwierdzenie przekazania kluczy, kart gwarancyjnych i instrukcji urządzeń.",
+    ],
+    sections: [
+      {
+        heading: "1. Co musi zawierać poprawny protokół odbioru robót?",
+        paragraphs: [
+          "Zarówno przy małym remoncie łazienki, jak i przy budowie domu jednorodzinnego, protokół odbioru zamyka etap prac i chroni obie strony umowy przed późniejszymi nieporozumieniami. Zgodnie z praktyką budowlaną i Kodeksem cywilnym dokument powinien jednoznacznie wskazywać datę, miejsce, strony oraz wynik odbioru.",
+        ],
+        bullets: [
+          "Numer protokołu, data i dokładny adres inwestycji / lokalu.",
+          "Dane wykonawcy (firma, NIP) oraz zamawiającego / inwestora i numer umowy lub oferty.",
+          "Szczegółowy opis odebranego zakresu prac (np. płytki, malowanie, instalacje, biały montaż).",
+          "Wynik odbioru: bez zastrzeżeń albo z listą usterek i konkretnym terminem ich usunięcia.",
+          "Okres udzielonej gwarancji (np. 24 miesiące), rozliczenie końcowe oraz podpisy obu stron.",
+        ],
+      },
+      {
+        heading: "2. Odbiór bezusterkowy vs odbiór z usterkami — jak zapisać?",
+        paragraphs: [
+          "Jeżeli wykryto drobne wady (np. brak silikonu przy wannie, rysa na listwie), nie trzeba zrywać całego odbioru. Wpisz usterki punkt po punkcie w tabeli uwag, określ konkretny termin naprawy i kwotę wstrzymaną do czasu usunięcia wad — dzięki temu inwestor ma pewność poprawek, a wykonawca jasne zasady rozliczenia.",
+        ],
+        table: {
+          headers: ["Sytuacja na budowie", "Co wpisać w protokole", "Skutek rozliczeniowy"],
+          rows: [
+            ["Prace wykonane idealnie", "„Odebrano bez zastrzeżeń i usterek”", "Podstawa do wystawienia faktury końcowej"],
+            ["Drobne usterki kosmetyczne", "Lista wad + termin naprawy (np. 7 dni)", "Możliwość zatrzymania części wynagrodzenia"],
+            ["Wady istotne (uniemożliwiają użytkowanie)", "Odmowa odbioru + dokładny opis wad + zdjęcia", "Wykonawca musi usunąć wady przed ponownym odbiorem"],
+          ],
+        },
+      },
+    ],
+  },
+  {
+    slug: "ile-kosztuje-budowa-domu-2026-etapy-kosztorys",
+    category: "budowa-i-wyceny",
+    titlePl:
+      "Ile kosztuje budowa domu 100 m² w 2026 roku? Etapy, media, przyłącza i kosztorys PDF",
+    titleEn:
+      "House Construction Costs in Poland (2026) — 6 Stages, Utilities & Budget PDF",
+    excerptPl:
+      "Działka, papierologia, przyłącza mediów (prąd, woda, studnia, szambo/oczyszczalnia), fundament, stan surowy, ogrodzenie i wykończenie — realny budżet budowy z rezerwą.",
+    excerptEn:
+      "Complete 6-stage breakdown of house building costs including land, permits, utilities, shell, fence, and finishing.",
+    publishedAt: "2026-12-21",
+    updatedAt: "2026-12-21",
+    readMinutes: 7,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/kalkulator-budowy-domu",
+      labelPl: "Policz Budżet Budowy Domu 2026 (PDF)",
+      labelEn: "Open House Construction Budget Calculator",
+      descPl:
+        "Rozpisz wszystkie 6 etapów budowy (od działki i mediów po płot i wykończenie), dodaj rezerwę 10–15% i pobierz gotowy raport A4.",
+      descEn:
+        "Plan all 6 building stages with per-m² metrics, contingency reserve, and downloadable A4 budget sheet.",
+    },
+    secondaryTool: {
+      href: "/kalkulator-plytek",
+      labelPl: "Kalkulator Płytek 3D + Wykończenie",
+    },
+    keyTakeaways: [
+      "Ukryte koszty poza samym budynkiem (geodeta, adaptacja projektu, przyłącza prądu i wody, szambo/oczyszczalnia, ogrodzenie) potrafią pochłonąć 80 000 – 160 000 zł jeszcze przed wykończeniem.",
+      "Bezpieczny budżet inwestora zawsze zawiera rezerwę finansową 10–15% na nieprzewidziane prace ziemne i zmiany cen materiałów.",
+      "Porównuj oferty wykonawców nie tylko po cenie za m², ale po pełnym zakresie prac (materiał + robocizna + transport).",
+    ],
+    sections: [
+      {
+        heading: "1. Sześć etapów budżetu budowy domu (o czym inwestorzy zapominają)",
+        paragraphs: [
+          "Większość katalogów projektów podaje wyłącznie szacunkowy koszt wybudowania samej bryły domu w stanie surowym lub deweloperskim. W rzeczywistości kompletna inwestycja składa się z 6 odrębnych etapów, a pominięcie kosztów przyłączy i zagospodarowania działki jest najczęstszą przyczyną przekroczenia kredytu.",
+        ],
+        table: {
+          headers: ["Etap inwestycji", "Główne pozycje kosztowe", "Udział w budżecie"],
+          rows: [
+            ["1. Działka i formalności", "Zakup działki, notariusz, PCC, geodeta, projekt i adaptacja", "15–30%"],
+            ["2. Przyłącza i media", "Prąd, woda / studnia głębinowa, szambo lub oczyszczalnia, gaz/pompa ciepła", "8–15%"],
+            ["3. Fundament i stan surowy", "Roboty ziemne, płyta fundamentowa/ławy, ściany, strop, dach", "25–30%"],
+            ["4. Stan deweloperski", "Okna, drzwi, tynki, wylewki, ocieplenie, instalacje elektr./wod-kan", "20–25%"],
+            ["5. Wykończenie wnętrz", "Płytki, panele, farby, łazienki, kuchnia, oświetlenie", "15–20%"],
+            ["6. Ogrodzenie i ogród", "Płot, brama, podjazd z kostki, taras i niwelacja terenu", "5–10%"],
+          ],
+        },
+      },
+      {
+        heading: "2. Jak kontrolować koszty na każdym etapie budowy",
+        paragraphs: [
+          "Najlepszą metodą kontroli budżetu jest rozpisanie każdego etapu w osobnym kosztorysie jeszcze przed wyborem pierwszej ekipy. Zbieraj pisemne oferty A4 od minimum 3 wykonawców na ten sam zakres i zawsze spisuj protokół odbioru prac przed wypłatą ostatniej transzy.",
+        ],
+        bullets: [
+          "Ustal koszt w przeliczeniu na 1 m² powierzchni użytkowej — łatwo porównasz go ze średnią rynkową w Twoim województwie.",
+          "Zapisz swój kosztorys budowy jako PDF A4 w CalcuPDF i aktualizuj go po zakończeniu każdego etapu.",
+          "Pamiętaj o osobnym policzeniu płytek, kleju, paneli i farby z 10–15% zapasem przed zamówieniem wykończeniówki.",
+        ],
+      },
+    ],
+  },
 ];
 
 export function getBlogArticleBySlug(slug: string): BlogArticle | undefined {

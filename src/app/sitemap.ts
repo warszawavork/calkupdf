@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/siteConfig";
 import { POLISH_DOC_TEMPLATES } from "@/data/polishDocuments";
 import { BLOG_ARTICLES } from "@/data/blogArticles";
 
-const LAST_MODIFIED = new Date("2026-12-20T00:00:00Z");
+const LAST_MODIFIED = new Date("2026-12-21T00:00:00Z");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = SITE_URL;
@@ -63,6 +63,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/ustawienia-firmy`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.75,
     },
     {
       url: `${baseUrl}/kalkulator-plytek`,
