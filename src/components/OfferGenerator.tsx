@@ -74,6 +74,12 @@ import { ScaledA4Preview } from "./ScaledA4Preview";
 import { AdSlot } from "./AdSlot";
 import { BookOpen } from "lucide-react";
 import { CatalogItem, loadCatalogItems } from "@/lib/catalog";
+import {
+  CompanyEmployee,
+  loadActiveEmployeeId,
+  loadCompanyEmployees,
+  saveActiveEmployeeId,
+} from "@/lib/companyTeam";
 import { useGeneratorShortcuts } from "@/lib/useGeneratorShortcuts";
 import { useUndoRedo } from "@/lib/useUndoRedo";
 import { MobileGeneratorBar } from "./MobileGeneratorBar";
@@ -292,6 +298,31 @@ export function OfferGenerator({
   } | null>(null);
   const [catalogItems, setCatalogItems] = useState<CatalogItem[]>([]);
   const [showCatalogModal, setShowCatalogModal] = useState(false);
+  const [employees, setEmployees] = useState<CompanyEmployee[]>([]);
+  const [activeEmployeeId, setActiveEmployeeId] = useState<string>("");
+
+  useEffect(() => {
+    setEmployees(loadCompanyEmployees());
+    setActiveEmployeeId(loadActiveEmployeeId() ?? "");
+  }, []);
+
+  const handleSwitchOfferEmployee = (empId: string) => {
+    setActiveEmployeeId(empId);
+    saveActiveEmployeeId(empId || null);
+    const emp = employees.find((e) => e.id === empId);
+    if (!emp) return;
+    setStyle((prev) => ({
+      ...prev,
+      signatureDataUrl: emp.signatureDataUrl || prev.signatureDataUrl,
+      showSignatures: true,
+      showStamp: true,
+      stampMode: "advisor",
+      stampLine1: emp.role.toUpperCase() || "DORADCA KLIENTA",
+      stampLine2: emp.fullName,
+      stampLine3: emp.phone ? `Tel.: ${emp.phone}` : data.contactPhone,
+      stampLine4: emp.email || data.contactEmail,
+    }));
+  };
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [showStampModal, setShowStampModal] = useState(false);
   const [showPdfPreviewModal, setShowPdfPreviewModal] = useState(false);
@@ -1184,6 +1215,23 @@ export function OfferGenerator({
             <History className="h-3.5 w-3.5 text-amber-500" />
             Zapisane ({history.length})
           </button>
+
+          {employees.length > 0 && (
+            <select
+              aria-label="Aktywny doradca / pracownik"
+              value={activeEmployeeId}
+              onChange={(e) => handleSwitchOfferEmployee(e.target.value)}
+              title="Przełącz podpis i pieczątkę aktywnego doradcy"
+              className="h-[34px] rounded-lg border border-sky-200 bg-sky-50/70 px-2.5 text-xs font-bold text-sky-950 focus:border-sky-500 focus:outline-none cursor-pointer"
+            >
+              <option value="">Doradca: Domyślny</option>
+              {employees.map((emp) => (
+                <option key={emp.id} value={emp.id}>
+                  Doradca: {emp.fullName}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
 
