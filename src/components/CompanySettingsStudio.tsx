@@ -851,35 +851,74 @@ export function CompanySettingsStudio() {
         )}
       </section>
 
-      {/* ROW 4: CLOUD SYNC & RODO ROADMAP CARD (AMBER) */}
-      <section className="rounded-2xl border border-amber-200/90 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-50/50 via-white to-slate-50/60 p-5 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-              <Cloud className="h-5 w-5" />
+      {/* ROW 4: CLOUD STORAGE QUOTA METER & RODO CARD (AMBER) */}
+      {(() => {
+        const logoBytes = style.logoDataUrl ? style.logoDataUrl.length : 0;
+        const sigBytes =
+          (style.signatureDataUrl ? style.signatureDataUrl.length : 0) +
+          employees.reduce((s, e) => s + (e.signatureDataUrl ? e.signatureDataUrl.length : 0), 0);
+        const catalogBytes = JSON.stringify(catalog).length;
+        const metaBytes = JSON.stringify(company).length + JSON.stringify(employees).length;
+        const totalBytes = logoBytes + sigBytes + catalogBytes + metaBytes;
+        const quotaBytes = 10 * 1024 * 1024; // 10 MB Free Cloud Quota
+        const usedPct = Math.min(100, Math.max(1, Math.round((totalBytes / quotaBytes) * 100)));
+        const fmtSize = (b: number) =>
+          b >= 1024 * 1024 ? `${(b / (1024 * 1024)).toFixed(2)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+
+        return (
+          <section className="rounded-2xl border border-amber-200/90 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-50/50 via-white to-slate-50/60 p-5 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                  <Cloud className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-extrabold text-slate-950 flex flex-wrap items-center gap-2">
+                    Miejsce Twojej Firmy (Chmura Ustawień + Dokumenty Lokalne)
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                      <ShieldCheck className="h-3 w-3 text-emerald-600" /> Zgodne z RODO (UE)
+                    </span>
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-600 max-w-2xl">
+                    Logo, pieczątki, podpisy pracowników i katalog usług gotowe do synchronizacji z kontem Google (Neon UE + Cloudflare R2). Dokumenty PDF pozostają prywatnie w Twojej przeglądarce.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/generator-ofert"
+                className="rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600 transition-colors shrink-0"
+              >
+                Otwórz Generator Ofert →
+              </Link>
             </div>
-            <div>
-              <h3 className="text-sm sm:text-base font-extrabold text-slate-950 flex items-center gap-2">
-                Synchronizacja Chmurowa Firmy (Neon UE + Cloudflare R2)
-                <span className="inline-flex items-center gap-1 rounded-full bg-white border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                  <ShieldCheck className="h-3 w-3 text-emerald-600" /> Gotowe pod RODO
+
+            {/* Quota Progress Bar */}
+            <div className="rounded-xl border border-slate-200/80 bg-white p-3.5 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-slate-800">
+                  Zajęte miejsce pakietu firmy:{" "}
+                  <span className="text-indigo-700 tabular-nums">{fmtSize(totalBytes)}</span>{" "}
+                  <span className="text-slate-400 font-medium">/ 10 MB (Plan Darmowy)</span>
                 </span>
-              </h3>
-              <p className="mt-0.5 text-xs text-slate-600 max-w-2xl">
-                Obecnie pracujesz w bezpiecznym trybie lokalnym (100% danych w Twojej przeglądarce). Struktura firmy, pracowników i katalogu jest już gotowa do podpięcia konta w chmurze, aby zespół korzystał z tych samych danych na telefonie i komputerze.
-              </p>
+                <span className="font-extrabold text-emerald-700 tabular-nums">
+                  {usedPct}% wykorzystane
+                </span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-500 transition-all duration-300"
+                  style={{ width: `${usedPct}%` }}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-slate-500 tabular-nums">
+                <span>Logo: <strong className="text-slate-700">{fmtSize(logoBytes)}</strong></span>
+                <span>Podpisy zespołu: <strong className="text-slate-700">{fmtSize(sigBytes)}</strong></span>
+                <span>Katalog ({catalog.length} poz.): <strong className="text-slate-700">{fmtSize(catalogBytes)}</strong></span>
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/generator-ofert"
-              className="rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600 transition-colors"
-            >
-              Otwórz Generator Ofert →
-            </Link>
-          </div>
-        </div>
-      </section>
+          </section>
+        );
+      })()}
     </div>
   );
 }
