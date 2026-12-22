@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiSecurityHeaders, createRequestId } from "@/lib/apiSecurity";
+import {
+  apiSecurityHeaders,
+  checkRateLimit,
+  createRequestId,
+  getClientIp,
+  rateLimitHeaders,
+} from "@/lib/apiSecurity";
 import {
   parseTallyWebhookPayload,
   toFirestoreRestDocument,
@@ -9,14 +15,14 @@ import {
 const FIREBASE_PROJECT_ID =
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "calcupdf-d0a22";
 
+const MAX_WEBHOOK_BYTES = 256 * 1024;
+const WEBHOOK_LIMIT_PER_MIN = 30;
+
 export async function GET() {
   const requestId = createRequestId();
   return NextResponse.json(
     {
       ok: true,
-      endpoint: "/api/tally-webhook",
-      project: FIREBASE_PROJECT_ID,
-      signatureVerification: Boolean(process.env.TALLY_WEBHOOK_SECRET),
       requestId,
     },
     { status: 200, headers: apiSecurityHeaders(requestId) }
@@ -25,25 +31,63 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const requestId = createRequestId();
-  const headers = apiSecurityHeaders(requestId);
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(`tally:${ip}`, WEBHOOK_LIMIT_PER_MIN, 60_000);
+  const headers = apiSecurityHeaders(
+    requestId,
+    rateLimitHeaders(rl, WEBHOOK_LIMIT_PER_MIN)
+  );
+
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Too many webhook requests", requestId },
+      { status: 429, headers }
+    );
+  }
+
+  const signingSecret = process.env.TALLY_WEBHOOK_SECRET || "";
+  if (!signingSecret && process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Webhook endpoint is disabled until TALLY_WEBHOOK_SECRET is configured.",
+        requestId,
+      },
+      { status: 503, headers }
+    );
+  }
+
+  const contentLength = Number(req.headers.get("content-length") || "0");
+  if (Number.isFinite(contentLength) && contentLength > MAX_WEBHOOK_BYTES) {
+    return NextResponse.json(
+      { ok: false, error: "Payload too large", requestId },
+      { status: 413, headers }
+    );
+  }
 
   let rawBody = "";
   try {
     rawBody = await req.text();
   } catch {
     return NextResponse.json(
-      { ok: false, error: "Invalid request body" },
+      { ok: false, error: "Invalid request body", requestId },
       { status: 400, headers }
     );
   }
 
-  const signingSecret = process.env.TALLY_WEBHOOK_SECRET || "";
+  if (new TextEncoder().encode(rawBody).byteLength > MAX_WEBHOOK_BYTES) {
+    return NextResponse.json(
+      { ok: false, error: "Payload too large", requestId },
+      { status: 413, headers }
+    );
+  }
+
   if (signingSecret) {
     const sig = req.headers.get("tally-signature");
     const valid = await verifyTallySignature(rawBody, sig, signingSecret);
     if (!valid) {
       return NextResponse.json(
-        { ok: false, error: "Invalid Tally webhook signature" },
+        { ok: false, error: "Invalid Tally webhook signature", requestId },
         { status: 401, headers }
       );
     }
@@ -54,7 +98,7 @@ export async function POST(req: NextRequest) {
     parsedJson = JSON.parse(rawBody);
   } catch {
     return NextResponse.json(
-      { ok: false, error: "Malformed JSON payload" },
+      { ok: false, error: "Malformed JSON payload", requestId },
       { status: 400, headers }
     );
   }
@@ -62,7 +106,7 @@ export async function POST(req: NextRequest) {
   const record = parseTallyWebhookPayload(parsedJson);
   if (!record) {
     return NextResponse.json(
-      { ok: false, error: "Unsupported Tally payload (missing data.formId)" },
+      { ok: false, error: "Unsupported Tally payload (missing data.formId)", requestId },
       { status: 400, headers }
     );
   }
@@ -81,12 +125,11 @@ export async function POST(req: NextRequest) {
     });
 
     if (!fsRes.ok && fsRes.status !== 409) {
-      const errText = await fsRes.text().catch(() => "");
       return NextResponse.json(
         {
           ok: false,
           error: `Firestore write failed (${fsRes.status})`,
-          details: errText.slice(0, 300),
+          requestId,
         },
         { status: 502, headers }
       );
@@ -103,11 +146,12 @@ export async function POST(req: NextRequest) {
       },
       { status: 200, headers }
     );
-  } catch (err) {
+  } catch {
     return NextResponse.json(
       {
         ok: false,
-        error: err instanceof Error ? err.message : "Network error writing to Firestore",
+        error: "Network error writing to Firestore",
+        requestId,
       },
       { status: 502, headers }
     );

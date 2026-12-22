@@ -8,7 +8,6 @@ import { ToolLoadingSkeleton } from "@/components/ToolLoadingSkeleton";
 import type { OfferMode } from "@/components/OfferGenerator";
 import type { InvoiceSubtypeId } from "@/components/InvoiceGenerator";
 import { SiteFooter } from "@/components/SiteFooter";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { FoxMascot } from "@/components/FoxMascot";
 
 const OfferGenerator = dynamic(
@@ -1158,7 +1157,6 @@ export default function Home() {
       </main>
 
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }

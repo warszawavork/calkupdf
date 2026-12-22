@@ -118,4 +118,41 @@ describe("ksefXml FA(3) draft builder", () => {
     assert.equal(validation.valid, true);
     assert.equal(validation.summary.buyerNipValid, true);
   });
+
+  it("emits FA(3) compliant P_12 np II / np I and PMarzy choice tags", () => {
+    const euSvc = sampleInvoice({
+      euMode: "eu-services",
+      buyerNip: "DE123456789",
+      items: [{ id: "1", name: "SaaS consulting", qty: 1, unit: "usł.", netPrice: 500, vatRate: "np" }],
+    });
+    const euSvcXml = buildKsefFa3Xml(euSvc, computeInvoiceSummary(euSvc));
+    assert.ok(euSvcXml.includes("<P_12>np II</P_12>"));
+    assert.ok(euSvcXml.includes("<P_13_9>500.00</P_13_9>"));
+
+    const otherNp = sampleInvoice({
+      euMode: "none",
+      items: [{ id: "1", name: "Export service", qty: 1, unit: "usł.", netPrice: 300, vatRate: "np" }],
+    });
+    const otherNpXml = buildKsefFa3Xml(otherNp, computeInvoiceSummary(otherNp));
+    assert.ok(otherNpXml.includes("<P_12>np I</P_12>"));
+
+    const marginUsed = sampleInvoice({
+      subtype: "margin-invoice",
+      marginScheme: "used-goods",
+      items: [{ id: "1", name: "Auto używane", qty: 1, unit: "szt.", netPrice: 10000, vatRate: 0 }],
+    });
+    const marginUsedXml = buildKsefFa3Xml(marginUsed, computeInvoiceSummary(marginUsed));
+    assert.ok(marginUsedXml.includes("<P_PMarzy_3_1>1</P_PMarzy_3_1>"));
+    assert.ok(!marginUsedXml.includes("<P_PMarzyOpis>"));
+    assert.ok(!marginUsedXml.includes("<P_12>"));
+
+    const marginTour = sampleInvoice({
+      subtype: "margin-invoice",
+      marginScheme: "tourism",
+      items: [{ id: "1", name: "Wycieczka", qty: 1, unit: "szt.", netPrice: 2000, vatRate: 0 }],
+    });
+    assert.ok(
+      buildKsefFa3Xml(marginTour, computeInvoiceSummary(marginTour)).includes("<P_PMarzy_2>1</P_PMarzy_2>")
+    );
+  });
 });

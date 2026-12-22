@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { SiteFooter } from "@/components/SiteFooter";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { PolishDocumentGenerator } from "@/components/PolishDocumentGenerator";
 import {
   getPolishDocTemplate,
@@ -64,7 +63,6 @@ export default function PolishDocumentDetailPage({ params }: PageProps) {
         </Suspense>
       </main>
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }

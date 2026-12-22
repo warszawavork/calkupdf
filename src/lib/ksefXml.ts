@@ -1,4 +1,4 @@
-import { InvoiceData, MARGIN_SCHEME_LABELS } from "@/types/invoice";
+import { InvoiceData } from "@/types/invoice";
 import { InvoiceSummary, parseEuVatId, validateNip, validatePolishIban } from "./invoiceMath";
 
 function escapeXml(value: string): string {
@@ -25,10 +25,31 @@ function mapCurrencyToIso(currency: string): string {
   return "PLN";
 }
 
-function mapTaxRateToKsef(rate: number | "zw" | "np"): string {
+function mapTaxRateToKsef(
+  rate: number | "zw" | "np",
+  euMode?: InvoiceData["euMode"],
+  reverseCharge?: boolean
+): string {
   if (rate === "zw") return "zw";
-  if (rate === "np") return "np";
+  if (rate === "np") {
+    return euMode === "eu-services" ? "np II" : "np I";
+  }
+  if (reverseCharge && rate === 0 && !euMode) return "oo";
   return String(rate);
+}
+
+function buildMarginTagXml(marginScheme: InvoiceData["marginScheme"]): string {
+  switch (marginScheme) {
+    case "tourism":
+      return "      <PMarzy>\n        <P_PMarzy>1</P_PMarzy>\n        <P_PMarzy_2>1</P_PMarzy_2>\n      </PMarzy>";
+    case "art":
+      return "      <PMarzy>\n        <P_PMarzy>1</P_PMarzy>\n        <P_PMarzy_3_2>1</P_PMarzy_3_2>\n      </PMarzy>";
+    case "antiques":
+      return "      <PMarzy>\n        <P_PMarzy>1</P_PMarzy>\n        <P_PMarzy_3_3>1</P_PMarzy_3_3>\n      </PMarzy>";
+    case "used-goods":
+    default:
+      return "      <PMarzy>\n        <P_PMarzy>1</P_PMarzy>\n        <P_PMarzy_3_1>1</P_PMarzy_3_1>\n      </PMarzy>";
+  }
 }
 
 function resolveRodzajFaktury(subtype: InvoiceData["subtype"]): string {
@@ -151,7 +172,9 @@ export function buildKsefFa3Xml(
   const rate5 = summary.vatSummaryByRate.find((r) => r.label === "5%");
   const rate0 = summary.vatSummaryByRate.find((r) => r.label === "0%");
   const rateZw = summary.vatSummaryByRate.find((r) => r.label === "zw.");
-  const rateNp = summary.vatSummaryByRate.find((r) => r.label === "np");
+  const rateNp = summary.vatSummaryByRate.find(
+    (r) => r.label === "np." || r.label === "np"
+  );
 
   const summaryLines: string[] = [];
   if (!isMargin) {
@@ -186,7 +209,9 @@ export function buildKsefFa3Xml(
 
   const linesXml = summary.rows
     .map((r, idx) => {
-      const rateTag = isMargin ? "np" : mapTaxRateToKsef(r.effectiveVatRate);
+      const rateTag = isMargin
+        ? null
+        : mapTaxRateToKsef(r.effectiveVatRate, data.euMode, data.reverseCharge);
       return [
         "    <FaWiersz>",
         `      <NrWierszaFa>${idx + 1}</NrWierszaFa>`,
@@ -195,9 +220,11 @@ export function buildKsefFa3Xml(
         `      <P_8B>${r.qty}</P_8B>`,
         `      <P_9A>${r.unitNet.toFixed(2)}</P_9A>`,
         `      <P_11>${r.net.toFixed(2)}</P_11>`,
-        `      <P_12>${rateTag}</P_12>`,
+        rateTag ? `      <P_12>${rateTag}</P_12>` : "",
         "    </FaWiersz>",
-      ].join("\n");
+      ]
+        .filter(Boolean)
+        .join("\n");
     })
     .join("\n");
 
@@ -224,9 +251,6 @@ export function buildKsefFa3Xml(
     buyerNipValidation?.isForeignEuVat && buyerParsedEu.isValidEuPrefix
   );
   const buyerCountryCode = isForeignEuBuyer ? buyerParsedEu.countryCode : "PL";
-  const marginLabel = isMargin
-    ? MARGIN_SCHEME_LABELS[data.marginScheme || "used-goods"]
-    : "";
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -283,7 +307,7 @@ export function buildKsefFa3Xml(
       : "        <P_19N>1</P_19N>",
     "      </Zwolnienie>",
     isMargin
-      ? `      <PMarzy>\n        <P_PMarzy>1</P_PMarzy>\n        <P_PMarzyOpis>${escapeXml(marginLabel)}</P_PMarzyOpis>\n      </PMarzy>`
+      ? buildMarginTagXml(data.marginScheme)
       : "      <PMarzy>\n        <P_PMarzyN>1</P_PMarzyN>\n      </PMarzy>",
     "    </Adnotacje>",
     `    <RodzajFaktury>${resolveRodzajFaktury(data.subtype)}</RodzajFaktury>`,

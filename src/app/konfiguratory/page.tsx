@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { SiteFooter } from "@/components/SiteFooter";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { AdSlot } from "@/components/AdSlot";
 import { KonfiguratoryHubView } from "@/components/KonfiguratoryHubView";
 
@@ -27,7 +26,6 @@ export default function KonfiguratoryHubPage() {
       </main>
 
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }

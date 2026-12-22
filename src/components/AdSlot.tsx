@@ -3,7 +3,11 @@
 import React, { useEffect, useState } from "react";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 
-const CONSENT_KEY = "calcupdf_consent_v1";
+import {
+  ConsentLevel,
+  isGlobalPrivacyControlEnabled,
+  readStoredConsent,
+} from "@/lib/consent";
 
 interface AdSlotProps {
   variant?: "leaderboard" | "rectangle";
@@ -11,13 +15,11 @@ interface AdSlotProps {
   className?: string;
 }
 
-type ConsentLevel = "all" | "essential" | "unset";
-
 /**
  * CLS-safe, GDPR & Google AdSense policy-compliant ad container.
  * - Clearly labeled REKLAMA / ADVERTISEMENT in active language.
  * - Generous spacing away from interactive controls.
- * - Reflects live consent state from calcupdf_consent_v1 + Consent Mode v2.
+ * - Reflects live consent state from calcupdf_consent_v2 + Consent Mode v2 + GPC.
  */
 export function AdSlot({
   variant = "leaderboard",
@@ -37,12 +39,15 @@ export function AdSlot({
           if (savedLang === "en" || savedLang === "pl") setLang(savedLang);
         }
 
-        const raw = localStorage.getItem(CONSENT_KEY);
-        if (!raw) {
+        if (isGlobalPrivacyControlEnabled()) {
+          setConsent("essential");
+          return;
+        }
+        const stored = readStoredConsent();
+        if (!stored) {
           setConsent("unset");
         } else {
-          const parsed = JSON.parse(raw) as { level?: string };
-          setConsent(parsed.level === "all" ? "all" : "essential");
+          setConsent(stored.ads ? "all" : "essential");
         }
       } catch {
         setConsent("unset");

@@ -9,8 +9,8 @@ export const UI_TEXT = {
     navGenerators: "Dokumenty",
     navCalculators: "Kalkulatory",
     navConfigurators: "Konfiguratory",
-    browserBadge: "100% w przeglądarce · Bez rejestracji",
-    heroBadge: "Darmowe narzędzia biznesowe · 100% w przeglądarce",
+    browserBadge: "Local-First · Bez rejestracji",
+    heroBadge: "Darmowe narzędzia biznesowe · Local-First",
     heroTitle1: "Twórz dokumenty i kalkulacje ",
     heroTitleAccent: "prosto do PDF i JPG",
     heroSubtitle:
@@ -129,7 +129,7 @@ export const UI_TEXT = {
     invHubBadge: "Shared A4 PDF/JPG Engine · 9 Live Types + KSeF",
     invHubHeading: "Which invoice or sales document do you need?",
     invHubSub:
-      "Choose a document type — all generate crisp A4 PDF & JPG files 100% locally in your browser.",
+      "Choose a document type — all generate crisp A4 PDF & JPG files with Local-First browser drafts.",
     openGenerator: "Open generator",
   },
 } as const;

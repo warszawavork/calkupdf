@@ -159,21 +159,21 @@ export async function POST(req: Request) {
     }
   }
 
-  logApiEvent("info", "/api/contact", requestId, "Contact submission accepted (no mail key)", {
+  logApiEvent("warn", "/api/contact", requestId, "Contact submission not delivered (RESEND_API_KEY missing)", {
     topic,
     messageLength: message.length,
   });
 
   return NextResponse.json(
     {
-      ok: true,
+      ok: false,
       delivered: false,
       requestId,
-      note:
+      error:
         lang === "en"
-          ? "Message validated and recorded. Direct mail relay is not configured in this environment — you can also email kontakt@calcupdf.com."
-          : "Wiadomość została przyjęta i zweryfikowana. Wysyłka SMTP/Resend nie jest jeszcze skonfigurowana w tym środowisku — możesz też napisać na kontakt@calcupdf.com.",
+          ? "Web form mail relay is not active right now. To make sure your request (including GDPR or DSA notices) reaches us, please email kontakt@calcupdf.com directly."
+          : "Wysyłka przez formularz nie jest obecnie aktywna w tym środowisku. Aby Twoje zgłoszenie (w tym RODO lub DSA) na pewno do nas dotarło, napisz bezpośrednio na kontakt@calcupdf.com.",
     },
-    { status: 200, headers }
+    { status: 503, headers }
   );
 }

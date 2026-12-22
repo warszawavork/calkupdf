@@ -3300,7 +3300,8 @@ export function OfferGenerator({
               <p>
                 Standardowa ważność oferty to 7–30 dni — chroni przed wzrostem cen materiałów.
                 Możesz dodać logo (PNG, JPG, SVG), dopasować paletę kolorów, pieczątkę i podpis.
-                Wszystkie dane zostają wyłącznie w Twojej przeglądarce bez rejestracji.
+                W trybie gościa szkice zapisują się lokalnie w przeglądarce (bez rejestracji);
+                generowanie wektorowego PDF używa opcjonalnie /api/pdf.
               </p>
             </div>
           </div>

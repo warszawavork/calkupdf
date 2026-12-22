@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { RelatedSeoCluster } from "@/components/RelatedSeoCluster";
 import { ToolGuide } from "@/components/ToolGuide";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { TileCalcClient } from "./TileCalcClient";
 
 export const metadata: Metadata = {
@@ -25,7 +24,6 @@ export default function KalkulatorPlytekPage() {
 
       <RelatedSeoCluster cluster="construction" currentHref="/kalkulator-plytek" />
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }

@@ -3,14 +3,20 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Mail, Scale, ShieldCheck, Wrench } from "lucide-react";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { SiteFooter } from "@/components/SiteFooter";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { ContactFormClient } from "@/components/ContactFormClient";
 
 export const metadata: Metadata = {
   title: "O nas, Redakcja i Kontakt — CalcuPDF",
   description:
     "Poznaj zespół, misję, standardy merytoryczne i politykę prywatności Local-First serwisu CalcuPDF. Kontakt w sprawach technicznych, redakcyjnych i RODO: kontakt@calcupdf.com.",
-  alternates: { canonical: "/kontakt" },
+  alternates: {
+    canonical: "/kontakt",
+    languages: {
+      pl: "/kontakt",
+      en: "/en/contact",
+      "x-default": "/en/contact",
+    },
+  },
 };
 
 export default function ContactPage() {
@@ -155,7 +161,6 @@ export default function ContactPage() {
       </main>
 
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }

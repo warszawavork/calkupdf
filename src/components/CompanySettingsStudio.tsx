@@ -49,7 +49,11 @@ import {
 } from "@/lib/companyTeam";
 import { compressImageFileToDataUrl } from "@/lib/imageCompress";
 import type { User } from "firebase/auth";
-import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
+import {
+  deleteCurrentAuthAccount,
+  isFirebaseConfigured,
+  subscribeAuthState,
+} from "@/lib/firebase";
 import { deleteCompanyCloudData, pushCompanyToCloud } from "@/lib/cloudSync";
 import { WatermarkConstructorModal } from "./WatermarkConstructorModal";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
@@ -211,7 +215,11 @@ export function CompanySettingsStudio() {
 
   const handleDeleteCloudData = async () => {
     if (!cloudUser) return;
-    if (!window.confirm("Czy na pewno chcesz trwale usunąć dane firmy z chmury Google (RODO Art. 17)?")) {
+    if (
+      !window.confirm(
+        "Czy na pewno chcesz trwale usunąć dane firmy z chmury Google (RODO Art. 17)?"
+      )
+    ) {
       return;
     }
     setCloudBusy(true);
@@ -220,6 +228,34 @@ export function CompanySettingsStudio() {
       flashBanner("Usunięto trwale dane firmy z chmury Google (RODO Art. 17).");
     } catch {
       flashBanner("Nie udało się usunąć danych z chmury.");
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleDeleteFullAccount = async () => {
+    if (!cloudUser) return;
+    if (
+      !window.confirm(
+        "Czy na pewno chcesz trwale usunąć zarówno dane firmy z chmury, jak i swoje konto logowania Firebase Auth (pełne usunięcie RODO Art. 17)?"
+      )
+    ) {
+      return;
+    }
+    setCloudBusy(true);
+    try {
+      await deleteCompanyCloudData(cloudUser.uid);
+      await deleteCurrentAuthAccount();
+      flashBanner("Usunięto trwale dane firmy oraz konto logowania (RODO Art. 17).");
+    } catch (err) {
+      const code = (err as { code?: string })?.code || "";
+      if (code === "auth/requires-recent-login") {
+        flashBanner(
+          "Dane z chmury usunięte. Aby usunąć samo konto logowania Google, wyloguj się, zaloguj ponownie i kliknij ponownie."
+        );
+      } else {
+        flashBanner("Nie udało się w pełni usunąć konta — spróbuj ponownie lub napisz na kontakt@calcupdf.com.");
+      }
     } finally {
       setCloudBusy(false);
     }
@@ -1438,20 +1474,30 @@ export function CompanySettingsStudio() {
                     </span>
                   </h3>
                   <p className="mt-0.5 text-xs text-slate-600 max-w-2xl">
-                    Logo, pieczątki, podpisy pracowników i katalog usług gotowe do synchronizacji z kontem Google (Neon UE + Cloudflare R2). Dokumenty PDF pozostają prywatnie w Twojej przeglądarce.
+                    Logo, pieczątki, podpisy pracowników i katalog usług synchronizowane są na życzenie w europejskiej bazie Google Cloud Firestore (region eur3 — EOG). W trybie gościa szkice PDF pozostają lokalnie w przeglądarce.
                   </p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {cloudUser && (
-                  <button
-                    type="button"
-                    disabled={cloudBusy}
-                    onClick={() => void handleDeleteCloudData()}
-                    className="rounded-xl border border-red-200 bg-white px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 cursor-pointer"
-                  >
-                    Usuń dane z chmury (RODO)
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      disabled={cloudBusy}
+                      onClick={() => void handleDeleteCloudData()}
+                      className="rounded-xl border border-red-200 bg-white px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 cursor-pointer"
+                    >
+                      Usuń dane z chmury (RODO)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={cloudBusy}
+                      onClick={() => void handleDeleteFullAccount()}
+                      className="rounded-xl border border-red-300 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-800 hover:bg-red-100 disabled:opacity-50 cursor-pointer"
+                    >
+                      Usuń konto i dane (Art. 17)
+                    </button>
+                  </>
                 )}
                 <Link
                   href="/generator-ofert"

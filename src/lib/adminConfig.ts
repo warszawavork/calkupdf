@@ -179,7 +179,9 @@ export const FIRESTORE_SECURITY_RULES = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isSignedIn() {
-      return request.auth != null && request.auth.token.email != null;
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
     }
     function userEmail() {
       return request.auth.token.email.lower();
@@ -188,32 +190,39 @@ service cloud.firestore {
       return isSignedIn() && userEmail() == "warszawa.vork@gmail.com";
     }
 
-    // Profile firm — każda firma widzi wyłącznie swój dokument (uid); Admin widzi wszystkie
     match /companies/{userId} {
-      allow read, write: if isAdmin() || (request.auth != null && request.auth.uid == userId);
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == userId);
+      allow create, update: if isAdmin() || (
+        request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().size() <= 20
+        && (!("approxBytes" in request.resource.data) || request.resource.data.approxBytes <= 950000)
+      );
+      allow delete: if isAdmin() || (request.auth != null && request.auth.uid == userId);
     }
 
-    // Zamknięte konfiguratory — odczyt wyłącznie dla Admina lub uprawnionego e-maila Google
     match /private_configurators/{cfgId} {
       allow read: if isAdmin() || (isSignedIn() && userEmail() in resource.data.allowedEmails);
       allow create, update, delete: if isAdmin();
     }
 
-    // Globalne ustawienia dostępu (np. blokada /konfiguratory)
     match /app_settings/{docId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Zgłoszenia z konfiguratorów Tally (zapis z /api/tally-webhook; odczyt/zarządzanie tylko Admin)
+    // Po wdrożeniu Firebase Admin SDK zmień allow create na: if false;
     match /tally_submissions/{subId} {
       allow read, update, delete: if isAdmin();
       allow create: if request.resource.data.source == "calcupdf-tally-webhook"
+        && request.resource.data.keys().size() <= 16
         && request.resource.data.formId is string
-        && request.resource.data.submittedAt is string;
+        && request.resource.data.formId.size() >= 4
+        && request.resource.data.formId.size() <= 64
+        && request.resource.data.submittedAt is string
+        && request.resource.data.submittedAt.size() <= 64;
     }
 
-    // Historia zmian administratora (Audit Log — wyłącznie Admin)
     match /admin_audit_log/{logId} {
       allow read, create, delete: if isAdmin();
     }
@@ -411,7 +420,7 @@ export async function saveAppAccessSettings(
     configuratorsLocked:
       settings.configuratorsLocked === undefined ? true : Boolean(settings.configuratorsLocked),
     updatedAt: new Date().toISOString(),
-    updatedBy: adminEmail.trim().toLowerCase(),
+    updatedBy: adminEmail ? "administrator" : "",
   };
   await setDoc(doc(db, "app_settings", "access"), next, { merge: true });
   return next;

@@ -191,6 +191,27 @@ export function TallyConfiguratorFrame({
       )}
 
       {/* Embedded Tally Workspace */}
+      <div className="border-b border-slate-100 bg-slate-50/50 px-5 py-2 text-[11px] text-slate-500">
+        {pl ? (
+          <>
+            Formularz obsługiwany przez <strong>Tally BV (Belgia / UE)</strong>. Twój e-mail Google
+            i odpowiedzi są przekazywane wyłącznie w celu obsługi zapytania/wyceny — szczegóły w{" "}
+            <a href="/polityka-prywatnosci" className="font-semibold text-slate-700 underline">
+              Polityce Prywatności
+            </a>
+            .
+          </>
+        ) : (
+          <>
+            Powered by <strong>Tally BV (Belgium / EU)</strong>. Your Google email and responses
+            are transmitted solely to process your quote request — see our{" "}
+            <a href="/en/privacy" className="font-semibold text-slate-700 underline">
+              Privacy Policy
+            </a>
+            .
+          </>
+        )}
+      </div>
       <div className="relative mx-auto max-w-[1060px] px-2 py-4 sm:px-6 sm:py-6">
         {loading && (
           <div className="pointer-events-none absolute inset-x-6 top-6 flex items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/90 py-10 text-xs font-bold text-slate-500">
@@ -205,6 +226,8 @@ export function TallyConfiguratorFrame({
           onLoad={() => setLoading(false)}
           className="w-full rounded-2xl border-0 bg-transparent transition-[height] duration-300"
           style={{ height: `${frameHeight}px`, minHeight: "560px" }}
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="strict-origin-when-cross-origin"
           allow="clipboard-write"
           loading="eager"
         />

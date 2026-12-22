@@ -1,43 +1,24 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, Cookie, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
-
-const CONSENT_KEY = "calcupdf_consent_v2";
+import {
+  CONSENT_STORAGE_KEY,
+  isGlobalPrivacyControlEnabled,
+  pushGtagConsentUpdate,
+  readStoredConsent,
+} from "@/lib/consent";
 
 type InfoModal = "privacy" | "terms" | null;
 
-function pushGtagConsent(level: "all" | "essential") {
-  if (typeof window === "undefined") return;
-  const w = window as Window & {
-    gtag?: (...args: unknown[]) => void;
-    dataLayer?: unknown[];
-  };
-  const state = level === "all" ? "granted" : "denied";
-  const payload = {
-    ad_storage: state,
-    ad_user_data: state,
-    ad_personalization: state,
-    analytics_storage: state,
-  };
-  try {
-    if (typeof w.gtag === "function") {
-      w.gtag("consent", "update", payload);
-    } else {
-      w.dataLayer = w.dataLayer || [];
-      w.dataLayer.push(["consent", "update", payload]);
-    }
-  } catch {
-    /* ignore */
-  }
-}
-
 /**
- * Centered, impossible-to-miss GDPR / PKE Art. 399 / Google Consent Mode v2 modal.
- * - Complies with UODO & Google EU User Consent Policy: equal-weight "Essential only" & "Accept all" buttons.
- * - Automatically defers if Google's own Privacy & Messaging IAB TCF CMP (window.googlefc) is active.
+ * Centered GDPR / PKE Art. 399 / UK GDPR / CH nDSG / CCPA-GPC / Google Consent Mode v2 modal.
+ * - Mounted once in RootLayout so it covers every route (including /en, generators, calculators, blog, /admin).
+ * - Equal-weight "Essential only" & "Accept all" buttons + granular Advertising / Analytics toggles.
+ * - Automatically honors browser Global Privacy Control (GPC) signal (US state privacy laws).
+ * - Automatically defers if Google's certified IAB TCF Privacy & Messaging CMP (window.__tcfapi) is active.
  */
 export function CookieConsentBar() {
   const [visible, setVisible] = useState(false);
@@ -46,6 +27,10 @@ export function CookieConsentBar() {
   const [infoModal, setInfoModal] = useState<InfoModal>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearedNotice, setClearedNotice] = useState(false);
+  const [adsEnabled, setAdsEnabled] = useState(false);
+  const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
+  const [gpcActive, setGpcActive] = useState(false);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const syncLang = () => {
@@ -63,18 +48,46 @@ export function CookieConsentBar() {
 
     const timer = window.setTimeout(() => {
       syncLang();
+      const gpc = isGlobalPrivacyControlEnabled();
+      setGpcActive(gpc);
       try {
+        const stored = readStoredConsent();
+        if (stored) {
+          setAdsEnabled(gpc ? false : stored.ads);
+          setAnalyticsEnabled(gpc ? false : stored.analytics);
+        }
         // Respect Google's built-in IAB TCF Privacy & Messaging CMP only when __tcfapi is actually active
         const hasGoogleCmp = typeof (window as { __tcfapi?: unknown }).__tcfapi === "function";
         if (hasGoogleCmp) return;
-        const saved = localStorage.getItem(CONSENT_KEY);
-        if (!saved) setVisible(true);
+        if (gpc && !stored) {
+          // Record GPC opt-out automatically without blocking the user
+          const record = {
+            level: "essential" as const,
+            ads: false,
+            analytics: false,
+            gpcApplied: true,
+            acceptedAt: new Date().toISOString(),
+          };
+          localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(record));
+          pushGtagConsentUpdate({ ads: false, analytics: false });
+          return;
+        }
+        if (!stored) {
+          lastFocusedRef.current = document.activeElement as HTMLElement | null;
+          setVisible(true);
+        }
       } catch {
         setVisible(true);
       }
     }, 180);
 
     const openConsent = () => {
+      lastFocusedRef.current = document.activeElement as HTMLElement | null;
+      const stored = readStoredConsent();
+      const gpc = isGlobalPrivacyControlEnabled();
+      setGpcActive(gpc);
+      setAdsEnabled(gpc ? false : Boolean(stored?.ads));
+      setAnalyticsEnabled(gpc ? false : Boolean(stored?.analytics));
       setConfirmClear(false);
       setClearedNotice(false);
       setVisible(true);
@@ -101,6 +114,13 @@ export function CookieConsentBar() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [infoModal]);
 
+  const restoreFocus = () => {
+    const prev = lastFocusedRef.current;
+    if (prev && typeof prev.focus === "function") {
+      window.setTimeout(() => prev.focus(), 0);
+    }
+  };
+
   const clearCalcuPdfLocalData = () => {
     try {
       const toRemove: string[] = [];
@@ -114,32 +134,57 @@ export function CookieConsentBar() {
     } catch {
       /* ignore */
     }
-    pushGtagConsent("essential");
+    setAdsEnabled(false);
+    setAnalyticsEnabled(false);
+    pushGtagConsentUpdate({ ads: false, analytics: false });
     setConfirmClear(false);
     setClearedNotice(true);
     setVisible(false);
     window.dispatchEvent(new Event("calcupdf-consent-change"));
+    restoreFocus();
   };
 
-  const accept = (level: "all" | "essential") => {
+  const savePrefs = (prefs: { ads: boolean; analytics: boolean }) => {
+    const gpc = isGlobalPrivacyControlEnabled();
+    const effectiveAds = gpc ? false : prefs.ads;
+    const effectiveAnalytics = gpc ? false : prefs.analytics;
+    const level: "all" | "essential" | "custom" =
+      effectiveAds && effectiveAnalytics
+        ? "all"
+        : !effectiveAds && !effectiveAnalytics
+          ? "essential"
+          : "custom";
     try {
       localStorage.setItem(
-        CONSENT_KEY,
-        JSON.stringify({ level, acceptedAt: new Date().toISOString() })
+        CONSENT_STORAGE_KEY,
+        JSON.stringify({
+          level,
+          ads: effectiveAds,
+          analytics: effectiveAnalytics,
+          gpcApplied: gpc,
+          acceptedAt: new Date().toISOString(),
+        })
       );
-      pushGtagConsent(level);
+      setAdsEnabled(effectiveAds);
+      setAnalyticsEnabled(effectiveAnalytics);
+      pushGtagConsentUpdate({ ads: effectiveAds, analytics: effectiveAnalytics });
       window.dispatchEvent(
-        new CustomEvent("calcupdf-consent-change", { detail: { level } })
+        new CustomEvent("calcupdf-consent-change", {
+          detail: { level, ads: effectiveAds, analytics: effectiveAnalytics },
+        })
       );
     } catch {
       // Ignore storage errors
     }
     setVisible(false);
+    restoreFocus();
   };
 
   if (!visible && !infoModal) return null;
 
   const pl = lang === "pl";
+  const privacyHref = pl ? "/polityka-prywatnosci" : "/en/privacy";
+  const termsHref = pl ? "/regulamin" : "/en/terms";
 
   return (
     <>
@@ -147,10 +192,14 @@ export function CookieConsentBar() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={pl ? "Ustawienia prywatności i cookies (RODO)" : "Privacy & cookie preferences (GDPR)"}
+          aria-label={
+            pl
+              ? "Ustawienia prywatności i cookies (RODO)"
+              : "Privacy & cookie preferences (GDPR / CCPA)"
+          }
           className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/55 p-3 sm:p-5 backdrop-blur-xs print:hidden"
         >
-          <div className="w-full max-w-xl overflow-hidden rounded-3xl border border-amber-300/80 bg-white shadow-[0_28px_70px_-18px_rgba(15,23,42,0.45)]">
+          <div className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-3xl border border-amber-300/80 bg-white shadow-[0_28px_70px_-18px_rgba(15,23,42,0.45)]">
             {/* Dark obsidian header strip */}
             <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 px-5 py-4 text-white sm:px-6">
               <div className="flex items-center gap-3">
@@ -163,8 +212,8 @@ export function CookieConsentBar() {
                   </h2>
                   <p className="text-[11px] text-slate-300">
                     {pl
-                      ? "Zgodność z RODO, PKE (art. 399) i Google Consent Mode v2"
-                      : "GDPR, ePrivacy & Google Consent Mode v2"}
+                      ? "RODO, PKE (art. 399), UK GDPR, CCPA/GPC i Google Consent Mode v2"
+                      : "GDPR, ePrivacy, UK GDPR, CCPA/GPC & Google Consent Mode v2"}
                   </p>
                 </div>
               </div>
@@ -175,35 +224,45 @@ export function CookieConsentBar() {
               <p>
                 {pl ? (
                   <>
-                    Twoje dokumenty, logo, pieczątki i kalkulacje powstają{" "}
-                    <strong className="text-slate-950">lokalnie w przeglądarce</strong> (lub na
-                    Twoim dobrowolnym Koncie Google w chmurze). Aby serwis pozostał bezpłatny,{" "}
-                    <strong className="text-slate-950">wyłącznie za Twoją zgodą</strong> używamy
-                    plików cookies partnerów reklamowych (w tym{" "}
-                    <strong className="text-slate-950">Google AdSense</strong>) oraz analityki.
+                    W trybie gościa Twoje szkice, logo i kalkulacje zapisują się{" "}
+                    <strong className="text-slate-950">lokalnie w przeglądarce</strong> (z
+                    wyjątkiem dobrowolnych funkcji sieciowych, takich jak Konto Google/chmura,
+                    wektorowy PDF <code>/api/pdf</code>, czat Lisek AI czy formularze Tally B2B).
+                    Opcjonalne cookies reklamowe ({" "}
+                    <strong className="text-slate-950">Google AdSense</strong>) i analityczne
+                    uruchamiamy <strong className="text-slate-950">wyłącznie za Twoją zgodą</strong>.
                   </>
                 ) : (
                   <>
-                    Your documents, logos, stamps, and calculations run{" "}
-                    <strong className="text-slate-950">locally in your browser</strong> (or in your
-                    voluntary Google cloud profile). To keep tools free,{" "}
-                    <strong className="text-slate-950">only with your consent</strong> we use
-                    advertising and analytics cookies (including{" "}
-                    <strong className="text-slate-950">Google AdSense</strong>).
+                    In guest mode your drafts, logo, and calculations stay{" "}
+                    <strong className="text-slate-950">local in your browser</strong> (except
+                    optional server features like Google Cloud sync, vector PDF{" "}
+                    <code>/api/pdf</code>, Fox AI chat, or Tally B2B forms). Optional advertising (
+                    <strong className="text-slate-950">Google AdSense</strong>) and analytics
+                    cookies remain off <strong className="text-slate-950">unless you consent</strong>.
                   </>
                 )}
               </p>
 
-              {/* Toggleable category details */}
+              {gpcActive && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-[11.5px] font-semibold text-emerald-900">
+                  {pl
+                    ? "Wykryliśmy sygnał przeglądarki Global Privacy Control (GPC) — opcjonalne cookies reklamowe i analityczne pozostają zablokowane."
+                    : "Global Privacy Control (GPC) browser signal detected — optional advertising and analytics cookies stay disabled."}
+                </div>
+              )}
+
+              {/* Toggleable granular category details */}
               <div className="rounded-2xl border border-slate-200 bg-slate-50/80 overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setShowDetails((v) => !v)}
+                  aria-expanded={showDetails}
                   className="flex w-full items-center justify-between px-4 py-2.5 text-left text-xs font-extrabold text-slate-900 hover:bg-slate-100/80 cursor-pointer"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <SlidersHorizontal className="h-3.5 w-3.5 text-amber-600" />
-                    {pl ? "Szczegóły kategorii zgód (Consent Mode v2)" : "Consent categories details"}
+                    {pl ? "Dostosuj kategorie zgód (Consent Mode v2)" : "Customize consent categories"}
                   </span>
                   <ChevronDown
                     className={`h-4 w-4 text-slate-500 transition-transform ${
@@ -212,16 +271,16 @@ export function CookieConsentBar() {
                   />
                 </button>
                 {showDetails && (
-                  <div className="space-y-2 border-t border-slate-200 bg-white px-4 py-3 text-[11.5px]">
-                    <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-2.5 border-t border-slate-200 bg-white px-4 py-3 text-[11.5px]">
+                    <div className="flex items-start justify-between gap-3">
                       <div>
                         <div className="font-bold text-slate-900">
                           {pl ? "1. Niezbędne i pamięć lokalna" : "1. Essential & local storage"}
                         </div>
                         <p className="text-slate-500">
                           {pl
-                            ? "Język PL/EN, szkice dokumentów w localStorage, bezpieczeństwo sesji."
-                            : "PL/EN language, localStorage drafts, session security."}
+                            ? "Język PL/EN, szkice w localStorage, bezpieczeństwo sesji i zapis tej decyzji."
+                            : "PL/EN language, localStorage drafts, session security, and saving this preference."}
                         </p>
                       </div>
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-bold text-emerald-800">
@@ -229,20 +288,55 @@ export function CookieConsentBar() {
                         {pl ? "Zawsze aktywne" : "Always on"}
                       </span>
                     </div>
-                    <div className="flex items-start justify-between gap-2 border-t border-slate-100 pt-2">
+
+                    <label className="flex items-start justify-between gap-3 border-t border-slate-100 pt-2.5 cursor-pointer">
                       <div>
                         <div className="font-bold text-slate-900">
-                          {pl ? "2. Reklamowe i analityczne (Google AdSense)" : "2. Advertising & Analytics (Google AdSense)"}
+                          {pl ? "2. Reklamowe (Google AdSense)" : "2. Advertising (Google AdSense)"}
                         </div>
                         <p className="text-slate-500">
                           {pl
-                            ? "Sygnały ad_storage, ad_user_data, ad_personalization i analytics_storage."
-                            : "ad_storage, ad_user_data, ad_personalization and analytics_storage signals."}
+                            ? "Sygnały ad_storage, ad_user_data oraz ad_personalization (reklamy spersonalizowane)."
+                            : "ad_storage, ad_user_data and ad_personalization signals (personalized ads)."}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-bold text-slate-700">
-                        {pl ? "Wymaga zgody" : "Consent based"}
-                      </span>
+                      <input
+                        type="checkbox"
+                        checked={adsEnabled}
+                        disabled={gpcActive}
+                        onChange={(e) => setAdsEnabled(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-slate-950 disabled:opacity-40"
+                      />
+                    </label>
+
+                    <label className="flex items-start justify-between gap-3 border-t border-slate-100 pt-2.5 cursor-pointer">
+                      <div>
+                        <div className="font-bold text-slate-900">
+                          {pl ? "3. Analityczne i statystyka" : "3. Analytics & measurement"}
+                        </div>
+                        <p className="text-slate-500">
+                          {pl
+                            ? "Sygnał analytics_storage do pomiaru wydajności i popularności narzędzi."
+                            : "analytics_storage signal for aggregate performance and feature measurement."}
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={analyticsEnabled}
+                        disabled={gpcActive}
+                        onChange={(e) => setAnalyticsEnabled(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-slate-950 disabled:opacity-40"
+                      />
+                    </label>
+
+                    <div className="pt-1 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => savePrefs({ ads: adsEnabled, analytics: analyticsEnabled })}
+                        className="rounded-xl border border-slate-900 bg-slate-100 px-3.5 py-1.5 text-[11.5px] font-bold text-slate-900 hover:bg-slate-200 cursor-pointer"
+                      >
+                        {pl ? "Zapisz wybrane" : "Save selection"}
+                      </button>
                     </div>
                   </div>
                 )}
@@ -252,15 +346,16 @@ export function CookieConsentBar() {
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => accept("essential")}
+                  onClick={() => savePrefs({ ads: false, analytics: false })}
                   className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border-2 border-slate-900 bg-white px-4 py-2.5 text-xs sm:text-[13px] font-extrabold text-slate-950 transition-colors hover:bg-slate-100 cursor-pointer"
                 >
                   {pl ? "Tylko niezbędne" : "Essential only"}
                 </button>
                 <button
                   type="button"
-                  onClick={() => accept("all")}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border-2 border-slate-950 bg-slate-950 px-4 py-2.5 text-xs sm:text-[13px] font-extrabold text-white transition-colors hover:bg-amber-600 hover:border-amber-600 cursor-pointer"
+                  disabled={gpcActive}
+                  onClick={() => savePrefs({ ads: true, analytics: true })}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border-2 border-slate-950 bg-slate-950 px-4 py-2.5 text-xs sm:text-[13px] font-extrabold text-white transition-colors hover:bg-amber-600 hover:border-amber-600 disabled:opacity-45 cursor-pointer"
                 >
                   {pl ? "Akceptuję wszystkie" : "Accept all"}
                 </button>
@@ -270,14 +365,14 @@ export function CookieConsentBar() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
                 <div className="flex flex-wrap items-center gap-3">
                   <Link
-                    href="/polityka-prywatnosci"
+                    href={privacyHref}
                     onClick={() => setVisible(false)}
                     className="font-bold text-slate-800 underline decoration-slate-300 underline-offset-2 hover:text-amber-700"
                   >
                     {pl ? "Polityka Prywatności" : "Privacy Policy"}
                   </Link>
                   <Link
-                    href="/regulamin"
+                    href={termsHref}
                     onClick={() => setVisible(false)}
                     className="font-bold text-slate-800 underline decoration-slate-300 underline-offset-2 hover:text-amber-700"
                   >
@@ -321,10 +416,10 @@ export function CookieConsentBar() {
               <h2 className="text-lg font-bold text-slate-900">
                 {infoModal === "privacy"
                   ? pl
-                    ? "Polityka Prywatności — CalcuPDF"
-                    : "Privacy Policy — CalcuPDF"
+                    ? "Zarządzanie prywatnością — CalcuPDF"
+                    : "Privacy controls — CalcuPDF"
                   : pl
-                    ? "Warunki korzystania (Regulamin) — CalcuPDF"
+                    ? "Warunki korzystania — CalcuPDF"
                     : "Terms of Use — CalcuPDF"}
               </h2>
               <button
@@ -342,50 +437,52 @@ export function CookieConsentBar() {
                 <p>
                   {pl ? (
                     <>
-                      Generatory i kalkulatory <strong>CalcuPDF</strong> działają lokalnie w Twojej
-                      przeglądarce — dokumenty, logo, pieczątki i szkice pozostają wyłącznie na Twoim
-                      urządzeniu (<code>localStorage</code>).
+                      W trybie gościa szkice dokumentów, logo i pieczątki zapisują się lokalnie w
+                      Twojej przeglądarce (<code>localStorage</code>). Dobrowolne funkcje sieciowe
+                      (Konto Google, <code>/api/pdf</code>, Lisek AI, Tally) opisuje{" "}
+                      <Link
+                        href={privacyHref}
+                        onClick={() => setInfoModal(null)}
+                        className="font-semibold text-slate-900 underline"
+                      >
+                        Polityka Prywatności
+                      </Link>
+                      .
                     </>
                   ) : (
                     <>
-                      <strong>CalcuPDF</strong> generators and calculators run locally in your
-                      browser — documents, logos, stamps, and drafts remain on your device (
-                      <code>localStorage</code>).
-                    </>
-                  )}
-                </p>
-                <p>
-                  {pl ? (
-                    <>
-                      Opcjonalne cookies reklamowe i analityczne (Google AdSense) działają w EOG
-                      wyłącznie po Twojej zgodzie zgodnie z RODO, PKE art. 399 oraz Google Consent
-                      Mode v2. Możesz w każdej chwili wycofać zgodę tutaj lub w stopce strony.
-                    </>
-                  ) : (
-                    <>
-                      Optional advertising and analytics cookies (Google AdSense) operate in the EEA
-                      only with your consent under GDPR and Google Consent Mode v2. You can update
-                      or withdraw consent anytime here or in the footer.
+                      In guest mode drafts, logos, and stamps remain locally in your browser (
+                      <code>localStorage</code>). Optional network features (Google Account,{" "}
+                      <code>/api/pdf</code>, Fox AI, Tally) are detailed in our{" "}
+                      <Link
+                        href={privacyHref}
+                        onClick={() => setInfoModal(null)}
+                        className="font-semibold text-slate-900 underline"
+                      >
+                        Privacy Policy
+                      </Link>
+                      .
                     </>
                   )}
                 </p>
 
                 <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
                   <div className="text-xs font-bold text-slate-800">
-                    {pl ? "Zarządzanie prywatnością i danymi lokalnymi" : "Privacy & local data controls"}
+                    {pl ? "Szybkie działania RODO / CCPA" : "Quick GDPR / CCPA actions"}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => accept("essential")}
+                      onClick={() => savePrefs({ ads: false, analytics: false })}
                       className="rounded-lg border border-slate-900 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 cursor-pointer"
                     >
                       {pl ? "Tylko niezbędne" : "Essential only"}
                     </button>
                     <button
                       type="button"
-                      onClick={() => accept("all")}
-                      className="rounded-lg border border-slate-900 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                      disabled={gpcActive}
+                      onClick={() => savePrefs({ ads: true, analytics: true })}
+                      className="rounded-lg border border-slate-900 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-45 cursor-pointer"
                     >
                       {pl ? "Akceptuję wszystkie" : "Accept all"}
                     </button>
@@ -435,22 +532,8 @@ export function CookieConsentBar() {
             ) : (
               <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
                 <p>
-                  {pl ? (
-                    <>
-                      Korzystanie z narzędzi dostępnych w{" "}
-                      <strong className="text-slate-900">CalcuPDF</strong> jest bezpłatne i nie
-                      wymaga rejestracji.
-                    </>
-                  ) : (
-                    <>
-                      Using all tools in <strong className="text-slate-900">CalcuPDF</strong> is
-                      free and requires no signup.
-                    </>
-                  )}
-                </p>
-                <p>
                   {pl
-                    ? "Wszystkie generowane oferty, faktury, listy przewozowe, protokoły i kalkulacje mają charakter wyłącznie pomocniczy. Użytkownik zobowiązany jest do ich weryfikacji przed oficjalnym użyciem, wysłaniem do klienta lub rozliczeniem podatkowym."
+                    ? "Wszystkie generowane oferty, faktury, listy przewozowe, protokoły i kalkulacje mają charakter wyłącznie pomocniczy. Użytkownik zobowiązany jest do ich weryfikacji przed oficjalnym użyciem lub rozliczeniem podatkowym."
                     : "All generated quotes, invoices, CMR notes, protocols, and estimates are provided as drafting aids. Please verify all figures and legal terms before client delivery or tax filing."}
                 </p>
               </div>

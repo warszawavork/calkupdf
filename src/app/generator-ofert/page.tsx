@@ -4,7 +4,6 @@ import { OfferGeneratorClient } from "./OfferGeneratorClient";
 import { SiteFooter } from "@/components/SiteFooter";
 import { RelatedSeoCluster } from "@/components/RelatedSeoCluster";
 import { ToolGuide } from "@/components/ToolGuide";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { SITE_URL } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
@@ -51,7 +50,6 @@ export default function GeneratorOfertPage() {
 
       <RelatedSeoCluster cluster="business" currentHref="/generator-ofert" />
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }

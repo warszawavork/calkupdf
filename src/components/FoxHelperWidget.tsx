@@ -221,8 +221,8 @@ export function FoxHelperWidget() {
           <div ref={listRef} className="flex-1 space-y-2.5 overflow-y-auto bg-slate-50/60 dark:bg-[#0B0E14] p-3">
             <div className="rounded-2xl rounded-tl-sm bg-white dark:bg-[#141923] border border-transparent dark:border-white/[0.07] px-3 py-2 text-xs text-slate-700 dark:text-[#D1D7E2] shadow-xs">
               {pl
-                ? "Cześć! Jestem Lisek. Zapytaj o dowolne narzędzie albo wybierz szybki skrót:"
-                : "Hi! I'm the Fox. Ask me about any tool or pick a shortcut:"}
+                ? "Cześć! Jestem Lisek — zautomatyzowany asystent sztucznej inteligencji (AI). Zapytaj o dowolne narzędzie albo wybierz szybki skrót:"
+                : "Hi! I'm the Fox — an automated artificial intelligence (AI) assistant. Ask me about any tool or pick a shortcut:"}
               <div className="mt-2 grid gap-1.5">
                 {paths.map((p) => (
                   <Link
@@ -301,7 +301,31 @@ export function FoxHelperWidget() {
             </button>
           </form>
           <div className="bg-white dark:bg-[#10141B] px-3 pb-2 text-center text-[9.5px] text-slate-400 dark:text-[#7E899B]">
-            {pl ? "AI może się mylić — sprawdzaj dokumenty. Nie wpisuj danych osobowych." : "AI can make mistakes — verify documents. Don't enter personal data."}
+            {pl ? (
+              <>
+                System AI (art. 50 EU AI Act) — pytania trafiają do Gemini/Groq. Nie wpisuj danych
+                osobowych.{" "}
+                <Link
+                  href="/polityka-prywatnosci"
+                  onClick={() => setOpen(false)}
+                  className="underline hover:text-amber-700"
+                >
+                  Prywatność
+                </Link>
+              </>
+            ) : (
+              <>
+                AI system (EU AI Act Art. 50) — prompts are sent to Gemini/Groq. Do not enter
+                personal data.{" "}
+                <Link
+                  href="/en/privacy"
+                  onClick={() => setOpen(false)}
+                  className="underline hover:text-amber-700"
+                >
+                  Privacy
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

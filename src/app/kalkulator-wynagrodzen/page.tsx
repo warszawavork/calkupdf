@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { RelatedSeoCluster } from "@/components/RelatedSeoCluster";
 import { ToolGuide } from "@/components/ToolGuide";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { AdSlot } from "@/components/AdSlot";
 import { SalaryCalcClient } from "./SalaryCalcClient";
 
@@ -29,7 +28,6 @@ export default function KalkulatorWynagrodzenPage() {
 
       <RelatedSeoCluster cluster="finance" currentHref="/kalkulator-wynagrodzen" />
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }

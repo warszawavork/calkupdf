@@ -2,7 +2,6 @@ import { SiteNavbar } from "@/components/SiteNavbar";
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ToolGuide } from "@/components/ToolGuide";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { AdSlot } from "@/components/AdSlot";
 import { CmrPageClient } from "./CmrPageClient";
 
@@ -41,7 +40,6 @@ export default function GeneratorCmrPage() {
       </main>
 
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }

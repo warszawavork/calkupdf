@@ -276,7 +276,10 @@ export function CarSaleContractGenerator({
     onPrint: () => void handleExportPDF(),
   });
 
-  const pccTaxPln = Math.round(Math.max(0, Number(pricePln) || 0) * 0.02);
+  const numericPricePln = Math.max(0, Number(pricePln) || 0);
+  // Dz.U. 2026 poz. 1354: from 2026-11-03 PCC-3 exemption threshold (art. 9 pkt 6) rose from 1 000 zł to 3 000 zł.
+  const pccExemptThresholdPln = date >= "2026-11-03" ? 3000 : 1000;
+  const pccTaxPln = numericPricePln > pccExemptThresholdPln ? Math.round(numericPricePln * 0.02) : 0;
   const addDaysLabel = (baseIso: string, days: number) => {
     const d = new Date(`${baseIso}T12:00:00Z`);
     if (Number.isNaN(d.getTime())) return "—";
@@ -541,7 +544,7 @@ export function CarSaleContractGenerator({
           <div>
             Wszelkie koszty związane z zawarciem niniejszej umowy, w tym podatek
             od czynności cywilnoprawnych (PCC-3 — 2%, jeśli zakup nie podlega VAT
-            i wartość pojazdu przekracza 1 000 zł), obciążają Kupującego.
+            i wartość rynkowa pojazdu przekracza {pccExemptThresholdPln.toLocaleString("pl-PL")} zł), obciążają Kupującego.
           </div>
         </div>
 
@@ -1299,7 +1302,7 @@ export function CarSaleContractGenerator({
             <div className="mt-4 rounded-xl border border-amber-200 dark:border-[#E4AB52]/30 bg-amber-50/70 dark:bg-[#DFB36B]/10 p-3.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-amber-950 dark:text-[#F5DCAB]">
-                  Podatek PCC-3 (2% dla kupującego):
+                  Podatek PCC-3 (2% dla kupującego{pccTaxPln === 0 ? ` — zwolniony ≤ ${pccExemptThresholdPln.toLocaleString("pl-PL")} zł` : ""}):
                 </span>
                 <span className="text-sm font-extrabold text-amber-800 dark:text-[#F5DCAB] tabular-nums">
                   {pccTaxPln.toLocaleString("pl-PL")} zł
@@ -1321,8 +1324,8 @@ export function CarSaleContractGenerator({
             <strong>2 jednobrzmiące egzemplarze</strong>. Sprzedający ma{" "}
             <strong>30 dni</strong> na zgłoszenie zbycia (mObywatel / gov.pl) i{" "}
             <strong>14 dni</strong> na powiadomienie ubezpieczyciela OC (art. 32 ustawy o ubezpieczeniach obowiązkowych). Kupujący
-            ma <strong>14 dni</strong> na złożenie deklaracji PCC-3 (2%, o ile nie było faktury VAT i cena &gt; 1 000 zł) oraz{" "}
-            <strong>30 dni</strong> na obowiązkową <strong>rejestrację pojazdu</strong> (art. 73aa PoRD).
+            ma <strong>14 dni</strong> na złożenie deklaracji PCC-3 (2%, o ile nie było faktury VAT i <strong>wartość rynkowa</strong> &gt; {pccExemptThresholdPln.toLocaleString("pl-PL")} zł; próg podniesiony z 1 000 zł od 3.11.2026 r., Dz.U. 2026 poz. 1354) oraz{" "}
+            <strong>30 dni</strong> na obowiązkową <strong>rejestrację pojazdu</strong> (60 dni przy spadku, 90 dni dla przedsiębiorców handlujących pojazdami — art. 73aa PoRD).
           </p>
         </div>
         </div>

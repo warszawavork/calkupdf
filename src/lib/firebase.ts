@@ -82,3 +82,14 @@ export async function signOutUser(): Promise<void> {
   const { signOut } = await import("firebase/auth");
   await signOut(auth);
 }
+
+/**
+ * Deletes the currently signed-in Firebase Auth account (GDPR Art. 17 full erasure).
+ * Throws code "auth/requires-recent-login" if the session is stale.
+ */
+export async function deleteCurrentAuthAccount(): Promise<void> {
+  const auth = await getFirebaseAuth();
+  if (!auth?.currentUser) return;
+  const { deleteUser } = await import("firebase/auth");
+  await deleteUser(auth.currentUser);
+}

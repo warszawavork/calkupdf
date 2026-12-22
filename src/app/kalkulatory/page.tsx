@@ -2,7 +2,6 @@ import { SiteNavbar } from "@/components/SiteNavbar";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { AdSlot } from "@/components/AdSlot";
 import {
   Grid2x2,
@@ -207,7 +206,6 @@ export default function KalkulatoryHubPage() {
       </main>
 
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }

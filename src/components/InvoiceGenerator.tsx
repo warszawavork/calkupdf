@@ -3607,6 +3607,14 @@ export function InvoiceGenerator({
                       </span>
                     </div>
 
+                    <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50/75 px-3 py-2 text-[10.5px] leading-relaxed text-amber-950">
+                      <strong>Uwaga prawna (KSeF 2026/2027):</strong> Ten plik to lokalny{" "}
+                      <strong>szkic XML FA(3)</strong>. Dla krajowych faktur B2B okres przejściowy
+                      (limit 10 000 zł/mies.) kończy się <strong>1 stycznia 2027 r.</strong> — sam
+                      PDF nie zastępuje wysyłki do KSeF ani obowiązkowego{" "}
+                      <strong>kodu QR</strong> na wizualizacji faktury przekazywanej poza systemem.
+                    </div>
+
                     <div className="mb-3 grid grid-cols-3 gap-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-[#141923] p-2.5 text-center text-[10px]">
                       <div>
                         <div className="text-slate-400 dark:text-[#8E99AD]">Pozycje</div>

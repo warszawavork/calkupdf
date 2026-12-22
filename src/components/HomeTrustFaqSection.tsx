@@ -25,7 +25,7 @@ export function HomeTrustFaqSection({ lang }: HomeTrustFaqSectionProps) {
         },
         {
           q: "Czy generator jest darmowy i czy dane zostają na moim urządzeniu?",
-          a: "Tak. Korzystanie z generatora ofert, 9 typów faktur, CMR, umów i kalkulatorów jest bezpłatne i nie wymaga rejestracji. Dane firm, logo, pieczątki, szkice i historia zapisują się wyłącznie lokalnie w Twojej przeglądarce (localStorage) — nic nie wysyłamy na serwer. Wyjątkiem jest dobrowolne pytanie w czacie Lisek AI (/api/ai), gdzie prosimy nie wpisywać danych osobowych.",
+          a: "Tak. Korzystanie z generatora ofert, 9 typów faktur, CMR, umów i kalkulatorów jest bezpłatne i nie wymaga rejestracji. W trybie gościa szkice, logo, pieczątki i historia zapisują się lokalnie w Twojej przeglądarce (localStorage). Funkcje sieciowe to dobrowolne Konto Firmowe Google (Firebase Firestore eur3), generowanie wektorowego PDF (/api/pdf), czat Lisek AI (/api/ai), formularze Tally B2B oraz zapytania MF/NBP.",
         },
         {
           q: "Czy oferta handlowa musi mieć NIP?",

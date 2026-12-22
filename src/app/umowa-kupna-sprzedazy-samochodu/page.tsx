@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { RelatedSeoCluster } from "@/components/RelatedSeoCluster";
 import { ToolGuide } from "@/components/ToolGuide";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { AdSlot } from "@/components/AdSlot";
 import { CarContractClient } from "./CarContractClient";
 
@@ -29,7 +28,6 @@ export default function UmowaSamochoduPage() {
 
       <RelatedSeoCluster cluster="auto" currentHref="/umowa-kupna-sprzedazy-samochodu" />
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }

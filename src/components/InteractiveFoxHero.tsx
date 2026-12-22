@@ -32,7 +32,9 @@ export function InteractiveFoxHero({
         let found = false;
         const ignoredKeys = new Set([
           "calcupdf_consent_v1",
+          "calcupdf_consent_v2",
           "calcupdf_lang",
+          "calcupdf_lang_v1",
           "calcupdf_theme_v1",
           "calcupdf_workspace_config_v1",
         ]);

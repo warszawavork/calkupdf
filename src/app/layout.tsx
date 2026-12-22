@@ -5,6 +5,7 @@ import { FoxHelperWidget } from "@/components/FoxHelperWidget";
 import { ChunkRecoveryGuard } from "@/components/ChunkRecoveryGuard";
 import { PwaManager } from "@/components/PwaManager";
 import { ShortcutsHelpModal } from "@/components/ShortcutsHelpModal";
+import { CookieConsentBar } from "@/components/CookieConsentBar";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -120,7 +121,7 @@ const faqJsonLd = {
       name: "Czy generator ofert i faktur CalcuPDF jest darmowy i bezpieczny?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Tak. Korzystanie z generatora ofert, 9 typów faktur (w tym szkicu XML KSeF FA(3)), listu CMR, wzorów umów oraz kalkulatorów jest bezpłatne i nie wymaga zakładania konta. Dane zostają wyłącznie lokalnie w Twojej przeglądarce (localStorage).",
+        text: "Tak. Korzystanie z generatora ofert, 9 typów faktur (w tym szkicu XML KSeF FA(3)), listu CMR, wzorów umów oraz kalkulatorów jest bezpłatne i nie wymaga zakładania konta. W trybie gościa szkice dokumentów zapisują się lokalnie w Twojej przeglądarce (localStorage); dobrowolne funkcje sieciowe to m.in. Konto Firmowe Google (Firebase Firestore eur3), generowanie wektorowego PDF (/api/pdf), czat Lisek AI (/api/ai), sprawdzanie MF/NBP oraz formularze Tally B2B.",
       },
     },
     {
@@ -161,7 +162,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';localStorage.removeItem('calcupdf_theme_v1');}catch(e){}window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments);}window.gtag=window.gtag||gtag;gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'granted',security_storage:'granted',wait_for_update:500});try{var s=localStorage.getItem('calcupdf_consent_v1');if(s){var p=JSON.parse(s);if(p&&p.level==='all'){gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});}}}catch(e){}})();`,
+            __html: `(function(){try{document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';localStorage.removeItem('calcupdf_theme_v1');}catch(e){}window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments);}window.gtag=window.gtag||gtag;gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'granted',security_storage:'granted',wait_for_update:500});try{var gpc=Boolean(navigator&&navigator.globalPrivacyControl);if(!gpc){var s=localStorage.getItem('calcupdf_consent_v2');if(s){var p=JSON.parse(s);var ads=Boolean(p&&(p.ads===true||p.level==='all'));var ana=Boolean(p&&(p.analytics===true||p.level==='all'));if(ads||ana){gtag('consent','update',{ad_storage:ads?'granted':'denied',ad_user_data:ads?'granted':'denied',ad_personalization:ads?'granted':'denied',analytics_storage:ana?'granted':'denied'});}}}}catch(e){}})();`,
           }}
         />
         <script
@@ -192,6 +193,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PwaManager />
         <ShortcutsHelpModal />
         <FoxHelperWidget />
+        <CookieConsentBar />
       </body>
     </html>
   );

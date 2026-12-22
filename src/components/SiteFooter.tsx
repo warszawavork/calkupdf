@@ -73,8 +73,8 @@ export function SiteFooter() {
             </Link>
             <p className="max-w-sm text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-[#9CA6B8]">
               {pl
-                ? "Generatory dokumentów A4, faktur VAT (KSeF FA(3) XML) oraz kalkulatory budowlane i biznesowe działające w 100% lokalnie w przeglądarce."
-                : "A4 document generators, VAT invoices (KSeF FA(3) XML), and business or construction calculators running locally in your browser."}
+                ? "Generatory dokumentów A4, faktur VAT (KSeF FA(3) XML) oraz kalkulatory budowlane i biznesowe w modelu Local-First (z dobrowolną chmurą Google i funkcjami API)."
+                : "A4 document generators, VAT invoices (KSeF FA(3) XML), and business or construction calculators built Local-First (with optional Google cloud & API tools)."}
             </p>
             <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-800 dark:text-emerald-300/90">
               <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -166,17 +166,17 @@ export function SiteFooter() {
             </h3>
             <ul className="space-y-2">
               <li>
-                <Link href="/polityka-prywatnosci" className={linkClass}>
+                <Link href={pl ? "/polityka-prywatnosci" : "/en/privacy"} className={linkClass}>
                   {pl ? "Polityka Prywatności" : "Privacy Policy"}
                 </Link>
               </li>
               <li>
-                <Link href="/regulamin" className={linkClass}>
+                <Link href={pl ? "/regulamin" : "/en/terms"} className={linkClass}>
                   {pl ? "Regulamin" : "Terms of Use"}
                 </Link>
               </li>
               <li>
-                <Link href="/kontakt" className={linkClass}>
+                <Link href={pl ? "/kontakt" : "/en/contact"} className={linkClass}>
                   {pl ? "Kontakt" : "Contact"}
                 </Link>
               </li>
@@ -195,7 +195,7 @@ export function SiteFooter() {
                   onClick={() => window.dispatchEvent(new Event("calcupdf-open-consent"))}
                   className={`${linkClass} underline decoration-slate-300 dark:decoration-white/20 underline-offset-2 cursor-pointer`}
                 >
-                  {pl ? "Ustawienia Cookies" : "Cookie preferences"}
+                  {pl ? "Ustawienia Cookies" : "Privacy & Cookie Choices"}
                 </button>
               </li>
             </ul>

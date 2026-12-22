@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 
@@ -235,6 +236,35 @@ export function ContactFormClient() {
               : "Send message"}
         </span>
       </button>
+
+      <p className="text-[11px] leading-relaxed text-slate-500">
+        {pl ? (
+          <>
+            Dane z formularza (imię/firma, e-mail, treść wiadomości) przetwarzamy wyłącznie w celu
+            udzielenia odpowiedzi oraz obsługi zgłoszeń RODO/DSA (art. 6 ust. 1 lit. b i f RODO).
+            Szczegóły w{" "}
+            <Link
+              href="/polityka-prywatnosci"
+              className="font-semibold text-slate-800 underline underline-offset-2 hover:text-amber-700"
+            >
+              Polityce Prywatności
+            </Link>
+            .
+          </>
+        ) : (
+          <>
+            We process form details (name, email, message) solely to answer your inquiry and handle
+            GDPR/DSA requests (Art. 6(1)(b)/(f) GDPR). See our{" "}
+            <Link
+              href="/en/privacy"
+              className="font-semibold text-slate-800 underline underline-offset-2 hover:text-amber-700"
+            >
+              Privacy Policy
+            </Link>
+            .
+          </>
+        )}
+      </p>
     </form>
   );
 }

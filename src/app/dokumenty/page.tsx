@@ -2,7 +2,6 @@ import { SiteNavbar } from "@/components/SiteNavbar";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { AdSlot } from "@/components/AdSlot";
 import { POLISH_DOC_TEMPLATES } from "@/data/polishDocuments";
 import {
@@ -255,7 +254,6 @@ export default function DokumentyHubPage() {
       </main>
 
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }

@@ -161,13 +161,31 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.4,
     },
     {
+      url: `${baseUrl}/en/privacy`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
+    {
       url: `${baseUrl}/regulamin`,
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.4,
     },
     {
+      url: `${baseUrl}/en/terms`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
+    {
       url: `${baseUrl}/kontakt`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
+      url: `${baseUrl}/en/contact`,
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.5,

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { RelatedSeoCluster } from "@/components/RelatedSeoCluster";
 import { ToolGuide } from "@/components/ToolGuide";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { AdSlot } from "@/components/AdSlot";
 import { InvoicePageClient } from "./InvoicePageClient";
 
@@ -110,7 +109,6 @@ export default function GeneratorFakturPage() {
 
       <RelatedSeoCluster cluster="business" currentHref="/generator-faktur" />
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }

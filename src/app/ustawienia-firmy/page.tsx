@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { SiteFooter } from "@/components/SiteFooter";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { CompanySettingsStudio } from "@/components/CompanySettingsStudio";
 
 export const metadata: Metadata = {
@@ -18,7 +17,6 @@ export default function UstawieniaFirmyPage() {
         <CompanySettingsStudio />
       </main>
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }

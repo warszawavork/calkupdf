@@ -29,7 +29,7 @@ export function ToolGuide({ slug }: ToolGuideProps) {
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-400/30 bg-emerald-50 dark:bg-emerald-500/12 px-3 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
             <ShieldCheck className="h-3.5 w-3.5" />
-            100% lokalnie w przeglądarce
+            Local-First · Bez rejestracji
           </span>
         </div>
 

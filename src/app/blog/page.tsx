@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { SiteFooter } from "@/components/SiteFooter";
-import { CookieConsentBar } from "@/components/CookieConsentBar";
 import { BlogIndexView } from "@/components/BlogIndexView";
 import { BLOG_ARTICLES } from "@/data/blogArticles";
 import { SITE_URL } from "@/lib/siteConfig";
@@ -57,7 +56,6 @@ export default function BlogPage() {
         <BlogIndexView />
       </main>
       <SiteFooter />
-      <CookieConsentBar />
     </div>
   );
 }
