@@ -332,23 +332,23 @@ export const InvoicePreviewA4 = memo(
             <div style={{ textAlign: "right", fontSize: "10.5px", color: "#475569", lineHeight: 1.65, flexShrink: 0 }}>
               {toggles.showIssuePlace && data.issuePlace && (
                 <div>
-                  Miejsce wystawienia:{" "}
+                  {data.bilingualPlEn ? "Miejsce wystawienia / Issue place:" : "Miejsce wystawienia:"}{" "}
                   <strong style={{ color: "#0F172A" }}>{data.issuePlace}</strong>
                 </div>
               )}
               <div>
-                Data wystawienia:{" "}
+                {data.bilingualPlEn ? "Data wystawienia / Issue date:" : "Data wystawienia:"}{" "}
                 <strong style={{ color: "#0F172A" }}>{data.issueDate || "—"}</strong>
               </div>
               {toggles.showSaleDate && data.saleDate && (
                 <div>
-                  Data dokonania dostawy / usługi:{" "}
+                  {data.bilingualPlEn ? "Data dostawy / Supply date:" : "Data dokonania dostawy / usługi:"}{" "}
                   <strong style={{ color: "#0F172A" }}>{data.saleDate}</strong>
                 </div>
               )}
               {data.showPrices && data.dueDate && (
                 <div>
-                  Termin płatności:{" "}
+                  {data.bilingualPlEn ? "Termin płatności / Due date:" : "Termin płatności:"}{" "}
                   <strong style={{ color: style.accentDark }}>{data.dueDate}</strong>
                 </div>
               )}
@@ -381,7 +381,7 @@ export const InvoicePreviewA4 = memo(
                   color: style.accentColor,
                 }}
               >
-                {meta.sellerLabel}
+                {data.bilingualPlEn ? `${meta.sellerLabel} / Seller` : meta.sellerLabel}
               </div>
               <div
                 style={{
@@ -427,7 +427,7 @@ export const InvoicePreviewA4 = memo(
                   color: style.accentColor,
                 }}
               >
-                {meta.buyerLabel}
+                {data.bilingualPlEn ? `${meta.buyerLabel} / Buyer` : meta.buyerLabel}
               </div>
               <div
                 style={{
@@ -521,30 +521,30 @@ export const InvoicePreviewA4 = memo(
             <thead>
               <tr style={{ backgroundColor: "#F8FAFC", borderBottom: "1.5px solid #CBD5E1" }}>
                 <th style={{ padding: "8px 5px", textAlign: "center", width: "28px", borderRight: "1px solid #E2E8F0", color: "#334155" }}>
-                  Lp.
+                  {data.bilingualPlEn ? "Lp." : "Lp."}
                 </th>
                 <th style={{ padding: "8px 8px", textAlign: "left", borderRight: "1px solid #E2E8F0", color: "#334155" }}>
-                  Nazwa towaru / usługi
+                  {data.bilingualPlEn ? "Nazwa towaru / usługi (Description)" : "Nazwa towaru / usługi"}
                 </th>
                 <th style={{ padding: "8px 6px", textAlign: "right", width: "62px", borderRight: "1px solid #E2E8F0", color: "#334155" }}>
-                  Ilość
+                  {data.bilingualPlEn ? "Ilość / Qty" : "Ilość"}
                 </th>
                 {data.showPrices && (
                   <>
                     <th style={{ padding: "8px 6px", textAlign: "right", width: "84px", borderRight: "1px solid #E2E8F0", color: "#334155" }}>
-                      Cena netto
+                      {data.bilingualPlEn ? "Cena netto / Net price" : "Cena netto"}
                     </th>
                     <th style={{ padding: "8px 6px", textAlign: "right", width: "88px", borderRight: "1px solid #E2E8F0", color: "#334155" }}>
-                      Wart. netto
+                      {data.bilingualPlEn ? "Wart. netto / Net" : "Wart. netto"}
                     </th>
                     <th style={{ padding: "8px 5px", textAlign: "center", width: "42px", borderRight: "1px solid #E2E8F0", color: "#334155" }}>
                       VAT
                     </th>
                     <th style={{ padding: "8px 6px", textAlign: "right", width: "78px", borderRight: "1px solid #E2E8F0", color: "#334155" }}>
-                      Kwota VAT
+                      {data.bilingualPlEn ? "Kwota VAT / Tax" : "Kwota VAT"}
                     </th>
                     <th style={{ padding: "8px 8px", textAlign: "right", width: "92px", color: "#334155" }}>
-                      Wart. brutto
+                      {data.bilingualPlEn ? "Brutto / Gross" : "Wart. brutto"}
                     </th>
                   </>
                 )}
@@ -775,17 +775,21 @@ export const InvoicePreviewA4 = memo(
               )}
 
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px" }}>
-                <span style={{ color: "#334155" }}>Razem wartość netto:</span>
+                <span style={{ color: "#334155" }}>
+                  {data.bilingualPlEn ? "Razem wartość netto / Total net:" : "Razem wartość netto:"}
+                </span>
                 <strong style={{ color: "#0F172A" }}>{formatInvoiceMoney(summary.totalNet, data.currency)}</strong>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", marginTop: "3px" }}>
-                <span style={{ color: "#334155" }}>Suma podatku VAT:</span>
+                <span style={{ color: "#334155" }}>
+                  {data.bilingualPlEn ? "Suma podatku VAT / Total VAT:" : "Suma podatku VAT:"}
+                </span>
                 <strong style={{ color: "#0F172A" }}>{formatInvoiceMoney(summary.totalVat, data.currency)}</strong>
               </div>
 
               {data.paymentStatus === "Częściowo opłacono" && (
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", marginTop: "3px", color: "#15803D" }}>
-                  <span>Zapłacono dotychczas:</span>
+                  <span>{data.bilingualPlEn ? "Zapłacono / Paid:" : "Zapłacono dotychczas:"}</span>
                   <strong>{formatInvoiceMoney(summary.paidAmount, data.currency)}</strong>
                 </div>
               )}
@@ -802,10 +806,16 @@ export const InvoicePreviewA4 = memo(
               >
                 <span style={{ fontSize: "14px", fontWeight: 800, color: style.accentColor }}>
                   {data.paymentStatus === "Zapłacono"
-                    ? "ZAPŁACONO BRUTTO:"
+                    ? data.bilingualPlEn
+                      ? "ZAPŁACONO / PAID GROSS:"
+                      : "ZAPŁACONO BRUTTO:"
                     : data.paymentStatus === "Częściowo opłacono"
-                      ? "POZOSTAŁO DO ZAPŁATY:"
-                      : "DO ZAPŁATY BRUTTO:"}
+                      ? data.bilingualPlEn
+                        ? "DO ZAPŁATY / BALANCE DUE:"
+                        : "POZOSTAŁO DO ZAPŁATY:"
+                      : data.bilingualPlEn
+                        ? "DO ZAPŁATY / TOTAL GROSS:"
+                        : "DO ZAPŁATY BRUTTO:"}
                 </span>
                 <span style={{ fontSize: "18px", fontWeight: 800, color: style.accentColor }}>
                   {formatInvoiceMoney(

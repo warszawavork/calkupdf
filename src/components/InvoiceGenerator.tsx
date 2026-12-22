@@ -66,6 +66,7 @@ import {
   formatInvoiceMoney,
   getInvoiceComplianceIssues,
   incrementInvoiceDocNumber,
+  parseEuVatId,
   validateNip,
   validatePolishIban,
 } from "@/lib/invoiceMath";
@@ -1075,6 +1076,9 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
 
   const sellerNipStatus = data.sellerNip.trim() ? validateNip(data.sellerNip) : null;
   const buyerNipStatus = data.buyerNip.trim() ? validateNip(data.buyerNip) : null;
+  const sellerEuVat = data.sellerNip.trim() ? parseEuVatId(data.sellerNip) : null;
+  const buyerEuVat = data.buyerNip.trim() ? parseEuVatId(data.buyerNip) : null;
+  const isEuTx = data.euMode === "wdt" || data.euMode === "eu-services";
   const ibanStatus = data.bankAccount.trim() ? validatePolishIban(data.bankAccount) : null;
   const filteredContractors = filterContractors(contractors, contractorQuery);
 
@@ -1970,15 +1974,31 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                           />
                         </div>
                         <div>
-                          <div className="mb-1.5 flex items-center justify-between">
-                            <label className="text-xs font-medium text-slate-700 dark:text-[#C5CDD9]">
-                              NIP Sprzedawcy
+                          <div className="mb-1.5 flex items-center justify-between gap-2">
+                            <label className="text-xs font-medium text-slate-700">
+                              NIP Sprzedawcy {isEuTx ? "(VAT-UE: prefiks PL)" : ""}
                             </label>
-                            {sellerNipStatus && !sellerNipStatus.valid && (
-                              <span className="text-[10px] font-semibold text-amber-700 dark:text-[#E4AB52]">
-                                Sprawdź cyfry NIP
-                              </span>
-                            )}
+                            <div className="flex items-center gap-1.5">
+                              {isEuTx && sellerEuVat && !sellerEuVat.hasPrefix && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setData({
+                                      ...data,
+                                      sellerNip: `PL${data.sellerNip.trim().replace(/^PL/i, "")}`,
+                                    })
+                                  }
+                                  className="rounded-md bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800 hover:bg-indigo-200 cursor-pointer"
+                                >
+                                  + Dodaj PL
+                                </button>
+                              )}
+                              {sellerNipStatus && !sellerNipStatus.valid && (
+                                <span className="text-[10px] font-semibold text-amber-700">
+                                  Sprawdź cyfry NIP
+                                </span>
+                              )}
+                            </div>
                           </div>
                           <input
                             type="text"
@@ -1986,7 +2006,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                             onChange={(e) =>
                               setData({ ...data, sellerNip: e.target.value })
                             }
-                            placeholder="np. 123-456-32-18"
+                            placeholder={isEuTx ? "np. PL1234563218" : "np. 123-456-32-18"}
                             className={`${INPUT_CLS} tabular-nums`}
                           />
                         </div>
@@ -2118,15 +2138,19 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                           />
                         </div>
                         <div>
-                          <div className="mb-1.5 flex items-center justify-between">
-                            <label className="text-xs font-medium text-slate-700 dark:text-[#C5CDD9]">
-                              NIP Nabywcy (opcj. dla osoby pryw.)
+                          <div className="mb-1.5 flex items-center justify-between gap-2">
+                            <label className="text-xs font-medium text-slate-700">
+                              {isEuTx ? "VAT-UE Nabywcy (np. DE..., FR..., NL...)" : "NIP Nabywcy (opcj. dla osoby pryw.)"}
                             </label>
-                            {buyerNipStatus && !buyerNipStatus.valid && (
-                              <span className="text-[10px] font-semibold text-amber-700 dark:text-[#F5DCAB]">
-                                Sprawdź cyfry NIP
+                            {buyerNipStatus && !buyerNipStatus.valid ? (
+                              <span className="text-[10px] font-semibold text-amber-700">
+                                {buyerNipStatus.reason || "Sprawdź numer NIP / VAT-UE"}
                               </span>
-                            )}
+                            ) : buyerEuVat && buyerEuVat.isValidEuPrefix && buyerEuVat.countryCode !== "PL" ? (
+                              <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
+                                VAT-UE: {buyerEuVat.countryCode}
+                              </span>
+                            ) : null}
                           </div>
                           <div className="flex gap-2">
                             <input
@@ -2135,7 +2159,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                               onChange={(e) =>
                                 setData({ ...data, buyerNip: e.target.value })
                               }
-                              placeholder="np. 526-025-09-95 lub pusty"
+                              placeholder={isEuTx ? "np. DE123456789 lub FR12345678901" : "np. 526-025-09-95 lub pusty"}
                               className={`${INPUT_CLS} tabular-nums`}
                             />
                             <button
@@ -2143,8 +2167,8 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                               data-testid="invoice-nip-autofill"
                               onClick={() => void handleLookupBuyerNip()}
                               disabled={mfLoading}
-                              title="Pobierz nazwę, adres i status VAT z Białej Listy MF"
-                              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-amber-300/80 dark:border-[#E4AB52]/40 bg-amber-50 dark:bg-[#DFB36B]/15 px-3 py-2 text-xs font-bold text-amber-900 dark:text-[#F5DCAB] transition-colors hover:bg-amber-100 dark:hover:bg-[#DFB36B]/25 disabled:opacity-60 cursor-pointer"
+                              title="Pobierz nazwę, adres i status VAT z Białej Listy MF (PL)"
+                              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-amber-300/80 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 transition-colors hover:bg-amber-100 disabled:opacity-60 cursor-pointer"
                             >
                               {mfLoading ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2155,7 +2179,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                             </button>
                           </div>
                           {mfResult && (
-                            <div className="mt-2 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-900 dark:text-emerald-200">
+                            <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] text-emerald-900">
                               <div className="flex flex-wrap items-center justify-between gap-1 font-bold">
                                 <span className="inline-flex items-center gap-1">
                                   <ShieldCheck className="h-3.5 w-3.5" />
@@ -2172,22 +2196,26 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                               )}
                             </div>
                           )}
-                          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-[#9CA6B8]">
+                          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
                             <a
                               href="https://www.podatki.gov.pl/wykaz-podatnikow-vat-wyszukiwarka"
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-[#E4AB52] hover:text-amber-800 hover:underline"
+                              className="inline-flex items-center gap-1 font-medium text-amber-700 hover:text-amber-800 hover:underline"
                             >
                               Biała Lista MF <ExternalLink className="h-3 w-3" />
                             </a>
                             <a
-                              href="https://ec.europa.eu/taxation_customs/vies/"
+                              href="https://ec.europa.eu/taxation_customs/vies/#/vat-validation"
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-medium text-slate-600 dark:text-[#A7B1C2] hover:text-slate-900 dark:hover:text-white hover:underline"
+                              className={`inline-flex items-center gap-1 font-bold hover:underline ${
+                                isEuTx || (buyerEuVat?.isValidEuPrefix && buyerEuVat.countryCode !== "PL")
+                                  ? "text-indigo-700"
+                                  : "text-slate-600 hover:text-slate-900"
+                              }`}
                             >
-                              VIES UE <ExternalLink className="h-3 w-3" />
+                              Sprawdź VAT-UE w VIES (UE) <ExternalLink className="h-3 w-3" />
                             </a>
                           </div>
                         </div>
@@ -2697,7 +2725,7 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                         </div>
 
                         {/* Automatic MPP > 15 000 PLN warning */}
-                        {data.currency === "PLN" &&
+                        {(data.currency === "zł" || data.currency === "PLN") &&
                           summary.totalGross > 15000 &&
                           !data.splitPayment &&
                           !data.isVatExempt &&

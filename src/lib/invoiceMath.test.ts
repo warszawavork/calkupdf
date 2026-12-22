@@ -200,4 +200,27 @@ describe("computeInvoiceSummary & Polish Art. 106e compliance", () => {
     const aIssues = getInvoiceComplianceIssues(advMissing, computeInvoiceSummary(advMissing));
     assert.ok(aIssues.some((i) => i.message.includes("zamówienia lub umowy")));
   });
+
+  it("enforces EU Directive 2006/112/EC compliance checks for WDT and EU reverse charge", () => {
+    const wdtInvalid = makeBaseInvoice({
+      euMode: "wdt",
+      sellerNip: "123-456-32-18",
+      buyerNip: "XX123456",
+      items: [{ id: "1", name: "Towar UE", qty: 1, unit: "szt.", netPrice: 5000, vatRate: 23 }],
+    });
+    const issues = getInvoiceComplianceIssues(wdtInvalid, computeInvoiceSummary(wdtInvalid));
+    assert.ok(issues.some((i) => i.message.includes("prefiks VAT-UE")));
+    assert.ok(issues.some((i) => i.message.includes("numer VAT-UE Nabywcy")));
+    assert.ok(issues.some((i) => i.message.includes("stawkę 0% VAT")));
+
+    const euValid = makeBaseInvoice({
+      euMode: "eu-services",
+      sellerNip: "PL1234563218",
+      buyerNip: "DE123456789",
+      reverseCharge: true,
+      items: [{ id: "1", name: "IT Consulting", qty: 1, unit: "kpl.", netPrice: 2000, vatRate: "np" }],
+    });
+    const okIssues = getInvoiceComplianceIssues(euValid, computeInvoiceSummary(euValid));
+    assert.equal(okIssues.filter((i) => i.level === "warning").length, 0);
+  });
 });

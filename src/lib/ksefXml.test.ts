@@ -96,4 +96,26 @@ describe("ksefXml FA(3) draft builder", () => {
     assert.ok(issues.some((i) => i.level === "error" && i.message.includes("NIP Sprzedawcy")));
     assert.ok(issues.some((i) => i.level === "error" && i.message.includes("faktury pierwotnej")));
   });
+
+  it("emits KodUE/NrVatUE, P_13_6_2 (WDT), P_13_9 (np) and SWIFT in FA(3) and passes KSeF validator", async () => {
+    const { validateKsefFa3Xml } = await import("./ksefValidator");
+
+    const wdtInv = sampleInvoice({
+      euMode: "wdt",
+      sellerNip: "PL1234563218",
+      buyerNip: "DE123456789",
+      swiftBic: "BPKOPLPW",
+      items: [{ id: "1", name: "Okna PVC", qty: 2, unit: "szt.", netPrice: 2500, vatRate: 0 }],
+    });
+    const wdtXml = buildKsefFa3Xml(wdtInv, computeInvoiceSummary(wdtInv));
+    assert.ok(wdtXml.includes("<KodUE>DE</KodUE>"));
+    assert.ok(wdtXml.includes("<NrVatUE>123456789</NrVatUE>"));
+    assert.ok(wdtXml.includes("<KodKraju>DE</KodKraju>"));
+    assert.ok(wdtXml.includes("<P_13_6_2>5000.00</P_13_6_2>"));
+    assert.ok(wdtXml.includes("<SWIFT>BPKOPLPW</SWIFT>"));
+
+    const validation = validateKsefFa3Xml(wdtXml);
+    assert.equal(validation.valid, true);
+    assert.equal(validation.summary.buyerNipValid, true);
+  });
 });

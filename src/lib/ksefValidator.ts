@@ -188,11 +188,26 @@ export function validateKsefFa3Xml(rawXml: string): KsefXmlValidationResult {
     });
   }
 
-  // Buyer NIP inside Podmiot2 (optional for B2C, must pass checksum if present)
+  // Buyer NIP or EU VAT ID (<KodUE> + <NrVatUE>) inside Podmiot2 (optional for B2C)
   const podmiot2Block = extractTagValue(xml, "Podmiot2") || "";
   const buyerNip = extractTagValue(podmiot2Block, "NIP");
+  const buyerKodUe = extractTagValue(podmiot2Block, "KodUE");
+  const buyerNrVatUe = extractTagValue(podmiot2Block, "NrVatUE");
   let buyerNipValid: boolean | null = null;
-  if (buyerNip) {
+  if (buyerKodUe && buyerNrVatUe) {
+    const euCheck = validateNip(`${buyerKodUe}${buyerNrVatUe}`);
+    buyerNipValid = euCheck.valid;
+    if (!buyerNipValid) {
+      issues.push({
+        level: "error",
+        field: "Podmiot2/NrVatUE",
+        messagePl: `Nieprawidłowy numer VAT-UE Nabywcy (${buyerKodUe}${buyerNrVatUe}).`,
+        messageEn: `Invalid Buyer EU VAT ID (${buyerKodUe}${buyerNrVatUe}).`,
+        tipPl: "Podaj poprawny dwuliterowy kod kraju UE (np. DE, FR, NL) i numer VAT-UE.",
+        tipEn: "Provide a valid 2-letter EU country prefix (e.g. DE, FR, NL) and VAT number.",
+      });
+    }
+  } else if (buyerNip) {
     const bCheck = validateNip(buyerNip);
     buyerNipValid = bCheck.valid && !bCheck.isForeignEuVat;
     if (!buyerNipValid) {

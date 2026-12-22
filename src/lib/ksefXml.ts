@@ -1,5 +1,5 @@
 import { InvoiceData, MARGIN_SCHEME_LABELS } from "@/types/invoice";
-import { InvoiceSummary, validateNip, validatePolishIban } from "./invoiceMath";
+import { InvoiceSummary, parseEuVatId, validateNip, validatePolishIban } from "./invoiceMath";
 
 function escapeXml(value: string): string {
   return value
@@ -78,7 +78,7 @@ export function getKsefReadinessIssues(
   }
 
   if (data.buyerNip.trim() && !validateNip(data.buyerNip).valid) {
-    issues.push({ level: "warning", message: "Sprawdź poprawność NIP Nabywcy (Podmiot2)." });
+    issues.push({ level: "warning", message: "Sprawdź poprawność NIP / VAT-UE Nabywcy (Podmiot2)." });
   }
 
   if (data.bankAccount.trim()) {
@@ -151,6 +151,7 @@ export function buildKsefFa3Xml(
   const rate5 = summary.vatSummaryByRate.find((r) => r.label === "5%");
   const rate0 = summary.vatSummaryByRate.find((r) => r.label === "0%");
   const rateZw = summary.vatSummaryByRate.find((r) => r.label === "zw.");
+  const rateNp = summary.vatSummaryByRate.find((r) => r.label === "np");
 
   const summaryLines: string[] = [];
   if (!isMargin) {
@@ -167,10 +168,17 @@ export function buildKsefFa3Xml(
       summaryLines.push(`    <P_14_3>${rate5.vat.toFixed(2)}</P_14_3>`);
     }
     if (rate0) {
-      summaryLines.push(`    <P_13_6_1>${rate0.net.toFixed(2)}</P_13_6_1>`);
+      if (data.euMode === "wdt") {
+        summaryLines.push(`    <P_13_6_2>${rate0.net.toFixed(2)}</P_13_6_2>`);
+      } else {
+        summaryLines.push(`    <P_13_6_1>${rate0.net.toFixed(2)}</P_13_6_1>`);
+      }
     }
     if (rateZw) {
       summaryLines.push(`    <P_13_7>${rateZw.net.toFixed(2)}</P_13_7>`);
+    }
+    if (rateNp) {
+      summaryLines.push(`    <P_13_9>${rateNp.net.toFixed(2)}</P_13_9>`);
     }
   } else {
     summaryLines.push(`    <P_13_11>${summary.totalGross.toFixed(2)}</P_13_11>`);
@@ -209,6 +217,13 @@ export function buildKsefFa3Xml(
       : "";
 
   const bankDigits = data.bankAccount.replace(/[\s-]/g, "").toUpperCase();
+  const swiftClean = (data.swiftBic || "").trim().toUpperCase();
+  const buyerParsedEu = parseEuVatId(data.buyerNip);
+  const buyerNipValidation = data.buyerNip.trim() ? validateNip(data.buyerNip) : null;
+  const isForeignEuBuyer = Boolean(
+    buyerNipValidation?.isForeignEuVat && buyerParsedEu.isValidEuPrefix
+  );
+  const buyerCountryCode = isForeignEuBuyer ? buyerParsedEu.countryCode : "PL";
   const marginLabel = isMargin
     ? MARGIN_SCHEME_LABELS[data.marginScheme || "used-goods"]
     : "";
@@ -234,13 +249,15 @@ export function buildKsefFa3Xml(
     "  </Podmiot1>",
     "  <Podmiot2>",
     "    <DaneIdentyfikacyjne>",
-    buyerNip
-      ? `      <NIP>${escapeXml(buyerNip)}</NIP>`
-      : "      <BrakID>1</BrakID>",
+    isForeignEuBuyer
+      ? `      <KodUE>${escapeXml(buyerParsedEu.countryCode)}</KodUE>\n      <NrVatUE>${escapeXml(buyerParsedEu.vatNumber)}</NrVatUE>`
+      : buyerNip
+        ? `      <NIP>${escapeXml(buyerNip)}</NIP>`
+        : "      <BrakID>1</BrakID>",
     `      <Nazwa>${escapeXml(data.buyerName)}</Nazwa>`,
     "    </DaneIdentyfikacyjne>",
     "    <Adres>",
-    "      <KodKraju>PL</KodKraju>",
+    `      <KodKraju>${escapeXml(buyerCountryCode)}</KodKraju>`,
     `      <AdresL1>${escapeXml(data.buyerAddress)}</AdresL1>`,
     "    </Adres>",
     "  </Podmiot2>",
@@ -280,7 +297,14 @@ export function buildKsefFa3Xml(
       ? `      <Zaplacono>1</Zaplacono>\n      <DataZaplaty>${escapeXml(data.issueDate)}</DataZaplaty>`
       : `      <TerminPlatnosci>\n        <Termin>${escapeXml(data.dueDate)}</Termin>\n      </TerminPlatnosci>`,
     bankDigits
-      ? `      <RachunekBankowy>\n        <NrRB>${escapeXml(bankDigits)}</NrRB>\n      </RachunekBankowy>`
+      ? [
+          "      <RachunekBankowy>",
+          `        <NrRB>${escapeXml(bankDigits)}</NrRB>`,
+          swiftClean ? `        <SWIFT>${escapeXml(swiftClean)}</SWIFT>` : "",
+          "      </RachunekBankowy>",
+        ]
+          .filter(Boolean)
+          .join("\n")
       : "",
     "    </Platnosc>",
     "  </Fa>",

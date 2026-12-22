@@ -133,6 +133,7 @@ export interface OfferData {
   // Optional notes / payment terms / bank account
   notesTitle: string;
   notesText: string;
+  nonBindingEstimate?: boolean; // Art. 66 § 1 KC non-binding preliminary estimate clause
 
   // Signatures & optional variant / 3D attachment
   issuerSignatureLabel: string;

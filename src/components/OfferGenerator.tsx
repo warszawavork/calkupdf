@@ -2281,8 +2281,22 @@ export function OfferGenerator({
                         setData({ ...data, notesText: e.target.value })
                       }
                       placeholder="np. Zaliczka 30%, numer konta bankowego, termin realizacji..."
-                      className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3 py-2 text-xs text-slate-700 dark:text-[#C5CDD9] placeholder:text-slate-400 transition-colors focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/15"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 placeholder:text-slate-400 transition-colors focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/15"
                     />
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-amber-200/80 bg-amber-50/45 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-amber-50">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(data.nonBindingEstimate)}
+                        onChange={(e) =>
+                          setData({ ...data, nonBindingEstimate: e.target.checked })
+                        }
+                        className="h-3.5 w-3.5 rounded border-slate-300 accent-amber-600"
+                      />
+                      <span>
+                        Wycena wstępna (klauzula <strong>art. 66 § 1 KC</strong> — nie stanowi
+                        wiążącej oferty handlowej)
+                      </span>
+                    </label>
                   </div>
                 )}
               </section>

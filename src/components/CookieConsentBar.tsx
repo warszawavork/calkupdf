@@ -1,23 +1,47 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
-import { Cookie, X } from "lucide-react";
+import Link from "next/link";
+import { Check, ChevronDown, Cookie, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 
 const CONSENT_KEY = "calcupdf_consent_v1";
 
 type InfoModal = "privacy" | "terms" | null;
 
+function pushGtagConsent(level: "all" | "essential") {
+  if (typeof window === "undefined") return;
+  const w = window as Window & {
+    gtag?: (...args: unknown[]) => void;
+    dataLayer?: unknown[];
+  };
+  const state = level === "all" ? "granted" : "denied";
+  const payload = {
+    ad_storage: state,
+    ad_user_data: state,
+    ad_personalization: state,
+    analytics_storage: state,
+  };
+  try {
+    if (typeof w.gtag === "function") {
+      w.gtag("consent", "update", payload);
+    } else {
+      w.dataLayer = w.dataLayer || [];
+      w.dataLayer.push(["consent", "update", payload]);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 /**
- * Clean, friendly, unobtrusive bottom consent bar.
- * Respects bottom action docks and syncs live with the PL/EN switcher.
+ * Centered, impossible-to-miss GDPR / PKE Art. 399 / Google Consent Mode v2 modal.
+ * - Complies with UODO & Google EU User Consent Policy: equal-weight "Essential only" & "Accept all" buttons.
+ * - Automatically defers if Google's own Privacy & Messaging IAB TCF CMP (window.googlefc) is active.
  */
 export function CookieConsentBar() {
-  const pathname = usePathname();
-  const hasFullWidthDock =
-    pathname === "/generator-ofert" || pathname === "/generator-faktur";
   const [visible, setVisible] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const [lang, setLang] = useState<Lang>("pl");
   const [infoModal, setInfoModal] = useState<InfoModal>(null);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -40,18 +64,21 @@ export function CookieConsentBar() {
     const timer = window.setTimeout(() => {
       syncLang();
       try {
+        // Respect Google's built-in IAB TCF Privacy & Messaging CMP if enabled in AdSense
+        const hasGoogleCmp = Boolean((window as { googlefc?: unknown }).googlefc);
+        if (hasGoogleCmp) return;
         const saved = localStorage.getItem(CONSENT_KEY);
         if (!saved) setVisible(true);
       } catch {
         setVisible(true);
       }
-    }, 0);
+    }, 180);
 
     const openConsent = () => {
       setConfirmClear(false);
       setClearedNotice(false);
       setVisible(true);
-      setInfoModal("privacy");
+      setInfoModal(null);
     };
 
     window.addEventListener("calcupdf-lang-change", syncLang);
@@ -87,6 +114,7 @@ export function CookieConsentBar() {
     } catch {
       /* ignore */
     }
+    pushGtagConsent("essential");
     setConfirmClear(false);
     setClearedNotice(true);
     setVisible(false);
@@ -99,6 +127,7 @@ export function CookieConsentBar() {
         CONSENT_KEY,
         JSON.stringify({ level, acceptedAt: new Date().toISOString() })
       );
+      pushGtagConsent(level);
       window.dispatchEvent(
         new CustomEvent("calcupdf-consent-change", { detail: { level } })
       );
@@ -114,77 +143,155 @@ export function CookieConsentBar() {
 
   return (
     <>
-      {visible && (
+      {visible && !infoModal && (
         <div
           role="dialog"
-          aria-label={pl ? "Ustawienia plików cookies i prywatności" : "Cookie and privacy preferences"}
-          className={`fixed left-3 right-3 sm:right-auto sm:max-w-xl lg:left-1/2 lg:right-auto lg:-translate-x-1/2 lg:w-[calc(100%-22rem)] lg:max-w-3xl z-50 rounded-2xl border border-slate-200/95 dark:border-white/12 bg-white/95 dark:bg-[#10141B]/95 px-4 py-2.5 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.25)] dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-md ${
-            hasFullWidthDock ? "bottom-20 sm:bottom-20" : "bottom-3 sm:bottom-4"
-          }`}
+          aria-modal="true"
+          aria-label={pl ? "Ustawienia prywatności i cookies (RODO)" : "Privacy & cookie preferences (GDPR)"}
+          className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/55 p-3 sm:p-5 backdrop-blur-xs print:hidden"
         >
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <div className="flex items-start sm:items-center gap-2.5 text-[11px] leading-snug text-slate-600 dark:text-[#A7B1C2]">
-              <Cookie className="mt-0.5 sm:mt-0 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-[#E4AB52]" />
+          <div className="w-full max-w-xl overflow-hidden rounded-3xl border border-amber-300/80 bg-white shadow-[0_28px_70px_-18px_rgba(15,23,42,0.45)]">
+            {/* Dark obsidian header strip */}
+            <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 px-5 py-4 text-white sm:px-6">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-500/15 text-amber-400">
+                  <Cookie className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-sm sm:text-base font-extrabold tracking-tight">
+                    {pl ? "Prywatność i pliki cookies w CalcuPDF" : "Privacy & Cookies at CalcuPDF"}
+                  </h2>
+                  <p className="text-[11px] text-slate-300">
+                    {pl
+                      ? "Zgodność z RODO, PKE (art. 399) i Google Consent Mode v2"
+                      : "GDPR, ePrivacy & Google Consent Mode v2"}
+                  </p>
+                </div>
+              </div>
+              <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-400" />
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-4 text-xs sm:text-[13px] leading-relaxed text-slate-600">
               <p>
                 {pl ? (
                   <>
-                    Niezbędny zapis lokalny (język, szkice) +{" "}
-                    <strong className="dark:text-[#F4F5F7]">wyłącznie za Twoją zgodą</strong> cookies reklamowe i analityczne (Google AdSense).{" "}
-                    <button
-                      type="button"
-                      onClick={() => setInfoModal("privacy")}
-                      className="font-semibold text-slate-900 dark:text-[#F4F5F7] underline decoration-slate-300 dark:decoration-white/25 underline-offset-2 hover:text-amber-700 dark:hover:text-[#E4AB52] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
-                    >
-                      Polityka Prywatności
-                    </button>{" "}
-                    ·{" "}
-                    <button
-                      type="button"
-                      onClick={() => setInfoModal("terms")}
-                      className="font-semibold text-slate-900 dark:text-[#F4F5F7] underline decoration-slate-300 dark:decoration-white/25 underline-offset-2 hover:text-amber-700 dark:hover:text-[#E4AB52] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
-                    >
-                      Regulamin
-                    </button>
+                    Twoje dokumenty, logo, pieczątki i kalkulacje powstają{" "}
+                    <strong className="text-slate-950">lokalnie w przeglądarce</strong> (lub na
+                    Twoim dobrowolnym Koncie Google w chmurze). Aby serwis pozostał bezpłatny,{" "}
+                    <strong className="text-slate-950">wyłącznie za Twoją zgodą</strong> używamy
+                    plików cookies partnerów reklamowych (w tym{" "}
+                    <strong className="text-slate-950">Google AdSense</strong>) oraz analityki.
                   </>
                 ) : (
                   <>
-                    Essential local storage (language, drafts) +{" "}
-                    <strong className="dark:text-[#F4F5F7]">only with consent</strong> optional ads & analytics cookies (Google AdSense).{" "}
-                    <button
-                      type="button"
-                      onClick={() => setInfoModal("privacy")}
-                      className="font-semibold text-slate-900 dark:text-[#F4F5F7] underline decoration-slate-300 dark:decoration-white/25 underline-offset-2 hover:text-amber-700 dark:hover:text-[#E4AB52] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
-                    >
-                      Privacy Policy
-                    </button>{" "}
-                    ·{" "}
-                    <button
-                      type="button"
-                      onClick={() => setInfoModal("terms")}
-                      className="font-semibold text-slate-900 dark:text-[#F4F5F7] underline decoration-slate-300 dark:decoration-white/25 underline-offset-2 hover:text-amber-700 dark:hover:text-[#E4AB52] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
-                    >
-                      Terms
-                    </button>
+                    Your documents, logos, stamps, and calculations run{" "}
+                    <strong className="text-slate-950">locally in your browser</strong> (or in your
+                    voluntary Google cloud profile). To keep tools free,{" "}
+                    <strong className="text-slate-950">only with your consent</strong> we use
+                    advertising and analytics cookies (including{" "}
+                    <strong className="text-slate-950">Google AdSense</strong>).
                   </>
                 )}
               </p>
-            </div>
 
-            <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
-              <button
-                type="button"
-                onClick={() => accept("essential")}
-                className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-slate-900 dark:border-white/20 bg-white dark:bg-[#161B26] px-3 py-1.5 text-[11px] font-semibold text-slate-900 dark:text-[#F4F5F7] transition-colors hover:bg-slate-100 dark:hover:bg-[#1F2735] whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
-              >
-                {pl ? "Tylko niezbędne" : "Essential only"}
-              </button>
-              <button
-                type="button"
-                onClick={() => accept("all")}
-                className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-slate-900 dark:border-[#DFA44C] bg-slate-900 dark:bg-[#DFA44C] px-3 py-1.5 text-[11px] font-semibold text-white dark:text-[#0B0E14] transition-colors hover:bg-slate-800 dark:hover:brightness-105 whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
-              >
-                {pl ? "Akceptuj wszystkie" : "Accept all"}
-              </button>
+              {/* Toggleable category details */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/80 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowDetails((v) => !v)}
+                  className="flex w-full items-center justify-between px-4 py-2.5 text-left text-xs font-extrabold text-slate-900 hover:bg-slate-100/80 cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-amber-600" />
+                    {pl ? "Szczegóły kategorii zgód (Consent Mode v2)" : "Consent categories details"}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-slate-500 transition-transform ${
+                      showDetails ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {showDetails && (
+                  <div className="space-y-2 border-t border-slate-200 bg-white px-4 py-3 text-[11.5px]">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-slate-900">
+                          {pl ? "1. Niezbędne i pamięć lokalna" : "1. Essential & local storage"}
+                        </div>
+                        <p className="text-slate-500">
+                          {pl
+                            ? "Język PL/EN, szkice dokumentów w localStorage, bezpieczeństwo sesji."
+                            : "PL/EN language, localStorage drafts, session security."}
+                        </p>
+                      </div>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-bold text-emerald-800">
+                        <Check className="h-3 w-3" />
+                        {pl ? "Zawsze aktywne" : "Always on"}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-2 border-t border-slate-100 pt-2">
+                      <div>
+                        <div className="font-bold text-slate-900">
+                          {pl ? "2. Reklamowe i analityczne (Google AdSense)" : "2. Advertising & Analytics (Google AdSense)"}
+                        </div>
+                        <p className="text-slate-500">
+                          {pl
+                            ? "Sygnały ad_storage, ad_user_data, ad_personalization i analytics_storage."
+                            : "ad_storage, ad_user_data, ad_personalization and analytics_storage signals."}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-bold text-slate-700">
+                        {pl ? "Wymaga zgody" : "Consent based"}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Equal-weight compliant buttons */}
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => accept("essential")}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border-2 border-slate-900 bg-white px-4 py-2.5 text-xs sm:text-[13px] font-extrabold text-slate-950 transition-colors hover:bg-slate-100 cursor-pointer"
+                >
+                  {pl ? "Tylko niezbędne" : "Essential only"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => accept("all")}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border-2 border-slate-950 bg-slate-950 px-4 py-2.5 text-xs sm:text-[13px] font-extrabold text-white transition-colors hover:bg-amber-600 hover:border-amber-600 cursor-pointer"
+                >
+                  {pl ? "Akceptuję wszystkie" : "Accept all"}
+                </button>
+              </div>
+
+              {/* Legal links */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/polityka-prywatnosci"
+                    onClick={() => setVisible(false)}
+                    className="font-bold text-slate-800 underline decoration-slate-300 underline-offset-2 hover:text-amber-700"
+                  >
+                    {pl ? "Polityka Prywatności" : "Privacy Policy"}
+                  </Link>
+                  <Link
+                    href="/regulamin"
+                    onClick={() => setVisible(false)}
+                    className="font-bold text-slate-800 underline decoration-slate-300 underline-offset-2 hover:text-amber-700"
+                  >
+                    {pl ? "Regulamin" : "Terms of Use"}
+                  </Link>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInfoModal("privacy")}
+                  className="font-bold text-slate-700 hover:text-slate-950 underline underline-offset-2 cursor-pointer"
+                >
+                  {pl ? "Zarządzaj danymi lokalnymi" : "Manage local data"}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -203,15 +310,15 @@ export function CookieConsentBar() {
                 ? "Warunki korzystania — CalcuPDF"
                 : "Terms of Use — CalcuPDF"
           }
-          className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
           onClick={() => setInfoModal(null)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#10141B] p-6 shadow-2xl"
+            className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-[#F4F5F7]">
+              <h2 className="text-lg font-bold text-slate-900">
                 {infoModal === "privacy"
                   ? pl
                     ? "Polityka Prywatności — CalcuPDF"
@@ -224,81 +331,74 @@ export function CookieConsentBar() {
                 type="button"
                 aria-label={pl ? "Zamknij okno" : "Close dialog"}
                 onClick={() => setInfoModal(null)}
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 cursor-pointer"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             {infoModal === "privacy" ? (
-              <div className="space-y-3 text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+              <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
                 <p>
                   {pl ? (
                     <>
-                      Generatory i kalkulatory <strong>CalcuPDF</strong> działają
-                      lokalnie w Twojej przeglądarce — dokumenty, logo, pieczątki i
-                      szkice pozostają wyłącznie na Twoim urządzeniu (
-                      <code>localStorage</code>).
+                      Generatory i kalkulatory <strong>CalcuPDF</strong> działają lokalnie w Twojej
+                      przeglądarce — dokumenty, logo, pieczątki i szkice pozostają wyłącznie na Twoim
+                      urządzeniu (<code>localStorage</code>).
                     </>
                   ) : (
                     <>
-                      <strong>CalcuPDF</strong> generators and calculators run locally
-                      in your browser — documents, logos, stamps, and drafts remain on
-                      your device (<code>localStorage</code>).
+                      <strong>CalcuPDF</strong> generators and calculators run locally in your
+                      browser — documents, logos, stamps, and drafts remain on your device (
+                      <code>localStorage</code>).
                     </>
                   )}
                 </p>
                 <p>
                   {pl ? (
                     <>
-                      Wyjątkiem jest dobrowolna rozmowa z pomocnikiem{" "}
-                      <strong>Lisek AI</strong> — treść wpisana w czacie trafia do
-                      endpointu <code>/api/ai</code> w celu wygenerowania odpowiedzi
-                      (nie wysyłaj tam danych osobowych). Niezbędny zapis lokalny
-                      zapamiętuje język i wybór zgody; opcjonalne cookies reklamowe
-                      (np. Google AdSense) uruchamiają się wyłącznie po Twojej zgodzie.
+                      Opcjonalne cookies reklamowe i analityczne (Google AdSense) działają w EOG
+                      wyłącznie po Twojej zgodzie zgodnie z RODO, PKE art. 399 oraz Google Consent
+                      Mode v2. Możesz w każdej chwili wycofać zgodę tutaj lub w stopce strony.
                     </>
                   ) : (
                     <>
-                      The only exception is voluntarily chatting with{" "}
-                      <strong>Fox AI</strong> — your chat message is sent to{" "}
-                      <code>/api/ai</code> to generate a reply (please do not enter
-                      personal data). Essential storage remembers language and
-                      consent choice; optional advertising cookies (e.g. Google AdSense)
-                      run only with your consent.
+                      Optional advertising and analytics cookies (Google AdSense) operate in the EEA
+                      only with your consent under GDPR and Google Consent Mode v2. You can update
+                      or withdraw consent anytime here or in the footer.
                     </>
                   )}
                 </p>
 
-                <div className="mt-4 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] p-3.5 space-y-2.5">
-                  <div className="text-xs font-bold text-slate-800 dark:text-[#F4F5F7]">
+                <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
+                  <div className="text-xs font-bold text-slate-800">
                     {pl ? "Zarządzanie prywatnością i danymi lokalnymi" : "Privacy & local data controls"}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => accept("essential")}
-                      className="rounded-lg border border-slate-900 dark:border-white/20 bg-white dark:bg-[#181E2A] px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-[#F4F5F7] hover:bg-slate-100 dark:hover:bg-[#222B3B] cursor-pointer"
+                      className="rounded-lg border border-slate-900 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 cursor-pointer"
                     >
                       {pl ? "Tylko niezbędne" : "Essential only"}
                     </button>
                     <button
                       type="button"
                       onClick={() => accept("all")}
-                      className="rounded-lg border border-slate-900 dark:border-[#DFA44C] bg-slate-900 dark:bg-[#DFA44C] px-3 py-1.5 text-xs font-semibold text-white dark:text-[#090B0F] hover:bg-slate-800 dark:hover:brightness-105 cursor-pointer"
+                      className="rounded-lg border border-slate-900 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
                     >
-                      {pl ? "Akceptuj wszystkie" : "Accept all"}
+                      {pl ? "Akceptuję wszystkie" : "Accept all"}
                     </button>
                     {!confirmClear ? (
                       <button
                         type="button"
                         onClick={() => setConfirmClear(true)}
-                        className="rounded-lg border border-red-200 dark:border-red-500/35 bg-red-50 dark:bg-red-500/12 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-500/20 cursor-pointer"
+                        className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
                       >
                         {pl ? "Wyczyść dane lokalne" : "Clear local data"}
                       </button>
                     ) : (
-                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-500/12 px-3 py-2 text-xs text-red-800 dark:text-red-200 w-full">
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800 w-full">
                         <span className="font-semibold">
                           {pl
                             ? "Usunąć wszystkie zapisane szkice, historię i style calcupdf_*?"
@@ -308,14 +408,14 @@ export function CookieConsentBar() {
                           <button
                             type="button"
                             onClick={() => setConfirmClear(false)}
-                            className="rounded border border-slate-300 dark:border-white/20 bg-white dark:bg-[#141923] px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-[#E5E8EE]"
+                            className="rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 cursor-pointer"
                           >
                             {pl ? "Anuluj" : "Cancel"}
                           </button>
                           <button
                             type="button"
                             onClick={clearCalcuPdfLocalData}
-                            className="rounded bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-700"
+                            className="rounded bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-700 cursor-pointer"
                           >
                             {pl ? "Tak, wyczyść" : "Yes, clear"}
                           </button>
@@ -324,7 +424,7 @@ export function CookieConsentBar() {
                     )}
                   </div>
                   {clearedNotice && (
-                    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    <p className="text-xs font-semibold text-emerald-700">
                       {pl
                         ? "Wyczyszczono wszystkie dane lokalne calcupdf_* z tej przeglądarki."
                         : "All local calcupdf_* data has been cleared from this browser."}
@@ -333,17 +433,18 @@ export function CookieConsentBar() {
                 </div>
               </div>
             ) : (
-              <div className="space-y-3 text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+              <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
                 <p>
                   {pl ? (
                     <>
-                      Korzystanie z narzędzi dostępnych w <strong className="text-slate-900 dark:text-[#F4F5F7]">CalcuPDF</strong>{" "}
-                      jest bezpłatne i nie wymaga rejestracji.
+                      Korzystanie z narzędzi dostępnych w{" "}
+                      <strong className="text-slate-900">CalcuPDF</strong> jest bezpłatne i nie
+                      wymaga rejestracji.
                     </>
                   ) : (
                     <>
-                      Using all tools in <strong className="text-slate-900 dark:text-[#F4F5F7]">CalcuPDF</strong> is free and
-                      requires no signup.
+                      Using all tools in <strong className="text-slate-900">CalcuPDF</strong> is
+                      free and requires no signup.
                     </>
                   )}
                 </p>

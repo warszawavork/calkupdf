@@ -5,9 +5,27 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { FoxLogo } from "@/components/FoxLogo";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
+import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
 
 export function SiteFooter() {
   const [lang, setLang] = useState<Lang>("pl");
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured()) return;
+    let active = true;
+    let unsub: (() => void) | null = null;
+    void subscribeAuthState((u) => {
+      if (active) setSignedIn(Boolean(u));
+    }).then((fn) => {
+      if (active) unsub = fn;
+      else fn();
+    });
+    return () => {
+      active = false;
+      if (unsub) unsub();
+    };
+  }, []);
 
   useEffect(() => {
     const sync = () => {
@@ -113,11 +131,13 @@ export function SiteFooter() {
                   {pl ? "Wszystkie Kalkulatory" : "All Calculators"}
                 </Link>
               </li>
-              <li>
-                <Link href="/konfiguratory" className={linkClass}>
-                  {pl ? "Konfiguratory Branżowe 3D" : "3D Industry Configurators"}
-                </Link>
-              </li>
+              {signedIn && (
+                <li>
+                  <Link href="/konfiguratory" className={linkClass}>
+                    {pl ? "Konfiguratory Branżowe 3D" : "3D Industry Configurators"}
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link href="/kalkulator-plytek" className={linkClass}>
                   {pl ? "Kalkulator Płytek 3D" : "3D Tile Calculator"}

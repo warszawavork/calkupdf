@@ -866,7 +866,7 @@ export const OfferPreviewA4 = memo(
           </div>
 
           {/* Optional Notes / Payment Terms / Bank Account */}
-          {style.showNotes && data.notesText.trim() !== "" && (
+          {style.showNotes && (data.notesText.trim() !== "" || data.nonBindingEstimate) && (
             <div
               style={{
                 marginTop: "16px",
@@ -891,7 +891,23 @@ export const OfferPreviewA4 = memo(
                   {data.notesTitle}
                 </div>
               )}
-              <div style={{ whiteSpace: "pre-line" }}>{data.notesText}</div>
+              {data.notesText.trim() !== "" && (
+                <div style={{ whiteSpace: "pre-line" }}>{data.notesText}</div>
+              )}
+              {data.nonBindingEstimate && (
+                <div
+                  style={{
+                    marginTop: data.notesText.trim() !== "" ? "6px" : "0px",
+                    paddingTop: data.notesText.trim() !== "" ? "6px" : "0px",
+                    borderTop: data.notesText.trim() !== "" ? "1px dashed #CBD5E1" : "none",
+                    fontSize: "9.5px",
+                    color: "#64748B",
+                    fontStyle: "italic",
+                  }}
+                >
+                  Informacja handlowa / kalkulacja wstępna — niniejszy dokument nie stanowi oferty w rozumieniu art. 66 § 1 Kodeksu cywilnego.
+                </div>
+              )}
             </div>
           )}
 

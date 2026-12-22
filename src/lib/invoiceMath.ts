@@ -74,10 +74,46 @@ export function addDaysIso(isoDate: string, days: number): string {
   return base.toISOString().slice(0, 10);
 }
 
+export const EU_VAT_COUNTRY_CODES = [
+  "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "EL", "ES",
+  "FI", "FR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT",
+  "NL", "PL", "PT", "RO", "SE", "SI", "SK", "XI",
+] as const;
+
+export interface ParsedEuVatId {
+  hasPrefix: boolean;
+  countryCode: string;
+  vatNumber: string;
+  normalized: string;
+  isValidEuPrefix: boolean;
+}
+
+export function parseEuVatId(raw: string): ParsedEuVatId {
+  const cleaned = raw.trim().toUpperCase().replace(/[\s-]/g, "");
+  const m = cleaned.match(/^([A-Z]{2})([A-Z0-9]{4,})$/);
+  if (!m) {
+    return {
+      hasPrefix: false,
+      countryCode: "",
+      vatNumber: cleaned,
+      normalized: cleaned,
+      isValidEuPrefix: false,
+    };
+  }
+  const code = m[1];
+  return {
+    hasPrefix: true,
+    countryCode: code,
+    vatNumber: m[2],
+    normalized: cleaned,
+    isValidEuPrefix: (EU_VAT_COUNTRY_CODES as readonly string[]).includes(code),
+  };
+}
+
 /**
  * Validates Polish NIP (10 digits, modulo-11 checksum).
  * Accepts optional "PL" prefix, hyphens, or spaces.
- * Foreign EU VAT numbers (e.g. DE..., FR...) return true for format if alphanumeric >= 6 chars.
+ * Foreign EU VAT numbers (e.g. DE..., FR...) validate prefix against official EU/XI member states.
  */
 export function validateNip(raw: string): {
   valid: boolean;
@@ -91,6 +127,14 @@ export function validateNip(raw: string): {
 
   // Foreign EU VAT ID (non-PL 2-letter prefix)
   if (/^[A-Z]{2}[A-Z0-9]{4,}$/.test(cleaned) && !cleaned.startsWith("PL")) {
+    const parsed = parseEuVatId(cleaned);
+    if (!parsed.isValidEuPrefix) {
+      return {
+        valid: false,
+        isForeignEuVat: true,
+        reason: `Nieznany prefiks VAT-UE („${parsed.countryCode}”) — np. DE, FR, NL, CZ, SK`,
+      };
+    }
     return { valid: true, isForeignEuVat: true };
   }
 
@@ -438,15 +482,49 @@ export function getInvoiceComplianceIssues(
     data.subtype === "vat-invoice" &&
     !data.isVatExempt &&
     !data.splitPayment &&
-    data.currency === "zł" &&
+    (data.currency === "zł" || data.currency === "PLN") &&
     summary.totalGross > 15000 &&
-    data.buyerNip.trim() !== ""
+    data.buyerNip.trim() !== "" &&
+    (!data.euMode || data.euMode === "none")
   ) {
     issues.push({
       level: "info",
       message:
         "Wartość brutto przekracza 15 000 zł — jeśli faktura dotyczy towarów/usług z zał. nr 15 (art. 108a ust. 1a ustawy o VAT), zaznacz „Mechanizm podzielonej płatności”.",
     });
+  }
+
+  if (data.subtype === "vat-invoice" && (data.euMode === "wdt" || data.euMode === "eu-services")) {
+    const sellerEu = parseEuVatId(data.sellerNip);
+    if (!sellerEu.hasPrefix) {
+      issues.push({
+        level: "warning",
+        message:
+          "Transakcja UE (art. 226 pkt 3 Dyrektywy 2006/112/WE): NIP Sprzedawcy powinien mieć prefiks VAT-UE (np. PL...).",
+      });
+    }
+    const buyerEu = parseEuVatId(data.buyerNip);
+    if (!data.buyerNip.trim() || !buyerEu.isValidEuPrefix) {
+      issues.push({
+        level: "warning",
+        message:
+          "Transakcja UE (art. 226 pkt 4 Dyrektywy 2006/112/WE): podaj ważny numer VAT-UE Nabywcy z prefiksem kraju (np. DE..., FR..., NL...) i zweryfikuj go w VIES.",
+      });
+    }
+    if (data.euMode === "wdt" && summary.rows.some((r) => r.effectiveVatRate !== 0)) {
+      issues.push({
+        level: "warning",
+        message:
+          "Dla WDT (Art. 138 Dyrektywy 2006/112/WE / art. 42 ustawy o VAT) pozycje towarowe powinny mieć stawkę 0% VAT oraz potwierdzenie wywozu towaru poza Polskę.",
+      });
+    }
+    if (data.euMode === "eu-services" && summary.rows.some((r) => r.effectiveVatRate !== "np")) {
+      issues.push({
+        level: "warning",
+        message:
+          "Dla usług B2B poza Polskę (Reverse charge — Art. 196 Dyrektywy) pozycje powinny mieć stawkę „np” (nie podlega VAT w Polsce).",
+      });
+    }
   }
 
   if (data.subtype === "correction-invoice") {
