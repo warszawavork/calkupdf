@@ -202,9 +202,9 @@ function renderGlyphSvg(glyph: DesktopGlyphKind, compact = false) {
         y="48.5"
         textAnchor="middle"
         fill={ribbon.fg}
-        fontSize="8.2"
+        fontSize={glyph.badgeText.length >= 6 ? "6.2" : glyph.badgeText.length >= 5 ? "7" : "8.2"}
         fontWeight="800"
-        letterSpacing="0.5"
+        letterSpacing={glyph.badgeText.length >= 6 ? "0.15" : "0.5"}
         fontFamily="ui-sans-serif, system-ui, sans-serif"
       >
         {glyph.badgeText}
