@@ -116,6 +116,20 @@ export function KonfiguratoryHubView() {
           const rules = await getUserAllowedConfigurators(user.email);
           if (!active) return;
           setAllowedRules(rules);
+          // Auto-restore user's last selected configurator if no explicit ?private=slug in URL
+          const urlSlug = new URLSearchParams(window.location.search).get("private")?.trim().toLowerCase();
+          if (!urlSlug && !isAdminEmail(user.email) && rules.length > 1) {
+            try {
+              const savedId = localStorage.getItem(
+                `calcupdf_last_private_cfg_${user.email.trim().toLowerCase()}`
+              );
+              if (savedId && rules.some((r) => r.id === savedId)) {
+                setSelectedRuleId(savedId);
+              }
+            } catch {
+              /* ignore */
+            }
+          }
         } else {
           setAllowedRules([]);
         }
@@ -167,6 +181,28 @@ export function KonfiguratoryHubView() {
     if (categoryFilter === "all") return allowedRules;
     return allowedRules.filter((r) => r.category === categoryFilter);
   }, [allowedRules, categoryFilter]);
+
+  const handleSelectRule = (rule: PrivateConfiguratorRule | null) => {
+    setShowAdmin3dPreview(false);
+    setSelectedRuleId(rule ? rule.id : null);
+    setRequestedSlug(rule ? rule.slug : null);
+    try {
+      const emailKey = user?.email?.trim().toLowerCase();
+      if (emailKey) {
+        if (rule) {
+          localStorage.setItem(`calcupdf_last_private_cfg_${emailKey}`, rule.id);
+        } else {
+          localStorage.removeItem(`calcupdf_last_private_cfg_${emailKey}`);
+        }
+      }
+      const nextUrl = rule
+        ? `/konfiguratory?private=${encodeURIComponent(rule.slug)}`
+        : "/konfiguratory";
+      window.history.replaceState(null, "", nextUrl);
+    } catch {
+      /* ignore */
+    }
+  };
 
   const handleLogin = async () => {
     setBusy(true);
@@ -431,10 +467,10 @@ export function KonfiguratoryHubView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {selectedRule && allowedRules.length > 1 && (
+          {selectedRule && (allowedRules.length > 1 || isAdmin) && (
             <button
               type="button"
-              onClick={() => setSelectedRuleId(null)}
+              onClick={() => handleSelectRule(null)}
               className={`rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer ${
                 isAdmin
                   ? "border border-white/20 bg-white/10 text-white hover:bg-white/20"
@@ -523,10 +559,7 @@ export function KonfiguratoryHubView() {
                 <button
                   key={rule.id}
                   type="button"
-                  onClick={() => {
-                    setShowAdmin3dPreview(false);
-                    setSelectedRuleId(rule.id);
-                  }}
+                  onClick={() => handleSelectRule(rule)}
                   className={`group flex flex-col justify-between rounded-2xl border border-slate-200 border-l-4 ${
                     isTally ? "border-l-amber-500" : "border-l-indigo-600"
                   } bg-white p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer`}
@@ -590,7 +623,7 @@ export function KonfiguratoryHubView() {
           lang={lang}
           isAdmin={isAdmin}
           onResetOrBack={
-            allowedRules.length > 1 || isAdmin ? () => setSelectedRuleId(null) : undefined
+            allowedRules.length > 1 || isAdmin ? () => handleSelectRule(null) : undefined
           }
         />
       )}
