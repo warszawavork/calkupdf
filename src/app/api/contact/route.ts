@@ -108,6 +108,45 @@ export async function POST(req: Request) {
   const resendKey = process.env.RESEND_API_KEY;
   const toEmail = process.env.CONTACT_TO_EMAIL || "kontakt@calcupdf.com";
   const fromEmail = process.env.CONTACT_FROM_EMAIL || "onboarding@resend.dev";
+  const tgToken = process.env.TELEGRAM_BOT_TOKEN;
+  const tgChatId = process.env.TELEGRAM_CHAT_ID;
+
+  let deliveredTelegram = false;
+  let deliveredEmail = false;
+
+  if (tgToken && tgChatId) {
+    try {
+      const tgText = [
+        `📩 CalcuPDF — Nowa wiadomość (${topic})`,
+        `👤 Od: ${name}`,
+        `📧 E-mail: ${email}`,
+        `🆔 ID: ${requestId}`,
+        "",
+        message,
+      ].join("\n");
+
+      const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: tgChatId,
+          text: tgText.slice(0, 4000),
+          disable_web_page_preview: true,
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+
+      if (tgRes.ok) {
+        deliveredTelegram = true;
+      } else {
+        logApiEvent("error", "/api/contact", requestId, "Telegram send failed", {
+          status: tgRes.status,
+        });
+      }
+    } catch {
+      logApiEvent("error", "/api/contact", requestId, "Telegram request timed out");
+    }
+  }
 
   if (resendKey) {
     try {
@@ -127,42 +166,53 @@ export async function POST(req: Request) {
         signal: AbortSignal.timeout(8000),
       });
 
-      if (!mailRes.ok) {
+      if (mailRes.ok) {
+        deliveredEmail = true;
+      } else {
         logApiEvent("error", "/api/contact", requestId, "Resend send failed", {
           status: mailRes.status,
         });
-        return NextResponse.json(
-          {
-            error:
-              lang === "en"
-                ? "Could not deliver message right now. Please email kontakt@calcupdf.com directly."
-                : "Nie udało się wysłać wiadomości. Napisz bezpośrednio na kontakt@calcupdf.com.",
-            requestId,
-          },
-          { status: 502, headers }
-        );
       }
-
-      return NextResponse.json({ ok: true, delivered: true, requestId }, { status: 200, headers });
     } catch {
       logApiEvent("error", "/api/contact", requestId, "Resend request timed out");
-      return NextResponse.json(
-        {
-          error:
-            lang === "en"
-              ? "Mail service timeout. Please email kontakt@calcupdf.com directly."
-              : "Przekroczono czas połączenia z serwerem poczty. Napisz na kontakt@calcupdf.com.",
-          requestId,
-        },
-        { status: 504, headers }
-      );
     }
   }
 
-  logApiEvent("warn", "/api/contact", requestId, "Contact submission not delivered (RESEND_API_KEY missing)", {
-    topic,
-    messageLength: message.length,
-  });
+  if (deliveredTelegram || deliveredEmail) {
+    return NextResponse.json(
+      {
+        ok: true,
+        delivered: true,
+        channels: { telegram: deliveredTelegram, email: deliveredEmail },
+        requestId,
+      },
+      { status: 200, headers }
+    );
+  }
+
+  if (resendKey || (tgToken && tgChatId)) {
+    return NextResponse.json(
+      {
+        error:
+          lang === "en"
+            ? "Could not deliver message right now. Please email kontakt@calcupdf.com directly."
+            : "Nie udało się wysłać wiadomości. Napisz bezpośrednio na kontakt@calcupdf.com.",
+        requestId,
+      },
+      { status: 502, headers }
+    );
+  }
+
+  logApiEvent(
+    "warn",
+    "/api/contact",
+    requestId,
+    "Contact submission not delivered (RESEND_API_KEY and TELEGRAM_BOT_TOKEN missing)",
+    {
+      topic,
+      messageLength: message.length,
+    }
+  );
 
   return NextResponse.json(
     {
