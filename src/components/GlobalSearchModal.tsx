@@ -21,6 +21,7 @@ import { BLOG_ARTICLES } from "@/data/blogArticles";
 import { POLISH_DOC_TEMPLATES } from "@/data/polishDocuments";
 import { loadContractors } from "@/lib/contractors";
 import { Lang } from "@/lib/i18n";
+import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
 import { readStoredTheme, setThemeMode } from "@/lib/theme";
 import { loadWorkspaceShortcuts } from "@/lib/workspaceShortcuts";
 
@@ -378,8 +379,31 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
   const [userEntries, setUserEntries] = useState<SearchEntry[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const pl = lang === "pl";
+  const [signedIn, setSignedIn] = useState(false);
 
-  const staticEntries = useMemo(() => buildStaticEntries(), []);
+  useEffect(() => {
+    if (!isFirebaseConfigured()) return;
+    let active = true;
+    let unsub: (() => void) | null = null;
+    void subscribeAuthState((u) => {
+      if (active) setSignedIn(Boolean(u));
+    }).then((fn) => {
+      if (active) unsub = fn;
+      else fn();
+    });
+    return () => {
+      active = false;
+      if (unsub) unsub();
+    };
+  }, []);
+
+  const staticEntries = useMemo(
+    () =>
+      buildStaticEntries().filter(
+        (entry) => signedIn || entry.group !== "configurator"
+      ),
+    [signedIn]
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
