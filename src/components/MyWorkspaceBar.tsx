@@ -114,6 +114,8 @@ import {
 } from "@/lib/workspaceDesk";
 import dynamic from "next/dynamic";
 import { Lang } from "@/lib/i18n";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
+import { pushCompanyToCloud } from "@/lib/cloudSync";
 
 const EncryptedBackupModal = dynamic(
   () => import("@/components/EncryptedBackupModal").then((m) => m.EncryptedBackupModal),
@@ -331,6 +333,37 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   }, []);
 
   useEffect(() => {
+    const onCloudDeskSync = () => {
+      setConfig(readStoredConfig());
+    };
+    window.addEventListener("calcupdf-workspace-sync", onCloudDeskSync);
+    return () => window.removeEventListener("calcupdf-workspace-sync", onCloudDeskSync);
+  }, []);
+
+  const cloudSyncTimerRef = useRef<number | null>(null);
+  const scheduleDeskCloudSync = useCallback(() => {
+    if (!isFirebaseConfigured() || typeof window === "undefined") return;
+    if (cloudSyncTimerRef.current) window.clearTimeout(cloudSyncTimerRef.current);
+    cloudSyncTimerRef.current = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const auth = await getFirebaseAuth();
+          const uid = auth?.currentUser?.uid;
+          if (uid) await pushCompanyToCloud(uid);
+        } catch {
+          /* silent best-effort background sync */
+        }
+      })();
+    }, 1200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (cloudSyncTimerRef.current) window.clearTimeout(cloudSyncTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
@@ -404,13 +437,17 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
     }
   }, [showNewFolderBar]);
 
-  const updateConfig = useCallback((updater: (prev: WorkspaceConfig) => WorkspaceConfig) => {
-    setConfig((prev) => {
-      const next = updater(prev);
-      saveStoredConfig(next);
-      return next;
-    });
-  }, []);
+  const updateConfig = useCallback(
+    (updater: (prev: WorkspaceConfig) => WorkspaceConfig) => {
+      setConfig((prev) => {
+        const next = updater(prev);
+        saveStoredConfig(next);
+        return next;
+      });
+      scheduleDeskCloudSync();
+    },
+    [scheduleDeskCloudSync]
+  );
 
   const pinnedTools = useMemo(
     () =>
