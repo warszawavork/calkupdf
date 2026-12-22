@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Download, RefreshCw, Wifi, WifiOff, X } from "lucide-react";
+import { Download, RefreshCw, Sparkles, Wifi, WifiOff, X } from "lucide-react";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -51,6 +51,7 @@ export function PwaManager() {
   const [dismissedOffline, setDismissedOffline] = useState(false);
   const [checking, setChecking] = useState(false);
   const [reconnected, setReconnected] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
   const wasOfflineRef = useRef(false);
   const mountedRef = useRef(true);
   const probingRef = useRef(false);
@@ -145,14 +146,43 @@ export function PwaManager() {
     window.addEventListener("focus", handleVisibilityOrFocus);
     document.addEventListener("visibilitychange", handleVisibilityOrFocus);
 
+    let onControllerChange: (() => void) | null = null;
     if (
       "serviceWorker" in navigator &&
       (window.location.protocol === "https:" ||
         window.location.hostname === "localhost")
     ) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        /* ignore SW registration errors in sandboxed iframes */
-      });
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      onControllerChange = () => {
+        if (hadController && mountedRef.current) {
+          setUpdateAvailable(true);
+        }
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
+
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then((reg) => {
+          if (reg.waiting && hadController && mountedRef.current) {
+            setUpdateAvailable(true);
+          }
+          reg.addEventListener("updatefound", () => {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener("statechange", () => {
+              if (
+                installing.state === "installed" &&
+                hadController &&
+                mountedRef.current
+              ) {
+                setUpdateAvailable(true);
+              }
+            });
+          });
+        })
+        .catch(() => {
+          /* ignore SW registration errors in sandboxed iframes */
+        });
     }
 
     const onBeforeInstall = (e: Event) => {
@@ -184,6 +214,9 @@ export function PwaManager() {
       window.removeEventListener("offline", handleOfflineEvent);
       window.removeEventListener("focus", handleVisibilityOrFocus);
       document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+      if (onControllerChange && "serviceWorker" in navigator) {
+        navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+      }
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
       window.removeEventListener("appinstalled", onInstalled);
     };
@@ -268,6 +301,34 @@ export function PwaManager() {
         >
           <Wifi className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
           <span>{pl ? "Online — połączono" : "Online — connected"}</span>
+        </div>
+      )}
+
+      {!offline && !reconnected && updateAvailable && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-[72px] right-3 z-40 inline-flex max-w-[calc(100vw-24px)] items-center gap-2 rounded-full border border-slate-900/15 bg-slate-950 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-lg print:hidden"
+        >
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+          <span className="truncate">
+            {pl ? "Dostępna nowa wersja CalcuPDF" : "New CalcuPDF version available"}
+          </span>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[10.5px] font-extrabold text-slate-950 hover:bg-amber-400 cursor-pointer shrink-0"
+          >
+            {pl ? "Odśwież" : "Refresh"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setUpdateAvailable(false)}
+            aria-label={pl ? "Ukryj powiadomienie o aktualizacji" : "Dismiss update notice"}
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+          >
+            <X className="h-3 w-3" />
+          </button>
         </div>
       )}
 
