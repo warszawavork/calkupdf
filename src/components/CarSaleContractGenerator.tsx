@@ -545,6 +545,16 @@ export function CarSaleContractGenerator({
             Wszelkie koszty związane z zawarciem niniejszej umowy, w tym podatek
             od czynności cywilnoprawnych (PCC-3 — 2%, jeśli zakup nie podlega VAT
             i wartość rynkowa pojazdu przekracza {pccExemptThresholdPln.toLocaleString("pl-PL")} zł), obciążają Kupującego.
+            {contractLang === "pl-de" && (
+              <div style={{ marginTop: "3px", color: "#475569" }}>
+                Alle mit dem Abschluss dieses Vertrages verbundenen Kosten, einschließlich der Zivilrechtsverkehrssteuer (PCC-3 in Polen: 2%, sofern kein MwSt.-Kauf und Marktwert &gt; {pccExemptThresholdPln.toLocaleString("pl-PL")} PLN), trägt der Käufer.
+              </div>
+            )}
+            {contractLang === "pl-en" && (
+              <div style={{ marginTop: "3px", color: "#475569" }}>
+                All costs associated with this agreement, including civil law transaction tax (PCC-3 in Poland: 2% if not VAT-taxed and market value exceeds {pccExemptThresholdPln.toLocaleString("pl-PL")} PLN), shall be borne by the Buyer.
+              </div>
+            )}
           </div>
         </div>
 
@@ -554,6 +564,16 @@ export function CarSaleContractGenerator({
             W sprawach nieuregulowanych niniejszą umową mają zastosowanie przepisy
             Kodeksu Cywilnego (art. 535 i nast.). Umowę sporządzono w dwóch
             jednobrzmiących egzemplarzach, po jednym dla każdej ze stron.
+            {contractLang === "pl-de" && (
+              <div style={{ marginTop: "3px", color: "#475569" }}>
+                In nicht geregelten Angelegenheiten gelten die Vorschriften des polnischen Zivilgesetzbuches (KC). Dieser Vertrag wurde in zwei gleichlautenden Ausfertigungen erstellt, je eine für jede Partei.
+              </div>
+            )}
+            {contractLang === "pl-en" && (
+              <div style={{ marginTop: "3px", color: "#475569" }}>
+                Matters not regulated herein are governed by the Polish Civil Code (Art. 535 et seq.). Executed in two identical copies, one for each party.
+              </div>
+            )}
           </div>
         </div>
       </div>

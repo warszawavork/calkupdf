@@ -705,15 +705,20 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
           justifyContent: "space-between",
         }}
       >
-        <span>Konwencja CMR (Genewa, 19 maja 1956 r.) · Art. 5 — 3 egz. oryginalne</span>
-        <span>Strona 1 z 1</span>
+        <span style={{ maxWidth: "85%", lineHeight: 1.35 }}>
+          <strong>Art. 6(1)(k) CMR:</strong> Przewóz podlega, bez względu na jakąkolwiek przeciwną
+          klauzulę, postanowieniom Konwencji CMR (Genewa, 19.05.1956) / This carriage is subject,
+          notwithstanding any clause to the contrary, to the Convention on the Contract for the
+          International Carriage of Goods by Road (CMR).
+        </span>
+        <span style={{ flexShrink: 0 }}>Strona 1 z 1</span>
       </div>
     </div>
     );
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8">
+    <div className="mx-auto max-w-[1440px] px-3 pt-4 pb-24 sm:px-8 lg:pb-10">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <button
