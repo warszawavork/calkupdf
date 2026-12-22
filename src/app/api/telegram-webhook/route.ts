@@ -100,13 +100,26 @@ export async function POST(req: Request) {
   }
 
   const replyText = msg.text.trim();
-  if (replyText === "/start") {
+  if (replyText === "/start" || replyText === "/start@CALCUPDFEMAILBOT") {
     await sendTelegramReply(
       tgToken,
       allowedChatId,
-      "✅ Bot CalcuPDF jest gotowy!\nKliknij „Odpowiedz” (Reply) na dowolną wiadomość z e-mailem, aby wysłać odpowiedź prosto z kontakt@calcupdf.com.",
+      "✅ Bot CalcuPDF jest gotowy!\nKliknij „Odpowiedz” (Reply) na dowolną wiadomość z e-mailem, aby wysłać odpowiedź prosto z kontakt@calcupdf.com.\nWpisz /status aby sprawdzić stan usług.",
       msg.message_id
     );
+    return NextResponse.json({ ok: true }, { status: 200, headers });
+  }
+
+  if (replyText === "/status" || replyText === "/status@CALCUPDFEMAILBOT") {
+    const statusLines = [
+      "📊 Status CalcuPDF (calcupdf.com)",
+      `• Telegram Bot: ✅ aktywny (chat ${allowedChatId})`,
+      `• Resend (poczta): ${resendKey ? "✅ aktywny" : "❌ brak RESEND_API_KEY"}`,
+      `• Gemini AI (Lisek): ${process.env.GEMINI_API_KEY ? "✅ aktywny" : "⚠️ brak"}`,
+      `• Groq AI (Lisek): ${process.env.GROQ_API_KEY ? "✅ aktywny" : "⚠️ brak"}`,
+      `• Nadawca: ${fromEmail}`,
+    ].join("\n");
+    await sendTelegramReply(tgToken, allowedChatId, statusLines, msg.message_id);
     return NextResponse.json({ ok: true }, { status: 200, headers });
   }
 

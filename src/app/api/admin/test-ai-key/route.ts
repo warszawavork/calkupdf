@@ -93,13 +93,29 @@ export async function POST(req: Request) {
         signal: AbortSignal.timeout(10_000),
       });
       const setJson = (await setRes.json()) as { ok?: boolean; description?: string };
+      let infoNote = "";
+      try {
+        const infoRes = await fetch(`https://api.telegram.org/bot${tgToken}/getWebhookInfo`, {
+          signal: AbortSignal.timeout(5000),
+        });
+        const infoJson = (await infoRes.json()) as {
+          result?: { pending_update_count?: number; last_error_message?: string };
+        };
+        const pending = infoJson.result?.pending_update_count ?? 0;
+        const lastErr = infoJson.result?.last_error_message;
+        infoNote = lastErr
+          ? ` | pending: ${pending}, błąd: ${lastErr}`
+          : ` | pending: ${pending}`;
+      } catch {
+        /* ignore */
+      }
       const latencyMs = Date.now() - started;
       return NextResponse.json(
         {
           ok: Boolean(setJson.ok),
           provider,
           latencyMs,
-          reply: setJson.ok ? `Webhook podpięty: ${webhookUrl}` : undefined,
+          reply: setJson.ok ? `Webhook podpięty: ${webhookUrl}${infoNote}` : undefined,
           error: setJson.ok ? undefined : (setJson.description || "Błąd setWebhook"),
           requestId,
         },
