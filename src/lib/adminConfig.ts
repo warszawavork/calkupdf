@@ -775,3 +775,18 @@ export async function deleteCloudCompanyAsAdmin(uid: string): Promise<void> {
   const { deleteDoc, doc } = await import("firebase/firestore");
   await deleteDoc(doc(db, "companies", uid));
 }
+
+export async function clearAdminAuditLog(): Promise<number> {
+  const db = await getFirebaseDb();
+  if (!db) return 0;
+  const { collection, deleteDoc, doc, getDocs } = await import("firebase/firestore");
+  const snap = await getDocs(collection(db, "admin_audit_log"));
+  let removed = 0;
+  await Promise.all(
+    snap.docs.map(async (d) => {
+      await deleteDoc(doc(db, "admin_audit_log", d.id));
+      removed++;
+    })
+  );
+  return removed;
+}

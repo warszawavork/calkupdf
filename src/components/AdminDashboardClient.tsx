@@ -42,6 +42,7 @@ import {
   AdminAuditEntry,
   AppAccessSettings,
   buildTallyEmbedUrl,
+  clearAdminAuditLog,
   CloudCompanySummary,
   computeCloudStorageSummary,
   CONFIGURATOR_CATEGORY_LABELS,
@@ -2125,9 +2126,29 @@ export function AdminDashboardClient() {
                 <History className="h-5 w-5 text-indigo-600" />
                 Historia zmian administratora (Audit Log · {auditLogs.length})
               </h2>
-              <span className="text-[11px] font-semibold text-slate-500">
-                Ostatnie 50 zdarzeń na żywo z Firestore
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-semibold text-slate-500">
+                  Ostatnie 50 zdarzeń na żywo
+                </span>
+                {auditLogs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!window.confirm("Wyczyścić całą historię zmian (Audit Log) z Firestore?")) return;
+                      try {
+                        const count = await clearAdminAuditLog();
+                        showNotice(`Wyczyszczono ${count} wpisów z historii Audit Log.`);
+                      } catch (err) {
+                        setErrorMsg(err instanceof Error ? err.message : "Błąd czyszczenia historii.");
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Wyczyść historię
+                  </button>
+                )}
+              </div>
             </div>
             {auditLogs.length === 0 ? (
               <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">
