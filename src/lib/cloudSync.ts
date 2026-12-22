@@ -48,7 +48,41 @@ const SYNCED_DOCUMENT_KEYS: readonly string[] = [
   CONFIGURATOR_SAVED_KEY,
 ];
 
-const MAX_SINGLE_DOC_CHARS = 220_000;
+const MAX_SINGLE_DOC_CHARS = 350_000;
+
+/**
+ * Strips heavy duplicate base64 data URLs (> 12 KB) from saved document histories/drafts
+ * before uploading to Firestore. Company logo, watermark & stamps are already synced once
+ * in `style` / `savedStyles` / `employees`, so stripping duplicates shrinks 1 MB histories to ~20 KB.
+ */
+function stripHeavyBase64ForCloud(rawJson: string): string {
+  if (!rawJson.includes("data:image/")) return rawJson;
+  try {
+    const parsed: unknown = JSON.parse(rawJson);
+    const walk = (node: unknown): unknown => {
+      if (typeof node === "string") {
+        if (node.startsWith("data:image/") && node.length > 12_000) {
+          return "";
+        }
+        return node;
+      }
+      if (Array.isArray(node)) {
+        return node.map(walk);
+      }
+      if (node && typeof node === "object") {
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+          out[k] = walk(v);
+        }
+        return out;
+      }
+      return node;
+    };
+    return JSON.stringify(walk(parsed));
+  } catch {
+    return rawJson;
+  }
+}
 
 export interface CloudWorkspaceDeskSnapshot {
   deskTitle: string;
@@ -120,8 +154,11 @@ export function collectLocalCompanySnapshot(): CloudCompanyPayload {
   const workspaceDocuments: Record<string, string> = {};
   for (const key of SYNCED_DOCUMENT_KEYS) {
     const raw = localStorage.getItem(key);
-    if (raw && raw.length > 0 && raw.length <= MAX_SINGLE_DOC_CHARS) {
-      workspaceDocuments[key] = raw;
+    if (raw && raw.length > 0) {
+      const compact = stripHeavyBase64ForCloud(raw);
+      if (compact.length <= MAX_SINGLE_DOC_CHARS) {
+        workspaceDocuments[key] = compact;
+      }
     }
   }
 
