@@ -4,9 +4,11 @@ import { getFirebaseDb } from "./firebase";
 import {
   STORAGE_KEY_COMPANY,
   STORAGE_KEY_DEFAULT_STYLE_ID,
+  STORAGE_KEY_HISTORY,
   STORAGE_KEY_STYLE,
   STORAGE_KEY_STYLES_LIST,
 } from "@/types/offer";
+import { STORAGE_KEY_INVOICE_HISTORY } from "@/types/invoice";
 import { CATALOG_ITEMS_STORAGE_KEY } from "./catalog";
 import {
   ACTIVE_EMPLOYEE_ID_STORAGE_KEY,
@@ -14,6 +16,35 @@ import {
   COMPANY_EMPLOYEES_STORAGE_KEY,
 } from "./companyTeam";
 import { parseWorkspaceConfig, WORKSPACE_CONFIG_KEY } from "./workspaceConfig";
+import {
+  CALC_SAVED_RESULTS_KEY,
+  CAR_PROFILE_STORAGE_KEY,
+  CMR_PROFILE_STORAGE_KEY,
+  FUEL_LOG_STORAGE_KEY,
+  HOUSE_BUDGET_STORAGE_KEY,
+  INVOICE_DRAFT_STORAGE_KEY,
+  MY_CAR_STORAGE_KEY,
+  OFFER_DRAFT_STORAGE_KEY,
+  PL_DOC_DRAFTS_STORAGE_KEY,
+  PROTOCOL_DRAFT_STORAGE_KEY,
+} from "./workspaceShortcuts";
+
+const SYNCED_DOCUMENT_KEYS: readonly string[] = [
+  STORAGE_KEY_HISTORY,
+  STORAGE_KEY_INVOICE_HISTORY,
+  OFFER_DRAFT_STORAGE_KEY,
+  INVOICE_DRAFT_STORAGE_KEY,
+  PROTOCOL_DRAFT_STORAGE_KEY,
+  PL_DOC_DRAFTS_STORAGE_KEY,
+  CMR_PROFILE_STORAGE_KEY,
+  MY_CAR_STORAGE_KEY,
+  FUEL_LOG_STORAGE_KEY,
+  CAR_PROFILE_STORAGE_KEY,
+  HOUSE_BUDGET_STORAGE_KEY,
+  CALC_SAVED_RESULTS_KEY,
+];
+
+const MAX_SINGLE_DOC_CHARS = 220_000;
 
 export interface CloudWorkspaceDeskSnapshot {
   deskTitle: string;
@@ -33,6 +64,7 @@ export interface CloudCompanyPayload {
   catalog: unknown[];
   autoApplyPrefs?: unknown | null;
   workspaceDesk?: CloudWorkspaceDeskSnapshot | null;
+  workspaceDocuments?: Record<string, string> | null;
   updatedAt: string;
   approxBytes: number;
 }
@@ -72,6 +104,14 @@ export function collectLocalCompanySnapshot(): CloudCompanyPayload {
       }
     : null;
 
+  const workspaceDocuments: Record<string, string> = {};
+  for (const key of SYNCED_DOCUMENT_KEYS) {
+    const raw = localStorage.getItem(key);
+    if (raw && raw.length > 0 && raw.length <= MAX_SINGLE_DOC_CHARS) {
+      workspaceDocuments[key] = raw;
+    }
+  }
+
   const base = {
     company,
     style,
@@ -82,6 +122,7 @@ export function collectLocalCompanySnapshot(): CloudCompanyPayload {
     catalog,
     autoApplyPrefs,
     workspaceDesk,
+    workspaceDocuments,
     updatedAt: new Date().toISOString(),
     approxBytes: 0,
   };
@@ -140,9 +181,17 @@ export function applyCloudCompanySnapshot(payload: CloudCompanyPayload): void {
             : current.customNames,
       });
       localStorage.setItem(WORKSPACE_CONFIG_KEY, JSON.stringify(merged));
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event("calcupdf-workspace-sync"));
+    }
+    if (payload.workspaceDocuments && typeof payload.workspaceDocuments === "object") {
+      for (const key of SYNCED_DOCUMENT_KEYS) {
+        const val = payload.workspaceDocuments[key];
+        if (typeof val === "string" && val.length > 0) {
+          localStorage.setItem(key, val);
+        }
       }
+    }
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("calcupdf-workspace-sync"));
     }
   } catch {
     // ignore storage errors
