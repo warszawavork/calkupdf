@@ -4,6 +4,7 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useSt
 import Link from "next/link";
 import {
   ArrowLeft,
+  Building2,
   Check,
   Copy,
   Download,
@@ -21,7 +22,6 @@ import {
   Plus,
   RotateCcw,
   Search,
-  Settings2,
   SlidersHorizontal,
   Star,
   StickyNote,
@@ -33,9 +33,11 @@ import {
 } from "lucide-react";
 import {
   createWorkspaceFolder,
+  createWorkspaceNote,
   CustomWorkspaceTile,
   DEFAULT_WORKSPACE_CONFIG,
   deleteTrashedItemPermanently,
+  deleteWorkspaceNote,
   emptyWorkspaceTrash,
   isExternalHref,
   moveFolderToTrash,
@@ -47,12 +49,14 @@ import {
   sanitizeWorkspaceHref,
   togglePinnedTool,
   TrashedWorkspaceItem,
+  updateWorkspaceNote,
   WORKSPACE_CATALOG,
   WORKSPACE_CONFIG_KEY,
   WorkspaceAccent,
   WorkspaceConfig,
   WorkspaceFolder,
   WorkspaceIconKey,
+  WorkspaceNote,
 } from "@/lib/workspaceConfig";
 import {
   loadWorkspaceShortcuts,
@@ -261,6 +265,8 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   const [newFolderColor, setNewFolderColor] = useState<WorkspaceAccent>("amber");
 
   const [isEditing, setIsEditing] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"view" | "backup" | "advanced">("view");
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [largeIcons, setLargeIcons] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -679,10 +685,48 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   );
 
   const visibleFolders = useMemo(() => {
-    if (activeView !== "desktop" || activeFilter !== "all") return [];
+    if (activeView === "trash" || activeFilter !== "all") return [];
     const q = deferredSearchQuery.trim().toLowerCase();
-    return config.folders.filter((f) => !q || f.name.toLowerCase().includes(q));
-  }, [activeFilter, activeView, config.folders, deferredSearchQuery]);
+    const targetParent = activeView === "folder" ? activeFolderId : null;
+    return config.folders.filter((f) => {
+      const fParent = f.parentId ?? null;
+      if (fParent !== targetParent) return false;
+      return !q || f.name.toLowerCase().includes(q);
+    });
+  }, [activeFilter, activeFolderId, activeView, config.folders, deferredSearchQuery]);
+
+  const folderBreadcrumbs = useMemo(() => {
+    if (activeView !== "folder" || !activeFolderId) return [] as WorkspaceFolder[];
+    const chain: WorkspaceFolder[] = [];
+    const seen = new Set<string>();
+    let curr = config.folders.find((f) => f.id === activeFolderId) ?? null;
+    while (curr && !seen.has(curr.id)) {
+      seen.add(curr.id);
+      chain.unshift(curr);
+      curr = curr.parentId
+        ? config.folders.find((f) => f.id === curr!.parentId) ?? null
+        : null;
+    }
+    return chain;
+  }, [activeFolderId, activeView, config.folders]);
+
+  const visibleNotes = useMemo(() => {
+    if (activeView === "trash") return [] as WorkspaceNote[];
+    const q = deferredSearchQuery.trim().toLowerCase();
+    const targetFolder = activeView === "folder" ? activeFolderId : null;
+    return (config.notes || []).filter((n) => {
+      if ((n.folderId ?? null) !== targetFolder) return false;
+      if (!q) return true;
+      return (
+        n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q)
+      );
+    });
+  }, [activeFolderId, activeView, config.notes, deferredSearchQuery]);
+
+  const activeNote = useMemo(
+    () => (config.notes || []).find((n) => n.id === activeNoteId) ?? null,
+    [activeNoteId, config.notes]
+  );
 
   const totalCollected = allEntries.length + config.folders.length;
   const trashCount = config.trash.length;
@@ -705,10 +749,40 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
     e.preventDefault();
     const cleaned = newFolderName.trim();
     if (!cleaned) return;
-    updateConfig((prev) => createWorkspaceFolder(prev, cleaned, newFolderColor));
+    const parentId = activeView === "folder" ? activeFolderId : null;
+    updateConfig((prev) =>
+      createWorkspaceFolder(prev, cleaned, newFolderColor, undefined, parentId)
+    );
     setNewFolderName("");
     setShowNewFolderBar(false);
-    flash(pl ? `Utworzono folder „${cleaned}”` : `Created folder “${cleaned}”`);
+    flash(
+      parentId
+        ? pl
+          ? `Utworzono podfolder „${cleaned}”`
+          : `Created subfolder “${cleaned}”`
+        : pl
+          ? `Utworzono folder „${cleaned}”`
+          : `Created folder “${cleaned}”`
+    );
+  };
+
+  const handleCreateFolderNote = () => {
+    const folderId = activeView === "folder" ? activeFolderId : null;
+    const defaultTitle =
+      activeView === "folder" && activeFolder
+        ? pl
+          ? `Notatka — ${activeFolder.name}`
+          : `Note — ${activeFolder.name}`
+        : pl
+          ? "Nowa notatka"
+          : "New note";
+    let createdId: string | null = null;
+    updateConfig((prev) => {
+      const res = createWorkspaceNote(prev, defaultTitle, "", folderId);
+      createdId = res.note.id;
+      return res.config;
+    });
+    if (createdId) setActiveNoteId(createdId);
   };
 
   const handleMoveEntryToTrash = (entry: ResolvedDesktopEntry) => {
@@ -1009,11 +1083,15 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
               <button
                 type="button"
                 onClick={() => {
-                  setActiveView("desktop");
-                  setActiveFolderId(null);
+                  if (activeView === "folder" && activeFolder?.parentId) {
+                    setActiveFolderId(activeFolder.parentId);
+                  } else {
+                    setActiveView("desktop");
+                    setActiveFolderId(null);
+                  }
                 }}
-                aria-label={pl ? "Wróć na pulpit główny" : "Back to Desktop"}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#171D28] text-slate-700 dark:text-[#DCE2EC] hover:bg-slate-100 dark:hover:bg-[#1F2736] hover:text-slate-950 dark:hover:text-[#F5DCAB]"
+                aria-label={pl ? "Wróć poziom wyżej" : "Go up one level"}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#171D28] text-slate-700 dark:text-[#DCE2EC] hover:bg-slate-100 dark:hover:bg-[#1F2736] hover:text-slate-950 dark:hover:text-[#F5DCAB] cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
@@ -1047,22 +1125,39 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                 </>
               ) : activeView === "folder" && activeFolder ? (
                 <>
-                  <div className="flex items-center gap-2 text-base sm:text-lg font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2] truncate">
+                  <div className="flex flex-wrap items-center gap-1.5 text-sm sm:text-base font-extrabold tracking-tight text-slate-950">
                     <button
                       type="button"
                       onClick={() => {
                         setActiveView("desktop");
                         setActiveFolderId(null);
                       }}
-                      className="text-slate-400 dark:text-[#8E98AB] hover:text-slate-800 dark:hover:text-[#F5DCAB] shrink-0"
+                      className="text-slate-400 hover:text-slate-800 shrink-0 cursor-pointer"
                     >
                       {pl ? "Pulpit" : "Desktop"}
                     </button>
-                    <span className="text-slate-300 dark:text-white/25 shrink-0">/</span>
-                    <span className="inline-flex items-center gap-1.5 truncate">
-                      <FolderOpen className="h-4 w-4 text-amber-600 dark:text-[#E4AB52] shrink-0" />
-                      <span className="truncate">{activeFolder.name}</span>
-                    </span>
+                    {folderBreadcrumbs.map((crumb, idx) => {
+                      const isLast = idx === folderBreadcrumbs.length - 1;
+                      return (
+                        <React.Fragment key={crumb.id}>
+                          <span className="text-slate-300">/</span>
+                          {isLast ? (
+                            <span className="inline-flex items-center gap-1.5 text-slate-950">
+                              <FolderOpen className="h-4 w-4 text-amber-600 shrink-0" />
+                              {crumb.name}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setActiveFolderId(crumb.id)}
+                              className="text-slate-500 hover:text-slate-900 cursor-pointer"
+                            >
+                              {crumb.name}
+                            </button>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
                   </div>
                   <p className="text-xs text-slate-500 dark:text-[#9CA6B8] tabular-nums">
                     {pl
@@ -1139,160 +1234,59 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
               </div>
             )}
 
-            {/* View Mode Toggle: Ikony | Lista | Tabela */}
-            {activeView !== "trash" && (
-              <div className="inline-flex items-center rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] p-0.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    updateConfig((prev) => ({ ...prev, layout: "cards" }));
-                    setDeskMeta((prev) => {
-                      const next = { ...prev, viewMode: "grid" as const };
-                      saveDeskMeta(next);
-                      return next;
-                    });
-                  }}
-                  title={pl ? "Widok ikon pulpitu" : "Desktop icons view"}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
-                    !isTableView && config.layout === "cards"
-                      ? "bg-white dark:bg-[#232B3A] text-slate-900 dark:text-[#F5DCAB] shadow-xs"
-                      : "text-slate-500 dark:text-[#9CA6B8] hover:text-slate-900 dark:hover:text-[#F4F5F7]"
-                  }`}
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{pl ? "Ikony" : "Icons"}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    updateConfig((prev) => ({ ...prev, layout: "compact" }));
-                    setDeskMeta((prev) => {
-                      const next = { ...prev, viewMode: "grid" as const };
-                      saveDeskMeta(next);
-                      return next;
-                    });
-                  }}
-                  title={pl ? "Widok listy plików" : "List view"}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
-                    !isTableView && config.layout === "compact"
-                      ? "bg-white dark:bg-[#232B3A] text-slate-900 dark:text-[#F5DCAB] shadow-xs"
-                      : "text-slate-500 dark:text-[#9CA6B8] hover:text-slate-900 dark:hover:text-[#F4F5F7]"
-                  }`}
-                >
-                  <List className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{pl ? "Lista" : "List"}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="workspace-table-view-btn"
-                  onClick={() => {
-                    setDeskMeta((prev) => {
-                      const next = { ...prev, viewMode: "table" as const };
-                      saveDeskMeta(next);
-                      return next;
-                    });
-                  }}
-                  title={pl ? "Widok tabeli księgowej" : "Table view"}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
-                    isTableView
-                      ? "bg-white dark:bg-[#232B3A] text-slate-900 dark:text-[#F5DCAB] shadow-xs"
-                      : "text-slate-500 dark:text-[#9CA6B8] hover:text-slate-900 dark:hover:text-[#F4F5F7]"
-                  }`}
-                >
-                  <Table2 className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{pl ? "Tabela" : "Table"}</span>
-                </button>
-              </div>
-            )}
-
-            {/* A+ Accessibility Large Icons Toggle */}
-            <button
-              type="button"
-              onClick={toggleLargeIcons}
-              aria-pressed={largeIcons}
-              title={pl ? "Powiększ ikony i napisy na Biurku (dla lepszej widoczności)" : "Enlarge desktop icons & labels"}
-              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
-                largeIcons
-                  ? "border-amber-400 bg-amber-50 text-amber-950 shadow-2xs"
-                  : "border-slate-200 bg-white text-slate-700 hover:border-amber-300 hover:bg-slate-50"
-              }`}
-            >
-              <span>A+</span>
-              <span className="hidden md:inline">{pl ? "Duże ikony" : "Large"}</span>
-            </button>
-
-            {/* Company Settings & Catalog Studio */}
-            <Link
-              href="/ustawienia-firmy"
-              title={pl ? "Styl firmy, profile pracowników i firmowy katalog usług" : "Company Brand Kit, Team Profiles & Catalog"}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-bold text-indigo-950 transition-colors hover:border-indigo-400 hover:bg-indigo-100/80 whitespace-nowrap"
-            >
-              <Settings2 className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-              <span className="hidden sm:inline">{pl ? "Ustawienia Firmy" : "Company Settings"}</span>
-            </Link>
-
-            {/* + New Folder */}
+            {/* + New Folder (root or subfolder when inside a folder) */}
             {activeView !== "trash" && (
               <button
                 type="button"
                 data-testid="workspace-new-folder-btn"
                 onClick={() => setShowNewFolderBar((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   showNewFolderBar
-                    ? "border-amber-400 dark:border-[#DFA44C] bg-amber-50 dark:bg-[#DFA44C]/18 text-amber-950 dark:text-[#F5DCAB]"
-                    : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-[#DFA44C]/40 hover:text-slate-950 dark:hover:text-[#F5DCAB]"
+                    ? "border-amber-400 bg-amber-50 text-amber-950"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-amber-300 hover:bg-amber-50/50 hover:text-slate-950"
                 }`}
               >
-                <FolderPlus className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
-                <span className="hidden sm:inline">{pl ? "Nowy folder" : "New folder"}</span>
+                <FolderPlus className="h-3.5 w-3.5 text-amber-600" />
+                <span>
+                  {activeView === "folder"
+                    ? pl
+                      ? "Nowy podfolder"
+                      : "New subfolder"
+                    : pl
+                      ? "Nowy folder"
+                      : "New folder"}
+                </span>
               </button>
             )}
 
-            {/* Kosz (Trash) Switch */}
-            <button
-              type="button"
-              data-testid="workspace-trash-btn"
-              onClick={() => {
-                if (activeView === "trash") {
-                  setActiveView("desktop");
-                } else {
-                  setActiveView("trash");
-                  setActiveFolderId(null);
+            {/* + Folder Notepad (Bloknot) */}
+            {activeView !== "trash" && (
+              <button
+                type="button"
+                onClick={handleCreateFolderNote}
+                title={
+                  pl
+                    ? "Utwórz notatkę (Bloknot) w bieżącym folderze lub na pulpicie"
+                    : "Create a Notepad document in the current folder"
                 }
-              }}
-              className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                activeView === "trash"
-                  ? "border-slate-900 dark:border-[#DFA44C] bg-slate-950 dark:bg-[#DFA44C] text-white dark:text-[#090B0F]"
-                  : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-white/25 hover:text-slate-950 dark:hover:text-[#F5DCAB]"
-              }`}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>{pl ? "Kosz" : "Trash"}</span>
-              <span
-                className={`tabular-nums text-[11px] ${
-                  activeView === "trash" ? "text-amber-300 dark:text-[#090B0F]/80" : "text-slate-400 dark:text-[#8E98AB]"
-                }`}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0 transition-colors hover:border-amber-300 hover:bg-amber-50/50 hover:text-slate-950 cursor-pointer"
               >
-                ({trashCount})
-              </span>
-            </button>
+                <StickyNote className="h-3.5 w-3.5 text-amber-500" />
+                <span className="hidden sm:inline">{pl ? "Notatnik" : "Notepad"}</span>
+              </button>
+            )}
 
-            {/* Quick Note Toggle */}
-            <button
-              type="button"
-              onClick={() => updateConfig((prev) => ({ ...prev, showNote: !prev.showNote }))}
-              aria-label={pl ? "Notatka firmowa" : "Business note"}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                config.showNote
-                  ? "border-amber-300 dark:border-[#DFA44C]/50 bg-amber-50 dark:bg-[#DFA44C]/18 text-amber-900 dark:text-[#F5DCAB]"
-                  : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-white/25 hover:text-slate-950 dark:hover:text-[#F5DCAB]"
-              }`}
+            {/* Company Settings & Catalog Studio (friendly Building2 icon) */}
+            <Link
+              href="/ustawienia-firmy"
+              title={pl ? "Styl firmy, profile pracowników i firmowy katalog usług" : "Company Brand Kit, Team Profiles & Catalog"}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/75 px-3 py-1.5 text-xs font-bold text-indigo-950 transition-colors hover:border-indigo-400 hover:bg-indigo-100/80 whitespace-nowrap"
             >
-              <StickyNote className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">{pl ? "Notatka" : "Note"}</span>
-            </button>
+              <Building2 className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+              <span className="hidden sm:inline">{pl ? "Ustawienia Firmy" : "Company Settings"}</span>
+            </Link>
 
-            {/* Customize & Add Shortcuts Drawer Toggle */}
+            {/* Clean Unified Desk Settings Drawer (View, Icon Size, Backup, Advanced) */}
             <button
               type="button"
               data-testid="workspace-customize-btn"
@@ -1300,14 +1294,14 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                 setIsEditing((prev) => !prev);
                 setFormError(null);
               }}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 isEditing
-                  ? "border-slate-900 dark:border-[#DFA44C] bg-slate-950 dark:bg-[#DFA44C] text-white dark:text-[#090B0F]"
-                  : "border-amber-300/90 dark:border-[#DFA44C]/35 bg-amber-50/70 dark:bg-[#DFA44C]/12 text-amber-950 dark:text-[#F5DCAB] hover:border-amber-400 dark:hover:border-[#E4AB52] hover:bg-amber-50 dark:hover:bg-[#DFA44C]/20"
+                  ? "border-slate-900 bg-slate-950 text-white"
+                  : "border-slate-200 bg-slate-50 text-slate-800 hover:border-amber-400 hover:bg-amber-50/70"
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>{isEditing ? (pl ? "Gotowe" : "Done") : pl ? "Dostosuj" : "Customize"}</span>
+              <span>{isEditing ? (pl ? "Gotowe" : "Done") : pl ? "Ustawienia" : "Settings"}</span>
             </button>
           </div>
         </div>
@@ -1934,6 +1928,34 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                     />
                   ))}
 
+                  {/* Folder Notepad (Bloknot) Icons */}
+                  {visibleNotes.map((note) => (
+                    <button
+                      key={note.id}
+                      type="button"
+                      onClick={() => setActiveNoteId(note.id)}
+                      className={`group flex flex-col items-center justify-start rounded-2xl border border-amber-200/80 bg-amber-50/45 p-3 text-center transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-50 hover:shadow-sm cursor-pointer ${
+                        config.layout === "compact" ? "flex-row gap-3 text-left py-2.5" : "min-h-[116px]"
+                      }`}
+                    >
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-amber-300/80 bg-white text-amber-600 shadow-2xs group-hover:scale-105 transition-transform">
+                        <StickyNote className="h-6 w-6" />
+                      </div>
+                      <div className={config.layout === "compact" ? "min-w-0 flex-1" : "mt-2 w-full min-w-0"}>
+                        <div className="line-clamp-2 text-xs font-extrabold text-slate-900 leading-snug">
+                          {note.title}
+                        </div>
+                        <div className="mt-0.5 truncate text-[10.5px] text-slate-500">
+                          {note.content.trim()
+                            ? note.content.trim().slice(0, 42)
+                            : pl
+                              ? "Notatnik (pusty)"
+                              : "Notepad (empty)"}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+
                   {/* Document / Template / Calculator / Custom Icons */}
                   {filteredEntries.map((entry) => {
                     const entryStatus = deskMeta.statuses[entry.id] ?? "none";
@@ -2052,53 +2074,179 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
             </div>
           )}
 
-          {/* Desktop Customization & Backup Drawer */}
+          {/* Rebuilt Clean 3-Tab Desk Settings Drawer */}
           {isEditing && (
             <div
               data-testid="workspace-editor-drawer"
-              className="mt-5 space-y-5 border-t border-slate-200/80 dark:border-white/[0.08] pt-5 animate-fade-in"
+              className="mt-5 space-y-4 border-t border-slate-200/80 pt-5 animate-fade-in"
             >
-              {/* Row 1: Desk Title + Visibility toggles + Backup actions */}
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
-                <div className="lg:col-span-5">
-                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-[#DCE2EC]">
-                    {pl ? "Nazwa Twojego biurka" : "Workspace title"}
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={40}
-                    value={config.deskTitle}
-                    onChange={(e) =>
-                      updateConfig((prev) => ({ ...prev, deskTitle: e.target.value }))
-                    }
-                    placeholder={pl ? "np. Biuro Remontowe Jana" : "e.g. John's Studio Desk"}
-                    className="w-full rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#7D879A]"
-                  />
+              {/* Clean 3-Tab Switcher */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                  {(
+                    [
+                      { id: "view", pl: "Wygląd i widok", en: "Appearance & View" },
+                      { id: "backup", pl: "Kopia i eksport", en: "Backup & Export" },
+                      { id: "advanced", pl: "Zaawansowane", en: "Advanced" },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setSettingsTab(tab.id)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                        settingsTab === tab.id
+                          ? "bg-slate-950 text-white shadow-2xs"
+                          : "text-slate-600 hover:text-slate-950"
+                      }`}
+                    >
+                      {pl ? tab.pl : tab.en}
+                    </button>
+                  ))}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveView(activeView === "trash" ? "desktop" : "trash");
+                    setActiveFolderId(null);
+                    setIsEditing(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-slate-500" />
+                  <span>{pl ? "Otwórz Kosz" : "Open Trash"}</span>
+                  <span className="tabular-nums text-slate-400">({trashCount})</span>
+                </button>
+              </div>
 
-                <div className="flex flex-wrap items-center gap-2 lg:col-span-7 lg:justify-end">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateConfig((prev) => ({
-                        ...prev,
-                        showSavedShortcuts: !prev.showSavedShortcuts,
-                      }))
-                    }
-                    className={`rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
-                      config.showSavedShortcuts
-                        ? "border-amber-300 dark:border-[#DFA44C]/45 bg-amber-50 dark:bg-[#DFA44C]/15 text-amber-950 dark:text-[#F5DCAB]"
-                        : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2]"
-                    }`}
-                  >
-                    {pl ? "Auto-zapis prac" : "Auto-save work"}:{" "}
-                    {config.showSavedShortcuts ? (pl ? "Wł." : "On") : pl ? "Wył." : "Off"}
-                  </button>
+              {settingsTab === "view" && (
+                <div className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {/* View Mode: Ikony / Lista / Tabela */}
+                  <div className="space-y-2">
+                    <div className="text-xs font-bold text-slate-800">
+                      {pl ? "Sposób wyświetlania" : "Display layout"}
+                    </div>
+                    <div className="inline-flex w-full items-center rounded-xl border border-slate-200 bg-white p-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateConfig((prev) => ({ ...prev, layout: "cards" }));
+                          setDeskMeta((prev) => {
+                            const next = { ...prev, viewMode: "grid" as const };
+                            saveDeskMeta(next);
+                            return next;
+                          });
+                        }}
+                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                          !isTableView && config.layout === "cards"
+                            ? "bg-slate-950 text-white"
+                            : "text-slate-600 hover:text-slate-950"
+                        }`}
+                      >
+                        <LayoutGrid className="h-3.5 w-3.5" />
+                        {pl ? "Ikony" : "Icons"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateConfig((prev) => ({ ...prev, layout: "compact" }));
+                          setDeskMeta((prev) => {
+                            const next = { ...prev, viewMode: "grid" as const };
+                            saveDeskMeta(next);
+                            return next;
+                          });
+                        }}
+                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                          !isTableView && config.layout === "compact"
+                            ? "bg-slate-950 text-white"
+                            : "text-slate-600 hover:text-slate-950"
+                        }`}
+                      >
+                        <List className="h-3.5 w-3.5" />
+                        {pl ? "Lista" : "List"}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="workspace-table-view-btn"
+                        onClick={() => {
+                          setDeskMeta((prev) => {
+                            const next = { ...prev, viewMode: "table" as const };
+                            saveDeskMeta(next);
+                            return next;
+                          });
+                        }}
+                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                          isTableView
+                            ? "bg-slate-950 text-white"
+                            : "text-slate-600 hover:text-slate-950"
+                        }`}
+                      >
+                        <Table2 className="h-3.5 w-3.5" />
+                        {pl ? "Tabela" : "Table"}
+                      </button>
+                    </div>
+                  </div>
 
+                  {/* Icon Size: Standardowy / Duże ikony A+ */}
+                  <div className="space-y-2">
+                    <div className="text-xs font-bold text-slate-800">
+                      {pl ? "Rozmiar ikon i napisów" : "Icon & label size"}
+                    </div>
+                    <div className="inline-flex w-full items-center rounded-xl border border-slate-200 bg-white p-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (largeIcons) toggleLargeIcons();
+                        }}
+                        className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                          !largeIcons
+                            ? "bg-slate-950 text-white"
+                            : "text-slate-600 hover:text-slate-950"
+                        }`}
+                      >
+                        {pl ? "Standardowy" : "Standard"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!largeIcons) toggleLargeIcons();
+                        }}
+                        className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                          largeIcons
+                            ? "bg-amber-500 text-slate-950"
+                            : "text-slate-600 hover:text-slate-950"
+                        }`}
+                      >
+                        {pl ? "A+ Duże ikony" : "A+ Large"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Desk Title + Auto-save */}
+                  <div className="space-y-2">
+                    <label className="block text-xs font-bold text-slate-800">
+                      {pl ? "Nazwa Twojego biurka" : "Workspace title"}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={40}
+                      value={config.deskTitle}
+                      onChange={(e) =>
+                        updateConfig((prev) => ({ ...prev, deskTitle: e.target.value }))
+                      }
+                      placeholder={pl ? "np. Biuro Remontowe Jana" : "e.g. John's Studio Desk"}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {settingsTab === "backup" && (
+                <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4">
                   <button
                     type="button"
                     onClick={handleExportBackup}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-[#DFA44C]/40 hover:bg-slate-50 dark:hover:bg-[#19202D] whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                     {pl ? "Pełna kopia JSON" : "Full JSON backup"}
@@ -2107,7 +2255,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-[#DFA44C]/40 hover:bg-slate-50 dark:hover:bg-[#19202D] whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                   >
                     <Upload className="h-3.5 w-3.5" />
                     {pl ? "Importuj kopię" : "Import backup"}
@@ -2123,7 +2271,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                   <button
                     type="button"
                     onClick={() => setEncryptedModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/80 dark:border-[#DFA44C]/40 bg-amber-50/70 dark:bg-[#DFA44C]/12 px-3 py-2 text-xs font-bold text-amber-950 dark:text-[#F5DCAB] hover:bg-amber-100/70 dark:hover:bg-[#DFA44C]/20 whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/80 bg-amber-50/70 px-3 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100/70 whitespace-nowrap cursor-pointer"
                   >
                     <Lock className="h-3.5 w-3.5" />
                     {pl ? "Szyfrowany sejf (.calcupdf)" : "Encrypted vault"}
@@ -2132,20 +2280,44 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                   <button
                     type="button"
                     onClick={() => handleExportSalesCsv(false)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-[#DFA44C]/40 hover:bg-slate-50 dark:hover:bg-[#19202D] whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                   >
-                    <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600 dark:text-[#E4AB52]" />
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
                     {pl ? "Rejestr sprzedaży CSV" : "Sales CSV"}
                   </button>
 
                   <button
                     type="button"
                     onClick={handleExportContractorsCsv}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-slate-300 dark:hover:border-[#DFA44C]/40 hover:bg-slate-50 dark:hover:bg-[#19202D] whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                     {pl ? "Kontrahenci CSV" : "Export CSV"}
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateConfig((prev) => ({
+                        ...prev,
+                        showSavedShortcuts: !prev.showSavedShortcuts,
+                      }))
+                    }
+                    className={`rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      config.showSavedShortcuts
+                        ? "border-amber-300 bg-amber-50 text-amber-950"
+                        : "border-slate-200 bg-white text-slate-600"
+                    }`}
+                  >
+                    {pl ? "Auto-zapis prac" : "Auto-save work"}:{" "}
+                    {config.showSavedShortcuts ? (pl ? "Wł." : "On") : pl ? "Wył." : "Off"}
+                  </button>
+                </div>
+              )}
+
+              {settingsTab === "advanced" && (
+                <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
 
                   <button
                     type="button"
@@ -2172,7 +2344,6 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                     {pl ? "Resetuj" : "Reset"}
                   </button>
                 </div>
-              </div>
 
               {/* Row 1B: Browser Storage Usage Meter & Draft Cleanup */}
               {storageReport && (
@@ -2375,10 +2546,106 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                   </button>
                 </div>
               </form>
+                </div>
+              )}
             </div>
           )}
         </div>
       </div>
+
+      {/* Folder Bloknot (Notepad) Modal */}
+      {activeNote && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeNote.title}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-3 sm:p-5 backdrop-blur-xs"
+          onClick={() => setActiveNoteId(null)}
+        >
+          <div
+            className="w-full max-w-xl overflow-hidden rounded-3xl border border-amber-200 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-amber-100 bg-amber-50/70 px-5 py-3.5">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <StickyNote className="h-4 w-4 shrink-0 text-amber-600" />
+                <input
+                  type="text"
+                  value={activeNote.title}
+                  maxLength={60}
+                  onChange={(e) =>
+                    updateConfig((prev) =>
+                      updateWorkspaceNote(prev, activeNote.id, { title: e.target.value })
+                    )
+                  }
+                  placeholder={pl ? "Tytuł notatki..." : "Note title..."}
+                  className="w-full bg-transparent text-sm font-extrabold text-slate-950 focus:outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveNoteId(null)}
+                aria-label={pl ? "Zamknij notatnik" : "Close notepad"}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-slate-900 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3">
+              <textarea
+                rows={9}
+                value={activeNote.content}
+                onChange={(e) =>
+                  updateConfig((prev) =>
+                    updateWorkspaceNote(prev, activeNote.id, { content: e.target.value })
+                  )
+                }
+                placeholder={
+                  pl
+                    ? "Wpisz ustalenia z klientem, wymiary, adres budowy, NIP lub listę zadań dla tego folderu..."
+                    : "Write client notes, measurements, site address, or checklist for this folder..."
+                }
+                className="w-full resize-y rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-amber-400 focus:outline-none"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateConfig((prev) => deleteWorkspaceNote(prev, activeNote.id));
+                    setActiveNoteId(null);
+                    flash(pl ? "Usunięto notatkę" : "Note deleted");
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {pl ? "Usuń notatkę" : "Delete note"}
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(activeNote.content);
+                      flash(pl ? "Skopiowano treść notatki" : "Note copied");
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    {pl ? "Kopiuj" : "Copy"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveNoteId(null)}
+                    className="inline-flex items-center gap-1 rounded-xl bg-slate-950 px-4 py-1.5 font-bold text-white hover:bg-amber-600 cursor-pointer"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    {pl ? "Gotowe" : "Done"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Quick-Look & Document Status Modal */}
       {quickLookEntry && (

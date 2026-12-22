@@ -45,7 +45,16 @@ export interface WorkspaceFolder {
   id: string;
   name: string;
   color: WorkspaceAccent;
+  parentId?: string | null;
   createdAt: string;
+}
+
+export interface WorkspaceNote {
+  id: string;
+  title: string;
+  content: string;
+  folderId: string | null;
+  updatedAt: string;
 }
 
 export interface TrashedStorageRestore {
@@ -82,6 +91,7 @@ export interface WorkspaceConfig {
   pinnedToolIds: string[];
   customTiles: CustomWorkspaceTile[];
   folders: WorkspaceFolder[];
+  notes?: WorkspaceNote[];
   customNames: Record<string, string>;
   itemFolders: Record<string, string>;
   trash: TrashedWorkspaceItem[];
@@ -319,19 +329,86 @@ export function createWorkspaceFolder(
   config: WorkspaceConfig,
   rawName: string,
   color: WorkspaceAccent = "amber",
-  idOverride?: string
+  idOverride?: string,
+  parentId: string | null = null
 ): WorkspaceConfig {
   const name = rawName.trim().slice(0, 36);
   if (!name) return config;
+  const validParentId =
+    parentId && config.folders.some((f) => f.id === parentId) ? parentId : null;
   const folder: WorkspaceFolder = {
     id: idOverride || `folder-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     name,
     color,
+    ...(validParentId ? { parentId: validParentId } : {}),
     createdAt: new Date().toISOString(),
   };
   return {
     ...config,
-    folders: [...config.folders, folder].slice(0, 16),
+    folders: [...config.folders, folder].slice(0, 64),
+  };
+}
+
+export function createWorkspaceNote(
+  config: WorkspaceConfig,
+  rawTitle: string,
+  rawContent: string,
+  folderId: string | null = null
+): { config: WorkspaceConfig; note: WorkspaceNote } {
+  const title = rawTitle.trim().slice(0, 60) || "Nowa notatka";
+  const content = rawContent.slice(0, 10000);
+  const validFolderId =
+    folderId && config.folders.some((f) => f.id === folderId) ? folderId : null;
+  const note: WorkspaceNote = {
+    id: `note-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    title,
+    content,
+    folderId: validFolderId,
+    updatedAt: new Date().toISOString(),
+  };
+  return {
+    note,
+    config: {
+      ...config,
+      notes: [note, ...(config.notes || [])].slice(0, 100),
+    },
+  };
+}
+
+export function updateWorkspaceNote(
+  config: WorkspaceConfig,
+  noteId: string,
+  patch: { title?: string; content?: string; folderId?: string | null }
+): WorkspaceConfig {
+  const existing = config.notes || [];
+  return {
+    ...config,
+    notes: existing.map((n) =>
+      n.id === noteId
+        ? {
+            ...n,
+            title:
+              patch.title !== undefined
+                ? patch.title.trim().slice(0, 60) || "Notatka"
+                : n.title,
+            content:
+              patch.content !== undefined ? patch.content.slice(0, 10000) : n.content,
+            folderId:
+              patch.folderId !== undefined ? patch.folderId : n.folderId,
+            updatedAt: new Date().toISOString(),
+          }
+        : n
+    ),
+  };
+}
+
+export function deleteWorkspaceNote(
+  config: WorkspaceConfig,
+  noteId: string
+): WorkspaceConfig {
+  return {
+    ...config,
+    notes: (config.notes || []).filter((n) => n.id !== noteId),
   };
 }
 
@@ -596,13 +673,46 @@ export function parseWorkspaceConfig(input: unknown): WorkspaceConfig {
             typeof folder.createdAt === "string"
               ? folder.createdAt
               : new Date().toISOString();
-          return { id, name, color, createdAt };
+          const parentId =
+            typeof folder.parentId === "string" && folder.parentId.trim()
+              ? folder.parentId.trim()
+              : undefined;
+          return parentId
+            ? { id, name, color, parentId, createdAt }
+            : { id, name, color, createdAt };
         })
         .filter((f): f is WorkspaceFolder => f !== null)
-        .slice(0, 16)
+        .slice(0, 64)
     : [];
 
   const validFolderIds = new Set(folders.map((f) => f.id));
+
+  const notes: WorkspaceNote[] = Array.isArray(raw.notes)
+    ? raw.notes
+        .map((n): WorkspaceNote | null => {
+          if (!n || typeof n !== "object") return null;
+          const note = n as Partial<WorkspaceNote>;
+          const id = typeof note.id === "string" && note.id.trim() ? note.id.trim() : "";
+          if (!id) return null;
+          const title =
+            typeof note.title === "string" && note.title.trim()
+              ? note.title.trim().slice(0, 60)
+              : "Notatka";
+          const content =
+            typeof note.content === "string" ? note.content.slice(0, 10000) : "";
+          const folderId =
+            typeof note.folderId === "string" && validFolderIds.has(note.folderId)
+              ? note.folderId
+              : null;
+          const updatedAt =
+            typeof note.updatedAt === "string"
+              ? note.updatedAt
+              : new Date().toISOString();
+          return { id, title, content, folderId, updatedAt };
+        })
+        .filter((n): n is WorkspaceNote => n !== null)
+        .slice(0, 100)
+    : [];
 
   const customNames: Record<string, string> = {};
   if (raw.customNames && typeof raw.customNames === "object") {
@@ -662,6 +772,7 @@ export function parseWorkspaceConfig(input: unknown): WorkspaceConfig {
     pinnedToolIds,
     customTiles,
     folders,
+    notes,
     customNames,
     itemFolders,
     trash,
