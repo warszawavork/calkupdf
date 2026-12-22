@@ -1219,6 +1219,284 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
   },
+  {
+    slug: "faktura-korygujaca-2026-kiedy-wystawic-ksef-wzor",
+    category: "prawo-i-faktury",
+    titlePl:
+      "Faktura korygująca w 2026 roku — kiedy wystawić, jak policzyć różnicę i co z KSeF FA(3)?",
+    titleEn:
+      "Polish Credit Note / Correction Invoice (2026) — Art. 106j VAT & KSeF FA(3) Guide",
+    excerptPl:
+      "Pomyliłeś kwotę, stawkę VAT, NIP albo klient zwrócił towar? Zobacz, kiedy wystawić fakturę korygującą (art. 106j ustawy o VAT), jak wykazać pozycje przed i po korekcie oraz pobrać PDF/XML.",
+    excerptEn:
+      "When and how to issue a Polish correction invoice (faktura korygująca) under Art. 106j VAT Act and KSeF FA(3).",
+    publishedAt: "2026-12-22",
+    updatedAt: "2026-12-22",
+    readMinutes: 6,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/generator-faktur",
+      labelPl: "Wystaw Fakturę Korygującą PDF + XML",
+      labelEn: "Create Correction Invoice PDF + XML",
+      descPl:
+        "Konwersja 1 kliknięciem z faktury VAT do korekty (art. 106j) z automatyczną różnicą po minus przed.",
+      descEn: "1-click conversion from VAT invoice to Art. 106j correction with automatic diff.",
+    },
+    secondaryTool: {
+      href: "/blog/ksef-fa3-faktura-vat-obowiazkowe-pola-2026",
+      labelPl: "Poradnik: KSeF FA(3) 2026",
+    },
+    sources: [
+      "Ustawa o podatku od towarów i usług — art. 106j (elementy faktury korygującej)",
+      "Ministerstwo Finansów — struktura logiczna FA(3) dla KSeF (RodzajFaktury: KOR)",
+    ],
+    keyTakeaways: [
+      "Fakturę korygującą wystawia wyłącznie sprzedawca — m.in. przy udzieleniu rabatu, zwrocie towaru, pomyłce w cenie, stawce VAT lub danych nabywcy.",
+      "Na dokumencie muszą znaleźć się: numer i data faktury pierwotnej, przyczyna korekty oraz kwota różnicy netto, VAT i brutto (po minus przed).",
+      "W KSeF FA(3) faktura korygująca ma oznaczenie RodzajFaktury = KOR oraz obowiązkową sekcję DaneFaKorygowanej.",
+    ],
+    sections: [
+      {
+        heading: "1. Obowiązkowe elementy faktury korygującej (art. 106j VAT)",
+        paragraphs: [
+          "Każda faktura korygująca musi zawierać numer kolejny, datę wystawienia, dane z faktury pierwotnej (numer, data, strony transakcji) oraz wyraźne wskazanie przyczyny korekty — np. rabat potransakcyjny, zwrot towaru lub błąd rachunkowy.",
+          "Jeżeli korekta wpływa na podstawę opodatkowania lub kwotę podatku, na wydruku wykazujemy różnicę (kwota po korekcie minus kwota przed korektą) z podziałem na stawki VAT.",
+        ],
+      },
+      {
+        heading: "2. Korekta in minus a korekta in plus",
+        paragraphs: [
+          "Korekta in minus (zmniejszenie ceny lub zwrot) pozwala obniżyć VAT należny po spełnieniu warunków uzgodnienia i udokumentowania z nabywcą (lub z chwilą otrzymania potwierdzenia w KSeF). Korektę in plus (podwyższenie ceny) rozlicza się w okresie pierwotnym, jeśli błąd istniał od początku, albo na bieżąco, gdy przyczyna powstała później.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "faktura-zaliczkowa-i-koncowa-2026-rozliczenie-vat",
+    category: "prawo-i-faktury",
+    titlePl:
+      "Faktura zaliczkowa i końcowa w 2026 roku — termin 15. dnia, rozliczenie VAT i wzór PDF",
+    titleEn:
+      "Polish Advance & Final Invoice (2026) — Art. 106f VAT Rules & PDF Generator",
+    excerptPl:
+      "Otrzymałeś zaliczkę od klienta B2B lub na budowę? Sprawdź, kiedy musisz wystawić fakturę zaliczkową (art. 106f VAT), kiedy możesz ją pominąć i jak prawidłowo rozliczyć fakturę końcową.",
+    excerptEn:
+      "How to issue Polish advance (zaliczkowa) and final (końcowa) VAT invoices under Art. 106f.",
+    publishedAt: "2026-12-22",
+    updatedAt: "2026-12-22",
+    readMinutes: 5,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/generator-faktur",
+      labelPl: "Wystaw Fakturę Zaliczkową PDF",
+      labelEn: "Create Advance Invoice PDF",
+      descPl:
+        "Gotowy tryb Faktury Zaliczkowej (art. 106f) z automatycznym wyliczeniem VAT metodą w stu i kodem QR KSeF.",
+      descEn: "Ready Art. 106f advance invoice mode with automatic VAT calculation.",
+    },
+    secondaryTool: {
+      href: "/generator-ofert",
+      labelPl: "Generator Ofert A4 (1-klik → Faktura)",
+    },
+    sources: [
+      "Ustawa o VAT — art. 106b ust. 1 pkt 4 oraz art. 106f (faktura zaliczkowa i końcowa)",
+    ],
+    keyTakeaways: [
+      "Fakturę zaliczkową wystawia się co do zasady do 15. dnia miesiąca następującego po miesiącu otrzymania zaliczki.",
+      "Jeśli całość dostawy/usługi i otrzymanie zaliczki nastąpią w tym samym miesiącu, od września 2023 r. nie trzeba wystawiać osobnej zaliczkowej — wystarczy jedna faktura końcowa.",
+      "Jeśli zaliczka pokryła 100% wartości zamówienia, nie wystawia się już faktury końcowej.",
+    ],
+    sections: [
+      {
+        heading: "1. Jak policzyć VAT od otrzymanej zaliczki?",
+        paragraphs: [
+          "Otrzymana od klienta zaliczka jest kwotą brutto — podatek VAT liczymy tzw. metodą „w stu” (dla stawki 23%: kwota zaliczki × 23 / 123). Na fakturze zaliczkowej wskazujemy również całkowitą wartość zamówienia oraz numer zamówienia lub umowy.",
+        ],
+      },
+      {
+        heading: "2. Faktura końcowa po zaliczce",
+        paragraphs: [
+          "Na fakturze końcowej wykazujemy pełną wartość zrealizowanej usługi/dostawy, pomniejszoną o sumę otrzymanych zaliczek, wraz z wykazem numerów wcześniejszych faktur zaliczkowych.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "zadatek-a-zaliczka-2026-roznice-pokwitowanie-kw",
+    category: "finanse-i-b2b",
+    titlePl:
+      "Zadatek a zaliczka w 2026 roku — różnice (art. 394 KC), zwrot w podwójnej wysokości i wzór KW",
+    titleEn:
+      "Earnest Money (Zadatek) vs Advance Payment (Zaliczka) in Poland (2026) — Art. 394 CC",
+    excerptPl:
+      "Wpłacasz gotówkę za auto, remont lub rezerwację mieszkania? Jedno słowo na pokwitowaniu decyduje, czy odzyskasz pieniądze. Sprawdź różnice między zadatkiem a zaliczką i pobierz gotowy druk KW.",
+    excerptEn:
+      "Legal differences between zadatek (Art. 394 Civil Code) and zaliczka in Poland plus ready cash receipt PDF.",
+    publishedAt: "2026-12-22",
+    updatedAt: "2026-12-22",
+    readMinutes: 5,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/dokumenty/pokwitowanie-zadatku-zaliczki",
+      labelPl: "Wygeneruj Pokwitowanie KW (Zadatek / Zaliczka)",
+      labelEn: "Create Cash Receipt KW PDF",
+      descPl:
+        "Gotowe pokwitowanie odbioru gotówki z kwotą słownie, pozostałą sumą do zapłaty i powołaniem na art. 394 KC.",
+      descEn: "Ready cash receipt with amount in words and Art. 394 CC clause.",
+    },
+    secondaryTool: {
+      href: "/umowa-kupna-sprzedazy-samochodu",
+      labelPl: "Umowa kupna-sprzedaży samochodu PDF",
+    },
+    sources: [
+      "Kodeks cywilny — art. 394 (zadatek) oraz art. 462 (pokwitowanie spełnienia świadczenia)",
+    ],
+    keyTakeaways: [
+      "Zaliczka zawsze podlega zwrotowi w nominalnej wysokości, jeśli umowa nie dojdzie do skutku — niezależnie od tego, kto zawinił.",
+      "Zadatek (art. 394 KC) chroni obie strony: gdy zrezygnuje kupujący — zadatek przepada; gdy zrezygnuje sprzedający — musi oddać podwójny zadatek.",
+      "Jeśli umowa nie dojdzie do skutku za obopólną zgodą lub z przyczyn niezawinionych przez żadną ze stron, zadatek wraca w kwocie nominalnej (art. 394 § 3 KC).",
+    ],
+    sections: [
+      {
+        heading: "1. Co musi zawierać bezpieczne pokwitowanie gotówki?",
+        paragraphs: [
+          "Aby pokwitowanie miało pełną moc dowodową (art. 462 KC), wpisz na nim dokładne dane obu stron (imię, nazwisko, adres, PESEL), jednoznaczne określenie „ZADATEK” lub „ZALICZKA”, kwotę cyfrowo i słownie, przedmiot transakcji (np. VIN auta lub adres lokalu) oraz termin zawarcia umowy przyrzeczonej.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "pelnomocnictwo-wydzial-komunikacji-poczta-2026-oplata-17-zl",
+    category: "transport-i-umowy",
+    titlePl:
+      "Pełnomocnictwo do Wydziału Komunikacji, US i Poczty 2026 — wzór PDF i kiedy bez opłaty 17 zł?",
+    titleEn:
+      "Power of Attorney in Poland (2026) — Vehicle Registration, Tax Office & 17 PLN Stamp Duty",
+    excerptPl:
+      "Chcesz, aby bliska osoba zarejestrowała Twoje auto lub odebrała dokumenty w urzędzie? Sprawdź, kto jest zwolniony z opłaty skarbowej 17 zł i wygeneruj poprawne pełnomocnictwo A4 w 60 sekund.",
+    excerptEn:
+      "How to write a Polish power of attorney (pełnomocnictwo) for DMV/vehicle registration and avoid the 17 PLN fee.",
+    publishedAt: "2026-12-22",
+    updatedAt: "2026-12-22",
+    readMinutes: 4,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/dokumenty/pelnomocnictwo-upowaznienie",
+      labelPl: "Wygeneruj Pełnomocnictwo PDF A4",
+      labelEn: "Create Power of Attorney PDF",
+      descPl:
+        "Gotowe upoważnienie do Wydziału Komunikacji, Poczty i urzędów z numerem VIN, PESEL i stopniem pokrewieństwa.",
+      descEn: "Ready Polish power of attorney with presets for vehicle registration and post.",
+    },
+    secondaryTool: {
+      href: "/umowa-kupna-sprzedazy-samochodu",
+      labelPl: "Umowa kupna-sprzedaży auta + zawiadomienie",
+    },
+    sources: [
+      "Kodeks cywilny (art. 98–109), KPA (art. 32–33) oraz Ustawa o opłacie skarbowej (część IV załącznika)",
+    ],
+    keyTakeaways: [
+      "Opłata skarbowa 17 zł NIE obowiązuje, gdy pełnomocnikiem jest małżonek, rodzic, dziadek, dziecko, wnuk lub rodzeństwo (grupa zerowa pokrewieństwa).",
+      "Dla osób spoza najbliższej rodziny (np. znajomy, partner bez ślubu) opłatę 17 zł wpłaca się na konto urzędu miasta/gminy właściwego dla miejsca złożenia dokumentu.",
+      "Do rejestracji auta zawsze podaj markę, model i pełny 17-znakowy numer VIN pojazdu.",
+    ],
+    sections: [
+      {
+        heading: "1. Jakie dane sprawdzić przed wizytą w Wydziale Komunikacji?",
+        paragraphs: [
+          "Pełnomocnik powinien zabrać ze sobą oryginał podpisanego pełnomocnictwa, swój dowód osobisty, umowę kupna-sprzedaży lub fakturę, dowód rejestracyjny, tablice rejestracyjne oraz potwierdzenie ważnego ubezpieczenia OC.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "protokol-zdawczo-odbiorczy-mieszkania-2026-liczniki-kaucja",
+    category: "budowa-i-wyceny",
+    titlePl:
+      "Protokół zdawczo-odbiorczy mieszkania 2026 — liczniki, klucze i jak ochronić kaucję przy wyprowadzce",
+    titleEn:
+      "Apartment Handover Protocol in Poland (2026) — Utility Meters, Keys & Deposit Protection",
+    excerptPl:
+      "Wynajmujesz lub oddajesz mieszkanie? Bez spisanego protokołu liczników i wyposażenia łatwo stracić kaucję. Zobacz checklistę na 2026 rok i wygeneruj czysty protokół A4 PDF.",
+    excerptEn:
+      "Checklist for apartment handover protocol in Poland: electricity, water, gas meters, keys and deposit protection.",
+    publishedAt: "2026-12-22",
+    updatedAt: "2026-12-22",
+    readMinutes: 5,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/dokumenty/protokol-zdawczo-odbiorczy-mieszkania",
+      labelPl: "Wygeneruj Protokół Mieszkania PDF",
+      labelEn: "Create Apartment Handover Protocol PDF",
+      descPl:
+        "Gotowa tabela liczników (prąd, woda zimna/ciepła, gaz/CO), lista kluczy i stan wyposażenia do druku A4.",
+      descEn: "Ready A4 meter readings, keys list and apartment condition protocol.",
+    },
+    secondaryTool: {
+      href: "/dokumenty/umowa-najmu-mieszkania",
+      labelPl: "Generator Umowy Najmu Mieszkania 2026",
+    },
+    sources: [
+      "Ustawa z dnia 21 czerwca 2001 r. o ochronie praw lokatorów — art. 6c (obowiązek sporządzenia protokołu)",
+    ],
+    keyTakeaways: [
+      "Zgodnie z art. 6c u.o.p.l. przed wydaniem lokalu najemcy strony sporządzają protokół określający stan techniczny i stopień zużycia instalacji oraz urządzeń.",
+      "Spisz numery seryjne i dokładne wskazania wszystkich liczników (kWh, m³ wody zimnej i ciepłej, gaz, GJ ogrzewania) oraz zrób im zdjęcia telefonem tego samego dnia.",
+      "Protokół jest główną podstawą rozliczenia kaucji zwrotnej w terminie 30 dni od opróżnienia lokalu.",
+    ],
+    sections: [
+      {
+        heading: "1. Co wpisać w uwagach, żeby uniknąć sporu o kaucję?",
+        paragraphs: [
+          "Wpisz wszystkie istniejące wcześniej rysy na podłodze, zabrudzenia ścian, uszkodzenia mebli czy braki w wyposażeniu. Zwykłe zużycie wynikające z prawidłowego użytkowania lokalu nie uprawnia właściciela do potrącania kaucji.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "stawka-godzinowa-b2b-2026-jak-wyliczyc-zus-urlop",
+    category: "finanse-i-b2b",
+    titlePl:
+      "Stawka godzinowa B2B w 2026 roku — jak wyliczyć minimalną dniówkę z ZUS, podatkiem i urlopem?",
+    titleEn:
+      "Polish B2B Freelance Hourly Rate (2026) — How to Factor in ZUS, Taxes & Paid Leave",
+    excerptPl:
+      "Przechodzisz z etatu na B2B lub wyceniasz projekt dla klienta? Nie dziel pensji na 168 godzin! Zobacz, jak policzyć realną stawkę godzinową B2B w 2026 roku z uwzględnieniem ZUS, urlopu i kosztów.",
+    excerptEn:
+      "How to calculate your minimum Polish B2B hourly and daily rate in 2026 including ZUS, taxes and non-billable days.",
+    publishedAt: "2026-12-22",
+    updatedAt: "2026-12-22",
+    readMinutes: 5,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/kalkulator-stawki-godzinowej",
+      labelPl: "Otwórz Kalkulator Stawki B2B 2026",
+      labelEn: "Open B2B Hourly Rate Calculator",
+      descPl:
+        "Policz w 30 sekund minimalną stawkę godzinową i dniówkę netto/brutto uwzględniając ZUS, księgowość i urlop.",
+      descEn: "Calculate your minimum B2B hourly and daily rate in 30 seconds.",
+    },
+    secondaryTool: {
+      href: "/kalkulator-wynagrodzen",
+      labelPl: "Kalkulator Wynagrodzeń UoP vs B2B 2026",
+    },
+    sources: [
+      "ZUS — składki przedsiębiorców na 2026 rok (Ulga na start, Mały ZUS, Duży ZUS)",
+    ],
+    keyTakeaways: [
+      "Na B2B nie masz płatnego urlopu ani L4 — przyjmuj realnie 130–145 godzin fakturowalnych miesięcznie zamiast 168 h.",
+      "Do oczekiwanego dochodu „na rękę” dolicz stałe koszty firmy (Duży ZUS w 2026 r., księgowość, oprogramowanie, sprzęt) oraz wybrany podatek (ryczałt, liniowy 19% lub skala).",
+      "Pamiętaj o buforze 10–15% na przestoje między projektami i czas poświęcony na sprzedaż oraz administrację.",
+    ],
+    sections: [
+      {
+        heading: "1. Najczęstszy błąd przy przejściu z UoP na B2B",
+        paragraphs: [
+          "Wielu specjalistów przelicza swoją pensję brutto 1:1 na fakturę B2B, zapominając o koszcie pracodawcy (~20,48% na UoP) oraz 26 dniach płatnego urlopu. Bezpieczna stawka B2B powinna być o ok. 25–35% wyższa niż ekwiwalent godzinowy z umowy o pracę.",
+        ],
+      },
+    ],
+  },
 ];
 
 export function getBlogArticleBySlug(slug: string): BlogArticle | undefined {
