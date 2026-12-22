@@ -100,7 +100,7 @@ export function FreelanceRateCalculator({
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 pb-28 sm:px-8 lg:pb-12">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <button

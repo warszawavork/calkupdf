@@ -200,7 +200,7 @@ export function TileCalculator({
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8">
+    <div className="mx-auto max-w-[1440px] px-4 py-6 pb-28 sm:px-8 lg:pb-12">
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3">
