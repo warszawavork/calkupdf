@@ -45,6 +45,16 @@ export const DEFAULT_APP_ACCESS_SETTINGS: AppAccessSettings = {
   updatedBy: "",
 };
 
+export interface CompanyStorageBreakdown {
+  companyBytes: number;
+  styleBytes: number;
+  savedStylesBytes: number;
+  employeesBytes: number;
+  catalogBytes: number;
+  metaBytes: number;
+  totalBytes: number;
+}
+
 export interface CloudCompanySummary {
   uid: string;
   companyName: string;
@@ -57,8 +67,40 @@ export interface CloudCompanySummary {
   catalogCount: number;
   savedStylesCount: number;
   approxBytes: number;
+  storage: CompanyStorageBreakdown;
   updatedAt: string;
 }
+
+export interface CloudCollectionStorageSummary {
+  companiesBytes: number;
+  companiesCount: number;
+  configuratorsBytes: number;
+  configuratorsCount: number;
+  settingsBytes: number;
+  settingsCount: number;
+  totalBytes: number;
+  totalDocs: number;
+  breakdown: {
+    companyAndProfileBytes: number;
+    styleBytes: number;
+    savedStylesBytes: number;
+    employeesBytes: number;
+    catalogBytes: number;
+    configuratorsBytes: number;
+    settingsAndMetaBytes: number;
+  };
+}
+
+export interface AdminCloudSyncSnapshot {
+  configs: PrivateConfiguratorRule[];
+  companies: CloudCompanySummary[];
+  accessSettings: AppAccessSettings;
+  storageSummary: CloudCollectionStorageSummary;
+  syncedAt: string;
+}
+
+export const FIRESTORE_DOC_SAFE_LIMIT_BYTES = 900_000;
+export const FIRESTORE_SPARK_QUOTA_BYTES = 1024 * 1024 * 1024; // 1 GiB free tier
 
 export const FIRESTORE_SECURITY_RULES = `rules_version = '2';
 service cloud.firestore {
@@ -251,6 +293,134 @@ export async function saveAppAccessSettings(
   return next;
 }
 
+export function measureJsonBytes(value: unknown): number {
+  if (value === undefined || value === null) return 0;
+  try {
+    const str = JSON.stringify(value);
+    if (typeof Blob !== "undefined") return new Blob([str]).size;
+    return str.length;
+  } catch {
+    return 0;
+  }
+}
+
+export const EMPTY_STORAGE_SUMMARY: CloudCollectionStorageSummary = {
+  companiesBytes: 0,
+  companiesCount: 0,
+  configuratorsBytes: 0,
+  configuratorsCount: 0,
+  settingsBytes: 0,
+  settingsCount: 0,
+  totalBytes: 0,
+  totalDocs: 0,
+  breakdown: {
+    companyAndProfileBytes: 0,
+    styleBytes: 0,
+    savedStylesBytes: 0,
+    employeesBytes: 0,
+    catalogBytes: 0,
+    configuratorsBytes: 0,
+    settingsAndMetaBytes: 0,
+  },
+};
+
+function parseCompanyDoc(uid: string, d: Record<string, unknown>): CloudCompanySummary {
+  const comp = (d.company as Record<string, unknown> | null) || {};
+  const employees = Array.isArray(d.employees) ? d.employees : [];
+  const catalog = Array.isArray(d.catalog) ? d.catalog : [];
+  const savedStyles = Array.isArray(d.savedStyles) ? d.savedStyles : [];
+
+  const companyBytes = measureJsonBytes(d.company);
+  const styleBytes = measureJsonBytes(d.style);
+  const savedStylesBytes = measureJsonBytes(savedStyles);
+  const employeesBytes = measureJsonBytes(employees);
+  const catalogBytes = measureJsonBytes(catalog);
+  const fullDocBytes = measureJsonBytes(d);
+  const partsSum = companyBytes + styleBytes + savedStylesBytes + employeesBytes + catalogBytes;
+  const metaBytes = Math.max(0, fullDocBytes - partsSum);
+  const totalBytes = Math.max(Number(d.approxBytes || 0), fullDocBytes);
+
+  return {
+    uid,
+    companyName: String(comp.companyName || "Bez nazwy"),
+    companyNip: String(comp.companyNip || "—"),
+    contactEmail: String(comp.contactEmail || ""),
+    contactPhone: String(comp.contactPhone || ""),
+    contactAddress: String(comp.contactAddress || ""),
+    employeesCount: employees.length,
+    employeesNames: employees
+      .map((e) =>
+        typeof e === "object" && e !== null && "fullName" in e
+          ? String((e as { fullName?: unknown }).fullName || "")
+          : ""
+      )
+      .filter(Boolean),
+    catalogCount: catalog.length,
+    savedStylesCount: savedStyles.length,
+    approxBytes: totalBytes,
+    storage: {
+      companyBytes,
+      styleBytes,
+      savedStylesBytes,
+      employeesBytes,
+      catalogBytes,
+      metaBytes,
+      totalBytes,
+    },
+    updatedAt: String(d.updatedAt || ""),
+  };
+}
+
+export function computeCloudStorageSummary(
+  companies: CloudCompanySummary[],
+  configs: PrivateConfiguratorRule[],
+  accessSettings: AppAccessSettings
+): CloudCollectionStorageSummary {
+  let companyAndProfileBytes = 0;
+  let styleBytes = 0;
+  let savedStylesBytes = 0;
+  let employeesBytes = 0;
+  let catalogBytes = 0;
+  let metaBytes = 0;
+  let companiesBytes = 0;
+
+  for (const c of companies) {
+    companyAndProfileBytes += c.storage.companyBytes;
+    styleBytes += c.storage.styleBytes;
+    savedStylesBytes += c.storage.savedStylesBytes;
+    employeesBytes += c.storage.employeesBytes;
+    catalogBytes += c.storage.catalogBytes;
+    metaBytes += c.storage.metaBytes;
+    companiesBytes += c.storage.totalBytes;
+  }
+
+  const configuratorsBytes = configs.reduce((sum, cfg) => sum + measureJsonBytes(cfg), 0);
+  const settingsBytes = accessSettings.updatedAt ? measureJsonBytes(accessSettings) : 0;
+  const settingsCount = accessSettings.updatedAt ? 1 : 0;
+  const totalBytes = companiesBytes + configuratorsBytes + settingsBytes;
+  const totalDocs = companies.length + configs.length + settingsCount;
+
+  return {
+    companiesBytes,
+    companiesCount: companies.length,
+    configuratorsBytes,
+    configuratorsCount: configs.length,
+    settingsBytes,
+    settingsCount,
+    totalBytes,
+    totalDocs,
+    breakdown: {
+      companyAndProfileBytes,
+      styleBytes,
+      savedStylesBytes,
+      employeesBytes,
+      catalogBytes,
+      configuratorsBytes,
+      settingsAndMetaBytes: settingsBytes + metaBytes,
+    },
+  };
+}
+
 export async function listCloudCompaniesForAdmin(): Promise<CloudCompanySummary[]> {
   const db = await getFirebaseDb();
   if (!db) return [];
@@ -258,33 +428,76 @@ export async function listCloudCompaniesForAdmin(): Promise<CloudCompanySummary[
   const snap = await getDocs(collection(db, "companies"));
   const rows: CloudCompanySummary[] = [];
   snap.forEach((docSnap) => {
-    const d = docSnap.data() as Record<string, unknown>;
-    const comp = (d.company as Record<string, unknown> | null) || {};
-    const employees = Array.isArray(d.employees) ? d.employees : [];
-    const catalog = Array.isArray(d.catalog) ? d.catalog : [];
-    const savedStyles = Array.isArray(d.savedStyles) ? d.savedStyles : [];
-    rows.push({
-      uid: docSnap.id,
-      companyName: String(comp.companyName || "Bez nazwy"),
-      companyNip: String(comp.companyNip || "—"),
-      contactEmail: String(comp.contactEmail || ""),
-      contactPhone: String(comp.contactPhone || ""),
-      contactAddress: String(comp.contactAddress || ""),
-      employeesCount: employees.length,
-      employeesNames: employees
-        .map((e) =>
-          typeof e === "object" && e !== null && "fullName" in e
-            ? String((e as { fullName?: unknown }).fullName || "")
-            : ""
-        )
-        .filter(Boolean),
-      catalogCount: catalog.length,
-      savedStylesCount: savedStyles.length,
-      approxBytes: Number(d.approxBytes || 0),
-      updatedAt: String(d.updatedAt || ""),
-    });
+    rows.push(parseCompanyDoc(docSnap.id, docSnap.data() as Record<string, unknown>));
   });
   return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function subscribeAdminCloudSync(handlers: {
+  onConfigs: (configs: PrivateConfiguratorRule[]) => void;
+  onCompanies: (companies: CloudCompanySummary[]) => void;
+  onAccessSettings: (settings: AppAccessSettings) => void;
+  onError: (err: Error, source: "configurators" | "companies" | "settings") => void;
+  onSyncTick: (isoTimestamp: string) => void;
+}): Promise<() => void> {
+  const db = await getFirebaseDb();
+  if (!db) {
+    throw new Error("Firebase nie jest skonfigurowany.");
+  }
+  const { collection, doc, onSnapshot } = await import("firebase/firestore");
+
+  const unsubConfigs = onSnapshot(
+    collection(db, "private_configurators"),
+    (snap) => {
+      const items: PrivateConfiguratorRule[] = [];
+      snap.forEach((docSnap) => {
+        items.push(parseRuleDoc(docSnap.id, docSnap.data() as Record<string, unknown>));
+      });
+      items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      handlers.onConfigs(items);
+      handlers.onSyncTick(new Date().toISOString());
+    },
+    (err) => handlers.onError(err, "configurators")
+  );
+
+  const unsubCompanies = onSnapshot(
+    collection(db, "companies"),
+    (snap) => {
+      const rows: CloudCompanySummary[] = [];
+      snap.forEach((docSnap) => {
+        rows.push(parseCompanyDoc(docSnap.id, docSnap.data() as Record<string, unknown>));
+      });
+      rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      handlers.onCompanies(rows);
+      handlers.onSyncTick(new Date().toISOString());
+    },
+    (err) => handlers.onError(err, "companies")
+  );
+
+  const unsubSettings = onSnapshot(
+    doc(db, "app_settings", "access"),
+    (docSnap) => {
+      if (!docSnap.exists()) {
+        handlers.onAccessSettings(DEFAULT_APP_ACCESS_SETTINGS);
+      } else {
+        const d = docSnap.data() as Record<string, unknown>;
+        handlers.onAccessSettings({
+          configuratorsLocked:
+            d.configuratorsLocked === undefined ? true : Boolean(d.configuratorsLocked),
+          updatedAt: String(d.updatedAt || ""),
+          updatedBy: String(d.updatedBy || ""),
+        });
+      }
+      handlers.onSyncTick(new Date().toISOString());
+    },
+    (err) => handlers.onError(err, "settings")
+  );
+
+  return () => {
+    unsubConfigs();
+    unsubCompanies();
+    unsubSettings();
+  };
 }
 
 export async function deleteCloudCompanyAsAdmin(uid: string): Promise<void> {

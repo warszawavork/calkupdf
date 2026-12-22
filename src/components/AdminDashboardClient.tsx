@@ -39,10 +39,12 @@ import {
 import {
   AppAccessSettings,
   CloudCompanySummary,
+  computeCloudStorageSummary,
   DEFAULT_APP_ACCESS_SETTINGS,
   deleteCloudCompanyAsAdmin,
   deletePrivateConfigurator,
   FIRESTORE_SECURITY_RULES,
+  FIRESTORE_SPARK_QUOTA_BYTES,
   getAppAccessSettings,
   isAdminEmail,
   listCloudCompaniesForAdmin,
@@ -53,9 +55,11 @@ import {
   saveAppAccessSettings,
   savePrivateConfigurator,
   slugifyConfiguratorId,
+  subscribeAdminCloudSync,
 } from "@/lib/adminConfig";
+import { AdminCloudStorageTab } from "./AdminCloudStorageTab";
 
-type AdminTab = "overview" | "configurators" | "companies" | "system";
+type AdminTab = "overview" | "configurators" | "companies" | "storage" | "system";
 type ConfigFilter = "all" | "active" | "locked";
 
 interface HealthPayload {
@@ -68,8 +72,6 @@ interface HealthPayload {
     vat?: { size?: number };
   };
 }
-
-const SPARK_QUOTA_BYTES = 1024 * 1024 * 1024; // 1 GB Firestore Spark free tier
 
 const INPUT_CLS =
   "w-full rounded-xl border border-slate-300/90 bg-slate-50/75 px-3.5 py-2.5 text-[14px] font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:bg-white focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20";
@@ -167,6 +169,8 @@ export function AdminDashboardClient() {
   const [companies, setCompanies] = useState<CloudCompanySummary[]>([]);
   const [health, setHealth] = useState<HealthPayload | null>(null);
   const [healthError, setHealthError] = useState(false);
+  const [syncMode, setSyncMode] = useState<"live" | "connecting" | "error">("connecting");
+  const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
 
   // Filters
   const [configQuery, setConfigQuery] = useState("");
@@ -239,8 +243,11 @@ export function AdminDashboardClient() {
       setConfigs(cfgs);
       setCompanies(comps);
       setAccessSettings(settings);
+      setSyncMode("live");
+      setLastSyncAt(new Date().toISOString());
     } else {
       const err = dataRes.reason;
+      setSyncMode("error");
       setErrorMsg(
         err instanceof Error
           ? `${err.message} — upewnij się, że wkleiłeś aktualne reguły z zakładki „System i Reguły” w Firebase Firestore → Rules.`
@@ -258,14 +265,84 @@ export function AdminDashboardClient() {
     setLoadingData(false);
   }, []);
 
-  // Initial data load when authenticated as Admin (deferred to satisfy react-hooks/set-state-in-effect)
+  // Real-time Firebase Firestore synchronization across all 3 collections + initial /api/health probe
   useEffect(() => {
     if (!isAdmin) return;
+    let active = true;
+    let unsub: (() => void) | null = null;
+
     const timer = window.setTimeout(() => {
-      void loadAll();
+      void fetch("/api/health", { cache: "no-store" })
+        .then(async (r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return (await r.json()) as HealthPayload;
+        })
+        .then((payload) => {
+          if (active) {
+            setHealth(payload);
+            setHealthError(false);
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setHealth(null);
+            setHealthError(true);
+          }
+        });
+
+      void subscribeAdminCloudSync({
+        onConfigs: (items) => {
+          if (!active) return;
+          setConfigs(items);
+          setSyncMode("live");
+        },
+        onCompanies: (rows) => {
+          if (!active) return;
+          setCompanies(rows);
+          setSyncMode("live");
+        },
+        onAccessSettings: (settings) => {
+          if (!active) return;
+          setAccessSettings(settings);
+          setSyncMode("live");
+        },
+        onSyncTick: (iso) => {
+          if (active) setLastSyncAt(iso);
+        },
+        onError: (err) => {
+          if (!active) return;
+          setSyncMode("error");
+          setErrorMsg(
+            `${err.message} — upewnij się, że wkleiłeś aktualne reguły z zakładki „System i Reguły” w Firebase Firestore → Rules.`
+          );
+        },
+      })
+        .then((fn) => {
+          if (active) unsub = fn;
+          else fn();
+        })
+        .catch((err) => {
+          if (!active) return;
+          setSyncMode("error");
+          setErrorMsg(
+            err instanceof Error
+              ? err.message
+              : "Nie udało się połączyć z synchronizacją Firebase Firestore."
+          );
+        });
     }, 0);
-    return () => window.clearTimeout(timer);
-  }, [isAdmin, loadAll]);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      if (unsub) unsub();
+    };
+  }, [isAdmin]);
+
+  const storageSummary = useMemo(
+    () => computeCloudStorageSummary(companies, configs, accessSettings),
+    [companies, configs, accessSettings]
+  );
 
   // KPI calculations
   const stats = useMemo(() => {
@@ -273,8 +350,8 @@ export function AdminDashboardClient() {
     const lockedCfgs = configs.length - activeCfgs;
     const totalEmployees = companies.reduce((sum, c) => sum + c.employeesCount, 0);
     const totalCatalog = companies.reduce((sum, c) => sum + c.catalogCount, 0);
-    const totalBytes = companies.reduce((sum, c) => sum + (c.approxBytes || 0), 0);
-    const quotaPercent = Math.min(100, (totalBytes / SPARK_QUOTA_BYTES) * 100);
+    const totalBytes = storageSummary.totalBytes;
+    const quotaPercent = Math.min(100, (totalBytes / FIRESTORE_SPARK_QUOTA_BYTES) * 100);
     return {
       activeCfgs,
       lockedCfgs,
@@ -283,7 +360,7 @@ export function AdminDashboardClient() {
       totalBytes,
       quotaPercent,
     };
-  }, [configs, companies]);
+  }, [configs, companies, storageSummary.totalBytes]);
 
   const parsedFormEmails = useMemo(() => parseEmailList(formEmails), [formEmails]);
 
@@ -612,6 +689,12 @@ export function AdminDashboardClient() {
       badge: companies.length,
       icon: <Building2 className="h-4 w-4" />,
     },
+    {
+      id: "storage",
+      label: "Pamięć w chmurze",
+      badge: storageSummary.totalDocs,
+      icon: <HardDrive className="h-4 w-4" />,
+    },
     { id: "system", label: "System i Reguły", icon: <FileCode2 className="h-4 w-4" /> },
   ];
 
@@ -673,6 +756,30 @@ export function AdminDashboardClient() {
                     : healthError
                       ? "Health Offline"
                       : "Sprawdzam..."}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
+                    syncMode === "live"
+                      ? "border-sky-400/40 bg-sky-500/15 text-sky-200"
+                      : syncMode === "connecting"
+                        ? "border-amber-400/40 bg-amber-500/15 text-amber-200"
+                        : "border-rose-400/40 bg-rose-500/15 text-rose-200"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      syncMode === "live"
+                        ? "bg-sky-400"
+                        : syncMode === "connecting"
+                          ? "bg-amber-400 animate-pulse"
+                          : "bg-rose-400"
+                    }`}
+                  />
+                  {syncMode === "live"
+                    ? `Live Firebase${lastSyncAt ? ` · ${lastSyncAt.slice(11, 19)}` : ""}`
+                    : syncMode === "connecting"
+                      ? "Łączenie Firebase..."
+                      : "Błąd Firebase"}
                 </span>
               </div>
               <p className="text-xs text-slate-300">
@@ -794,7 +901,11 @@ export function AdminDashboardClient() {
           <div className="text-[11px] text-slate-500">Doradcy / pozycje usług</div>
         </div>
 
-        <div className="col-span-2 sm:col-span-1 rounded-2xl border border-slate-200 border-l-4 border-l-violet-600 bg-white p-4 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setActiveTab("storage")}
+          className="col-span-2 sm:col-span-1 rounded-2xl border border-slate-200 border-l-4 border-l-violet-600 bg-white p-4 text-left shadow-xs hover:border-violet-400 transition-colors cursor-pointer"
+        >
           <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-slate-500">
             <span>Firestore</span>
             <HardDrive className="h-4 w-4 text-violet-600" />
@@ -808,13 +919,13 @@ export function AdminDashboardClient() {
               style={{ width: `${Math.max(stats.totalBytes > 0 ? 2 : 0, stats.quotaPercent)}%` }}
             />
           </div>
-          <div className="mt-0.5 text-[10.5px] text-slate-500">
-            {stats.quotaPercent.toFixed(3)}% z 1 GB Spark (0 zł)
+          <div className="mt-0.5 text-[10.5px] text-violet-700 font-semibold">
+            {stats.quotaPercent.toFixed(3)}% z 1 GB Spark · Zobacz →
           </div>
-        </div>
+        </button>
       </section>
 
-      {/* 4-TAB NAVIGATION */}
+      {/* 5-TAB NAVIGATION */}
       <nav
         aria-label="Zakładki administratora"
         className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs"
@@ -1509,7 +1620,25 @@ export function AdminDashboardClient() {
         </section>
       )}
 
-      {/* ==================== TAB 4: SYSTEM & RULES ==================== */}
+      {/* ==================== TAB 4: CLOUD STORAGE & SYNC ==================== */}
+      {activeTab === "storage" && (
+        <AdminCloudStorageTab
+          adminUid={user.uid}
+          adminEmail={user.email || ""}
+          companies={companies}
+          configs={configs}
+          accessSettings={accessSettings}
+          storageSummary={storageSummary}
+          syncMode={syncMode}
+          lastSyncAt={lastSyncAt}
+          onSelectCompany={setSelectedCompany}
+          onNotice={showNotice}
+          onError={(msg) => setErrorMsg(msg)}
+          onForceRefresh={loadAll}
+        />
+      )}
+
+      {/* ==================== TAB 5: SYSTEM & RULES ==================== */}
       {activeTab === "system" && (
         <div className="space-y-5">
           {/* Health capabilities */}
