@@ -9,7 +9,9 @@ import {
   Download,
   FileText,
   Inbox,
+  RefreshCw,
   Search,
+  Send,
   Trash2,
   Webhook,
 } from "lucide-react";
@@ -81,6 +83,7 @@ export function AdminTallySubmissionsTab({
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | TallySubmissionStatus>("all");
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [sendingTest, setSendingTest] = useState(false);
 
   const webhookUrl =
     typeof window !== "undefined"
@@ -183,6 +186,47 @@ export function AdminTallySubmissionsTab({
     onNotice(`Wyeksportowano ${filtered.length} zgłoszeń do pliku CSV.`);
   };
 
+  const handleSendTestWebhook = async () => {
+    setSendingTest(true);
+    try {
+      const testId = `test-${Date.now()}`;
+      const res = await fetch("/api/tally-webhook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventId: testId,
+          eventType: "FORM_RESPONSE",
+          createdAt: new Date().toISOString(),
+          data: {
+            responseId: testId,
+            formId: "test-demo",
+            formName: "Testowy Konfigurator Domu (CalcuPDF)",
+            createdAt: new Date().toISOString(),
+            fields: [
+              { key: "h1", label: "user_email", type: "HIDDEN_FIELDS", value: "klient.testowy@gmail.com" },
+              { key: "h2", label: "company", type: "HIDDEN_FIELDS", value: "Firma Testowa Sp. z o.o." },
+              { key: "h3", label: "cfg_slug", type: "HIDDEN_FIELDS", value: "test-demo" },
+              { key: "q1", label: "Powierzchnia zabudowy", type: "INPUT_TEXT", value: "70 m² (dom modułowy)" },
+              { key: "q2", label: "Standard wykończenia", type: "MULTIPLE_CHOICE", value: ["opt1"], options: [{ id: "opt1", text: "Stan deweloperski Plus" }] },
+              { key: "q3", label: "Lokalizacja inwestycji", type: "INPUT_TEXT", value: "Warszawa / Mazowieckie" },
+            ],
+          },
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !json.ok) {
+        throw new Error(
+          json.error || `HTTP ${res.status} — upewnij się, że opublikowałeś firestore.rules.`
+        );
+      }
+      onNotice("Wysłano testowe zgłoszenie! Powinno natychmiast pojawić się na liście poniżej.");
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Nie udało się wysłać testowego zgłoszenia.");
+    } finally {
+      setSendingTest(false);
+    }
+  };
+
   const handleDelete = async (sub: TallySubmissionRecord) => {
     if (!window.confirm(`Usunąć zgłoszenie „${sub.formName}” (${sub.userEmail || sub.id})?`)) {
       return;
@@ -210,23 +254,38 @@ export function AdminTallySubmissionsTab({
               wklej poniższy adres. Każde wysłane zgłoszenie natychmiast pojawi się tutaj na żywo.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              void navigator.clipboard.writeText(webhookUrl);
-              setCopiedUrl(true);
-              onNotice("Skopiowano adres webhooka Tally!");
-              window.setTimeout(() => setCopiedUrl(false), 2000);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-xs font-extrabold text-white hover:bg-amber-600 cursor-pointer"
-          >
-            {copiedUrl ? (
-              <Check className="h-3.5 w-3.5 text-emerald-400" />
-            ) : (
-              <Copy className="h-3.5 w-3.5 text-amber-400" />
-            )}
-            {copiedUrl ? "Skopiowano!" : "Kopiuj URL webhooka"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={sendingTest}
+              onClick={() => void handleSendTestWebhook()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-extrabold text-amber-950 hover:bg-amber-100 disabled:opacity-60 cursor-pointer"
+            >
+              {sendingTest ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin text-amber-600" />
+              ) : (
+                <Send className="h-3.5 w-3.5 text-amber-600" />
+              )}
+              Wyślij testowe zgłoszenie
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(webhookUrl);
+                setCopiedUrl(true);
+                onNotice("Skopiowano adres webhooka Tally!");
+                window.setTimeout(() => setCopiedUrl(false), 2000);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-xs font-extrabold text-white hover:bg-amber-600 cursor-pointer"
+            >
+              {copiedUrl ? (
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+              ) : (
+                <Copy className="h-3.5 w-3.5 text-amber-400" />
+              )}
+              {copiedUrl ? "Skopiowano!" : "Kopiuj URL webhooka"}
+            </button>
+          </div>
         </div>
         <div className="rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 font-mono text-xs font-bold text-slate-900 select-all">
           {webhookUrl}
