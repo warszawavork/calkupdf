@@ -335,10 +335,12 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   useEffect(() => {
     const onCloudDeskSync = () => {
       setConfig(readStoredConfig());
+      setShortcuts(loadWorkspaceShortcuts(lang));
+      refreshStorageReport(false);
     };
     window.addEventListener("calcupdf-workspace-sync", onCloudDeskSync);
     return () => window.removeEventListener("calcupdf-workspace-sync", onCloudDeskSync);
-  }, []);
+  }, [lang, refreshStorageReport]);
 
   const cloudSyncTimerRef = useRef<number | null>(null);
   const scheduleDeskCloudSync = useCallback(() => {

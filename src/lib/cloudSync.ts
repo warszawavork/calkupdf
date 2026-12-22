@@ -20,9 +20,11 @@ import {
   CALC_SAVED_RESULTS_KEY,
   CAR_PROFILE_STORAGE_KEY,
   CMR_PROFILE_STORAGE_KEY,
+  CONFIGURATOR_SAVED_KEY,
   FUEL_LOG_STORAGE_KEY,
   HOUSE_BUDGET_STORAGE_KEY,
   INVOICE_DRAFT_STORAGE_KEY,
+  LEGACY_CAR_PROFILE_STORAGE_KEY,
   MY_CAR_STORAGE_KEY,
   OFFER_DRAFT_STORAGE_KEY,
   PL_DOC_DRAFTS_STORAGE_KEY,
@@ -40,8 +42,10 @@ const SYNCED_DOCUMENT_KEYS: readonly string[] = [
   MY_CAR_STORAGE_KEY,
   FUEL_LOG_STORAGE_KEY,
   CAR_PROFILE_STORAGE_KEY,
+  LEGACY_CAR_PROFILE_STORAGE_KEY,
   HOUSE_BUDGET_STORAGE_KEY,
   CALC_SAVED_RESULTS_KEY,
+  CONFIGURATOR_SAVED_KEY,
 ];
 
 const MAX_SINGLE_DOC_CHARS = 220_000;
@@ -50,6 +54,7 @@ export interface CloudWorkspaceDeskSnapshot {
   deskTitle: string;
   folders: unknown[];
   notes: unknown[];
+  customItems?: unknown[];
   itemFolders: Record<string, string>;
   customNames: Record<string, string>;
 }
@@ -99,6 +104,7 @@ export function collectLocalCompanySnapshot(): CloudCompanyPayload {
         deskTitle: parsedDesk.deskTitle,
         folders: parsedDesk.folders,
         notes: parsedDesk.notes || [],
+        customItems: parsedDesk.customItems || [],
         itemFolders: parsedDesk.itemFolders,
         customNames: parsedDesk.customNames,
       }
@@ -171,6 +177,9 @@ export function applyCloudCompanySnapshot(payload: CloudCompanyPayload): void {
         notes: Array.isArray(payload.workspaceDesk.notes)
           ? payload.workspaceDesk.notes
           : current.notes || [],
+        customItems: Array.isArray(payload.workspaceDesk.customItems)
+          ? payload.workspaceDesk.customItems
+          : current.customItems || [],
         itemFolders:
           payload.workspaceDesk.itemFolders && typeof payload.workspaceDesk.itemFolders === "object"
             ? payload.workspaceDesk.itemFolders
