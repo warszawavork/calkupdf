@@ -9,7 +9,7 @@ import {
   sanitizeSingleLine,
 } from "@/lib/apiSecurity";
 
-type AiProvider = "gemini" | "groq" | "openai" | "openrouter" | "anthropic" | "custom";
+type AiProvider = "gemini" | "groq" | "openai" | "openrouter" | "anthropic" | "custom" | "telegram";
 
 const TEST_LIMIT = 20;
 
@@ -56,6 +56,7 @@ export async function POST(req: Request) {
   const parsed = await readBoundedJson<{
     provider?: unknown;
     apiKey?: unknown;
+    chatId?: unknown;
     model?: unknown;
     baseUrl?: unknown;
     useServerEnv?: unknown;
@@ -66,18 +67,67 @@ export async function POST(req: Request) {
   }
 
   const providerRaw = sanitizeSingleLine(parsed.data.provider, 24).toLowerCase() as AiProvider;
-  const allowed: AiProvider[] = ["gemini", "groq", "openai", "openrouter", "anthropic", "custom"];
+  const allowed: AiProvider[] = ["gemini", "groq", "openai", "openrouter", "anthropic", "custom", "telegram"];
   const provider: AiProvider = allowed.includes(providerRaw) ? providerRaw : "gemini";
   const useServerEnv = parsed.data.useServerEnv === true;
   const customKey = sanitizeSingleLine(parsed.data.apiKey, 256);
+  const customChatId = sanitizeSingleLine(parsed.data.chatId, 64);
   const modelInput = sanitizeSingleLine(parsed.data.model, 80);
   const baseUrlInput = sanitizeSingleLine(parsed.data.baseUrl, 200);
+
+  if (provider === "telegram") {
+    const tgToken = (!useServerEnv && customKey) ? customKey : (process.env.TELEGRAM_BOT_TOKEN?.trim() || "");
+    const tgChatId = (!useServerEnv && customChatId) ? customChatId : (process.env.TELEGRAM_CHAT_ID?.trim() || "");
+    const tgSource: "env" | "custom" = (!useServerEnv && customKey) ? "custom" : "env";
+    if (!tgToken || !tgChatId) {
+      return NextResponse.json(
+        {
+          ok: false,
+          provider: "telegram",
+          source: tgSource,
+          error: "Brak TELEGRAM_BOT_TOKEN lub TELEGRAM_CHAT_ID (wpisz w formularzu lub dodaj w Cloudflare Env).",
+          requestId,
+        },
+        { status: 400, headers }
+      );
+    }
+    const tgStart = Date.now();
+    try {
+      const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: tgChatId,
+          text: `✅ Test z Panelu Admina CalcuPDF (${new Date().toLocaleTimeString("pl-PL")})\nPołączenie z botem Telegram działa poprawnie!`,
+          disable_web_page_preview: true,
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      const latencyMs = Date.now() - tgStart;
+      if (!tgRes.ok) {
+        const errText = (await tgRes.text().catch(() => "")).slice(0, 220);
+        return NextResponse.json(
+          { ok: false, provider: "telegram", source: tgSource, status: tgRes.status, latencyMs, error: `HTTP ${tgRes.status}: ${errText || "Błąd Telegram API"}`, requestId },
+          { status: 200, headers }
+        );
+      }
+      return NextResponse.json(
+        { ok: true, provider: "telegram", source: tgSource, latencyMs, reply: "Wiadomość testowa wysłana na Telegram", requestId },
+        { status: 200, headers }
+      );
+    } catch (err) {
+      return NextResponse.json(
+        { ok: false, provider: "telegram", source: tgSource, latencyMs: Date.now() - tgStart, error: err instanceof Error ? err.message : "Timeout Telegram API", requestId },
+        { status: 200, headers }
+      );
+    }
+  }
 
   let key = customKey;
   let source: "env" | "custom" = "custom";
 
   if (useServerEnv || !key) {
-    const envMap: Record<AiProvider, string | undefined> = {
+    const envMap: Record<Exclude<AiProvider, "telegram">, string | undefined> = {
       gemini: process.env.GEMINI_API_KEY,
       groq: process.env.GROQ_API_KEY,
       openai: process.env.OPENAI_API_KEY,

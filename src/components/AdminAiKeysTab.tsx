@@ -13,6 +13,7 @@ import {
   Play,
   Plus,
   RefreshCw,
+  Send,
   ShieldCheck,
   Trash2,
   XCircle,
@@ -119,6 +120,52 @@ export function AdminAiKeysTab() {
   const [newModel, setNewModel] = useState(PROVIDER_DEFAULT_MODELS.openrouter);
   const [newBaseUrl, setNewBaseUrl] = useState("");
   const [newKey, setNewKey] = useState("");
+
+  // Oddział 3: Telegram test state
+  const [tgToken, setTgToken] = useState("");
+  const [tgChatId, setTgChatId] = useState("");
+  const [testingTg, setTestingTg] = useState(false);
+  const [tgResult, setTgResult] = useState<TestResult | null>(null);
+
+  const handleTestTelegram = async () => {
+    setTestingTg(true);
+    try {
+      const hasCustom = tgToken.trim().length > 0 && tgChatId.trim().length > 0;
+      const res = await fetch("/api/admin/test-ai-key", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: "telegram",
+          apiKey: hasCustom ? tgToken.trim() : undefined,
+          chatId: hasCustom ? tgChatId.trim() : undefined,
+          useServerEnv: !hasCustom,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        latencyMs?: number;
+        reply?: string;
+        error?: string;
+        source?: "env" | "custom";
+      };
+      setTgResult({
+        ok: Boolean(data.ok),
+        latencyMs: data.latencyMs,
+        reply: data.reply,
+        error: data.error,
+        source: data.source,
+        checkedAt: new Date().toLocaleTimeString("pl-PL"),
+      });
+    } catch (err) {
+      setTgResult({
+        ok: false,
+        error: err instanceof Error ? err.message : "Błąd sieci",
+        checkedAt: new Date().toLocaleTimeString("pl-PL"),
+      });
+    } finally {
+      setTestingTg(false);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -548,6 +595,103 @@ export function AdminAiKeysTab() {
         ) : (
           <div className="space-y-3">{extraSlots.map(renderSlotCard)}</div>
         )}
+      </section>
+
+      {/* Oddział 3: Powiadomienia Telegram & Poczta */}
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Send className="h-4 w-4 text-sky-600" />
+          <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-700">
+            Oddział 3 · Powiadomienia Telegram &amp; Poczta (/kontakt)
+          </h3>
+        </div>
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs space-y-3.5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h4 className="text-sm font-extrabold text-slate-950">Bot Telegram (Powiadomienia z /kontakt)</h4>
+                {envStatus?.telegram ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                    <CheckCircle2 className="h-3 w-3" />
+                    Aktywny w Cloudflare Env
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                    Brak w Cloudflare Env
+                  </span>
+                )}
+                {envStatus?.resend && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-sky-800">
+                    Resend: Aktywny
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-xs text-slate-500">
+                Zmienne: <code className="font-mono font-bold text-slate-700">TELEGRAM_BOT_TOKEN</code> +{" "}
+                <code className="font-mono font-bold text-slate-700">TELEGRAM_CHAT_ID</code>
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={testingTg}
+              onClick={() => void handleTestTelegram()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-sky-700 disabled:opacity-60"
+            >
+              {testingTg ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+              <span>{testingTg ? "Wysyłam..." : "Wyślij test na Telegram"}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                Bot Token do testu (opcjonalnie — puste = używa Cloudflare Env)
+              </label>
+              <input
+                type="password"
+                value={tgToken}
+                onChange={(e) => setTgToken(e.target.value)}
+                placeholder="123456789:ABCdef..."
+                className="w-full rounded-xl border border-slate-300/90 bg-slate-50/75 px-3 py-2 text-xs font-mono text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                Chat ID do testu (z @userinfobot)
+              </label>
+              <input
+                type="text"
+                value={tgChatId}
+                onChange={(e) => setTgChatId(e.target.value)}
+                placeholder="np. 512345678"
+                className="w-full rounded-xl border border-slate-300/90 bg-slate-50/75 px-3 py-2 text-xs font-mono text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {tgResult && (
+            <div
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                tgResult.ok
+                  ? "border-emerald-200 bg-emerald-50/80 text-emerald-900"
+                  : "border-rose-200 bg-rose-50/80 text-rose-900"
+              }`}
+            >
+              <div className="flex items-center gap-2 font-semibold">
+                {tgResult.ok ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                ) : (
+                  <XCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                )}
+                <span>{tgResult.ok ? tgResult.reply : tgResult.error}</span>
+              </div>
+              <span className="text-[11px] opacity-75 tabular-nums">
+                {tgResult.latencyMs ? `${tgResult.latencyMs} ms · ` : ""}
+                {tgResult.checkedAt}
+              </span>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Security note */}
