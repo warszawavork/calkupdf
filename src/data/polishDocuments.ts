@@ -624,7 +624,7 @@ export function buildPolishDocument(
             heading: "§ 1. Przedmiot najmu",
             paragraphs: [
               `Wynajmujący oddaje Najemcy do używania w celach mieszkalnych lokal położony pod adresem: ${valOrDots(values, "propertyAddress", false)}, o łącznej powierzchni i opisie: ${valOrDots(values, "propertyDesc", false)}.`,
-              "Stan techniczny lokalu, wyposażenie oraz wskazania liczników w dniu przekazania potwierdza odrębny Protokół Zdawczo-Odbiorczy.",
+              "Stan techniczny lokalu, wyposażenie oraz wskazania liczników w dniu przekazania potwierdza odrębny Protokół Zdawczo-Odbiorczy. Wynajmujący przekazuje Najemcy kopię świadectwa charakterystyki energetycznej lokalu (art. 11 ustawy o charakterystyce energetycznej budynków — jeśli dotyczy).",
             ],
           },
           {
@@ -705,7 +705,7 @@ export function buildPolishDocument(
           {
             heading: "§ 4. Zgłoszenie do urzędu skarbowego i załącznik zdawczo-odbiorczy",
             paragraphs: [
-              "Wynajmujący zobowiązuje się zgłosić zawarcie niniejszej umowy naczelnikowi urzędu skarbowego właściwemu ze względu na miejsce zamieszkania w terminie 14 dni od dnia rozpoczęcia najmu (art. 19b u.o.p.l.). Stan lokalu oraz stany liczników określa załączony Protokół Zdawczo-Odbiorczy.",
+              "Wynajmujący zobowiązuje się zgłosić zawarcie niniejszej umowy naczelnikowi urzędu skarbowego właściwemu ze względu na miejsce zamieszkania w terminie 14 dni od dnia rozpoczęcia najmu (art. 19b u.o.p.l.). Stan lokalu oraz stany liczników określa załączony Protokół Zdawczo-Odbiorczy, a Wynajmujący przekazuje Najemcy kopię świadectwa charakterystyki energetycznej lokalu (art. 11 ustawy o charakterystyce energetycznej budynków — jeśli dotyczy).",
             ],
           },
         ],
@@ -824,6 +824,11 @@ export function buildPolishDocument(
             heading: "§ 3. Wynagrodzenie i rozliczenie",
             paragraphs: [
               `Za należyte wykonanie umowy Strony ustalają wynagrodzenie w kwocie ${formatPln(values.feePln)} brutto (słownie: ${amountToPolishWords(fee, "zł")}). Płatność nastąpi ${valOrDots(values, "paymentTerm", false)}.`,
+              ...(!isDzielo
+                ? [
+                    "Strony potwierdzają liczbę godzin wykonania zlecenia w formie pisemnej, elektronicznej lub dokumentowej przed terminem wypłaty wynagrodzenia (art. 8b ustawy o minimalnym wynagrodzeniu za pracę; stawka minimalna 2026: 31,40 zł brutto/h).",
+                  ]
+                : []),
             ],
           },
           {

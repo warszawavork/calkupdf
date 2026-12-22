@@ -613,7 +613,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
   );
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8">
+    <div className="mx-auto max-w-[1440px] px-4 py-6 pb-28 sm:px-8 lg:pb-12">
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3">
@@ -1027,7 +1027,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <p className="leading-relaxed">
               Podpisany protokół odbioru końcowego (art. 647 KC) stanowi podstawę do wystawienia
-              faktury końcowej i wyznacza początek biegu dobrowolnej gwarancji wykonawcy (niezależnej od ustawowej rękojmi — art. 556 / 638 KC).
+              faktury końcowej i wyznacza początek biegu dobrowolnej gwarancji wykonawcy (niezależnej od ustawowej rękojmi — art. 556 / 568 § 1 / 638 KC: 2 lata dla dzieła/usługi, 5 lat dla wad nieruchomości).
             </p>
           </div>
         </div>
