@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Globe, Search } from "lucide-react";
 import { HeaderAccountMenu } from "./HeaderAccountMenu";
@@ -36,13 +37,30 @@ export function Navbar({
   onLangChange,
 }: NavbarProps) {
   const t = UI_TEXT[lang];
+  const [activeAnchor, setActiveAnchor] = useState<string>("");
+
+  useEffect(() => {
+    const syncHash = () => {
+      const h = typeof window !== "undefined" ? window.location.hash.replace(/^#/, "") : "";
+      setActiveAnchor(h);
+    };
+    const timer = window.setTimeout(syncHash, 0);
+    window.addEventListener("hashchange", syncHash);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("hashchange", syncHash);
+    };
+  }, []);
+
+  const isDesk = activeSection === "home" && activeAnchor === "moje-biurko";
   const isOffers =
     activeSection === "offers-choice" ||
     activeSection === "offers-editor" ||
     activeSection === "invoices-hub" ||
     activeSection === "invoices-editor" ||
     activeSection === "cmr-editor" ||
-    activeSection === "protocol-editor";
+    activeSection === "protocol-editor" ||
+    (activeSection === "home" && activeAnchor === "generatory-dokumentow");
 
   const isCalcs =
     activeSection === "calculators" ||
@@ -50,9 +68,24 @@ export function Navbar({
     activeSection === "calc-flooring" ||
     activeSection === "calc-margin" ||
     activeSection === "calc-fuel" ||
-    activeSection === "calc-house";
+    activeSection === "calc-house" ||
+    (activeSection === "home" && activeAnchor === "kalkulatory-sekcja");
+
+  const isHomeOnly = activeSection === "home" && !isDesk && !isOffers && !isCalcs;
+
+  const goHomeTop = () => {
+    setActiveAnchor("");
+    if (typeof window !== "undefined" && window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    onNavigate("home");
+  };
 
   const scrollToHomeAnchor = (anchorId: string) => {
+    setActiveAnchor(anchorId);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `#${anchorId}`);
+    }
     if (activeSection !== "home") {
       onNavigate("home", anchorId);
       return;
@@ -79,7 +112,7 @@ export function Navbar({
         {/* Zone 1: Brand Lockup */}
         <button
           type="button"
-          onClick={() => onNavigate("home")}
+          onClick={goHomeTop}
           className="flex items-center gap-2.5 text-left group shrink-0 cursor-pointer"
         >
           <FoxLogo className="h-9 w-9 sm:h-10 sm:w-10 transition-transform duration-200 group-hover:scale-[1.03]" />
@@ -92,8 +125,8 @@ export function Navbar({
         <nav className="hidden md:flex items-center gap-3.5 lg:gap-5 xl:gap-7" aria-label="Główna nawigacja">
           <button
             type="button"
-            onClick={() => onNavigate("home")}
-            className={navLinkClass(activeSection === "home")}
+            onClick={goHomeTop}
+            className={navLinkClass(isHomeOnly)}
           >
             {t.navHome}
           </button>
@@ -101,7 +134,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => scrollToHomeAnchor("moje-biurko")}
-            className={navLinkClass(false)}
+            className={navLinkClass(isDesk)}
           >
             {lang === "pl" ? "Moje Biurko" : "My Desk"}
           </button>
