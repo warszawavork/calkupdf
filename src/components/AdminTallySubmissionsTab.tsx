@@ -6,6 +6,7 @@ import {
   Archive,
   Check,
   Copy,
+  Download,
   FileText,
   Inbox,
   Search,
@@ -142,6 +143,46 @@ export function AdminTallySubmissionsTab({
     }
   };
 
+  const handleExportCsv = () => {
+    if (filtered.length === 0) {
+      onNotice("Brak zgłoszeń do wyeksportowania.");
+      return;
+    }
+    const esc = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const headers = [
+      "ID",
+      "Data",
+      "Status",
+      "Formularz",
+      "Firma",
+      "E-mail Google",
+      "Imię / Nazwisko",
+      "Telefon",
+      "Odpowiedzi",
+    ];
+    const rows = filtered.map((s) => [
+      esc(s.id),
+      esc(formatDateTime(s.submittedAt)),
+      esc(s.status),
+      esc(s.formName),
+      esc(s.company),
+      esc(s.userEmail),
+      esc(s.clientName),
+      esc(s.clientPhone),
+      esc(s.answers.map((a) => `${a.label}: ${a.value}`).join(" | ")),
+    ]);
+    // UTF-8 BOM so Polish diacritics open cleanly in Microsoft Excel
+    const csv = "\uFEFF" + [headers.join(";"), ...rows.map((r) => r.join(";"))].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `calcupdf-zgloszenia-tally-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotice(`Wyeksportowano ${filtered.length} zgłoszeń do pliku CSV.`);
+  };
+
   const handleDelete = async (sub: TallySubmissionRecord) => {
     if (!window.confirm(`Usunąć zgłoszenie „${sub.formName}” (${sub.userEmail || sub.id})?`)) {
       return;
@@ -227,6 +268,15 @@ export function AdminTallySubmissionsTab({
               {f.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-900 hover:text-white disabled:opacity-40 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Eksportuj CSV
+          </button>
         </div>
       </div>
 

@@ -195,7 +195,7 @@ service cloud.firestore {
 
     // Zamknięte konfiguratory — odczyt wyłącznie dla Admina lub uprawnionego e-maila Google
     match /private_configurators/{cfgId} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.active == true && userEmail() in resource.data.allowedEmails);
+      allow read: if isAdmin() || (isSignedIn() && userEmail() in resource.data.allowedEmails);
       allow create, update, delete: if isAdmin();
     }
 
@@ -309,15 +309,19 @@ export async function getUserAllowedConfigurators(
   const db = await getFirebaseDb();
   if (!db) return [];
   const { collection, getDocs, query, where } = await import("firebase/firestore");
+  // Single-field array-contains query avoids requiring a manual Firestore composite index;
+  // active === true is filtered client-side right below.
   const q = query(
     collection(db, "private_configurators"),
-    where("allowedEmails", "array-contains", normalized),
-    where("active", "==", true)
+    where("allowedEmails", "array-contains", normalized)
   );
   const snap = await getDocs(q);
   const items: PrivateConfiguratorRule[] = [];
   snap.forEach((docSnap) => {
-    items.push(parseRuleDoc(docSnap.id, docSnap.data() as Record<string, unknown>));
+    const parsed = parseRuleDoc(docSnap.id, docSnap.data() as Record<string, unknown>);
+    if (parsed.active) {
+      items.push(parsed);
+    }
   });
   return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }

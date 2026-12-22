@@ -18,7 +18,7 @@ service cloud.firestore {
 
     // Zamknięte konfiguratory — odczyt wyłącznie dla Admina lub uprawnionego e-maila Google
     match /private_configurators/{cfgId} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.active == true && userEmail() in resource.data.allowedEmails);
+      allow read: if isAdmin() || (isSignedIn() && userEmail() in resource.data.allowedEmails);
       allow create, update, delete: if isAdmin();
     }
 

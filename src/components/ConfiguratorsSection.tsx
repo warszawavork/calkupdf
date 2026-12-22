@@ -1,10 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import type { User } from "firebase/auth";
 import { ArrowRight, Blinds, ChefHat, KeyRound, Lock, SlidersHorizontal, SunMedium } from "lucide-react";
 import { IndustryConfigurator } from "@/components/IndustryConfigurator";
 import { Lang } from "@/lib/i18n";
+import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
 
 interface ConfiguratorsSectionProps {
   lang?: Lang;
@@ -79,9 +81,31 @@ export function ConfiguratorsSection({
   standalone = false,
 }: ConfiguratorsSectionProps) {
   const pl = lang === "pl";
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    if (standalone || !isFirebaseConfigured()) return;
+    let active = true;
+    let unsub: (() => void) | null = null;
+    void subscribeAuthState((u) => {
+      if (active) setUser(u);
+    }).then((fn) => {
+      if (active) unsub = fn;
+      else fn();
+    });
+    return () => {
+      active = false;
+      if (unsub) unsub();
+    };
+  }, [standalone]);
 
   if (standalone) {
     return <IndustryConfigurator lang={lang} />;
+  }
+
+  // Completely hidden from unauthenticated guests
+  if (!user) {
+    return null;
   }
 
   return (

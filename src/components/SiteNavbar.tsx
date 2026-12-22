@@ -8,6 +8,7 @@ import { HeaderAccountMenu } from "./HeaderAccountMenu";
 import { FoxLogo } from "./FoxLogo";
 import { GlobalSearchModal } from "./GlobalSearchModal";
 import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
+import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
 
 /**
  * Unified global main navigation bar used across all subpages so the
@@ -16,6 +17,23 @@ import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
 export function SiteNavbar() {
   const pathname = usePathname() || "/";
   const [lang, setLang] = useState<Lang>("pl");
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured()) return;
+    let active = true;
+    let unsub: (() => void) | null = null;
+    void subscribeAuthState((u) => {
+      if (active) setSignedIn(Boolean(u));
+    }).then((fn) => {
+      if (active) unsub = fn;
+      else fn();
+    });
+    return () => {
+      active = false;
+      if (unsub) unsub();
+    };
+  }, []);
 
   useEffect(() => {
     const syncLang = () => {
@@ -100,9 +118,11 @@ export function SiteNavbar() {
             {t.navCalculators}
           </Link>
 
-          <Link href="/#konfiguratory" aria-current={isConfigurators ? "page" : undefined} className={navLinkClass(isConfigurators)}>
-            {t.navConfigurators}
-          </Link>
+          {signedIn && (
+            <Link href="/konfiguratory" aria-current={isConfigurators ? "page" : undefined} className={navLinkClass(isConfigurators)}>
+              {t.navConfigurators}
+            </Link>
+          )}
 
           <Link href="/blog" aria-current={isBlog ? "page" : undefined} className={navLinkClass(isBlog)}>
             {lang === "pl" ? "Blog" : "Blog"}
@@ -189,16 +209,18 @@ export function SiteNavbar() {
         >
           {t.navCalculators}
         </Link>
-        <Link
-          href="/#konfiguratory"
-          className={`flex-1 text-center rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold whitespace-nowrap ${
-            isConfigurators
-              ? "bg-slate-950 text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
-              : "text-slate-600 dark:text-[#A7B1C2]"
-          }`}
-        >
-          {lang === "pl" ? "3D" : "3D"}
-        </Link>
+        {signedIn && (
+          <Link
+            href="/konfiguratory"
+            className={`flex-1 text-center rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold whitespace-nowrap ${
+              isConfigurators
+                ? "bg-slate-950 text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
+                : "text-slate-600 dark:text-[#A7B1C2]"
+            }`}
+          >
+            {lang === "pl" ? "3D" : "3D"}
+          </Link>
+        )}
         <Link
           href="/blog"
           className={`flex-1 text-center rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold whitespace-nowrap ${
