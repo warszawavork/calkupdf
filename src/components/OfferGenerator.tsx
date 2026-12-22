@@ -3364,6 +3364,7 @@ export function OfferGenerator({
         <EmailCopyModal
           open={showEmailModal}
           onClose={() => setShowEmailModal(false)}
+          defaultRecipientEmail={data.clientEmail}
           params={{
             kind: "offer",
             docNumber: data.docNumber,
