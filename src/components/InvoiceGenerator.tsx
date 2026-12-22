@@ -147,6 +147,9 @@ export type { InvoiceSubtypeId };
 interface InvoiceGeneratorProps {
   subtype: InvoiceSubtypeId;
   onBack: () => void;
+  initialSeedData?: InvoiceData | null;
+  onClearSeedData?: () => void;
+  onConvertToSubtype?: (nextSubtype: InvoiceSubtypeId, seededData: InvoiceData) => void;
 }
 
 const INPUT_CLS =
@@ -298,7 +301,13 @@ function InvoiceNumberInput({
   );
 }
 
-export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
+export function InvoiceGenerator({
+  subtype,
+  onBack,
+  initialSeedData,
+  onClearSeedData,
+  onConvertToSubtype,
+}: InvoiceGeneratorProps) {
   const router = useRouter();
   const meta = INVOICE_SUBTYPE_META[subtype];
 
@@ -635,6 +644,11 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
             }
           }
           }
+          if (initialSeedData && initialSeedData.subtype === subtype) {
+            baselineData = { ...initialSeedData };
+            setData(baselineData);
+            onClearSeedData?.();
+          }
           setLastSavedSnapshot(
             JSON.stringify({
               data: baselineData,
@@ -654,9 +668,64 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [meta.defaultDueDays, meta.defaultWatermark, meta.prefix, subtype]);
+  }, [initialSeedData, meta.defaultDueDays, meta.defaultWatermark, meta.prefix, onClearSeedData, subtype]);
 
   const summary = computeInvoiceSummary(data);
+
+  const PROFORMA_DISCLAIMER =
+    "Dokument nie jest fakturą VAT w rozumieniu ustawy o VAT i nie stanowi podstawy do odliczenia podatku naliczonego.";
+
+  const handleConvertDocument = (
+    targetSubtype: "correction-invoice" | "proforma" | "vat-invoice"
+  ) => {
+    if (!onConvertToSubtype) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const targetMeta = INVOICE_SUBTYPE_META[targetSubtype];
+    const nextDocNumber = `${targetMeta.prefix}/${today.slice(0, 4)}/${today.slice(5, 7)}/001`;
+    const baseCloned: InvoiceData = {
+      ...data,
+      subtype: targetSubtype,
+      docNumber: nextDocNumber,
+      issueDate: today,
+      dueDate: addDaysIso(today, targetMeta.defaultDueDays),
+      items: cloneInvoiceItems(data.items),
+    };
+
+    if (targetSubtype === "correction-invoice") {
+      onConvertToSubtype("correction-invoice", {
+        ...baseCloned,
+        correctionRefNumber: data.docNumber,
+        correctionRefDate: data.issueDate,
+        correctionReason:
+          data.correctionReason?.trim() ||
+          "Zmiana ceny / ilości po uzgodnieniu stron (art. 106j ustawy o VAT)",
+        advanceBeforeGross: Math.round(summary.totalGross * 100) / 100,
+      });
+      return;
+    }
+
+    if (targetSubtype === "proforma") {
+      const nextNotes = data.notes?.includes("nie jest fakturą VAT")
+        ? data.notes
+        : [PROFORMA_DISCLAIMER, data.notes?.trim()].filter(Boolean).join("\n");
+      onConvertToSubtype("proforma", {
+        ...baseCloned,
+        notes: nextNotes,
+      });
+      return;
+    }
+
+    // Converting Pro Forma -> VAT Invoice
+    const cleanedNotes = (data.notes || "")
+      .replace(PROFORMA_DISCLAIMER, "")
+      .trim();
+    const refNote = data.docNumber ? `Wystawiono na podstawie Pro Formy nr ${data.docNumber}.` : "";
+    onConvertToSubtype("vat-invoice", {
+      ...baseCloned,
+      saleDate: today,
+      notes: [refNote, cleanedNotes].filter(Boolean).join("\n"),
+    });
+  };
   const complianceIssues = getInvoiceComplianceIssues(data, summary);
   const formattedLiveTotal = formatInvoiceMoney(summary.totalGross, "", false);
 
@@ -1475,6 +1544,42 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                   <Redo2 className="h-3.5 w-3.5" />
                 </button>
               </div>
+
+              {onConvertToSubtype &&
+                (subtype === "vat-invoice" ||
+                  subtype === "advance-invoice" ||
+                  subtype === "margin-invoice") && (
+                  <button
+                    type="button"
+                    onClick={() => handleConvertDocument("correction-invoice")}
+                    title="Wystaw Fakturę Korygującą (art. 106j) na podstawie bieżącej faktury"
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100 transition-colors cursor-pointer"
+                  >
+                    Wystaw korektę VAT
+                  </button>
+                )}
+
+              {onConvertToSubtype && subtype === "vat-invoice" && (
+                <button
+                  type="button"
+                  onClick={() => handleConvertDocument("proforma")}
+                  title="Utwórz Fakturę Pro Forma na podstawie bieżących pozycji"
+                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100 transition-colors cursor-pointer"
+                >
+                  Utwórz Pro Formę
+                </button>
+              )}
+
+              {onConvertToSubtype && subtype === "proforma" && (
+                <button
+                  type="button"
+                  onClick={() => handleConvertDocument("vat-invoice")}
+                  title="Zamień tę Pro Formę na pełną Fakturę VAT (1 klik)"
+                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100 transition-colors cursor-pointer"
+                >
+                  Zamień na Fakturę VAT
+                </button>
+              )}
 
               <button
                 type="button"

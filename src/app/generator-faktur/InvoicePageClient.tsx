@@ -6,11 +6,13 @@ import {
   InvoiceGenerator,
   InvoiceSubtypeId,
 } from "@/components/InvoiceGenerator";
+import { InvoiceData } from "@/types/invoice";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
 
 export function InvoicePageClient() {
   const router = useRouter();
   const [subtype, setSubtype] = useState<InvoiceSubtypeId>("vat-invoice");
+  const [seededData, setSeededData] = useState<InvoiceData | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -38,7 +40,10 @@ export function InvoicePageClient() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setSubtype(item.id as InvoiceSubtypeId)}
+              onClick={() => {
+                setSeededData(null);
+                setSubtype(item.id as InvoiceSubtypeId);
+              }}
               className={`whitespace-nowrap shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                 subtype === item.id
                   ? "bg-slate-900 dark:bg-[#DFA44C] text-white dark:text-[#0B0D11] shadow-xs"
@@ -55,6 +60,12 @@ export function InvoicePageClient() {
         key={subtype}
         subtype={subtype}
         onBack={() => router.push("/")}
+        initialSeedData={seededData}
+        onClearSeedData={() => setSeededData(null)}
+        onConvertToSubtype={(nextSubtype, nextData) => {
+          setSeededData(nextData);
+          setSubtype(nextSubtype);
+        }}
       />
     </div>
   );
