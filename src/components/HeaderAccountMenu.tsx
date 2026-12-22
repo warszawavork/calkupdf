@@ -33,10 +33,14 @@ import {
   STORAGE_KEY_STYLES_LIST,
 } from "@/types/offer";
 import {
+  CompanyAutoApplyPrefs,
   CompanyEmployee,
+  DEFAULT_COMPANY_AUTO_APPLY_PREFS,
   loadActiveEmployeeId,
+  loadCompanyAutoApplyPrefs,
   loadCompanyEmployees,
   saveActiveEmployeeId,
+  saveCompanyAutoApplyPrefs,
 } from "@/lib/companyTeam";
 
 interface HeaderAccountMenuProps {
@@ -50,6 +54,9 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
   const [defaultStyleId, setDefaultStyleId] = useState<string | null>(null);
   const [employees, setEmployees] = useState<CompanyEmployee[]>([]);
   const [activeEmployeeId, setActiveEmployeeId] = useState<string | null>(null);
+  const [autoApplyPrefs, setAutoApplyPrefs] = useState<CompanyAutoApplyPrefs>(
+    DEFAULT_COMPANY_AUTO_APPLY_PREFS
+  );
   const [feedback, setFeedback] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
@@ -162,6 +169,7 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
     }
     setEmployees(loadCompanyEmployees());
     setActiveEmployeeId(loadActiveEmployeeId());
+    setAutoApplyPrefs(loadCompanyAutoApplyPrefs());
   };
 
   useEffect(() => {
@@ -408,6 +416,51 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
                 })}
               </div>
             )}
+
+            {/* Quick 1-click auto-apply document target pills */}
+            <div className="mt-2 rounded-xl border border-slate-100 bg-slate-50/80 p-2">
+              <div className="mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                {pl ? "Używaj stylu i danych firmy w:" : "Apply style & company data to:"}
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {(
+                  [
+                    { key: "offers", pl: "Oferty", en: "Offers" },
+                    { key: "invoices", pl: "Faktury", en: "Invoices" },
+                    { key: "protocols", pl: "Protokoły", en: "Protocols" },
+                    { key: "contracts", pl: "Umowy", en: "Contracts" },
+                    { key: "emails", pl: "Maile", en: "Emails" },
+                  ] as const
+                ).map((item) => {
+                  const active = autoApplyPrefs.applyCompanyTo[item.key];
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => {
+                        const next: CompanyAutoApplyPrefs = {
+                          ...autoApplyPrefs,
+                          applyCompanyTo: {
+                            ...autoApplyPrefs.applyCompanyTo,
+                            [item.key]: !active,
+                          },
+                        };
+                        setAutoApplyPrefs(next);
+                        saveCompanyAutoApplyPrefs(next);
+                      }}
+                      className={`rounded-md border px-2 py-0.5 text-[10.5px] font-bold transition-colors cursor-pointer ${
+                        active
+                          ? "border-indigo-300 bg-indigo-50 text-indigo-900"
+                          : "border-slate-200 bg-white text-slate-400 hover:text-slate-700"
+                      }`}
+                    >
+                      {active ? "✓ " : ""}
+                      {pl ? item.pl : item.en}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {/* Active Employee / Advisor Switcher */}

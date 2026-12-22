@@ -414,8 +414,15 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
     [config.pinnedToolIds]
   );
 
+  // Filter out style presets from the main desktop grid — styles & advisor profiles
+  // are managed cleanly inside "Twoje konto" and "/ustawienia-firmy".
   const visibleShortcuts = useMemo(
-    () => (config.showSavedShortcuts ? shortcuts : []),
+    () =>
+      config.showSavedShortcuts
+        ? shortcuts.filter(
+            (s) => s.sourceKind !== "saved-style" && s.sourceKind !== "active-style"
+          )
+        : [],
     [config.showSavedShortcuts, shortcuts]
   );
 
