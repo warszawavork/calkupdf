@@ -212,6 +212,11 @@ service cloud.firestore {
         && request.resource.data.formId is string
         && request.resource.data.submittedAt is string;
     }
+
+    // Historia zmian administratora (Audit Log — wyłącznie Admin)
+    match /admin_audit_log/{logId} {
+      allow read, create, delete: if isAdmin();
+    }
   }
 }`;
 
@@ -613,12 +618,51 @@ export async function deleteTallySubmission(id: string): Promise<void> {
   await deleteDoc(doc(db, "tally_submissions", id));
 }
 
+export interface AdminAuditEntry {
+  id: string;
+  action:
+    | "toggle_global_lock"
+    | "create_configurator"
+    | "update_configurator"
+    | "toggle_configurator_active"
+    | "delete_configurator"
+    | "delete_company_rodo";
+  target: string;
+  details: string;
+  actorEmail: string;
+  createdAt: string;
+}
+
+export async function logAdminAuditEvent(
+  entry: Omit<AdminAuditEntry, "id" | "createdAt">
+): Promise<void> {
+  try {
+    const db = await getFirebaseDb();
+    if (!db) return;
+    const { doc, setDoc } = await import("firebase/firestore");
+    const id = `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const payload: AdminAuditEntry = {
+      id,
+      ...entry,
+      actorEmail: entry.actorEmail.trim().toLowerCase(),
+      createdAt: new Date().toISOString(),
+    };
+    await setDoc(doc(db, "admin_audit_log", id), payload);
+  } catch {
+    /* audit logging must never block admin actions */
+  }
+}
+
 export async function subscribeAdminCloudSync(handlers: {
   onConfigs: (configs: PrivateConfiguratorRule[]) => void;
   onCompanies: (companies: CloudCompanySummary[]) => void;
   onAccessSettings: (settings: AppAccessSettings) => void;
   onSubmissions?: (submissions: TallySubmissionRecord[]) => void;
-  onError: (err: Error, source: "configurators" | "companies" | "settings" | "submissions") => void;
+  onAuditLogs?: (logs: AdminAuditEntry[]) => void;
+  onError: (
+    err: Error,
+    source: "configurators" | "companies" | "settings" | "submissions" | "audit"
+  ) => void;
   onSyncTick: (isoTimestamp: string) => void;
 }): Promise<() => void> {
   const db = await getFirebaseDb();
@@ -692,11 +736,36 @@ export async function subscribeAdminCloudSync(handlers: {
       )
     : () => {};
 
+  const unsubAudit = handlers.onAuditLogs
+    ? onSnapshot(
+        collection(db, "admin_audit_log"),
+        (snap) => {
+          const rows: AdminAuditEntry[] = [];
+          snap.forEach((docSnap) => {
+            const d = docSnap.data() as Record<string, unknown>;
+            rows.push({
+              id: docSnap.id,
+              action: (String(d.action || "update_configurator") as AdminAuditEntry["action"]),
+              target: String(d.target || ""),
+              details: String(d.details || ""),
+              actorEmail: String(d.actorEmail || ""),
+              createdAt: String(d.createdAt || ""),
+            });
+          });
+          rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          handlers.onAuditLogs?.(rows.slice(0, 50));
+          handlers.onSyncTick(new Date().toISOString());
+        },
+        (err) => handlers.onError(err, "audit")
+      )
+    : () => {};
+
   return () => {
     unsubConfigs();
     unsubCompanies();
     unsubSettings();
     unsubSubmissions();
+    unsubAudit();
   };
 }
 

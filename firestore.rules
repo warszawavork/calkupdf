@@ -35,5 +35,10 @@ service cloud.firestore {
         && request.resource.data.formId is string
         && request.resource.data.submittedAt is string;
     }
+
+    // Historia zmian administratora (Audit Log — wyłącznie Admin)
+    match /admin_audit_log/{logId} {
+      allow read, create, delete: if isAdmin();
+    }
   }
 }

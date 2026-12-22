@@ -14,6 +14,7 @@ import {
   Eye,
   FileCode2,
   HardDrive,
+  History,
   Inbox,
   LayoutDashboard,
   Lock,
@@ -38,6 +39,7 @@ import {
   subscribeAuthState,
 } from "@/lib/firebase";
 import {
+  AdminAuditEntry,
   AppAccessSettings,
   buildTallyEmbedUrl,
   CloudCompanySummary,
@@ -56,6 +58,7 @@ import {
   listCloudCompaniesForAdmin,
   listPrivateConfigurators,
   listTallySubmissionsForAdmin,
+  logAdminAuditEvent,
   MODULE_SCOPE_LABELS,
   PrivateConfiguratorRule,
   PrivateModuleScope,
@@ -177,6 +180,7 @@ export function AdminDashboardClient() {
   const [configs, setConfigs] = useState<PrivateConfiguratorRule[]>([]);
   const [companies, setCompanies] = useState<CloudCompanySummary[]>([]);
   const [submissions, setSubmissions] = useState<TallySubmissionRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AdminAuditEntry[]>([]);
   const [health, setHealth] = useState<HealthPayload | null>(null);
   const [healthError, setHealthError] = useState(false);
   const [syncMode, setSyncMode] = useState<"live" | "connecting" | "error">("connecting");
@@ -330,6 +334,11 @@ export function AdminDashboardClient() {
           setSubmissions(subs);
           setSyncMode("live");
         },
+        onAuditLogs: (logs) => {
+          if (!active) return;
+          setAuditLogs(logs);
+          setSyncMode("live");
+        },
         onSyncTick: (iso) => {
           if (active) setLastSyncAt(iso);
         },
@@ -481,6 +490,12 @@ export function AdminDashboardClient() {
         user.email
       );
       setAccessSettings(next);
+      void logAdminAuditEvent({
+        action: "toggle_global_lock",
+        target: "/konfiguratory",
+        details: next.configuratorsLocked ? "Zamknięto pod logowanie Google" : "Otwarto publicznie",
+        actorEmail: user.email,
+      });
       showNotice(
         next.configuratorsLocked
           ? "Zamknięto sekcję /konfiguratory — wymagane logowanie Google i uprawnienie."
@@ -537,6 +552,12 @@ export function AdminDashboardClient() {
       if (previousId && previousId !== cleanSlug) {
         await deletePrivateConfigurator(previousId);
       }
+      void logAdminAuditEvent({
+        action: previousId ? "update_configurator" : "create_configurator",
+        target: cleanSlug,
+        details: `${cleanTitle} (${formEngine === "tally" ? "Tally" : "3D"}) · ${parsedFormEmails.length} e-mail(i)`,
+        actorEmail: user?.email || "",
+      });
       resetForm();
       showNotice(
         previousId
@@ -555,6 +576,12 @@ export function AdminDashboardClient() {
     setErrorMsg(null);
     try {
       await savePrivateConfigurator({ ...cfg, active: !cfg.active });
+      void logAdminAuditEvent({
+        action: "toggle_configurator_active",
+        target: cfg.slug,
+        details: !cfg.active ? `Odblokowano „${cfg.title}”` : `Zablokowano „${cfg.title}”`,
+        actorEmail: user?.email || "",
+      });
       showNotice(
         !cfg.active
           ? `Odblokowano konfigurator „${cfg.title}”.`
@@ -577,6 +604,12 @@ export function AdminDashboardClient() {
     setErrorMsg(null);
     try {
       await deletePrivateConfigurator(cfg.id);
+      void logAdminAuditEvent({
+        action: "delete_configurator",
+        target: cfg.slug,
+        details: `Usunięto „${cfg.title}”`,
+        actorEmail: user?.email || "",
+      });
       if (editingRuleId === cfg.id) resetForm();
       showNotice(`Usunięto konfigurator „${cfg.title}”.`);
       await loadAll();
@@ -597,6 +630,12 @@ export function AdminDashboardClient() {
     setErrorMsg(null);
     try {
       await deleteCloudCompanyAsAdmin(comp.uid);
+      void logAdminAuditEvent({
+        action: "delete_company_rodo",
+        target: comp.companyName,
+        details: `Usunięto profil chmurowy RODO (UID: ${comp.uid.slice(0, 12)}…)`,
+        actorEmail: user?.email || "",
+      });
       if (selectedCompany?.uid === comp.uid) setSelectedCompany(null);
       showNotice(`Usunięto dane chmurowe firmy „${comp.companyName}”.`);
       await loadAll();
@@ -2077,6 +2116,43 @@ export function AdminDashboardClient() {
             <pre className="overflow-x-auto rounded-xl bg-slate-950 p-4 text-[11.5px] leading-relaxed text-amber-200">
               <code>{FIRESTORE_SECURITY_RULES}</code>
             </pre>
+          </section>
+
+          {/* Live Admin Audit Log */}
+          <section className="rounded-2xl border border-slate-200 border-l-4 border-l-indigo-600 bg-white p-5 sm:p-6 shadow-xs space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-950">
+                <History className="h-5 w-5 text-indigo-600" />
+                Historia zmian administratora (Audit Log · {auditLogs.length})
+              </h2>
+              <span className="text-[11px] font-semibold text-slate-500">
+                Ostatnie 50 zdarzeń na żywo z Firestore
+              </span>
+            </div>
+            {auditLogs.length === 0 ? (
+              <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">
+                Brak zapisanych zdarzeń — każda zmiana blokady, konfiguratora lub usunięcie RODO
+                pojawi się tutaj automatycznie.
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto pr-1">
+                {auditLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-extrabold text-slate-900">{log.target}</span>
+                      <span className="mx-1.5 text-slate-300">·</span>
+                      <span className="text-slate-700">{log.details}</span>
+                    </div>
+                    <div className="shrink-0 text-[11px] text-slate-400 tabular-nums">
+                      {formatDateTime(log.createdAt)} · {log.actorEmail}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* External Consoles */}
