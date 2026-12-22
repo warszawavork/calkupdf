@@ -10,6 +10,7 @@ import {
 import { CATALOG_ITEMS_STORAGE_KEY } from "./catalog";
 import {
   ACTIVE_EMPLOYEE_ID_STORAGE_KEY,
+  COMPANY_AUTO_APPLY_STORAGE_KEY,
   COMPANY_EMPLOYEES_STORAGE_KEY,
 } from "./companyTeam";
 
@@ -21,6 +22,7 @@ export interface CloudCompanyPayload {
   employees: unknown[];
   activeEmployeeId: string | null;
   catalog: unknown[];
+  autoApplyPrefs?: unknown | null;
   updatedAt: string;
   approxBytes: number;
 }
@@ -47,6 +49,7 @@ export function collectLocalCompanySnapshot(): CloudCompanyPayload {
   );
   const activeEmployeeId = localStorage.getItem(ACTIVE_EMPLOYEE_ID_STORAGE_KEY);
   const catalog = safeParseJson<unknown[]>(localStorage.getItem(CATALOG_ITEMS_STORAGE_KEY), []);
+  const autoApplyPrefs = safeParseJson(localStorage.getItem(COMPANY_AUTO_APPLY_STORAGE_KEY), null);
 
   const base = {
     company,
@@ -56,6 +59,7 @@ export function collectLocalCompanySnapshot(): CloudCompanyPayload {
     employees,
     activeEmployeeId,
     catalog,
+    autoApplyPrefs,
     updatedAt: new Date().toISOString(),
     approxBytes: 0,
   };
@@ -85,6 +89,12 @@ export function applyCloudCompanySnapshot(payload: CloudCompanyPayload): void {
     }
     if (Array.isArray(payload.catalog)) {
       localStorage.setItem(CATALOG_ITEMS_STORAGE_KEY, JSON.stringify(payload.catalog));
+    }
+    if (payload.autoApplyPrefs) {
+      localStorage.setItem(
+        COMPANY_AUTO_APPLY_STORAGE_KEY,
+        JSON.stringify(payload.autoApplyPrefs)
+      );
     }
   } catch {
     // ignore storage errors

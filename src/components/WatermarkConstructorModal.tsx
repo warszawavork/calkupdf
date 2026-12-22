@@ -166,7 +166,7 @@ export function WatermarkConstructorModal({
                 <input
                   type="range"
                   min={0.4}
-                  max={4}
+                  max={10}
                   step={0.1}
                   value={style.watermarkScale || 1}
                   onChange={(e) =>

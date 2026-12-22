@@ -37,10 +37,14 @@ import {
   upsertCatalogItem,
 } from "@/lib/catalog";
 import {
+  CompanyAutoApplyPrefs,
   CompanyEmployee,
+  DEFAULT_COMPANY_AUTO_APPLY_PREFS,
   loadActiveEmployeeId,
+  loadCompanyAutoApplyPrefs,
   loadCompanyEmployees,
   saveActiveEmployeeId,
+  saveCompanyAutoApplyPrefs,
   saveCompanyEmployees,
 } from "@/lib/companyTeam";
 import { compressImageFileToDataUrl } from "@/lib/imageCompress";
@@ -141,6 +145,9 @@ export function CompanySettingsStudio() {
   const logoInputRef = useRef<HTMLInputElement>(null);
   const watermarkInputRef = useRef<HTMLInputElement>(null);
   const [watermarkModalOpen, setWatermarkModalOpen] = useState(false);
+  const [autoApplyPrefs, setAutoApplyPrefs] = useState<CompanyAutoApplyPrefs>(
+    DEFAULT_COMPANY_AUTO_APPLY_PREFS
+  );
   const csvInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -168,6 +175,7 @@ export function CompanySettingsStudio() {
       }
       setEmployees(loadCompanyEmployees());
       setActiveEmployeeId(loadActiveEmployeeId());
+      setAutoApplyPrefs(loadCompanyAutoApplyPrefs());
       setCatalog(loadCatalogItems());
     }, 0);
     return () => window.clearTimeout(timer);
@@ -182,6 +190,7 @@ export function CompanySettingsStudio() {
     try {
       localStorage.setItem(STORAGE_KEY_COMPANY, JSON.stringify(company));
       localStorage.setItem(STORAGE_KEY_STYLE, JSON.stringify(style));
+      saveCompanyAutoApplyPrefs(autoApplyPrefs);
       if (cloudUser) {
         setCloudBusy(true);
         await pushCompanyToCloud(cloudUser.uid);
@@ -860,9 +869,9 @@ export function CompanySettingsStudio() {
                 </div>
                 <input
                   type="range"
-                  min={0.5}
-                  max={1.6}
-                  step={0.05}
+                  min={0.4}
+                  max={10}
+                  step={0.1}
                   value={style.watermarkScale ?? 1}
                   onChange={(e) =>
                     setStyle((prev) => ({
@@ -926,6 +935,159 @@ export function CompanySettingsStudio() {
                     : "Interactive A4 Offer Preview (Drag & Rotate)"}
                 </span>
               </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Auto-Apply Default Style, Company Data & Employee Signatures */}
+        <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/35 p-4 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xs sm:text-sm font-extrabold text-slate-950">
+                {pl
+                  ? "Domyślny styl, dane firmy i podpisy — gdzie stosować automatycznie?"
+                  : "Default style, company data & signatures — auto-apply targets"}
+              </h3>
+              <p className="text-[11px] text-slate-600">
+                {pl
+                  ? "Zaznacz, w których dokumentach mają się automatycznie podstawiać dane Twojej firmy, styl oraz podpis aktywnego pracownika."
+                  : "Choose which documents automatically inherit your company details, style, and active employee signature."}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const next: CompanyAutoApplyPrefs = {
+                    applyCompanyTo: {
+                      offers: true,
+                      invoices: true,
+                      protocols: true,
+                      contracts: true,
+                      emails: true,
+                    },
+                    applyEmployeeSigTo: {
+                      offers: true,
+                      invoices: true,
+                      protocols: true,
+                      emails: true,
+                    },
+                  };
+                  setAutoApplyPrefs(next);
+                  saveCompanyAutoApplyPrefs(next);
+                }}
+                className="rounded-lg bg-slate-950 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-700 cursor-pointer"
+              >
+                {pl ? "Zaznacz wszystko" : "Select all"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next: CompanyAutoApplyPrefs = {
+                    applyCompanyTo: {
+                      offers: true,
+                      invoices: true,
+                      protocols: false,
+                      contracts: false,
+                      emails: true,
+                    },
+                    applyEmployeeSigTo: {
+                      offers: true,
+                      invoices: true,
+                      protocols: false,
+                      emails: true,
+                    },
+                  };
+                  setAutoApplyPrefs(next);
+                  saveCompanyAutoApplyPrefs(next);
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                {pl ? "Tylko oferty, faktury i maile" : "Quotes, invoices & emails"}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {/* Company & Style targets */}
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800">
+                {pl ? "Używaj danych firmy i stylu w:" : "Apply company data & style to:"}
+              </div>
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 text-xs">
+                {(
+                  [
+                    { key: "offers", pl: "Oferty handlowe", en: "Quotes / Offers" },
+                    { key: "invoices", pl: "Faktury VAT / Proforma", en: "Invoices" },
+                    { key: "protocols", pl: "Protokoły odbioru", en: "Protocols" },
+                    { key: "contracts", pl: "Umowy i pisma A4", en: "Contracts" },
+                    { key: "emails", pl: "Szablony e-mail", en: "Email templates" },
+                  ] as const
+                ).map((item) => (
+                  <label
+                    key={item.key}
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-1.5 font-semibold text-slate-800 hover:bg-indigo-50/50 cursor-pointer select-none"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={autoApplyPrefs.applyCompanyTo[item.key]}
+                      onChange={(e) => {
+                        const next: CompanyAutoApplyPrefs = {
+                          ...autoApplyPrefs,
+                          applyCompanyTo: {
+                            ...autoApplyPrefs.applyCompanyTo,
+                            [item.key]: e.target.checked,
+                          },
+                        };
+                        setAutoApplyPrefs(next);
+                        saveCompanyAutoApplyPrefs(next);
+                      }}
+                      className="h-3.5 w-3.5 rounded accent-indigo-600"
+                    />
+                    <span>{pl ? item.pl : item.en}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Employee signature targets */}
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-sky-800">
+                {pl ? "Używaj podpisu i pieczątki pracownika w:" : "Apply employee signature & stamp to:"}
+              </div>
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 text-xs">
+                {(
+                  [
+                    { key: "offers", pl: "Oferty handlowe", en: "Quotes / Offers" },
+                    { key: "invoices", pl: "Faktury i rachunki", en: "Invoices" },
+                    { key: "protocols", pl: "Protokoły odbioru", en: "Protocols" },
+                    { key: "emails", pl: "Stopka e-maila", en: "Email signature" },
+                  ] as const
+                ).map((item) => (
+                  <label
+                    key={item.key}
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-1.5 font-semibold text-slate-800 hover:bg-sky-50/50 cursor-pointer select-none"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={autoApplyPrefs.applyEmployeeSigTo[item.key]}
+                      onChange={(e) => {
+                        const next: CompanyAutoApplyPrefs = {
+                          ...autoApplyPrefs,
+                          applyEmployeeSigTo: {
+                            ...autoApplyPrefs.applyEmployeeSigTo,
+                            [item.key]: e.target.checked,
+                          },
+                        };
+                        setAutoApplyPrefs(next);
+                        saveCompanyAutoApplyPrefs(next);
+                      }}
+                      className="h-3.5 w-3.5 rounded accent-sky-600"
+                    />
+                    <span>{pl ? item.pl : item.en}</span>
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
         </div>
