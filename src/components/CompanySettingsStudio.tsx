@@ -137,6 +137,7 @@ export function CompanySettingsStudio() {
   const [itemVatRate, setItemVatRate] = useState<string>("23");
 
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const watermarkInputRef = useRef<HTMLInputElement>(null);
   const csvInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -252,6 +253,30 @@ export function CompanySettingsStudio() {
       setStyle((prev) => ({ ...prev, logoDataUrl: compressed, showLogo: true }));
     } catch {
       // ignore
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  const handleWatermarkImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFileToDataUrl(file, {
+        maxWidth: 640,
+        maxHeight: 640,
+        quality: 0.82,
+      });
+      setStyle((prev) => ({
+        ...prev,
+        watermarkImageDataUrl: compressed,
+        watermarkMode: "image",
+        showWatermark: true,
+      }));
+    } catch {
+      // ignore
+    } finally {
+      e.target.value = "";
     }
   };
 
@@ -682,9 +707,9 @@ export function CompanySettingsStudio() {
 
           {/* Watermark */}
           <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                Znak wodny na tle A4
+                {pl ? "Znak wodny na tle A4" : "A4 Background Watermark"}
               </span>
               <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
                 <input
@@ -693,17 +718,132 @@ export function CompanySettingsStudio() {
                   onChange={(e) => setStyle((prev) => ({ ...prev, showWatermark: e.target.checked }))}
                   className="rounded accent-indigo-600"
                 />
-                Włączony
+                {pl ? "Włączony" : "Enabled"}
               </label>
             </div>
-            <div>
-              <label className={LABEL_CLS}>Napis znaku wodnego</label>
+
+            {/* Mode Switcher: Text vs Image File */}
+            <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-200/70 p-1">
+              <button
+                type="button"
+                onClick={() => setStyle((prev) => ({ ...prev, watermarkMode: "text" }))}
+                className={`rounded-md py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                  style.watermarkMode !== "image"
+                    ? "bg-white text-slate-950 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                {pl ? "Tekst" : "Text"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setStyle((prev) => ({ ...prev, watermarkMode: "image" }))}
+                className={`rounded-md py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                  style.watermarkMode === "image"
+                    ? "bg-white text-slate-950 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                {pl ? "Plik / Grafika" : "Image File"}
+              </button>
+            </div>
+
+            {style.watermarkMode === "image" ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-1">
+                  {style.watermarkImageDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={style.watermarkImageDataUrl}
+                      alt={pl ? "Znak wodny" : "Watermark"}
+                      className="max-h-full max-w-full object-contain opacity-65"
+                    />
+                  ) : (
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      {pl ? "Brak" : "None"}
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <input
+                    ref={watermarkInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    onChange={(e) => void handleWatermarkImageUpload(e)}
+                    className="hidden"
+                  />
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => watermarkInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      {pl ? "Wgraj plik znaku" : "Upload image"}
+                    </button>
+                    {style.logoDataUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setStyle((prev) => ({
+                            ...prev,
+                            watermarkImageDataUrl: prev.logoDataUrl,
+                            watermarkMode: "image",
+                            showWatermark: true,
+                          }))
+                        }
+                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      >
+                        {pl ? "Użyj logo firmy" : "Use company logo"}
+                      </button>
+                    )}
+                  </div>
+                  {style.watermarkImageDataUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setStyle((prev) => ({ ...prev, watermarkImageDataUrl: null }))
+                      }
+                      className="block text-[11px] font-semibold text-red-600 hover:underline cursor-pointer"
+                    >
+                      {pl ? "Usuń plik znaku" : "Remove image"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div>
+                <label className={LABEL_CLS}>
+                  {pl ? "Napis znaku wodnego" : "Watermark text"}
+                </label>
+                <input
+                  type="text"
+                  value={style.watermarkText}
+                  onChange={(e) => setStyle((prev) => ({ ...prev, watermarkText: e.target.value }))}
+                  placeholder="np. NAZWA FIRMY / OFERTA"
+                  className={INPUT_CLS}
+                />
+              </div>
+            )}
+
+            <div className="pt-1">
+              <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-slate-600">
+                <span>{pl ? "Przezroczystość znaku" : "Opacity"}</span>
+                <span className="tabular-nums">{Math.round((style.watermarkOpacity ?? 0.08) * 100)}%</span>
+              </div>
               <input
-                type="text"
-                value={style.watermarkText}
-                onChange={(e) => setStyle((prev) => ({ ...prev, watermarkText: e.target.value }))}
-                placeholder="np. NAZWA FIRMY / OFERTA"
-                className={INPUT_CLS}
+                type="range"
+                min={0.04}
+                max={0.3}
+                step={0.01}
+                value={style.watermarkOpacity ?? 0.08}
+                onChange={(e) =>
+                  setStyle((prev) => ({
+                    ...prev,
+                    watermarkOpacity: parseFloat(e.target.value),
+                  }))
+                }
+                className="w-full accent-indigo-600 cursor-pointer"
               />
             </div>
           </div>
