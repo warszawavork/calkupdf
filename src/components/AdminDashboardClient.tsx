@@ -16,6 +16,7 @@ import {
   HardDrive,
   History,
   Inbox,
+  KeyRound,
   LayoutDashboard,
   Lock,
   LockOpen,
@@ -68,11 +69,12 @@ import {
   slugifyConfiguratorId,
   subscribeAdminCloudSync,
 } from "@/lib/adminConfig";
+import { AdminAiKeysTab } from "./AdminAiKeysTab";
 import { AdminCloudStorageTab } from "./AdminCloudStorageTab";
 import { AdminTallySubmissionsTab } from "./AdminTallySubmissionsTab";
 import type { TallySubmissionRecord } from "@/lib/tallyWebhook";
 
-type AdminTab = "overview" | "configurators" | "submissions" | "companies" | "storage" | "system";
+type AdminTab = "overview" | "configurators" | "submissions" | "companies" | "storage" | "ai_keys" | "system";
 type ConfigFilter = "all" | "active" | "locked";
 
 interface HealthPayload {
@@ -787,6 +789,7 @@ export function AdminDashboardClient() {
       badge: storageSummary.totalDocs,
       icon: <HardDrive className="h-4 w-4" />,
     },
+    { id: "ai_keys", label: "Klucze AI", icon: <KeyRound className="h-4 w-4" /> },
     { id: "system", label: "System i Reguły", icon: <FileCode2 className="h-4 w-4" /> },
   ];
 
@@ -2039,7 +2042,10 @@ export function AdminDashboardClient() {
         />
       )}
 
-      {/* ==================== TAB 5: SYSTEM & RULES ==================== */}
+      {/* ==================== TAB 5: AI KEYS & AGENTS ==================== */}
+      {activeTab === "ai_keys" && <AdminAiKeysTab />}
+
+      {/* ==================== TAB 6: SYSTEM & RULES ==================== */}
       {activeTab === "system" && (
         <div className="space-y-5">
           {/* Health capabilities */}

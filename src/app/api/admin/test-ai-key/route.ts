@@ -1,0 +1,230 @@
+import { NextResponse } from "next/server";
+import {
+  apiSecurityHeaders,
+  checkRateLimit,
+  createRequestId,
+  getClientIp,
+  readBoundedJson,
+  rateLimitHeaders,
+  sanitizeSingleLine,
+} from "@/lib/apiSecurity";
+
+type AiProvider = "gemini" | "groq" | "openai" | "openrouter" | "anthropic" | "custom";
+
+const TEST_LIMIT = 20;
+
+export async function GET(req: Request) {
+  const requestId = createRequestId();
+  const headers = apiSecurityHeaders(requestId);
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(`admin-ai-status:${ip}`, 60, 10 * 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Too many requests", requestId }, { status: 429, headers });
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      requestId,
+      envStatus: {
+        gemini: Boolean(process.env.GEMINI_API_KEY?.trim()),
+        groq: Boolean(process.env.GROQ_API_KEY?.trim()),
+        openai: Boolean(process.env.OPENAI_API_KEY?.trim()),
+        openrouter: Boolean(process.env.OPENROUTER_API_KEY?.trim()),
+        anthropic: Boolean(process.env.ANTHROPIC_API_KEY?.trim()),
+        telegram: Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim() && process.env.TELEGRAM_CHAT_ID?.trim()),
+        resend: Boolean(process.env.RESEND_API_KEY?.trim()),
+      },
+    },
+    { status: 200, headers }
+  );
+}
+
+export async function POST(req: Request) {
+  const requestId = createRequestId();
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(`admin-ai-test:${ip}`, TEST_LIMIT, 10 * 60_000);
+  const headers = apiSecurityHeaders(requestId, rateLimitHeaders(rl, TEST_LIMIT));
+
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Limit testów kluczy API (20 / 10 min). Spróbuj za chwilę.", requestId },
+      { status: 429, headers }
+    );
+  }
+
+  const parsed = await readBoundedJson<{
+    provider?: unknown;
+    apiKey?: unknown;
+    model?: unknown;
+    baseUrl?: unknown;
+    useServerEnv?: unknown;
+  }>(req, 8 * 1024);
+
+  if (!parsed.ok) {
+    return NextResponse.json({ ok: false, error: parsed.error, requestId }, { status: parsed.status, headers });
+  }
+
+  const providerRaw = sanitizeSingleLine(parsed.data.provider, 24).toLowerCase() as AiProvider;
+  const allowed: AiProvider[] = ["gemini", "groq", "openai", "openrouter", "anthropic", "custom"];
+  const provider: AiProvider = allowed.includes(providerRaw) ? providerRaw : "gemini";
+  const useServerEnv = parsed.data.useServerEnv === true;
+  const customKey = sanitizeSingleLine(parsed.data.apiKey, 256);
+  const modelInput = sanitizeSingleLine(parsed.data.model, 80);
+  const baseUrlInput = sanitizeSingleLine(parsed.data.baseUrl, 200);
+
+  let key = customKey;
+  let source: "env" | "custom" = "custom";
+
+  if (useServerEnv || !key) {
+    const envMap: Record<AiProvider, string | undefined> = {
+      gemini: process.env.GEMINI_API_KEY,
+      groq: process.env.GROQ_API_KEY,
+      openai: process.env.OPENAI_API_KEY,
+      openrouter: process.env.OPENROUTER_API_KEY,
+      anthropic: process.env.ANTHROPIC_API_KEY,
+      custom: undefined,
+    };
+    const envKey = envMap[provider]?.trim();
+    if (envKey) {
+      key = envKey;
+      source = "env";
+    }
+  }
+
+  if (!key) {
+    return NextResponse.json(
+      {
+        ok: false,
+        provider,
+        source,
+        error: "Brak klucza API (nie podano w formularzu ani w zmiennych środowiskowych Cloudflare Workers).",
+        requestId,
+      },
+      { status: 400, headers }
+    );
+  }
+
+  const startedAt = Date.now();
+
+  try {
+    if (provider === "gemini") {
+      const model = modelInput || "gemini-flash-lite-latest";
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: "Odpowiedz jednym słowem: OK" }] }],
+            generationConfig: { maxOutputTokens: 16, temperature: 0 },
+          }),
+          signal: AbortSignal.timeout(10_000),
+        }
+      );
+      const latencyMs = Date.now() - startedAt;
+      if (!res.ok) {
+        const errText = (await res.text().catch(() => "")).slice(0, 220);
+        return NextResponse.json(
+          { ok: false, provider, model, source, status: res.status, latencyMs, error: `HTTP ${res.status}: ${errText || "Błąd klucza Gemini"}`, requestId },
+          { status: 200, headers }
+        );
+      }
+      const json = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+      const reply = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "OK";
+      return NextResponse.json({ ok: true, provider, model, source, latencyMs, reply, requestId }, { status: 200, headers });
+    }
+
+    if (provider === "anthropic") {
+      const model = modelInput || "claude-3-5-haiku-latest";
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": key,
+          "anthropic-version": "2023-06-01",
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 16,
+          messages: [{ role: "user", content: "Reply with one word: OK" }],
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      const latencyMs = Date.now() - startedAt;
+      if (!res.ok) {
+        const errText = (await res.text().catch(() => "")).slice(0, 220);
+        return NextResponse.json(
+          { ok: false, provider, model, source, status: res.status, latencyMs, error: `HTTP ${res.status}: ${errText || "Błąd klucza Anthropic"}`, requestId },
+          { status: 200, headers }
+        );
+      }
+      const json = (await res.json()) as { content?: Array<{ text?: string }> };
+      const reply = json?.content?.[0]?.text?.trim() || "OK";
+      return NextResponse.json({ ok: true, provider, model, source, latencyMs, reply, requestId }, { status: 200, headers });
+    }
+
+    // OpenAI-compatible: groq, openai, openrouter, custom
+    const defaultUrls: Record<string, string> = {
+      groq: "https://api.groq.com/openai/v1/chat/completions",
+      openai: "https://api.openai.com/v1/chat/completions",
+      openrouter: "https://openrouter.ai/api/v1/chat/completions",
+      custom: baseUrlInput,
+    };
+    const defaultModels: Record<string, string> = {
+      groq: "openai/gpt-oss-20b",
+      openai: "gpt-4o-mini",
+      openrouter: "google/gemini-2.0-flash-001",
+      custom: "gpt-4o-mini",
+    };
+
+    const targetUrl = provider === "custom" ? baseUrlInput : defaultUrls[provider];
+    const model = modelInput || defaultModels[provider];
+
+    if (!targetUrl || !targetUrl.startsWith("https://")) {
+      return NextResponse.json(
+        { ok: false, provider, model, source, error: "Podaj poprawny adres endpointu https://...", requestId },
+        { status: 400, headers }
+      );
+    }
+
+    const res = await fetch(targetUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 16,
+        temperature: 0,
+        messages: [{ role: "user", content: "Reply with one word: OK" }],
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const latencyMs = Date.now() - startedAt;
+    if (!res.ok) {
+      const errText = (await res.text().catch(() => "")).slice(0, 220);
+      return NextResponse.json(
+        { ok: false, provider, model, source, status: res.status, latencyMs, error: `HTTP ${res.status}: ${errText || "Błąd połączenia z API"}`, requestId },
+        { status: 200, headers }
+      );
+    }
+    const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+    const reply = json?.choices?.[0]?.message?.content?.trim() || "OK";
+    return NextResponse.json({ ok: true, provider, model, source, latencyMs, reply, requestId }, { status: 200, headers });
+  } catch (err) {
+    const latencyMs = Date.now() - startedAt;
+    return NextResponse.json(
+      {
+        ok: false,
+        provider,
+        source,
+        latencyMs,
+        error: err instanceof Error ? err.message : "Przekroczono czas połączenia (timeout).",
+        requestId,
+      },
+      { status: 200, headers }
+    );
+  }
+}
