@@ -45,17 +45,19 @@ export default function EnPrivacyPage() {
             <h2 className="text-base font-bold text-slate-950">1. Data Controller & Contact</h2>
             <p>
               The controller of <strong className="text-slate-950">CalcuPDF</strong> (
-              <code className="font-mono text-slate-900">calcupdf.com</code>) is its operator. For
-              all privacy inquiries, data subject requests (GDPR, UK GDPR, Swiss FADP, CCPA/CPRA,
-              LGPD, PIPEDA, Australia Privacy Act, Japan APPI), contact:{" "}
+              <code className="font-mono text-slate-900">calcupdf.com</code>) is a{" "}
+              <strong className="text-slate-950">private individual</strong> (no registered company
+              or VAT ID). For all privacy inquiries, data subject requests (GDPR, UK GDPR, Swiss
+              FADP, CCPA/CPRA, LGPD, PIPEDA, Australia Privacy Act, Japan APPI), contact:{" "}
               <a
                 href="mailto:kontakt@calcupdf.com"
                 className="font-semibold text-slate-900 underline underline-offset-2 hover:text-amber-700"
               >
                 kontakt@calcupdf.com
               </a>
-              . No statutory DPO is appointed (not required under GDPR Art. 37). Full legal entity
-              and postal registration details are provided on request via email.
+              . No statutory DPO is appointed (not required under GDPR Art. 37). Where legally
+              required for a valid statutory notice or authority request, identification details are
+              provided directly to the requester or regulator.
             </p>
           </section>
 
@@ -85,8 +87,12 @@ export default function EnPrivacyPage() {
               </li>
               <li>
                 <strong>Fox AI Assistant (<code className="font-mono text-xs">/api/ai</code>):</strong>{" "}
-                An automated AI system (EU AI Act Art. 50) powered by Google Gemini API and/or Groq.
-                Do not enter personal or confidential data into the chat.
+                An automated AI system (EU AI Act Art. 50) using <strong>free-tier APIs</strong>{" "}
+                (Google Gemini API and/or Groq, Inc.).{" "}
+                <strong>Do not enter personal, financial, or confidential data</strong> — outside
+                the EEA/UK/Switzerland, free-tier API providers may retain or review prompts to
+                improve their models under their terms. Client-side checks warn before common PII
+                (email, IBAN, tax/national ID) is sent.
               </li>
               <li>
                 <strong>Private B2B Configurators (Tally BV, EU):</strong> Your signed-in Google

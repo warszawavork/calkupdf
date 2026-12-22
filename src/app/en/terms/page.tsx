@@ -44,10 +44,10 @@ export default function EnTermsPage() {
           <section className="space-y-2">
             <h2 className="text-base font-bold text-slate-950">1. Service & Contact (EU DSA)</h2>
             <p>
-              <strong>CalcuPDF</strong> provides free web-based tools for generating A4 PDF/JPG
-              documents, invoice drafts (including Polish KSeF FA(3) XML), CMR notes, contracts, and
-              calculators. Single point of contact for users, authorities, and EU Digital Services
-              Act (Regulation (EU) 2022/2065) notices:{" "}
+              <strong>CalcuPDF</strong> is operated by a private individual and provides free
+              web-based tools for generating A4 PDF/JPG documents, invoice drafts (including Polish
+              KSeF FA(3) XML), CMR notes, contracts, and calculators. Single point of contact for
+              users, authorities, and EU Digital Services Act (Regulation (EU) 2022/2065) notices:{" "}
               <a
                 href="mailto:kontakt@calcupdf.com"
                 className="font-semibold text-slate-900 underline"

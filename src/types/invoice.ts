@@ -76,6 +76,8 @@ export interface InvoiceData {
   euMode?: EuTransactionMode; // WDT Art. 138 / EU B2B Services Reverse Charge Art. 196
   bilingualPlEn?: boolean; // Bilingual PL / EN labels for EU clients
   ksefNumber?: string; // Optional KSeF 2026 reference number on PDF
+  showKsefQr?: boolean; // Optional ISO/IEC 18004 Kod I verification QR on A4 preview
+  ksefQrEnv?: "prod" | "demo" | "test"; // Target MF KSeF verification gateway
   correctionRefNumber?: string; // Nr faktury korygowanej (art. 106j)
   correctionRefDate?: string; // Data wystawienia faktury korygowanej
   correctionReason?: string; // Przyczyna korekty

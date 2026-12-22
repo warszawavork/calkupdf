@@ -2790,6 +2790,36 @@ export function InvoiceGenerator({
                             placeholder="np. 1234567890-20261222-..."
                             className={`${INPUT_CLS} font-mono`}
                           />
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(data.showKsefQr || data.ksefNumber?.trim())}
+                                onChange={(e) =>
+                                  setData({ ...data, showKsefQr: e.target.checked })
+                                }
+                                className="rounded border-slate-300 accent-amber-600"
+                              />
+                              Pokaż kod QR KSeF (Kod I · ISO 18004)
+                            </label>
+                            {(data.showKsefQr || data.ksefNumber?.trim()) && (
+                              <select
+                                aria-label="Środowisko QR KSeF"
+                                value={data.ksefQrEnv || "prod"}
+                                onChange={(e) =>
+                                  setData({
+                                    ...data,
+                                    ksefQrEnv: e.target.value as "prod" | "demo" | "test",
+                                  })
+                                }
+                                className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[10.5px] font-bold text-slate-800"
+                              >
+                                <option value="prod">PROD (qr.ksef.mf.gov.pl)</option>
+                                <option value="demo">DEMO</option>
+                                <option value="test">TEST</option>
+                              </select>
+                            )}
+                          </div>
                         </div>
                       </div>
                     )}

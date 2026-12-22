@@ -24,7 +24,16 @@ export function FoxHelperWidget() {
   const [loading, setLoading] = useState(false);
   const [tired, setTired] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [piiWarning, setPiiWarning] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  const containsLikelyPii = (text: string): boolean => {
+    const emailRe = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+    const ibanRe = /(?:PL\s?)?(?:\d[\s-]?){26}/i;
+    const peselRe = /\b\d{11}\b/;
+    const phoneRe = /(?:\+?\d{1,3}[\s-]?)?\d{3}[\s-]\d{3}[\s-]\d{3}/;
+    return emailRe.test(text) || ibanRe.test(text) || peselRe.test(text) || phoneRe.test(text);
+  };
 
   useEffect(() => {
     const syncLang = () => {
@@ -83,6 +92,15 @@ export function FoxHelperWidget() {
   const send = async (text?: string) => {
     const q = (text ?? input).trim();
     if (!q || loading || tired) return;
+    if (containsLikelyPii(q)) {
+      setPiiWarning(
+        pl
+          ? "Wykryłem możliwe dane osobowe (e-mail, telefon, PESEL lub numer konta). Usuń je przed wysłaniem — Lisek AI działa na darmowym API."
+          : "Possible personal data detected (email, phone, national ID, or bank account). Please remove it before sending — Fox AI uses a free-tier API."
+      );
+      return;
+    }
+    setPiiWarning(null);
     const next: Msg[] = [...messages, { role: "user", content: q }];
     setMessages(next);
     setInput("");
@@ -275,6 +293,12 @@ export function FoxHelperWidget() {
               </div>
             )}
           </div>
+
+          {piiWarning && (
+            <div className="border-t border-amber-200 bg-amber-50 px-3 py-1.5 text-[10.5px] font-semibold text-amber-950">
+              {piiWarning}
+            </div>
+          )}
 
           <form
             onSubmit={(e) => {

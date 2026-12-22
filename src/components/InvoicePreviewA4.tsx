@@ -1,6 +1,6 @@
 "use client";
 
-import React, { forwardRef, memo } from "react";
+import React, { forwardRef, memo, useEffect, useMemo, useState } from "react";
 import { OfferStyle } from "@/types/offer";
 import {
   INVOICE_SUBTYPE_META,
@@ -13,6 +13,12 @@ import {
   formatInvoiceMoney,
 } from "@/lib/invoiceMath";
 import { amountToPolishWords } from "@/lib/numberToPolishWords";
+import { buildKsefFa3Xml } from "@/lib/ksefXml";
+import {
+  buildKsefQrUrl,
+  computeSha256Base64Url,
+  generateKsefQrDataUrl,
+} from "@/lib/ksefQr";
 
 interface InvoicePreviewA4Props {
   data: InvoiceData;
@@ -24,7 +30,64 @@ export const InvoicePreviewA4 = memo(
   forwardRef<HTMLDivElement, InvoicePreviewA4Props>(
     function InvoicePreviewA4({ data, style, toggles }, ref) {
     const meta = INVOICE_SUBTYPE_META[data.subtype];
-    const summary = computeInvoiceSummary(data);
+    const summary = useMemo(() => computeInvoiceSummary(data), [data]);
+
+    const ksefQrEligible =
+      (data.subtype === "vat-invoice" ||
+        data.subtype === "correction-invoice" ||
+        data.subtype === "advance-invoice" ||
+        data.subtype === "margin-invoice") &&
+      (Boolean(data.showKsefQr) || Boolean(data.ksefNumber?.trim()));
+
+    const [ksefQrDataUrl, setKsefQrDataUrl] = useState<string | null>(null);
+    const [ksefQrUrl, setKsefQrUrl] = useState<string | null>(null);
+
+    useEffect(() => {
+      let active = true;
+      if (!ksefQrEligible) {
+        queueMicrotask(() => {
+          if (active) {
+            setKsefQrDataUrl(null);
+            setKsefQrUrl(null);
+          }
+        });
+        return () => {
+          active = false;
+        };
+      }
+      void (async () => {
+        try {
+          const xml = buildKsefFa3Xml(data, summary);
+          const hash = await computeSha256Base64Url(xml);
+          const url = buildKsefQrUrl({
+            sellerNip: data.sellerNip,
+            issueDate: data.issueDate,
+            xmlHashBase64Url: hash,
+            env: data.ksefQrEnv || "prod",
+          });
+          if (!url) {
+            if (active) {
+              setKsefQrDataUrl(null);
+              setKsefQrUrl(null);
+            }
+            return;
+          }
+          const img = await generateKsefQrDataUrl(url);
+          if (active) {
+            setKsefQrUrl(url);
+            setKsefQrDataUrl(img);
+          }
+        } catch {
+          if (active) {
+            setKsefQrDataUrl(null);
+            setKsefQrUrl(null);
+          }
+        }
+      })();
+      return () => {
+        active = false;
+      };
+    }, [ksefQrEligible, data, summary]);
 
     const isMargin = data.subtype === "margin-invoice";
     const legalAnnotations: string[] = [];
@@ -880,6 +943,52 @@ export const InvoicePreviewA4 = memo(
             >
               <strong style={{ color: "#0F172A" }}>Uwagi: </strong>
               {data.notes}
+            </div>
+          )}
+
+          {/* KSeF 2.0 Verification QR Code (Kod I — ISO/IEC 18004) */}
+          {ksefQrEligible && ksefQrDataUrl && ksefQrUrl && (
+            <div
+              style={{
+                marginTop: "12px",
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+                padding: "9px 12px",
+                borderRadius: "6px",
+                border: "1px solid #CBD5E1",
+                backgroundColor: "#FFFFFF",
+                maxWidth: "430px",
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ksefQrDataUrl}
+                alt="Kod QR weryfikacji KSeF"
+                width={82}
+                height={82}
+                style={{ width: "82px", height: "82px", display: "block", flexShrink: 0 }}
+              />
+              <div style={{ fontSize: "9.5px", lineHeight: 1.4, color: "#334155", minWidth: 0 }}>
+                <div style={{ fontWeight: 800, color: "#0F172A", fontSize: "10px" }}>
+                  {data.ksefNumber?.trim()
+                    ? data.ksefNumber.trim()
+                    : "OFFLINE"}
+                </div>
+                <div style={{ marginTop: "2px", fontWeight: 600, color: "#475569" }}>
+                  Kod weryfikacyjny KSeF (Kod I · FA(3) · {(data.ksefQrEnv || "prod").toUpperCase()})
+                </div>
+                <div
+                  style={{
+                    marginTop: "2px",
+                    fontSize: "8px",
+                    color: "#64748B",
+                    wordBreak: "break-all",
+                  }}
+                >
+                  {ksefQrUrl}
+                </div>
+              </div>
             </div>
           )}
 

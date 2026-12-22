@@ -44,10 +44,10 @@ export default function TermsPage() {
               1. Postanowienia ogólne i punkt kontaktowy (UŚUDE / DSA art. 11–12)
             </h2>
             <p>
-              Serwis <strong className="text-slate-950">CalcuPDF</strong> udostępnia bezpłatne
-              narzędzia internetowe do tworzenia dokumentów A4 (PDF/JPG/XML KSeF FA(3)), wzorów pism
-              i umów, kalkulacji budowlanych, finansowych i biznesowych oraz materiałów edukacyjnych
-              na{" "}
+              Serwis <strong className="text-slate-950">CalcuPDF</strong> jest prowadzony przez osobę
+              prywatną i udostępnia bezpłatne narzędzia internetowe do tworzenia dokumentów A4
+              (PDF/JPG/XML KSeF FA(3)), wzorów pism i umów, kalkulacji budowlanych, finansowych i
+              biznesowych oraz materiałów edukacyjnych na{" "}
               <Link
                 href="/blog"
                 className="font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 hover:text-amber-700"
