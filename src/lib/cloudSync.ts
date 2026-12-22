@@ -54,7 +54,7 @@ export interface CloudWorkspaceDeskSnapshot {
   deskTitle: string;
   folders: unknown[];
   notes: unknown[];
-  customItems?: unknown[];
+  customTiles?: unknown[];
   itemFolders: Record<string, string>;
   customNames: Record<string, string>;
 }
@@ -74,7 +74,14 @@ export interface CloudCompanyPayload {
   approxBytes: number;
 }
 
-const MAX_FIRESTORE_DOC_BYTES = 900_000; // Safe margin under 1 MiB Firestore document cap
+const MAX_FIRESTORE_DOC_BYTES = 880_000; // Safe margin under 1 MiB Firestore document cap
+export const CLOUD_LAST_SYNC_AT_KEY = "calcupdf_cloud_last_sync_at";
+
+let applyingCloudSnapshot = false;
+
+export function isApplyingCloudSnapshot(): boolean {
+  return applyingCloudSnapshot;
+}
 
 function safeParseJson<T>(raw: string | null, fallback: T): T {
   if (!raw) return fallback;
@@ -104,7 +111,7 @@ export function collectLocalCompanySnapshot(): CloudCompanyPayload {
         deskTitle: parsedDesk.deskTitle,
         folders: parsedDesk.folders,
         notes: parsedDesk.notes || [],
-        customItems: parsedDesk.customItems || [],
+        customTiles: parsedDesk.customTiles || [],
         itemFolders: parsedDesk.itemFolders,
         customNames: parsedDesk.customNames,
       }
@@ -133,10 +140,25 @@ export function collectLocalCompanySnapshot(): CloudCompanyPayload {
     approxBytes: 0,
   };
   base.approxBytes = new Blob([JSON.stringify(base)]).size;
+
+  // Smart budget protection: if total exceeds 880 KB, drop largest individual document drafts first
+  // so cloud sync never fails silently on Firestore's 1 MiB document cap.
+  if (base.approxBytes > MAX_FIRESTORE_DOC_BYTES) {
+    const entriesBySize = Object.entries(base.workspaceDocuments).sort(
+      (a, b) => b[1].length - a[1].length
+    );
+    for (const [k] of entriesBySize) {
+      delete base.workspaceDocuments[k];
+      base.approxBytes = new Blob([JSON.stringify(base)]).size;
+      if (base.approxBytes <= MAX_FIRESTORE_DOC_BYTES) break;
+    }
+  }
+
   return base;
 }
 
 export function applyCloudCompanySnapshot(payload: CloudCompanyPayload): void {
+  applyingCloudSnapshot = true;
   try {
     if (payload.company) {
       localStorage.setItem(STORAGE_KEY_COMPANY, JSON.stringify(payload.company));
@@ -177,9 +199,9 @@ export function applyCloudCompanySnapshot(payload: CloudCompanyPayload): void {
         notes: Array.isArray(payload.workspaceDesk.notes)
           ? payload.workspaceDesk.notes
           : current.notes || [],
-        customItems: Array.isArray(payload.workspaceDesk.customItems)
-          ? payload.workspaceDesk.customItems
-          : current.customItems || [],
+        customTiles: Array.isArray(payload.workspaceDesk.customTiles)
+          ? payload.workspaceDesk.customTiles
+          : current.customTiles || [],
         itemFolders:
           payload.workspaceDesk.itemFolders && typeof payload.workspaceDesk.itemFolders === "object"
             ? payload.workspaceDesk.itemFolders
@@ -199,11 +221,16 @@ export function applyCloudCompanySnapshot(payload: CloudCompanyPayload): void {
         }
       }
     }
+    if (payload.updatedAt) {
+      localStorage.setItem(CLOUD_LAST_SYNC_AT_KEY, payload.updatedAt);
+    }
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("calcupdf-workspace-sync"));
     }
   } catch {
     // ignore storage errors
+  } finally {
+    applyingCloudSnapshot = false;
   }
 }
 
@@ -214,16 +241,25 @@ export async function pushCompanyToCloud(uid: string): Promise<{ bytes: number }
   const snapshot = collectLocalCompanySnapshot();
   if (snapshot.approxBytes > MAX_FIRESTORE_DOC_BYTES) {
     throw new Error(
-      "Rozmiar logo/podpisów przekracza limit 900 KB dla darmowego profilu chmury. Użyj mniejszego logo."
+      "Rozmiar logo/podpisów przekracza limit 880 KB dla darmowego profilu chmury. Użyj mniejszego logo."
     );
   }
 
   const { doc, setDoc } = await import("firebase/firestore");
   await setDoc(doc(db, "companies", uid), snapshot, { merge: true });
+  try {
+    applyingCloudSnapshot = true;
+    localStorage.setItem(CLOUD_LAST_SYNC_AT_KEY, snapshot.updatedAt);
+  } finally {
+    applyingCloudSnapshot = false;
+  }
   return { bytes: snapshot.approxBytes };
 }
 
-export async function pullCompanyFromCloud(uid: string): Promise<CloudCompanyPayload | null> {
+export async function pullCompanyFromCloud(
+  uid: string,
+  options?: { force?: boolean }
+): Promise<CloudCompanyPayload | null> {
   const db = await getFirebaseDb();
   if (!db) return null;
 
@@ -231,6 +267,14 @@ export async function pullCompanyFromCloud(uid: string): Promise<CloudCompanyPay
   const snap = await getDoc(doc(db, "companies", uid));
   if (!snap.exists()) return null;
   const data = snap.data() as CloudCompanyPayload;
+
+  if (!options?.force && data.updatedAt) {
+    const localLast = localStorage.getItem(CLOUD_LAST_SYNC_AT_KEY);
+    if (localLast && localLast >= data.updatedAt) {
+      return data;
+    }
+  }
+
   applyCloudCompanySnapshot(data);
   return data;
 }

@@ -5,6 +5,7 @@ import { FoxHelperWidget } from "@/components/FoxHelperWidget";
 import { ChunkRecoveryGuard } from "@/components/ChunkRecoveryGuard";
 import { PwaManager } from "@/components/PwaManager";
 import { ShortcutsHelpModal } from "@/components/ShortcutsHelpModal";
+import { AutoCloudSyncBridge } from "@/components/AutoCloudSyncBridge";
 import { CookieConsentBar } from "@/components/CookieConsentBar";
 import "./globals.css";
 
@@ -191,6 +192,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </div>
         <PwaManager />
+        <AutoCloudSyncBridge />
         <ShortcutsHelpModal />
         <FoxHelperWidget />
         <CookieConsentBar />
