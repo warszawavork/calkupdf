@@ -10,6 +10,7 @@ import {
   Cloud,
   Download,
   Loader2,
+  Move,
   Palette,
   Plus,
   Search,
@@ -46,6 +47,7 @@ import { compressImageFileToDataUrl } from "@/lib/imageCompress";
 import type { User } from "firebase/auth";
 import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
 import { deleteCompanyCloudData, pushCompanyToCloud } from "@/lib/cloudSync";
+import { WatermarkConstructorModal } from "./WatermarkConstructorModal";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 
 const SignaturePad = dynamic(
@@ -138,6 +140,7 @@ export function CompanySettingsStudio() {
 
   const logoInputRef = useRef<HTMLInputElement>(null);
   const watermarkInputRef = useRef<HTMLInputElement>(null);
+  const [watermarkModalOpen, setWatermarkModalOpen] = useState(false);
   const csvInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -273,6 +276,7 @@ export function CompanySettingsStudio() {
         watermarkMode: "image",
         showWatermark: true,
       }));
+      setWatermarkModalOpen(true);
     } catch {
       // ignore
     } finally {
@@ -784,14 +788,15 @@ export function CompanySettingsStudio() {
                     {style.logoDataUrl && (
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
                           setStyle((prev) => ({
                             ...prev,
                             watermarkImageDataUrl: prev.logoDataUrl,
                             watermarkMode: "image",
                             showWatermark: true,
-                          }))
-                        }
+                          }));
+                          setWatermarkModalOpen(true);
+                        }}
                         className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
                       >
                         {pl ? "Użyj logo firmy" : "Use company logo"}
@@ -905,6 +910,22 @@ export function CompanySettingsStudio() {
                   })}
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setStyle((prev) => ({ ...prev, showWatermark: true }));
+                  setWatermarkModalOpen(true);
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-extrabold text-white transition-colors hover:bg-amber-600 cursor-pointer"
+              >
+                <Move className="h-3.5 w-3.5 text-amber-400" />
+                <span>
+                  {pl
+                    ? "Podgląd na przykładowej ofercie A4 (Przeciągnij i obróć)"
+                    : "Interactive A4 Offer Preview (Drag & Rotate)"}
+                </span>
+              </button>
             </div>
           </div>
         </div>
@@ -1306,6 +1327,21 @@ export function CompanySettingsStudio() {
           </section>
         );
       })()}
+      <WatermarkConstructorModal
+        open={watermarkModalOpen}
+        data={{
+          ...DEFAULT_OFFER_DATA,
+          companyName: company.companyName || DEFAULT_OFFER_DATA.companyName,
+          companyNip: company.companyNip || DEFAULT_OFFER_DATA.companyNip,
+          companySubtitle: company.companySubtitle || DEFAULT_OFFER_DATA.companySubtitle,
+          contactAddress: company.contactAddress || DEFAULT_OFFER_DATA.contactAddress,
+          contactPhone: company.contactPhone || DEFAULT_OFFER_DATA.contactPhone,
+          contactEmail: company.contactEmail || DEFAULT_OFFER_DATA.contactEmail,
+        }}
+        style={style}
+        onChange={(next) => setStyle(next)}
+        onClose={() => setWatermarkModalOpen(false)}
+      />
     </div>
   );
 }
