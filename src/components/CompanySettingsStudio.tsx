@@ -826,25 +826,85 @@ export function CompanySettingsStudio() {
               </div>
             )}
 
-            <div className="pt-1">
-              <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-slate-600">
-                <span>{pl ? "Przezroczystość znaku" : "Opacity"}</span>
-                <span className="tabular-nums">{Math.round((style.watermarkOpacity ?? 0.08) * 100)}%</span>
+            <div className="space-y-2.5 pt-1">
+              <div>
+                <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-slate-600">
+                  <span>{pl ? "Przezroczystość znaku" : "Opacity"}</span>
+                  <span className="tabular-nums">{Math.round((style.watermarkOpacity ?? 0.08) * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.04}
+                  max={0.3}
+                  step={0.01}
+                  value={style.watermarkOpacity ?? 0.08}
+                  onChange={(e) =>
+                    setStyle((prev) => ({
+                      ...prev,
+                      watermarkOpacity: parseFloat(e.target.value),
+                    }))
+                  }
+                  className="w-full accent-indigo-600 cursor-pointer"
+                />
               </div>
-              <input
-                type="range"
-                min={0.04}
-                max={0.3}
-                step={0.01}
-                value={style.watermarkOpacity ?? 0.08}
-                onChange={(e) =>
-                  setStyle((prev) => ({
-                    ...prev,
-                    watermarkOpacity: parseFloat(e.target.value),
-                  }))
-                }
-                className="w-full accent-indigo-600 cursor-pointer"
-              />
+
+              <div>
+                <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-slate-600">
+                  <span>{pl ? "Rozmiar znaku" : "Scale"}</span>
+                  <span className="tabular-nums">{Math.round((style.watermarkScale ?? 1) * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.5}
+                  max={1.6}
+                  step={0.05}
+                  value={style.watermarkScale ?? 1}
+                  onChange={(e) =>
+                    setStyle((prev) => ({
+                      ...prev,
+                      watermarkScale: parseFloat(e.target.value),
+                    }))
+                  }
+                  className="w-full accent-indigo-600 cursor-pointer"
+                />
+              </div>
+
+              <div>
+                <span className="mb-1 block text-[11px] font-bold text-slate-600">
+                  {pl ? "Pozycja na stronie A4" : "Position on A4"}
+                </span>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                  {(
+                    [
+                      { id: "center", pl: "Środek", en: "Center" },
+                      { id: "right", pl: "Prawy bok", en: "Right" },
+                      { id: "left", pl: "Lewy bok", en: "Left" },
+                      { id: "bottom-right", pl: "Prawy dół", en: "Bottom right" },
+                    ] as const
+                  ).map((pos) => {
+                    const active = (style.watermarkPosition || "right") === pos.id;
+                    return (
+                      <button
+                        key={pos.id}
+                        type="button"
+                        onClick={() =>
+                          setStyle((prev) => ({
+                            ...prev,
+                            watermarkPosition: pos.id,
+                          }))
+                        }
+                        className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition-all cursor-pointer ${
+                          active
+                            ? "border-slate-900 bg-slate-900 text-white"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        {pl ? pos.pl : pos.en}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
         </div>
