@@ -27,5 +27,13 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+
+    // Zgłoszenia z konfiguratorów Tally (zapis z /api/tally-webhook; odczyt/zarządzanie tylko Admin)
+    match /tally_submissions/{subId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if request.resource.data.source == "calcupdf-tally-webhook"
+        && request.resource.data.formId is string
+        && request.resource.data.submittedAt is string;
+    }
   }
 }

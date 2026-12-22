@@ -1,6 +1,7 @@
 "use client";
 
 import { getFirebaseDb } from "./firebase";
+import type { TallySubmissionRecord, TallySubmissionStatus } from "./tallyWebhook";
 
 export const ADMIN_EMAILS = ["warszawa.vork@gmail.com"] as const;
 
@@ -202,6 +203,14 @@ service cloud.firestore {
     match /app_settings/{docId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // Zgłoszenia z konfiguratorów Tally (zapis z /api/tally-webhook; odczyt/zarządzanie tylko Admin)
+    match /tally_submissions/{subId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if request.resource.data.source == "calcupdf-tally-webhook"
+        && request.resource.data.formId is string
+        && request.resource.data.submittedAt is string;
     }
   }
 }`;
@@ -539,11 +548,73 @@ export async function listCloudCompaniesForAdmin(): Promise<CloudCompanySummary[
   return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
+function parseSubmissionDoc(
+  id: string,
+  d: Record<string, unknown>
+): TallySubmissionRecord {
+  const rawStatus = String(d.status || "new");
+  const status: TallySubmissionStatus =
+    rawStatus === "quoted" || rawStatus === "archived" ? rawStatus : "new";
+  const rawAnswers = Array.isArray(d.answers) ? d.answers : [];
+  return {
+    id,
+    eventId: String(d.eventId || id),
+    formId: String(d.formId || ""),
+    formName: String(d.formName || "Zgłoszenie Tally"),
+    cfgSlug: String(d.cfgSlug || ""),
+    company: String(d.company || ""),
+    userEmail: String(d.userEmail || ""),
+    clientName: String(d.clientName || ""),
+    clientPhone: String(d.clientPhone || ""),
+    status,
+    answers: rawAnswers
+      .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object"))
+      .map((a, idx) => ({
+        key: String(a.key || `field_${idx + 1}`),
+        label: String(a.label || `Pole ${idx + 1}`),
+        value: String(a.value || ""),
+        type: String(a.type || ""),
+      })),
+    submittedAt: String(d.submittedAt || ""),
+    source: "calcupdf-tally-webhook",
+  };
+}
+
+export async function listTallySubmissionsForAdmin(): Promise<TallySubmissionRecord[]> {
+  const db = await getFirebaseDb();
+  if (!db) return [];
+  const { collection, getDocs } = await import("firebase/firestore");
+  const snap = await getDocs(collection(db, "tally_submissions"));
+  const rows: TallySubmissionRecord[] = [];
+  snap.forEach((docSnap) => {
+    rows.push(parseSubmissionDoc(docSnap.id, docSnap.data() as Record<string, unknown>));
+  });
+  return rows.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+}
+
+export async function updateTallySubmissionStatus(
+  id: string,
+  status: TallySubmissionStatus
+): Promise<void> {
+  const db = await getFirebaseDb();
+  if (!db) return;
+  const { doc, setDoc } = await import("firebase/firestore");
+  await setDoc(doc(db, "tally_submissions", id), { status }, { merge: true });
+}
+
+export async function deleteTallySubmission(id: string): Promise<void> {
+  const db = await getFirebaseDb();
+  if (!db) return;
+  const { deleteDoc, doc } = await import("firebase/firestore");
+  await deleteDoc(doc(db, "tally_submissions", id));
+}
+
 export async function subscribeAdminCloudSync(handlers: {
   onConfigs: (configs: PrivateConfiguratorRule[]) => void;
   onCompanies: (companies: CloudCompanySummary[]) => void;
   onAccessSettings: (settings: AppAccessSettings) => void;
-  onError: (err: Error, source: "configurators" | "companies" | "settings") => void;
+  onSubmissions?: (submissions: TallySubmissionRecord[]) => void;
+  onError: (err: Error, source: "configurators" | "companies" | "settings" | "submissions") => void;
   onSyncTick: (isoTimestamp: string) => void;
 }): Promise<() => void> {
   const db = await getFirebaseDb();
@@ -599,10 +670,29 @@ export async function subscribeAdminCloudSync(handlers: {
     (err) => handlers.onError(err, "settings")
   );
 
+  const unsubSubmissions = handlers.onSubmissions
+    ? onSnapshot(
+        collection(db, "tally_submissions"),
+        (snap) => {
+          const rows: TallySubmissionRecord[] = [];
+          snap.forEach((docSnap) => {
+            rows.push(
+              parseSubmissionDoc(docSnap.id, docSnap.data() as Record<string, unknown>)
+            );
+          });
+          rows.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+          handlers.onSubmissions?.(rows);
+          handlers.onSyncTick(new Date().toISOString());
+        },
+        (err) => handlers.onError(err, "submissions")
+      )
+    : () => {};
+
   return () => {
     unsubConfigs();
     unsubCompanies();
     unsubSettings();
+    unsubSubmissions();
   };
 }
 

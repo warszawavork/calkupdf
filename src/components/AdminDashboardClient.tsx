@@ -14,6 +14,7 @@ import {
   Eye,
   FileCode2,
   HardDrive,
+  Inbox,
   LayoutDashboard,
   Lock,
   LockOpen,
@@ -54,6 +55,7 @@ import {
   isAdminEmail,
   listCloudCompaniesForAdmin,
   listPrivateConfigurators,
+  listTallySubmissionsForAdmin,
   MODULE_SCOPE_LABELS,
   PrivateConfiguratorRule,
   PrivateModuleScope,
@@ -63,8 +65,10 @@ import {
   subscribeAdminCloudSync,
 } from "@/lib/adminConfig";
 import { AdminCloudStorageTab } from "./AdminCloudStorageTab";
+import { AdminTallySubmissionsTab } from "./AdminTallySubmissionsTab";
+import type { TallySubmissionRecord } from "@/lib/tallyWebhook";
 
-type AdminTab = "overview" | "configurators" | "companies" | "storage" | "system";
+type AdminTab = "overview" | "configurators" | "submissions" | "companies" | "storage" | "system";
 type ConfigFilter = "all" | "active" | "locked";
 
 interface HealthPayload {
@@ -172,6 +176,7 @@ export function AdminDashboardClient() {
   );
   const [configs, setConfigs] = useState<PrivateConfiguratorRule[]>([]);
   const [companies, setCompanies] = useState<CloudCompanySummary[]>([]);
+  const [submissions, setSubmissions] = useState<TallySubmissionRecord[]>([]);
   const [health, setHealth] = useState<HealthPayload | null>(null);
   const [healthError, setHealthError] = useState(false);
   const [syncMode, setSyncMode] = useState<"live" | "connecting" | "error">("connecting");
@@ -242,6 +247,7 @@ export function AdminDashboardClient() {
         listPrivateConfigurators(),
         listCloudCompaniesForAdmin(),
         getAppAccessSettings(),
+        listTallySubmissionsForAdmin().catch(() => []),
       ]),
       fetch("/api/health", { cache: "no-store" }).then(async (r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -250,10 +256,11 @@ export function AdminDashboardClient() {
     ]);
 
     if (dataRes.status === "fulfilled") {
-      const [cfgs, comps, settings] = dataRes.value;
+      const [cfgs, comps, settings, subs] = dataRes.value;
       setConfigs(cfgs);
       setCompanies(comps);
       setAccessSettings(settings);
+      setSubmissions(subs);
       setSyncMode("live");
       setLastSyncAt(new Date().toISOString());
     } else {
@@ -315,6 +322,11 @@ export function AdminDashboardClient() {
         onAccessSettings: (settings) => {
           if (!active) return;
           setAccessSettings(settings);
+          setSyncMode("live");
+        },
+        onSubmissions: (subs) => {
+          if (!active) return;
+          setSubmissions(subs);
           setSyncMode("live");
         },
         onSyncTick: (iso) => {
@@ -715,6 +727,12 @@ export function AdminDashboardClient() {
       label: "Konfiguratory",
       badge: configs.length,
       icon: <Sliders className="h-4 w-4" />,
+    },
+    {
+      id: "submissions",
+      label: "Zgłoszenia",
+      badge: submissions.filter((s) => s.status === "new").length || submissions.length,
+      icon: <Inbox className="h-4 w-4" />,
     },
     {
       id: "companies",
@@ -1774,7 +1792,16 @@ export function AdminDashboardClient() {
         </div>
       )}
 
-      {/* ==================== TAB 3: CLOUD COMPANIES ==================== */}
+      {/* ==================== TAB 3: TALLY SUBMISSIONS ==================== */}
+      {activeTab === "submissions" && (
+        <AdminTallySubmissionsTab
+          submissions={submissions}
+          onNotice={showNotice}
+          onError={(msg) => setErrorMsg(msg)}
+        />
+      )}
+
+      {/* ==================== TAB 4: CLOUD COMPANIES ==================== */}
       {activeTab === "companies" && (
         <section className="rounded-2xl border border-slate-200 border-l-4 border-l-emerald-600 bg-white p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
