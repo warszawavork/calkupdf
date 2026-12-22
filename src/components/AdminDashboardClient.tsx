@@ -38,11 +38,16 @@ import {
 } from "@/lib/firebase";
 import {
   AppAccessSettings,
+  buildTallyEmbedUrl,
   CloudCompanySummary,
   computeCloudStorageSummary,
+  CONFIGURATOR_CATEGORY_LABELS,
+  ConfiguratorCategory,
+  ConfiguratorEngine,
   DEFAULT_APP_ACCESS_SETTINGS,
   deleteCloudCompanyAsAdmin,
   deletePrivateConfigurator,
+  extractTallyFormId,
   FIRESTORE_SECURITY_RULES,
   FIRESTORE_SPARK_QUOTA_BYTES,
   getAppAccessSettings,
@@ -175,15 +180,21 @@ export function AdminDashboardClient() {
   // Filters
   const [configQuery, setConfigQuery] = useState("");
   const [configFilter, setConfigFilter] = useState<ConfigFilter>("all");
+  const [engineFilter, setEngineFilter] = useState<"all" | ConfiguratorEngine>("all");
   const [companyQuery, setCompanyQuery] = useState("");
 
-  // Inspect company modal
+  // Inspect company modal & live Tally preview modal
   const [selectedCompany, setSelectedCompany] = useState<CloudCompanySummary | null>(null);
+  const [previewTallyId, setPreviewTallyId] = useState<string | null>(null);
+  const [showTallyGuide, setShowTallyGuide] = useState(false);
 
   // Create / Edit configurator form state
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
   const [editingCreatedAt, setEditingCreatedAt] = useState<string | undefined>(undefined);
   const [slugTouched, setSlugTouched] = useState(false);
+  const [formEngine, setFormEngine] = useState<ConfiguratorEngine>("tally");
+  const [formCategory, setFormCategory] = useState<ConfiguratorCategory>("wyceny");
+  const [formTallyUrl, setFormTallyUrl] = useState("");
   const [formTitle, setFormTitle] = useState("");
   const [formSlug, setFormSlug] = useState("");
   const [formClientCompany, setFormClientCompany] = useState("");
@@ -363,22 +374,25 @@ export function AdminDashboardClient() {
   }, [configs, companies, storageSummary.totalBytes]);
 
   const parsedFormEmails = useMemo(() => parseEmailList(formEmails), [formEmails]);
+  const detectedTallyId = useMemo(() => extractTallyFormId(formTallyUrl), [formTallyUrl]);
 
   const filteredConfigs = useMemo(() => {
     const q = configQuery.trim().toLowerCase();
     return configs.filter((cfg) => {
       if (configFilter === "active" && !cfg.active) return false;
       if (configFilter === "locked" && cfg.active) return false;
+      if (engineFilter !== "all" && cfg.engine !== engineFilter) return false;
       if (!q) return true;
       return (
         cfg.title.toLowerCase().includes(q) ||
         cfg.slug.toLowerCase().includes(q) ||
         cfg.clientCompany.toLowerCase().includes(q) ||
+        cfg.tallyFormId.toLowerCase().includes(q) ||
         cfg.allowedEmails.some((e) => e.includes(q)) ||
         cfg.notes.toLowerCase().includes(q)
       );
     });
-  }, [configs, configQuery, configFilter]);
+  }, [configs, configQuery, configFilter, engineFilter]);
 
   const filteredCompanies = useMemo(() => {
     const q = companyQuery.trim().toLowerCase();
@@ -396,6 +410,9 @@ export function AdminDashboardClient() {
     setEditingRuleId(null);
     setEditingCreatedAt(undefined);
     setSlugTouched(false);
+    setFormEngine("tally");
+    setFormCategory("wyceny");
+    setFormTallyUrl("");
     setFormTitle("");
     setFormSlug("");
     setFormClientCompany("");
@@ -409,6 +426,9 @@ export function AdminDashboardClient() {
     setEditingRuleId(cfg.id);
     setEditingCreatedAt(cfg.createdAt || undefined);
     setSlugTouched(true);
+    setFormEngine(cfg.engine);
+    setFormCategory(cfg.category);
+    setFormTallyUrl(cfg.tallyUrl || cfg.tallyFormId || "");
     setFormTitle(cfg.title);
     setFormSlug(cfg.slug);
     setFormClientCompany(cfg.clientCompany);
@@ -424,6 +444,9 @@ export function AdminDashboardClient() {
     setEditingRuleId(null);
     setEditingCreatedAt(undefined);
     setSlugTouched(true);
+    setFormEngine("tally");
+    setFormCategory("wyceny");
+    setFormTallyUrl("");
     setFormTitle(`Konfigurator ${cleanName}`);
     setFormSlug(slugifyConfiguratorId(cleanName));
     setFormClientCompany(cleanName);
@@ -467,6 +490,12 @@ export function AdminDashboardClient() {
       setErrorMsg("Podaj nazwę konfiguratora oraz poprawny identyfikator (slug).");
       return;
     }
+    if (formEngine === "tally" && !detectedTallyId) {
+      setErrorMsg(
+        "Wklej poprawny link formularza Tally (np. https://tally.so/r/wxyz12) lub samo jego ID."
+      );
+      return;
+    }
     if (parsedFormEmails.length === 0) {
       setErrorMsg("Podaj co najmniej jeden poprawny adres e-mail Google klienta.");
       return;
@@ -482,6 +511,10 @@ export function AdminDashboardClient() {
         slug: cleanSlug,
         title: cleanTitle,
         clientCompany: formClientCompany.trim(),
+        engine: formEngine,
+        category: formCategory,
+        tallyUrl: formEngine === "tally" ? formTallyUrl.trim() : "",
+        tallyFormId: formEngine === "tally" ? detectedTallyId || "" : "",
         moduleScope: formScope,
         allowedEmails: parsedFormEmails,
         active: formActive,
@@ -1210,6 +1243,116 @@ export function AdminDashboardClient() {
             </div>
 
             <form onSubmit={handleSaveConfigurator} className="space-y-4">
+              {/* Step 1: Engine selector */}
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormEngine("tally");
+                    if (formCategory === "3d") setFormCategory("wyceny");
+                  }}
+                  className={`flex flex-col items-start gap-1 rounded-xl border-2 p-3.5 text-left transition-all cursor-pointer ${
+                    formEngine === "tally"
+                      ? "border-amber-500 bg-amber-50/70 shadow-xs"
+                      : "border-slate-200 bg-slate-50/50 hover:border-slate-300"
+                  }`}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="text-sm font-extrabold text-slate-950">
+                      Formularz Tally (Polecane)
+                    </span>
+                    <span className="rounded-full bg-slate-950 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                      Tally Engine
+                    </span>
+                  </div>
+                  <span className="text-xs text-slate-600">
+                    Tworzysz pytania i logikę w tally.so, a CalcuPDF chroni dostęp zamkiem Google.
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormEngine("builtin");
+                    setFormCategory("3d");
+                  }}
+                  className={`flex flex-col items-start gap-1 rounded-xl border-2 p-3.5 text-left transition-all cursor-pointer ${
+                    formEngine === "builtin"
+                      ? "border-indigo-600 bg-indigo-50/60 shadow-xs"
+                      : "border-slate-200 bg-slate-50/50 hover:border-slate-300"
+                  }`}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="text-sm font-extrabold text-slate-950">
+                      Wbudowany moduł 3D CalcuPDF
+                    </span>
+                    <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
+                      WebGL 3D
+                    </span>
+                  </div>
+                  <span className="text-xs text-slate-600">
+                    Kuchnie, okna, fotowoltaika lub wykończenie pod klucz z eksportem do oferty A4.
+                  </span>
+                </button>
+              </div>
+
+              {/* Tally URL input + hidden fields cheat sheet */}
+              {formEngine === "tally" && (
+                <div className="rounded-xl border border-amber-300/80 bg-amber-50/40 p-4 space-y-3">
+                  <div className="flex flex-wrap items-end gap-2.5">
+                    <div className="flex-1 min-w-[240px]">
+                      <label className={LABEL_CLS}>
+                        Link lub ID formularza Tally *{" "}
+                        {detectedTallyId ? (
+                          <span className="ml-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[10.5px] font-extrabold text-emerald-800">
+                            ✓ Wykryto ID: {detectedTallyId}
+                          </span>
+                        ) : formTallyUrl.trim() ? (
+                          <span className="ml-1 rounded-md bg-rose-100 px-2 py-0.5 text-[10.5px] font-extrabold text-rose-800">
+                            Nieprawidłowy link Tally
+                          </span>
+                        ) : null}
+                      </label>
+                      <input
+                        type="text"
+                        value={formTallyUrl}
+                        onChange={(e) => setFormTallyUrl(e.target.value)}
+                        placeholder="np. https://tally.so/r/wxyz12 lub samo ID wxyz12"
+                        className={`${INPUT_CLS} font-mono bg-white`}
+                        required
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!detectedTallyId}
+                      onClick={() => detectedTallyId && setPreviewTallyId(detectedTallyId)}
+                      className="inline-flex h-[42px] items-center gap-1.5 rounded-xl bg-slate-950 px-4 text-xs font-bold text-white hover:bg-amber-600 disabled:opacity-40 cursor-pointer"
+                    >
+                      <Eye className="h-4 w-4 text-amber-400" />
+                      Podgląd formularza
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-700">
+                    <span className="font-bold">Automatyczne ukryte pola przekazywane do Tally:</span>
+                    {["user_email", "company", "cfg_slug"].map((field) => (
+                      <button
+                        key={field}
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(field);
+                          showNotice(`Skopiowano nazwę ukrytego pola: ${field}`);
+                        }}
+                        className="rounded-md border border-amber-300 bg-white px-2 py-0.5 font-mono font-bold text-amber-950 hover:bg-amber-100 cursor-pointer"
+                        title="Kliknij, aby skopiować nazwę pola do Tally"
+                      >
+                        {field}
+                      </button>
+                    ))}
+                    <span className="text-slate-500">(kliknij, aby skopiować)</span>
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <label className={LABEL_CLS}>Nazwa konfiguratora *</label>
@@ -1251,7 +1394,26 @@ export function AdminDashboardClient() {
                   />
                 </div>
                 <div>
-                  <label className={LABEL_CLS}>Zakres modułu 3D</label>
+                  <label className={LABEL_CLS}>Kategoria / Folder</label>
+                  <select
+                    value={formCategory}
+                    onChange={(e) => setFormCategory(e.target.value as ConfiguratorCategory)}
+                    className={INPUT_CLS}
+                  >
+                    {(Object.keys(CONFIGURATOR_CATEGORY_LABELS) as ConfiguratorCategory[]).map(
+                      (key) => (
+                        <option key={key} value={key}>
+                          {CONFIGURATOR_CATEGORY_LABELS[key].pl}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+              </div>
+
+              {formEngine === "builtin" && (
+                <div className="max-w-sm">
+                  <label className={LABEL_CLS}>Zakres wbudowanego modułu 3D</label>
                   <select
                     value={formScope}
                     onChange={(e) => setFormScope(e.target.value as PrivateModuleScope)}
@@ -1264,7 +1426,7 @@ export function AdminDashboardClient() {
                     ))}
                   </select>
                 </div>
-              </div>
+              )}
 
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 <div>
@@ -1345,6 +1507,54 @@ export function AdminDashboardClient() {
             </form>
           </section>
 
+          {/* Collapsible 4-step Tally Setup Guide */}
+          <section className="rounded-2xl border border-amber-200 bg-amber-50/40 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowTallyGuide((v) => !v)}
+              className="flex w-full items-center justify-between px-5 py-3.5 text-left text-xs sm:text-sm font-extrabold text-amber-950 hover:bg-amber-100/50 cursor-pointer"
+            >
+              <span>📘 Ściągawka: Jak dobrze zorganizować nowy konfigurator w Tally (4 kroki)</span>
+              <span className="text-xs font-bold text-amber-700">
+                {showTallyGuide ? "Zwiń ▲" : "Rozwiń ▼"}
+              </span>
+            </button>
+            {showTallyGuide && (
+              <div className="grid grid-cols-1 gap-3 border-t border-amber-200/80 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
+                  <div className="font-extrabold text-slate-950">1. Utwórz w Tally.so</div>
+                  <p className="text-slate-600">
+                    Nazwij formularz wg schematu <code className="font-mono">Firma — Temat</code> (np.
+                    <em> Norvil — Wycena Domu</em>). Użyj logiki warunkowej i pól wyliczeniowych.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
+                  <div className="font-extrabold text-slate-950">2. Dodaj 3 ukryte pola</div>
+                  <p className="text-slate-600">
+                    Wpisz blok <code className="font-mono">/hidden</code> i dodaj:{" "}
+                    <code className="font-mono font-bold">user_email</code>,{" "}
+                    <code className="font-mono font-bold">company</code>,{" "}
+                    <code className="font-mono font-bold">cfg_slug</code>. CalcuPDF uzupełni je sam!
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
+                  <div className="font-extrabold text-slate-950">3. Podepnij tutaj w /admin</div>
+                  <p className="text-slate-600">
+                    Kliknij <strong>Publish → Copy link</strong> w Tally, wklej link powyżej, wybierz
+                    kategorię i wpisz uprawnione e-maile Google klienta.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
+                  <div className="font-extrabold text-slate-950">4. Zbieraj dane w 1 miejscu</div>
+                  <p className="text-slate-600">
+                    W Tally → <strong>Integrations</strong> podepnij Google Sheets lub e-mail — każde
+                    zgłoszenie klienta od razu zapisze się z jego adresem Google.
+                  </p>
+                </div>
+              </div>
+            )}
+          </section>
+
           {/* Search & filter bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="relative flex-1 min-w-[220px] max-w-md">
@@ -1353,12 +1563,33 @@ export function AdminDashboardClient() {
                 type="text"
                 value={configQuery}
                 onChange={(e) => setConfigQuery(e.target.value)}
-                placeholder="Szukaj po nazwie, firmie, slug lub e-mailu..."
+                placeholder="Szukaj po nazwie, firmie, slug, ID Tally lub e-mailu..."
                 className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs font-medium text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
               />
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "all", label: "Każdy silnik" },
+                  { id: "tally", label: "Tally" },
+                  { id: "builtin", label: "Moduł 3D" },
+                ] as const
+              ).map((ef) => (
+                <button
+                  key={ef.id}
+                  type="button"
+                  onClick={() => setEngineFilter(ef.id)}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
+                    engineFilter === ef.id
+                      ? "bg-amber-500 text-slate-950"
+                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  {ef.label}
+                </button>
+              ))}
+              <span className="mx-1 h-4 w-px bg-slate-200" />
               {(
                 [
                   { id: "all", label: `Wszystkie (${configs.length})` },
@@ -1415,13 +1646,34 @@ export function AdminDashboardClient() {
                             {cfg.active ? "● Aktywny" : "🔒 Zablokowany"}
                           </span>
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
                           <span className="font-bold text-indigo-700">
                             {cfg.clientCompany || "Klient B2B"}
                           </span>
                           <span className="text-slate-300">·</span>
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">
-                            {MODULE_SCOPE_LABELS[cfg.moduleScope].pl}
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${
+                              (
+                                CONFIGURATOR_CATEGORY_LABELS[cfg.category] ||
+                                CONFIGURATOR_CATEGORY_LABELS.inne
+                              ).colorCls
+                            }`}
+                          >
+                            {
+                              (
+                                CONFIGURATOR_CATEGORY_LABELS[cfg.category] ||
+                                CONFIGURATOR_CATEGORY_LABELS.inne
+                              ).pl
+                            }
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                              cfg.engine === "tally"
+                                ? "bg-slate-950 text-amber-300"
+                                : "bg-indigo-100 text-indigo-800"
+                            }`}
+                          >
+                            {cfg.engine === "tally" ? `Tally · ${cfg.tallyFormId}` : "Moduł 3D"}
                           </span>
                         </div>
                       </div>
@@ -1741,6 +1993,45 @@ export function AdminDashboardClient() {
               ))}
             </div>
           </section>
+        </div>
+      )}
+
+      {/* ==================== LIVE TALLY PREVIEW MODAL ==================== */}
+      {previewTallyId && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Podgląd formularza Tally"
+        >
+          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-950 px-5 py-3.5 text-white">
+              <div className="flex items-center gap-2">
+                <Eye className="h-4 w-4 text-amber-400" />
+                <span className="text-sm font-extrabold">
+                  Podgląd na żywo Tally: <code className="font-mono text-amber-300">{previewTallyId}</code>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewTallyId(null)}
+                className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4">
+              <iframe
+                src={buildTallyEmbedUrl(previewTallyId, {
+                  userEmail: user.email,
+                  company: formClientCompany || "Podgląd Admina",
+                  cfgSlug: formSlug || "preview",
+                })}
+                title={`Podgląd Tally ${previewTallyId}`}
+                className="h-[680px] w-full rounded-xl border-0"
+              />
+            </div>
+          </div>
         </div>
       )}
 

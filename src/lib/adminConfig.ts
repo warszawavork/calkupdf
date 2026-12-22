@@ -12,6 +12,41 @@ export function isAdminEmail(email?: string | null): boolean {
 
 export type PrivateModuleScope = "all" | "kitchen" | "windows" | "solar" | "turnkey";
 
+export type ConfiguratorEngine = "tally" | "builtin";
+
+export type ConfiguratorCategory = "domy" | "wyceny" | "brief" | "3d" | "inne";
+
+export const CONFIGURATOR_CATEGORY_LABELS: Record<
+  ConfiguratorCategory,
+  { pl: string; en: string; colorCls: string }
+> = {
+  domy: {
+    pl: "Domy i Budowa",
+    en: "Houses & Construction",
+    colorCls: "bg-amber-100 text-amber-900 border-amber-200",
+  },
+  wyceny: {
+    pl: "Wyceny i Oferty",
+    en: "Quotes & Pricing",
+    colorCls: "bg-emerald-100 text-emerald-900 border-emerald-200",
+  },
+  brief: {
+    pl: "Brief / Ankieta Klienta",
+    en: "Client Brief / Form",
+    colorCls: "bg-sky-100 text-sky-900 border-sky-200",
+  },
+  "3d": {
+    pl: "Konfigurator 3D",
+    en: "3D Configurator",
+    colorCls: "bg-indigo-100 text-indigo-900 border-indigo-200",
+  },
+  inne: {
+    pl: "Inne / Dedykowany",
+    en: "Custom / Other",
+    colorCls: "bg-slate-100 text-slate-800 border-slate-200",
+  },
+};
+
 export const MODULE_SCOPE_LABELS: Record<PrivateModuleScope, { pl: string; en: string }> = {
   all: { pl: "Wszystkie moduły 3D (4)", en: "All 3D Modules (4)" },
   kitchen: { pl: "Kuchnie i Meble 3D", en: "Custom Kitchens 3D" },
@@ -20,11 +55,48 @@ export const MODULE_SCOPE_LABELS: Record<PrivateModuleScope, { pl: string; en: s
   turnkey: { pl: "Wykończenie Pod Klucz", en: "Turnkey Interiors 3D" },
 };
 
+/**
+ * Extracts a clean Tally form ID from a share link, embed URL, or raw ID.
+ * Examples:
+ * - "https://tally.so/r/wxyz12" -> "wxyz12"
+ * - "https://tally.so/embed/wxyz12?alignLeft=1" -> "wxyz12"
+ * - "wxyz12" -> "wxyz12"
+ */
+export function extractTallyFormId(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const urlMatch = trimmed.match(/tally\.so\/(?:r|embed|forms)\/([a-zA-Z0-9_-]{4,32})/i);
+  if (urlMatch?.[1]) return urlMatch[1];
+  const rawMatch = trimmed.match(/^([a-zA-Z0-9_-]{4,32})$/);
+  if (rawMatch?.[1]) return rawMatch[1];
+  return null;
+}
+
+export function buildTallyEmbedUrl(
+  formId: string,
+  params?: { userEmail?: string | null; company?: string | null; cfgSlug?: string | null }
+): string {
+  const url = new URL(`https://tally.so/embed/${encodeURIComponent(formId)}`);
+  url.searchParams.set("alignLeft", "1");
+  url.searchParams.set("hideTitle", "1");
+  url.searchParams.set("transparentBackground", "1");
+  url.searchParams.set("dynamicHeight", "1");
+  url.searchParams.set("source", "calcupdf");
+  if (params?.userEmail) url.searchParams.set("user_email", params.userEmail.trim().toLowerCase());
+  if (params?.company) url.searchParams.set("company", params.company.trim());
+  if (params?.cfgSlug) url.searchParams.set("cfg_slug", params.cfgSlug.trim());
+  return url.toString();
+}
+
 export interface PrivateConfiguratorRule {
   id: string;
   slug: string;
   title: string;
   clientCompany: string;
+  engine: ConfiguratorEngine;
+  category: ConfiguratorCategory;
+  tallyUrl: string;
+  tallyFormId: string;
   moduleScope: PrivateModuleScope;
   allowedEmails: string[];
   active: boolean;
@@ -159,12 +231,32 @@ function normalizeScope(val: unknown): PrivateModuleScope {
   return "all";
 }
 
+function normalizeEngine(val: unknown, tallyFormId: string): ConfiguratorEngine {
+  if (val === "tally" || val === "builtin") return val;
+  return tallyFormId ? "tally" : "builtin";
+}
+
+function normalizeCategory(val: unknown, engine: ConfiguratorEngine): ConfiguratorCategory {
+  if (val === "domy" || val === "wyceny" || val === "brief" || val === "3d" || val === "inne") {
+    return val;
+  }
+  return engine === "builtin" ? "3d" : "wyceny";
+}
+
 function parseRuleDoc(id: string, d: Record<string, unknown>): PrivateConfiguratorRule {
+  const rawTallyUrl = String(d.tallyUrl || "");
+  const rawFormId = String(d.tallyFormId || "");
+  const tallyFormId = extractTallyFormId(rawFormId || rawTallyUrl) || "";
+  const engine = normalizeEngine(d.engine, tallyFormId);
   return {
     id,
     slug: String(d.slug || id),
     title: String(d.title || "Konfigurator prywatny"),
     clientCompany: String(d.clientCompany || ""),
+    engine,
+    category: normalizeCategory(d.category, engine),
+    tallyUrl: rawTallyUrl || (tallyFormId ? `https://tally.so/r/${tallyFormId}` : ""),
+    tallyFormId,
     moduleScope: normalizeScope(d.moduleScope),
     allowedEmails: Array.isArray(d.allowedEmails)
       ? Array.from(
@@ -222,7 +314,11 @@ export async function getUserAllowedConfigurators(
 }
 
 export async function savePrivateConfigurator(
-  rule: Omit<PrivateConfiguratorRule, "createdAt" | "updatedAt"> & {
+  rule: Omit<PrivateConfiguratorRule, "createdAt" | "updatedAt" | "engine" | "category" | "tallyUrl" | "tallyFormId"> & {
+    engine?: ConfiguratorEngine;
+    category?: ConfiguratorCategory;
+    tallyUrl?: string;
+    tallyFormId?: string;
     createdAt?: string;
     updatedAt?: string;
   }
@@ -232,11 +328,21 @@ export async function savePrivateConfigurator(
   const { doc, setDoc } = await import("firebase/firestore");
   const cleanId = slugifyConfiguratorId(rule.slug || rule.id || rule.title) || `cfg-${Date.now()}`;
   const now = new Date().toISOString();
+  const tallyFormId = extractTallyFormId(rule.tallyFormId || rule.tallyUrl || "") || "";
+  const engine = normalizeEngine(rule.engine, tallyFormId);
+  const category = normalizeCategory(rule.category, engine);
   const payload: PrivateConfiguratorRule = {
     id: cleanId,
     slug: cleanId,
     title: rule.title.trim(),
     clientCompany: rule.clientCompany.trim(),
+    engine,
+    category,
+    tallyUrl:
+      engine === "tally"
+        ? (rule.tallyUrl || "").trim() || (tallyFormId ? `https://tally.so/r/${tallyFormId}` : "")
+        : "",
+    tallyFormId: engine === "tally" ? tallyFormId : "",
     moduleScope: normalizeScope(rule.moduleScope),
     allowedEmails: Array.from(
       new Set(rule.allowedEmails.map((e) => e.trim().toLowerCase()).filter(Boolean))
