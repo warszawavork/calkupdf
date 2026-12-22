@@ -4,6 +4,7 @@ import {
   computeInvoiceSummary,
   getInvoiceComplianceIssues,
   incrementInvoiceDocNumber,
+  validateAnyIban,
   validateNip,
   validatePolishIban,
 } from "./invoiceMath";
@@ -72,6 +73,17 @@ describe("validateNip", () => {
     assert.equal(validateNip("PL1234563218").valid, true);
     assert.equal(validateNip("DE123456789").valid, true);
     assert.equal(validateNip("DE123456789").isForeignEuVat, true);
+    assert.equal(validateNip("GB123456789").valid, true);
+    assert.equal(validateNip("GB123456789").isForeignEuVat, false);
+    assert.equal(validateNip("CHE-123.456.789").valid, true);
+    assert.equal(validateNip("US123456789").valid, true);
+  });
+
+  it("validates international ISO 13616 IBANs via mod-97", () => {
+    assert.equal(validateAnyIban("DE89 3704 0044 0532 0130 00").valid, true);
+    assert.equal(validateAnyIban("GB29 NWBK 6016 1331 9268 19").valid, true);
+    assert.equal(validateAnyIban("CH93 0076 2011 6238 5295 7").valid, true);
+    assert.equal(validateAnyIban("DE89 3704 0044 0532 0130 99").valid, false);
   });
 
   it("rejects malformed or wrong-checksum Polish NIPs", () => {

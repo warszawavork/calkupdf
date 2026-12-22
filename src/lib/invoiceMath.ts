@@ -115,6 +115,10 @@ export function parseEuVatId(raw: string): ParsedEuVatId {
  * Accepts optional "PL" prefix, hyphens, or spaces.
  * Foreign EU VAT numbers (e.g. DE..., FR...) validate prefix against official EU/XI member states.
  */
+export const GLOBAL_TAX_ID_PREFIXES = [
+  "GB", "CH", "NO", "US", "CA", "AU", "NZ", "JP", "SG", "UA", "TR",
+] as const;
+
 export function validateNip(raw: string): {
   valid: boolean;
   isForeignEuVat: boolean;
@@ -125,17 +129,25 @@ export function validateNip(raw: string): {
     return { valid: false, isForeignEuVat: false, reason: "Brak numeru NIP" };
   }
 
-  // Foreign EU VAT ID (non-PL 2-letter prefix)
+  // Swiss UID (CHE-123.456.789)
+  if (/^CHE[0-9.]{9,12}(MWST|TVA|IVA)?$/.test(cleaned)) {
+    return { valid: true, isForeignEuVat: false };
+  }
+
+  // Foreign EU / Global Tax ID (non-PL 2-letter prefix)
   if (/^[A-Z]{2}[A-Z0-9]{4,}$/.test(cleaned) && !cleaned.startsWith("PL")) {
     const parsed = parseEuVatId(cleaned);
-    if (!parsed.isValidEuPrefix) {
-      return {
-        valid: false,
-        isForeignEuVat: true,
-        reason: `Nieznany prefiks VAT-UE („${parsed.countryCode}”) — np. DE, FR, NL, CZ, SK`,
-      };
+    if (parsed.isValidEuPrefix) {
+      return { valid: true, isForeignEuVat: true };
     }
-    return { valid: true, isForeignEuVat: true };
+    if ((GLOBAL_TAX_ID_PREFIXES as readonly string[]).includes(parsed.countryCode)) {
+      return { valid: true, isForeignEuVat: false };
+    }
+    return {
+      valid: false,
+      isForeignEuVat: true,
+      reason: `Nieznany prefiks VAT-UE („${parsed.countryCode}”) — np. DE, FR, NL, CZ, SK, GB, CH, US`,
+    };
   }
 
   const digits = cleaned.startsWith("PL") ? cleaned.slice(2) : cleaned;
@@ -208,6 +220,52 @@ export function validatePolishIban(raw: string): {
     };
   }
 
+  return { valid: true, isPlaceholder: false };
+}
+
+/**
+ * Validates any ISO 13616 IBAN (15–34 alphanumeric chars, mod-97 = 1).
+ * Delegates Polish accounts (or bare 26-digit NRB) to validatePolishIban so existing PL messages remain exact.
+ */
+export function validateAnyIban(raw: string): {
+  valid: boolean;
+  isPlaceholder: boolean;
+  reason?: string;
+} {
+  const cleaned = raw.trim().toUpperCase().replace(/[\s-]/g, "");
+  if (!cleaned) {
+    return { valid: false, isPlaceholder: false, reason: "Brak numeru rachunku" };
+  }
+  if (cleaned.startsWith("PL") || /^\d{26}$/.test(cleaned)) {
+    return validatePolishIban(raw);
+  }
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(cleaned)) {
+    return {
+      valid: false,
+      isPlaceholder: false,
+      reason: "Nieprawidłowy format IBAN (np. PL..., DE..., NL..., GB..., CH...)",
+    };
+  }
+  const rearranged = `${cleaned.slice(4)}${cleaned.slice(0, 4)}`;
+  let remainder = 0;
+  for (let i = 0; i < rearranged.length; i++) {
+    const code = rearranged.charCodeAt(i);
+    if (code >= 48 && code <= 57) {
+      remainder = (remainder * 10 + (code - 48)) % 97;
+    } else if (code >= 65 && code <= 90) {
+      const val = code - 55; // A=10..Z=35
+      remainder = (remainder * 100 + val) % 97;
+    } else {
+      return { valid: false, isPlaceholder: false, reason: "Niedozwolony znak w numerze IBAN" };
+    }
+  }
+  if (remainder !== 1) {
+    return {
+      valid: false,
+      isPlaceholder: false,
+      reason: "Nieprawidłowa suma kontrolna IBAN (sprawdź cyfry)",
+    };
+  }
   return { valid: true, isPlaceholder: false };
 }
 
@@ -551,7 +609,7 @@ export function getInvoiceComplianceIssues(
   }
 
   if (data.bankAccount.trim()) {
-    const ibanCheck = validatePolishIban(data.bankAccount);
+    const ibanCheck = validateAnyIban(data.bankAccount);
     if (!ibanCheck.valid && !ibanCheck.isPlaceholder) {
       issues.push({
         level: "warning",

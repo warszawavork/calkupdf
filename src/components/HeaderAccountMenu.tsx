@@ -269,7 +269,7 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-11 z-50 w-[300px] sm:w-[320px] rounded-2xl border border-slate-200/95 bg-white p-3 shadow-[0_20px_50px_-15px_rgba(15,23,42,0.28)]">
+        <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:absolute sm:right-0 sm:top-11 z-50 sm:w-[320px] max-h-[82vh] overflow-y-auto rounded-2xl border border-slate-200/95 bg-white p-3 shadow-[0_20px_50px_-15px_rgba(15,23,42,0.28)]">
           {/* Account Status Header (Google Firebase Auth + Guest Mode) */}
           <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2.5 space-y-2">
             <div className="flex items-center justify-between gap-2">

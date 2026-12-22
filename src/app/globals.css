@@ -912,6 +912,11 @@ summary:focus-visible,
 
 /* Global CalcuPDF Form Readability & Focus Standard (applies across all generators & calculators) */
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
   input[type="text"],
   input[type="number"],
   input[type="date"],
@@ -922,6 +927,30 @@ summary:focus-visible,
     font-weight: 500;
     color: #0f172a;
   }
+}
+
+/* Prevent iOS Safari auto-zoom on form field focus (<16px) & improve mobile horizontal strips */
+@media (max-width: 767px) {
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="search"],
+  input[type="password"],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Moje Biurko: Accessibility Large Icons Mode (A+) */

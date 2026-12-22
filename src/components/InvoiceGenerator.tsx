@@ -158,9 +158,9 @@ const INPUT_SM_CLS =
   "w-full rounded-lg border border-slate-300/90 bg-slate-50/75 px-2.5 py-2 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:bg-white focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20";
 const LABEL_CLS = "mb-1.5 block text-[12.5px] font-bold tracking-tight text-slate-700";
 const CARD_CLS =
-  "rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-5 shadow-xs card-3d";
+  "rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-3.5 sm:p-5 shadow-xs card-3d";
 const SIDE_CARD_CLS =
-  "rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-4 shadow-xs card-3d";
+  "rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-3.5 sm:p-4 shadow-xs card-3d";
 const SECTION_HEADING_CLS =
   "flex items-center gap-2.5 text-base font-bold tracking-tight text-slate-900 dark:text-[#F6F5F2]";
 
@@ -1342,7 +1342,7 @@ export function InvoiceGenerator({
   return (
     <div className="w-full">
       <div className="relative">
-        <div className="mx-auto max-w-[1440px] px-4 pt-3 pb-6 sm:px-6">
+        <div className="mx-auto max-w-[1440px] px-3 pt-3 pb-28 sm:px-6 lg:pb-10">
           {uiError && (
             <div
               role="alert"
@@ -1529,7 +1529,7 @@ export function InvoiceGenerator({
                   disabled={!canUndo}
                   title="Cofnij (Ctrl+Z)"
                   aria-label="Cofnij"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-600 dark:text-[#C5CDD9] hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+                  className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md text-slate-600 dark:text-[#C5CDD9] hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-35 touch-manipulation cursor-pointer"
                 >
                   <Undo2 className="h-3.5 w-3.5" />
                 </button>
@@ -1539,7 +1539,7 @@ export function InvoiceGenerator({
                   disabled={!canRedo}
                   title="Ponów (Ctrl+Y)"
                   aria-label="Ponów"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-600 dark:text-[#C5CDD9] hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+                  className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md text-slate-600 dark:text-[#C5CDD9] hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-35 touch-manipulation cursor-pointer"
                 >
                   <Redo2 className="h-3.5 w-3.5" />
                 </button>
@@ -1553,7 +1553,7 @@ export function InvoiceGenerator({
                     type="button"
                     onClick={() => handleConvertDocument("correction-invoice")}
                     title="Wystaw Fakturę Korygującą (art. 106j) na podstawie bieżącej faktury"
-                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100 transition-colors cursor-pointer"
+                    className="inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100 transition-colors touch-manipulation cursor-pointer"
                   >
                     Wystaw korektę VAT
                   </button>
@@ -1564,7 +1564,7 @@ export function InvoiceGenerator({
                   type="button"
                   onClick={() => handleConvertDocument("proforma")}
                   title="Utwórz Fakturę Pro Forma na podstawie bieżących pozycji"
-                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100 transition-colors cursor-pointer"
+                  className="inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100 transition-colors touch-manipulation cursor-pointer"
                 >
                   Utwórz Pro Formę
                 </button>
@@ -1575,7 +1575,7 @@ export function InvoiceGenerator({
                   type="button"
                   onClick={() => handleConvertDocument("vat-invoice")}
                   title="Zamień tę Pro Formę na pełną Fakturę VAT (1 klik)"
-                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100 transition-colors cursor-pointer"
+                  className="inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100 transition-colors touch-manipulation cursor-pointer"
                 >
                   Zamień na Fakturę VAT
                 </button>

@@ -539,8 +539,19 @@ export const InvoicePreviewA4 = memo(
               {typeof data.advanceBeforeGross === "number" && data.advanceBeforeGross > 0 && (
                 <>
                   {" · "}
-                  <strong>Kwota przed korektą:</strong>{" "}
+                  <strong>
+                    {data.bilingualPlEn ? "Przed korektą / Before:" : "Kwota przed korektą:"}
+                  </strong>{" "}
                   {formatInvoiceMoney(data.advanceBeforeGross, data.currency)}
+                  {" · "}
+                  <strong>
+                    {data.bilingualPlEn ? "Różnica / Diff:" : "Różnica (po − przed):"}
+                  </strong>{" "}
+                  {(() => {
+                    const diff = Math.round((summary.totalGross - data.advanceBeforeGross) * 100) / 100;
+                    const prefix = diff > 0 ? "+" : "";
+                    return `${prefix}${formatInvoiceMoney(diff, data.currency)}`;
+                  })()}
                 </>
               )}
             </div>

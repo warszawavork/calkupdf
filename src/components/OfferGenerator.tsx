@@ -992,7 +992,7 @@ export function OfferGenerator({
     <div className="w-full">
       {/* Editor Workspace + Full-Width Sticky Bottom Action Dock */}
       <div className="relative">
-      <div className="mx-auto max-w-[1440px] px-4 pt-3 pb-20 lg:pb-10 sm:px-6">
+      <div className="mx-auto max-w-[1440px] px-3 pt-3 pb-28 lg:pb-10 sm:px-6">
       {uiError && (
         <div
           role="alert"

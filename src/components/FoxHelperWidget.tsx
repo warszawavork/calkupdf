@@ -200,15 +200,15 @@ export function FoxHelperWidget() {
   return (
     <div
       data-fox-widget
-      className={`fixed right-4 z-40 print:hidden sm:right-5 ${
-        hasFullWidthDock ? "bottom-20 sm:bottom-20" : "bottom-5"
+      className={`fixed right-3 z-40 print:hidden sm:right-5 ${
+        hasFullWidthDock ? "bottom-[76px] lg:bottom-5" : "bottom-4 sm:bottom-5"
       }`}
     >
       {open && (
         <div
           role="dialog"
           aria-label={pl ? "Lisek AI — Pomocnik" : "Fox AI Helper"}
-          className="mb-3 flex h-[520px] max-h-[75vh] w-[340px] sm:w-[380px] flex-col overflow-hidden rounded-3xl border border-white/60 dark:border-white/12 bg-white/95 dark:bg-[#10141B]/95 shadow-2xl ring-1 ring-slate-900/5 dark:ring-[#DFA44C]/20 backdrop-blur-xl animate-fade-in"
+          className="mb-3 flex h-[500px] max-h-[72vh] w-[calc(100vw-1.5rem)] max-w-[380px] flex-col overflow-hidden rounded-3xl border border-white/60 dark:border-white/12 bg-white/95 dark:bg-[#10141B]/95 shadow-2xl ring-1 ring-slate-900/5 dark:ring-[#DFA44C]/20 backdrop-blur-xl animate-fade-in"
         >
           <div className="flex items-center justify-between bg-gradient-to-r from-slate-950 via-slate-900 to-amber-900 dark:from-[#12161F] dark:via-[#141822] dark:to-[#241B10] px-4 py-3 text-white border-b border-transparent dark:border-white/[0.07]">
             <div className="flex items-center gap-2.5">

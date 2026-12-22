@@ -93,7 +93,7 @@ export function SiteNavbar() {
         aria-hidden="true"
         className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-amber-500/40 to-transparent dark:via-[#DFA44C]/45"
       />
-      <div className="mx-auto flex h-16 sm:h-[72px] max-w-[1440px] items-center justify-between gap-3 lg:gap-5 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 sm:h-[72px] max-w-[1440px] items-center justify-between gap-2 sm:gap-3 lg:gap-5 px-3 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2.5 text-left group shrink-0">
           <FoxLogo className="h-9 w-9 sm:h-10 sm:w-10 transition-transform duration-200 group-hover:scale-[1.03]" />
           <span className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-950 whitespace-nowrap shrink-0">
@@ -172,10 +172,10 @@ export function SiteNavbar() {
       </div>
 
       {/* Unified Mobile Navigation Bar */}
-      <div className="flex md:hidden border-t border-slate-100 bg-white/95 dark:border-white/[0.06] dark:bg-[#0B0E14]/95 px-1.5 py-1.5 justify-between gap-0.5">
+      <div className="flex md:hidden border-t border-slate-100 bg-white/95 dark:border-white/[0.06] dark:bg-[#0B0E14]/95 px-2 py-1.5 items-center gap-1 overflow-x-auto no-scrollbar">
         <Link
           href="/"
-          className={`flex-1 text-center rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold whitespace-nowrap ${
+          className={`inline-flex min-h-[36px] flex-1 items-center justify-center rounded-lg px-2 py-1.5 text-[11px] tracking-tight font-semibold whitespace-nowrap touch-manipulation ${
             isHome
               ? "bg-slate-950 text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
               : "text-slate-600 dark:text-[#A7B1C2]"
@@ -185,13 +185,13 @@ export function SiteNavbar() {
         </Link>
         <Link
           href="/#moje-biurko"
-          className="flex-1 text-center rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold text-slate-600 hover:text-slate-950 dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7] whitespace-nowrap"
+          className="inline-flex min-h-[36px] flex-1 items-center justify-center rounded-lg px-2 py-1.5 text-[11px] tracking-tight font-semibold text-slate-600 hover:text-slate-950 dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7] whitespace-nowrap touch-manipulation"
         >
           {lang === "pl" ? "Biurko" : "Desk"}
         </Link>
         <Link
           href="/#generatory-dokumentow"
-          className={`flex-1 text-center rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold whitespace-nowrap ${
+          className={`inline-flex min-h-[36px] flex-1 items-center justify-center rounded-lg px-2 py-1.5 text-[11px] tracking-tight font-semibold whitespace-nowrap touch-manipulation ${
             isDocs
               ? "bg-slate-950 text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
               : "text-slate-600 dark:text-[#A7B1C2]"
@@ -201,7 +201,7 @@ export function SiteNavbar() {
         </Link>
         <Link
           href="/#kalkulatory-sekcja"
-          className={`flex-1 text-center rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold whitespace-nowrap ${
+          className={`inline-flex min-h-[36px] flex-1 items-center justify-center rounded-lg px-2 py-1.5 text-[11px] tracking-tight font-semibold whitespace-nowrap touch-manipulation ${
             isCalcs
               ? "bg-slate-950 text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
               : "text-slate-600 dark:text-[#A7B1C2]"
@@ -212,7 +212,7 @@ export function SiteNavbar() {
         {signedIn && (
           <Link
             href="/konfiguratory"
-            className={`flex-1 text-center rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold whitespace-nowrap ${
+            className={`inline-flex min-h-[36px] flex-1 items-center justify-center rounded-lg px-2 py-1.5 text-[11px] tracking-tight font-semibold whitespace-nowrap touch-manipulation ${
               isConfigurators
                 ? "bg-slate-950 text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
                 : "text-slate-600 dark:text-[#A7B1C2]"
@@ -223,7 +223,7 @@ export function SiteNavbar() {
         )}
         <Link
           href="/blog"
-          className={`flex-1 text-center rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold whitespace-nowrap ${
+          className={`inline-flex min-h-[36px] flex-1 items-center justify-center rounded-lg px-2 py-1.5 text-[11px] tracking-tight font-semibold whitespace-nowrap touch-manipulation ${
             isBlog
               ? "bg-slate-950 text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
               : "text-slate-600 dark:text-[#A7B1C2]"
