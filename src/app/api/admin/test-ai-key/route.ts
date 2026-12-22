@@ -9,7 +9,7 @@ import {
   sanitizeSingleLine,
 } from "@/lib/apiSecurity";
 
-type AiProvider = "gemini" | "groq" | "openai" | "openrouter" | "anthropic" | "custom" | "telegram";
+type AiProvider = "gemini" | "groq" | "openai" | "openrouter" | "anthropic" | "custom" | "telegram" | "telegram_webhook";
 
 const TEST_LIMIT = 20;
 
@@ -67,13 +67,51 @@ export async function POST(req: Request) {
   }
 
   const providerRaw = sanitizeSingleLine(parsed.data.provider, 24).toLowerCase() as AiProvider;
-  const allowed: AiProvider[] = ["gemini", "groq", "openai", "openrouter", "anthropic", "custom", "telegram"];
+  const allowed: AiProvider[] = ["gemini", "groq", "openai", "openrouter", "anthropic", "custom", "telegram", "telegram_webhook"];
   const provider: AiProvider = allowed.includes(providerRaw) ? providerRaw : "gemini";
   const useServerEnv = parsed.data.useServerEnv === true;
   const customKey = sanitizeSingleLine(parsed.data.apiKey, 256);
   const customChatId = sanitizeSingleLine(parsed.data.chatId, 64);
   const modelInput = sanitizeSingleLine(parsed.data.model, 80);
   const baseUrlInput = sanitizeSingleLine(parsed.data.baseUrl, 200);
+
+  if (provider === "telegram_webhook") {
+    const tgToken = (!useServerEnv && customKey) ? customKey : (process.env.TELEGRAM_BOT_TOKEN?.trim() || "");
+    if (!tgToken) {
+      return NextResponse.json(
+        { ok: false, provider, error: "Brak TELEGRAM_BOT_TOKEN w Cloudflare Env.", requestId },
+        { status: 400, headers }
+      );
+    }
+    const webhookUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://calcupdf.com"}/api/telegram-webhook`;
+    const started = Date.now();
+    try {
+      const setRes = await fetch(`https://api.telegram.org/bot${tgToken}/setWebhook`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: webhookUrl, allowed_updates: ["message"] }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      const setJson = (await setRes.json()) as { ok?: boolean; description?: string };
+      const latencyMs = Date.now() - started;
+      return NextResponse.json(
+        {
+          ok: Boolean(setJson.ok),
+          provider,
+          latencyMs,
+          reply: setJson.ok ? `Webhook podpięty: ${webhookUrl}` : undefined,
+          error: setJson.ok ? undefined : (setJson.description || "Błąd setWebhook"),
+          requestId,
+        },
+        { status: 200, headers }
+      );
+    } catch (err) {
+      return NextResponse.json(
+        { ok: false, provider, latencyMs: Date.now() - started, error: err instanceof Error ? err.message : "Timeout", requestId },
+        { status: 200, headers }
+      );
+    }
+  }
 
   if (provider === "telegram") {
     const tgToken = (!useServerEnv && customKey) ? customKey : (process.env.TELEGRAM_BOT_TOKEN?.trim() || "");
@@ -127,7 +165,7 @@ export async function POST(req: Request) {
   let source: "env" | "custom" = "custom";
 
   if (useServerEnv || !key) {
-    const envMap: Record<Exclude<AiProvider, "telegram">, string | undefined> = {
+    const envMap: Record<Exclude<AiProvider, "telegram" | "telegram_webhook">, string | undefined> = {
       gemini: process.env.GEMINI_API_KEY,
       groq: process.env.GROQ_API_KEY,
       openai: process.env.OPENAI_API_KEY,

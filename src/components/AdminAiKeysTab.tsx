@@ -125,7 +125,44 @@ export function AdminAiKeysTab() {
   const [tgToken, setTgToken] = useState("");
   const [tgChatId, setTgChatId] = useState("");
   const [testingTg, setTestingTg] = useState(false);
+  const [bindingWebhook, setBindingWebhook] = useState(false);
   const [tgResult, setTgResult] = useState<TestResult | null>(null);
+
+  const handleBindTelegramWebhook = async () => {
+    setBindingWebhook(true);
+    try {
+      const res = await fetch("/api/admin/test-ai-key", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: "telegram_webhook",
+          apiKey: tgToken.trim() || undefined,
+          useServerEnv: !tgToken.trim(),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        latencyMs?: number;
+        reply?: string;
+        error?: string;
+      };
+      setTgResult({
+        ok: Boolean(data.ok),
+        latencyMs: data.latencyMs,
+        reply: data.reply,
+        error: data.error,
+        checkedAt: new Date().toLocaleTimeString("pl-PL"),
+      });
+    } catch (err) {
+      setTgResult({
+        ok: false,
+        error: err instanceof Error ? err.message : "Błąd sieci",
+        checkedAt: new Date().toLocaleTimeString("pl-PL"),
+      });
+    } finally {
+      setBindingWebhook(false);
+    }
+  };
 
   const handleTestTelegram = async () => {
     setTestingTg(true);
@@ -631,15 +668,26 @@ export function AdminAiKeysTab() {
                 <code className="font-mono font-bold text-slate-700">TELEGRAM_CHAT_ID</code>
               </p>
             </div>
-            <button
-              type="button"
-              disabled={testingTg}
-              onClick={() => void handleTestTelegram()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-sky-700 disabled:opacity-60"
-            >
-              {testingTg ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-              <span>{testingTg ? "Wysyłam..." : "Wyślij test na Telegram"}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={bindingWebhook}
+                onClick={() => void handleBindTelegramWebhook()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-amber-600 disabled:opacity-60"
+              >
+                {bindingWebhook ? <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" /> : <CheckCircle2 className="h-3.5 w-3.5 text-amber-400" />}
+                <span>{bindingWebhook ? "Podpinam..." : "Podepnij Webhook (Reply)"}</span>
+              </button>
+              <button
+                type="button"
+                disabled={testingTg}
+                onClick={() => void handleTestTelegram()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-sky-700 disabled:opacity-60"
+              >
+                {testingTg ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                <span>{testingTg ? "Wysyłam..." : "Wyślij test na Telegram"}</span>
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
