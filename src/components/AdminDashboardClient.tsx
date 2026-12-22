@@ -192,6 +192,7 @@ export function AdminDashboardClient() {
   const [selectedCompany, setSelectedCompany] = useState<CloudCompanySummary | null>(null);
   const [previewTallyId, setPreviewTallyId] = useState<string | null>(null);
   const [showTallyGuide, setShowTallyGuide] = useState(false);
+  const [checkEmailInput, setCheckEmailInput] = useState("");
 
   // Create / Edit configurator form state
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
@@ -1523,6 +1524,87 @@ export function AdminDashboardClient() {
                 </div>
               </div>
             </form>
+          </section>
+
+          {/* Quick Client Email Access Simulator */}
+          <section className="rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 bg-white p-4 sm:p-5 shadow-xs space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-950">
+                  Sprawdź dostęp dla konkretnego e-maila Google
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Wpisz adres klienta, aby natychmiast sprawdzić, które konfiguratory zobaczy po
+                  zalogowaniu na <code className="font-mono">/konfiguratory</code>.
+                </p>
+              </div>
+              <div className="relative w-full sm:w-80">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="email"
+                  value={checkEmailInput}
+                  onChange={(e) => setCheckEmailInput(e.target.value)}
+                  placeholder="np. klient@gmail.com"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pl-9 pr-8 text-xs font-semibold text-slate-900 focus:bg-white focus:border-slate-900 focus:outline-none"
+                />
+                {checkEmailInput && (
+                  <button
+                    type="button"
+                    onClick={() => setCheckEmailInput("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {checkEmailInput.trim().includes("@") && (() => {
+              const target = checkEmailInput.trim().toLowerCase();
+              const isTargetAdmin = isAdminEmail(target);
+              const activeMatches = isTargetAdmin
+                ? configs
+                : configs.filter((c) => c.active && c.allowedEmails.includes(target));
+              const lockedMatches = isTargetAdmin
+                ? []
+                : configs.filter((c) => !c.active && c.allowedEmails.includes(target));
+
+              return (
+                <div
+                  className={`rounded-xl border p-3.5 text-xs space-y-2 ${
+                    activeMatches.length > 0
+                      ? "border-emerald-200 bg-emerald-50/70 text-emerald-950"
+                      : "border-amber-200 bg-amber-50/70 text-amber-950"
+                  }`}
+                >
+                  <div className="font-extrabold">
+                    {isTargetAdmin
+                      ? `👑 Konto Administratora (${target}) — widzi wszystkie konfiguratory (${configs.length}).`
+                      : activeMatches.length > 0
+                        ? `✓ ${target} zobaczy ${activeMatches.length} aktywny(ch) konfigurator(ów):`
+                        : `🔒 ${target} nie ma obecnie dostępu do żadnego aktywnego konfiguratora.`}
+                  </div>
+                  {activeMatches.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeMatches.map((m) => (
+                        <span
+                          key={m.id}
+                          className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 font-bold text-emerald-900"
+                        >
+                          {m.title} ({m.engine === "tally" ? "Tally" : "3D"})
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {lockedMatches.length > 0 && (
+                    <div className="text-[11px] font-semibold text-amber-800">
+                      Wstrzymane (zablokowane):{" "}
+                      {lockedMatches.map((m) => m.title).join(", ")}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </section>
 
           {/* Collapsible 4-step Tally Setup Guide */}
