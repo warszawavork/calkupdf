@@ -149,43 +149,26 @@ export function ConfiguratorsSection({
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mt-6">
-        {CONFIGURATOR_MODULES.map((mod) => {
-          const Icon = mod.icon;
-          return (
-            <Link
-              key={mod.code}
-              href={`/konfiguratory?tab=${mod.id}`}
-              className={`group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 transition-all duration-200 hover:-translate-y-0.5 ${mod.hoverBorder} dark:hover:border-[#DFA44C]/50 hover:shadow-[0_14px_30px_-20px_rgba(15,23,42,0.18)] dark:hover:bg-[#181E2A]`}
-            >
-              <div>
-                <div className="mb-3.5 flex items-center justify-between gap-2">
-                  <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${mod.iconTint} dark:bg-white/[0.05] dark:border-white/10 dark:text-[#E4AB52]`}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <span className={`text-xs font-semibold tabular-nums ${mod.codeColor} dark:text-[#DFB36B]`}>
-                    {mod.code} · 3D + PDF
-                  </span>
-                </div>
-                <h3 className="text-[15px] sm:text-base font-bold text-slate-950 dark:text-[#F4F5F7] leading-snug group-hover:text-slate-900 dark:group-hover:text-white transition-colors">
-                  {pl ? mod.titlePl : mod.titleEn}
-                </h3>
-                <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
-                  {pl ? mod.descPl : mod.descEn}
-                </p>
-              </div>
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs sm:text-[13px] font-bold text-slate-900 group-hover:text-amber-800">
-                <span className="inline-flex items-center gap-1">
-                  <Lock className="h-3 w-3 text-amber-600" />
-                  {pl ? "Wejście po zalogowaniu" : "Sign in to open"}
-                </span>
-                <ArrowRight className="h-4 w-4 text-slate-400 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-amber-700" />
-              </div>
-            </Link>
-          );
-        })}
+      <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-6 py-10 text-center">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-700">
+          <Lock className="h-5 w-5" />
+        </div>
+        <h3 className="text-base sm:text-lg font-extrabold text-slate-950">
+          {pl ? "Opcja zamknięta — wymaga logowania" : "Option closed — login required"}
+        </h3>
+        <p className="mt-1.5 max-w-md text-xs sm:text-sm text-slate-600 leading-relaxed">
+          {pl
+            ? "Dostęp do dedykowanych konfiguratorów firmowych jest dostępny wyłącznie po zalogowaniu uprawnionym kontem."
+            : "Access to dedicated company configurators is available only after signing in with an authorized account."}
+        </p>
+        <Link
+          href="/konfiguratory"
+          className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-slate-950 px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-amber-600"
+        >
+          <Lock className="h-3.5 w-3.5 text-amber-400" />
+          <span>{pl ? "Przejdź do logowania" : "Go to login"}</span>
+          <ArrowRight className="h-3.5 w-3.5 text-amber-400" />
+        </Link>
       </div>
     </section>
   );
