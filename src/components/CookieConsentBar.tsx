@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, ChevronDown, Cookie, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 
-const CONSENT_KEY = "calcupdf_consent_v1";
+const CONSENT_KEY = "calcupdf_consent_v2";
 
 type InfoModal = "privacy" | "terms" | null;
 
@@ -64,8 +64,8 @@ export function CookieConsentBar() {
     const timer = window.setTimeout(() => {
       syncLang();
       try {
-        // Respect Google's built-in IAB TCF Privacy & Messaging CMP if enabled in AdSense
-        const hasGoogleCmp = Boolean((window as { googlefc?: unknown }).googlefc);
+        // Respect Google's built-in IAB TCF Privacy & Messaging CMP only when __tcfapi is actually active
+        const hasGoogleCmp = typeof (window as { __tcfapi?: unknown }).__tcfapi === "function";
         if (hasGoogleCmp) return;
         const saved = localStorage.getItem(CONSENT_KEY);
         if (!saved) setVisible(true);
