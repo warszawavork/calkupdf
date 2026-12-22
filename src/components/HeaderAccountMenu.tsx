@@ -416,61 +416,42 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
                 })}
               </div>
             )}
-
-            {/* Quick 1-click auto-apply document target pills */}
-            <div className="mt-2 rounded-xl border border-slate-100 bg-slate-50/80 p-2">
-              <div className="mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                {pl ? "Używaj stylu i danych firmy w:" : "Apply style & company data to:"}
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {(
-                  [
-                    { key: "offers", pl: "Oferty", en: "Offers" },
-                    { key: "invoices", pl: "Faktury", en: "Invoices" },
-                    { key: "protocols", pl: "Protokoły", en: "Protocols" },
-                    { key: "contracts", pl: "Umowy", en: "Contracts" },
-                    { key: "emails", pl: "Maile", en: "Emails" },
-                  ] as const
-                ).map((item) => {
-                  const active = autoApplyPrefs.applyCompanyTo[item.key];
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => {
-                        const next: CompanyAutoApplyPrefs = {
-                          ...autoApplyPrefs,
-                          applyCompanyTo: {
-                            ...autoApplyPrefs.applyCompanyTo,
-                            [item.key]: !active,
-                          },
-                        };
-                        setAutoApplyPrefs(next);
-                        saveCompanyAutoApplyPrefs(next);
-                      }}
-                      className={`rounded-md border px-2 py-0.5 text-[10.5px] font-bold transition-colors cursor-pointer ${
-                        active
-                          ? "border-indigo-300 bg-indigo-50 text-indigo-900"
-                          : "border-slate-200 bg-white text-slate-400 hover:text-slate-700"
-                      }`}
-                    >
-                      {active ? "✓ " : ""}
-                      {pl ? item.pl : item.en}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           </div>
 
-          {/* Active Employee / Advisor Switcher */}
+          {/* Active Employee / Advisor Switcher + Default Company (no employee signature) */}
           {employees.length > 0 && (
             <div className="mt-3 border-t border-slate-100 pt-2.5">
               <div className="mb-1.5 flex items-center gap-1 px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">
                 <Users className="h-3 w-3 text-sky-600" />
-                {pl ? "Profil pracownika / doradcy" : "Advisor profile"}
+                {pl ? "Podpis na dokumentach" : "Document signature"}
               </div>
-              <div className="space-y-1 max-h-28 overflow-y-auto">
+              <div className="space-y-1 max-h-36 overflow-y-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveEmployeeId("");
+                    saveActiveEmployeeId(null);
+                    try {
+                      window.dispatchEvent(new Event("calcupdf-company-update"));
+                      window.dispatchEvent(new Event("storage"));
+                    } catch {
+                      /* ignore */
+                    }
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                    !activeEmployeeId
+                      ? "border-amber-400 bg-amber-50/85 text-slate-950"
+                      : "border-slate-100 bg-slate-50/60 text-slate-700 hover:border-amber-300"
+                  }`}
+                >
+                  <span className="truncate">
+                    {pl ? "Domyślnie: Firma" : "Default: Company"}{" "}
+                    <span className="font-normal text-slate-500">
+                      · {pl ? "bez podpisu pracownika" : "no advisor signature"}
+                    </span>
+                  </span>
+                  {!activeEmployeeId && <Check className="h-3.5 w-3.5 text-amber-600 shrink-0" />}
+                </button>
                 {employees.map((emp) => {
                   const isActive = activeEmployeeId === emp.id;
                   return (

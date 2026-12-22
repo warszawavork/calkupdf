@@ -226,9 +226,8 @@ export const InvoicePreviewA4 = memo(
                       src={style.watermarkImageDataUrl}
                       alt="Znak wodny"
                       style={{
-                        maxWidth: `${Math.round(baseSize * (style.watermarkScale || 1))}px`,
-                        maxHeight: `${Math.round(baseSize * (style.watermarkScale || 1))}px`,
-                        width: "auto",
+                        width: `${Math.round(baseSize * (style.watermarkScale || 1))}px`,
+                        maxWidth: "none",
                         height: "auto",
                         objectFit: "contain",
                         opacity: style.watermarkOpacity,
