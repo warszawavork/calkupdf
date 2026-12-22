@@ -1328,7 +1328,17 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
               type="button"
               data-testid="workspace-customize-btn"
               onClick={() => {
-                setIsEditing((prev) => !prev);
+                setIsEditing((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    window.setTimeout(() => {
+                      document
+                        .querySelector('[data-testid="workspace-editor-drawer"]')
+                        ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                    }, 50);
+                  }
+                  return next;
+                });
                 setFormError(null);
               }}
               className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
@@ -1342,39 +1352,6 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
             </button>
           </div>
         </div>
-
-        {/* 30-day JSON backup reminder strip */}
-        {showBackupBanner && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/70 dark:border-[#DFA44C]/25 bg-amber-50/65 dark:bg-[#DFA44C]/10 px-5 py-2.5 text-xs text-amber-950 dark:text-[#F5DCAB] sm:px-7">
-            <span className="font-medium">
-              {daysSinceBackup !== null
-                ? pl
-                  ? `Ostatnia kopia zapasowa była ${daysSinceBackup} dni temu. Pobierz plik JSON, aby zabezpieczyć dokumenty.`
-                  : `Last backup was ${daysSinceBackup} days ago. Download a JSON backup to keep your documents safe.`
-                : pl
-                  ? "Masz zapisane dokumenty lokalnie w przeglądarce. Pobierz szybką kopię JSON na zapas."
-                  : "You have documents saved locally in this browser. Download a quick JSON backup for safety."}
-            </span>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleExportBackup}
-                className="inline-flex items-center gap-1 rounded-lg bg-slate-950 dark:bg-[#DFA44C] px-2.5 py-1 text-[11px] font-bold text-white dark:text-[#090B0F] hover:bg-slate-800 dark:hover:bg-[#EFC073]"
-              >
-                <Download className="h-3 w-3" />
-                <span>{pl ? "Pobierz kopię JSON" : "Download JSON"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setReminderDismissed(true)}
-                aria-label={pl ? "Ukryj przypomnienie" : "Dismiss reminder"}
-                className="rounded-lg p-1 text-amber-800/70 dark:text-[#F5DCAB]/70 hover:bg-amber-100/70 dark:hover:bg-white/10"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* Inline New Folder Creation Bar */}
         {showNewFolderBar && activeView !== "trash" && (
@@ -2075,39 +2052,6 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                   )}
                 </div>
               )}
-            </div>
-          )}
-
-          {/* Optional Personal Quick Note / Scratchpad */}
-          {config.showNote && (
-            <div className="mt-5 border-t border-slate-200/70 dark:border-white/[0.08] pt-4">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-[#F4F5F7]">
-                  <StickyNote className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
-                  {pl
-                    ? "Szybka notatka firmowa (NIP, konto IBAN, stopka oferty)"
-                    : "Quick business note (tax ID, IBAN, standard quote footer)"}
-                </span>
-                <span className="text-[11px] text-slate-400 dark:text-[#8E98AB] tabular-nums">
-                  {config.quickNote.length}/1200
-                </span>
-              </div>
-              <textarea
-                rows={2}
-                value={config.quickNote}
-                onChange={(e) =>
-                  updateConfig((prev) => ({
-                    ...prev,
-                    quickNote: e.target.value.slice(0, 1200),
-                  }))
-                }
-                placeholder={
-                  pl
-                    ? "Wpisz np. NIP, numer konta IBAN lub gotową formułkę do wklejania w ofertach..."
-                    : "Paste tax ID, IBAN, or standard terms you copy into quotes..."
-                }
-                className="w-full resize-y rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3 py-2 text-xs text-slate-800 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#7D879A] focus:border-amber-400 dark:focus:border-[#DFA44C] focus:outline-none"
-              />
             </div>
           )}
 
