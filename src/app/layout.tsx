@@ -31,11 +31,13 @@ export const metadata: Metadata = {
   other: { "google-adsense-account": ADSENSE_CLIENT },
   icons: {
     icon: [
-      { url: "/assets/fox-favicon.png?v=8", type: "image/png", sizes: "128x128" },
-      { url: "/favicon.ico?v=8", sizes: "any" },
+      { url: "/icon-48.png?v=9", type: "image/png", sizes: "48x48" },
+      { url: "/icon-96.png?v=9", type: "image/png", sizes: "96x96" },
+      { url: "/icon-192.png?v=9", type: "image/png", sizes: "192x192" },
+      { url: "/favicon.ico?v=9", sizes: "any" },
     ],
-    shortcut: "/favicon.ico?v=8",
-    apple: "/apple-icon.jpg?v=8",
+    shortcut: "/favicon.ico?v=9",
+    apple: "/apple-icon.png?v=9",
   },
   alternates: {
     canonical: "/",
