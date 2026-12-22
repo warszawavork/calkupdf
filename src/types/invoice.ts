@@ -13,6 +13,8 @@ export type InvoiceSubtypeId =
 
 export type MarginSchemeType = "used-goods" | "art" | "antiques" | "tourism";
 
+export type EuTransactionMode = "none" | "wdt" | "eu-services";
+
 export type VatRateOption = number | "zw" | "np";
 
 export type PaymentStatus = "Do zapłaty" | "Częściowo opłacono" | "Zapłacono";
@@ -63,13 +65,17 @@ export interface InvoiceData {
   paymentStatus: PaymentStatus;
   paidAmount: number;
   bankAccount: string;
+  swiftBic?: string; // SWIFT / BIC for EU / SEPA cross-border transfers
 
-  // Polish Tax Law Annotations (Art. 106e, 106f, 106j, 119/120)
+  // Polish Tax Law & EU Directive 2006/112/EC Annotations (Art. 106e, 106f, 106j, 119/120, EU Art. 138/196/226)
   isVatExempt: boolean;
   vatExemptBasis: string;
   splitPayment: boolean; // Mechanizm podzielonej płatności (MPP)
   cashAccounting: boolean; // Metoda kasowa
   reverseCharge: boolean; // Odwrotne obciążenie
+  euMode?: EuTransactionMode; // WDT Art. 138 / EU B2B Services Reverse Charge Art. 196
+  bilingualPlEn?: boolean; // Bilingual PL / EN labels for EU clients
+  ksefNumber?: string; // Optional KSeF 2026 reference number on PDF
   correctionRefNumber?: string; // Nr faktury korygowanej (art. 106j)
   correctionRefDate?: string; // Data wystawienia faktury korygowanej
   correctionReason?: string; // Przyczyna korekty

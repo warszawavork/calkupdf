@@ -45,8 +45,23 @@ export const InvoicePreviewA4 = memo(
     if (data.subtype === "vat-invoice" && data.cashAccounting) {
       legalAnnotations.push("Metoda kasowa");
     }
-    if (data.subtype === "vat-invoice" && data.reverseCharge) {
-      legalAnnotations.push("Odwrotne obciążenie");
+    if (data.subtype === "vat-invoice" && data.reverseCharge && data.euMode !== "eu-services") {
+      legalAnnotations.push(
+        data.bilingualPlEn ? "Odwrotne obciążenie / Reverse charge" : "Odwrotne obciążenie"
+      );
+    }
+    if (data.euMode === "wdt") {
+      legalAnnotations.push(
+        "Wewnątrzwspólnotowa dostawa towarów (WDT) — Art. 138 Dyrektywy 2006/112/WE / Intra-Community supply of goods (0% VAT)"
+      );
+    }
+    if (data.euMode === "eu-services") {
+      legalAnnotations.push(
+        "Odwrotne obciążenie / Reverse charge — Art. 196 Dyrektywy 2006/112/WE"
+      );
+    }
+    if (data.ksefNumber && data.ksefNumber.trim() !== "") {
+      legalAnnotations.push(`Nr KSeF: ${data.ksefNumber.trim()}`);
     }
 
     const showVatRateNoticeForExempt =
@@ -817,12 +832,21 @@ export const InvoicePreviewA4 = memo(
               )}
 
               <div style={{ marginTop: "6px", fontSize: "10.5px", color: "#475569" }}>
-                Forma płatności: <strong>{data.paymentMethod}</strong> · Status:{" "}
+                {data.bilingualPlEn ? "Forma płatności / Payment:" : "Forma płatności:"}{" "}
+                <strong>{data.paymentMethod}</strong> · Status:{" "}
                 <strong>{data.paymentStatus}</strong>
                 {toggles.showBankAccount && data.bankAccount.trim() !== "" && (
                   <>
                     {" "}
-                    · Nr rachunku: <strong style={{ color: "#0F172A" }}>{data.bankAccount}</strong>
+                    · {data.bilingualPlEn ? "IBAN:" : "Nr rachunku:"}{" "}
+                    <strong style={{ color: "#0F172A" }}>{data.bankAccount}</strong>
+                  </>
+                )}
+                {toggles.showBankAccount && data.swiftBic && data.swiftBic.trim() !== "" && (
+                  <>
+                    {" "}
+                    · SWIFT/BIC:{" "}
+                    <strong style={{ color: "#0F172A" }}>{data.swiftBic.trim().toUpperCase()}</strong>
                   </>
                 )}
               </div>

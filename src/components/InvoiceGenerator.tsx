@@ -2634,6 +2634,30 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                             className={`${INPUT_CLS} tabular-nums`}
                           />
                         </div>
+                        <div>
+                          <label className={LABEL_CLS}>SWIFT / BIC (przelewy UE / SEPA)</label>
+                          <input
+                            type="text"
+                            value={data.swiftBic || ""}
+                            onChange={(e) =>
+                              setData({ ...data, swiftBic: e.target.value.toUpperCase() })
+                            }
+                            placeholder="np. BPKOPLPW"
+                            className={`${INPUT_CLS} font-mono uppercase`}
+                          />
+                        </div>
+                        <div>
+                          <label className={LABEL_CLS}>Numer KSeF (opcjonalnie · 2026)</label>
+                          <input
+                            type="text"
+                            value={data.ksefNumber || ""}
+                            onChange={(e) =>
+                              setData({ ...data, ksefNumber: e.target.value })
+                            }
+                            placeholder="np. 1234567890-20261222-..."
+                            className={`${INPUT_CLS} font-mono`}
+                          />
+                        </div>
                       </div>
                     )}
 
@@ -2665,11 +2689,102 @@ export function InvoiceGenerator({ subtype, onBack }: InvoiceGeneratorProps) {
                       </div>
                     )}
 
-                    {/* VAT Law Checkboxes (Art. 106e) */}
+                    {/* VAT Law Checkboxes (Art. 106e + EU Directive 2006/112/EC) */}
                     {subtype === "vat-invoice" && (
                       <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
-                        <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#9CA6B8]">
-                          Adnotacje ustawowe (opcjonalne — wg art. 106e ustawy o VAT)
+                        <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                          Adnotacje ustawowe (art. 106e PL + Dyrektywa UE 2006/112/WE)
+                        </div>
+
+                        {/* Automatic MPP > 15 000 PLN warning */}
+                        {data.currency === "PLN" &&
+                          summary.totalGross > 15000 &&
+                          !data.splitPayment &&
+                          !data.isVatExempt &&
+                          (!data.euMode || data.euMode === "none") && (
+                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+                              <span className="font-semibold">
+                                Kwota brutto przekracza <strong>15 000 zł</strong> — jeśli pozycje
+                                należą do załącznika nr 15 ustawy o VAT, wymagana jest adnotacja{" "}
+                                <strong>MPP</strong>.
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setData({ ...data, splitPayment: true })}
+                                className="shrink-0 rounded-lg bg-slate-950 px-3 py-1 text-[11px] font-bold text-white hover:bg-amber-600 cursor-pointer"
+                              >
+                                Włącz MPP
+                              </button>
+                            </div>
+                          )}
+
+                        {/* EU Cross-Border 1-Click Mode */}
+                        <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">
+                              Tryb transakcji (Polska / Unia Europejska)
+                            </span>
+                            <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-bold text-indigo-900">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(data.bilingualPlEn)}
+                                onChange={(e) =>
+                                  setData({ ...data, bilingualPlEn: e.target.checked })
+                                }
+                                className="rounded accent-indigo-600"
+                              />
+                              Wydruk dwujęzyczny PL / EN
+                            </label>
+                          </div>
+                          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                            {(
+                              [
+                                { id: "none", label: "Krajowa (PL)" },
+                                { id: "wdt", label: "WDT · Towary UE (0% · Art. 138)" },
+                                { id: "eu-services", label: "Usługi B2B UE (Reverse charge · Art. 196)" },
+                              ] as const
+                            ).map((mode) => {
+                              const active = (data.euMode || "none") === mode.id;
+                              return (
+                                <button
+                                  key={mode.id}
+                                  type="button"
+                                  onClick={() => {
+                                    if (mode.id === "wdt") {
+                                      setData((prev) => ({
+                                        ...prev,
+                                        euMode: "wdt",
+                                        bilingualPlEn: true,
+                                        reverseCharge: false,
+                                        items: prev.items.map((it) => ({ ...it, vatRate: 0 })),
+                                      }));
+                                    } else if (mode.id === "eu-services") {
+                                      setData((prev) => ({
+                                        ...prev,
+                                        euMode: "eu-services",
+                                        bilingualPlEn: true,
+                                        reverseCharge: true,
+                                        items: prev.items.map((it) => ({ ...it, vatRate: "np" })),
+                                      }));
+                                    } else {
+                                      setData((prev) => ({
+                                        ...prev,
+                                        euMode: "none",
+                                        reverseCharge: false,
+                                      }));
+                                    }
+                                  }}
+                                  className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                                    active
+                                      ? "border-indigo-700 bg-indigo-700 text-white"
+                                      : "border-slate-200 bg-white text-slate-700 hover:bg-indigo-50"
+                                  }`}
+                                >
+                                  {mode.label}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
 
                         <div className="flex flex-wrap gap-3">
