@@ -83,7 +83,7 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
     setAuthBusy(true);
     try {
       const signedIn = await signInWithGoogle();
-      const pulled = await pullCompanyFromCloud(signedIn.uid);
+      const pulled = await pullCompanyFromCloud(signedIn.uid, { force: true });
       syncFromStorage();
       setFeedback(
         pulled
@@ -109,8 +109,13 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
     if (!user) return;
     setAuthBusy(true);
     try {
-      await pushCompanyToCloud(user.uid);
-      setFeedback(pl ? "Zapisano ustawienia firmy w chmurze!" : "Saved to Google Cloud!");
+      const res = await pushCompanyToCloud(user.uid);
+      const kb = Math.max(1, Math.round(res.bytes / 1024));
+      setFeedback(
+        pl
+          ? `Zapisano w chmurze (${res.docCount} baz · ${kb} KB)!`
+          : `Saved to cloud (${res.docCount} stores · ${kb} KB)!`
+      );
       window.setTimeout(() => setFeedback(null), 2600);
     } catch (err) {
       setFeedback(
@@ -126,14 +131,17 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
     if (!user) return;
     setAuthBusy(true);
     try {
-      const pulled = await pullCompanyFromCloud(user.uid);
+      const pulled = await pullCompanyFromCloud(user.uid, { force: true });
       syncFromStorage();
       window.dispatchEvent(new Event("storage"));
+      const docCount = pulled?.workspaceDocuments
+        ? Object.keys(pulled.workspaceDocuments).length
+        : 0;
       setFeedback(
         pulled
           ? pl
-            ? "Pobrano najnowsze ustawienia z chmury!"
-            : "Pulled latest settings from cloud!"
+            ? `Pobrano z chmury (${docCount} baz dokumentów)!`
+            : `Pulled from cloud (${docCount} document stores)!`
           : pl
             ? "Brak zapisanych danych w chmurze."
             : "No saved cloud data yet."

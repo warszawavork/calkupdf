@@ -162,7 +162,7 @@ export function collectLocalCompanySnapshot(): CloudCompanyPayload {
     }
   }
 
-  const base = {
+  const base: CloudCompanyPayload = {
     company,
     style,
     savedStyles,
@@ -172,7 +172,7 @@ export function collectLocalCompanySnapshot(): CloudCompanyPayload {
     catalog,
     autoApplyPrefs,
     workspaceDesk,
-    workspaceDocuments,
+    ...(Object.keys(workspaceDocuments).length > 0 ? { workspaceDocuments } : {}),
     updatedAt: new Date().toISOString(),
     approxBytes: 0,
   };
@@ -180,7 +180,7 @@ export function collectLocalCompanySnapshot(): CloudCompanyPayload {
 
   // Smart budget protection: if total exceeds 880 KB, drop largest individual document drafts first
   // so cloud sync never fails silently on Firestore's 1 MiB document cap.
-  if (base.approxBytes > MAX_FIRESTORE_DOC_BYTES) {
+  if (base.approxBytes > MAX_FIRESTORE_DOC_BYTES && base.workspaceDocuments) {
     const entriesBySize = Object.entries(base.workspaceDocuments).sort(
       (a, b) => b[1].length - a[1].length
     );
@@ -271,7 +271,9 @@ export function applyCloudCompanySnapshot(payload: CloudCompanyPayload): void {
   }
 }
 
-export async function pushCompanyToCloud(uid: string): Promise<{ bytes: number }> {
+export async function pushCompanyToCloud(
+  uid: string
+): Promise<{ bytes: number; docCount: number }> {
   const db = await getFirebaseDb();
   if (!db) throw new Error("Chmura Firebase nie jest jeszcze skonfigurowana.");
 
@@ -290,7 +292,10 @@ export async function pushCompanyToCloud(uid: string): Promise<{ bytes: number }
   } finally {
     applyingCloudSnapshot = false;
   }
-  return { bytes: snapshot.approxBytes };
+  const docCount = snapshot.workspaceDocuments
+    ? Object.keys(snapshot.workspaceDocuments).length
+    : 0;
+  return { bytes: snapshot.approxBytes, docCount };
 }
 
 export async function pullCompanyFromCloud(

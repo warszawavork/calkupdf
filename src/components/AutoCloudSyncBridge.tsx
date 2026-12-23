@@ -26,6 +26,7 @@ export function AutoCloudSyncBridge() {
   const userRef = useRef<User | null>(null);
   const pushTimerRef = useRef<number | null>(null);
   const pushingRef = useRef(false);
+  const initialPullDoneRef = useRef(false);
 
   useEffect(() => {
     if (!isFirebaseConfigured() || typeof window === "undefined") return;
@@ -35,7 +36,7 @@ export function AutoCloudSyncBridge() {
 
     const scheduleAutoPush = () => {
       const uid = userRef.current?.uid;
-      if (!uid || isApplyingCloudSnapshot()) return;
+      if (!uid || !initialPullDoneRef.current || isApplyingCloudSnapshot()) return;
       if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
       pushTimerRef.current = window.setTimeout(() => {
         if (!active || !userRef.current?.uid || pushingRef.current) return;
@@ -51,9 +52,13 @@ export function AutoCloudSyncBridge() {
     };
 
     const pullLatest = (uid: string) => {
-      void pullCompanyFromCloud(uid, { force: false }).catch(() => {
-        /* ignore offline errors */
-      });
+      void pullCompanyFromCloud(uid, { force: false })
+        .catch(() => {
+          /* ignore offline errors */
+        })
+        .finally(() => {
+          initialPullDoneRef.current = true;
+        });
     };
 
     // Intercept localStorage writes for calcupdf_* keys to auto-push 3s after any save
