@@ -7,7 +7,7 @@ import { AdSlot } from "@/components/AdSlot";
 import { ProtocolPageClient } from "./ProtocolPageClient";
 
 export const metadata: Metadata = {
-  title: "Darmowy Protokół Odbioru Prac PDF i JPG Online — CalcuPDF",
+  title: "Protokół Odbioru Prac PDF i JPG Online — CalcuPDF",
   description:
     "Wygeneruj gotowy protokół odbioru robót budowlanych, remontowych lub usługowych w formacie A4 PDF i JPG — bez rejestracji, 100% w przeglądarce.",
   alternates: { canonical: "/protokol-odbioru" },

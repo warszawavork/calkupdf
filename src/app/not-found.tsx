@@ -13,7 +13,7 @@ export default function NotFound() {
       </h1>
       <p className="mt-2 max-w-md text-sm text-slate-500 dark:text-[#A7B1C2]">
         Adres mógł się zmienić. Wróć na stronę główną CalcuPDF, gdzie czeka pełen zestaw
-        darmowych generatorów A4 PDF, JPG i KSeF XML.
+        generatorów A4 PDF, JPG i KSeF XML.
       </p>
       <Link
         href="/"

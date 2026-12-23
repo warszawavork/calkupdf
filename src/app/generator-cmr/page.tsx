@@ -6,9 +6,9 @@ import { AdSlot } from "@/components/AdSlot";
 import { CmrPageClient } from "./CmrPageClient";
 
 export const metadata: Metadata = {
-  title: "Darmowy Generator CMR PDF Online — Międzynarodowy List Przewozowy | CalcuPDF",
+  title: "Generator CMR PDF Online — Międzynarodowy List Przewozowy | CalcuPDF",
   description:
-    "Wypełnij i pobierz międzynarodowy list przewozowy CMR w formacie A4 PDF i JPG za darmo. Gotowy druk dla transportu, spedycji i logistyki (TSL) — 100% w przeglądarce.",
+    "Wypełnij i pobierz międzynarodowy list przewozowy CMR w formacie A4 PDF i JPG (PL/EN/DE). Gotowy druk dla transportu, spedycji i logistyki (TSL) — 100% w przeglądarce.",
   alternates: { canonical: "/generator-cmr" },
 };
 

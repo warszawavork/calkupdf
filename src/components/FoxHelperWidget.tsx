@@ -95,8 +95,8 @@ export function FoxHelperWidget() {
     if (containsLikelyPii(q)) {
       setPiiWarning(
         pl
-          ? "Wykryłem możliwe dane osobowe (e-mail, telefon, PESEL lub numer konta). Usuń je przed wysłaniem — Lisek AI działa na darmowym API."
-          : "Possible personal data detected (email, phone, national ID, or bank account). Please remove it before sending — Fox AI uses a free-tier API."
+          ? "Wykryłem możliwe dane osobowe (e-mail, telefon, PESEL lub numer konta). Usuń je przed wysłaniem — Lisek AI korzysta z zewnętrznego API AI."
+          : "Possible personal data detected (email, phone, national ID, or bank account). Please remove it before sending — Fox AI uses an external AI API."
       );
       return;
     }

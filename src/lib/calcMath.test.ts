@@ -6,12 +6,28 @@ import {
   computePolishSalary,
   computeSalaryComparison2026,
   computeTransportCost,
+  LINIOWY_HEALTH_DEDUCTION_2026,
+  MIN_HEALTH_2026,
+  MIN_HOURLY_PL_2026,
   MIN_WAGE_PL_2026,
+  RYCZALT_HEALTH_2026,
+  ZUS_2026_DUZY_BEZ_CHOROBOWEJ,
+  ZUS_2026_DUZY_Z_CHOROBOWA,
+  ZUS_30X_LIMIT_2026,
 } from "./calcMath";
 
 describe("computePolishSalary (PL 2026)", () => {
-  it("exposes 2026 minimalna krajowa 4806 PLN", () => {
+  it("exposes exact 2026 Polish statutory rates (gov.pl / ZUS / MF)", () => {
     assert.equal(MIN_WAGE_PL_2026, 4806);
+    assert.equal(MIN_HOURLY_PL_2026, 31.4);
+    assert.equal(ZUS_30X_LIMIT_2026, 282600);
+    assert.equal(ZUS_2026_DUZY_BEZ_CHOROBOWEJ, 1788.29);
+    assert.equal(ZUS_2026_DUZY_Z_CHOROBOWA, 1926.76);
+    assert.equal(MIN_HEALTH_2026, 432.54);
+    assert.equal(LINIOWY_HEALTH_DEDUCTION_2026, 14100);
+    assert.equal(RYCZALT_HEALTH_2026.tier1, 498.35);
+    assert.equal(RYCZALT_HEALTH_2026.tier2, 830.58);
+    assert.equal(RYCZALT_HEALTH_2026.tier3, 1495.04);
   });
 
   it("calculates UoP net salary, ZUS, zdrowotna 9%, PIT-2, and employer cost", () => {

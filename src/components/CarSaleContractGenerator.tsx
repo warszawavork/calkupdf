@@ -303,33 +303,39 @@ export function CarSaleContractGenerator({
         minHeight: "1123px",
         backgroundColor: "#FFFFFF",
         color: "#0F172A",
-        padding: "36px 46px",
         fontFamily:
           'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-        fontSize: contractLang === "pl" ? "10.8px" : "9.9px",
-        lineHeight: contractLang === "pl" ? 1.48 : 1.38,
+        fontSize: contractLang === "pl" ? "10.4px" : "9.5px",
+        lineHeight: contractLang === "pl" ? 1.44 : 1.35,
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
         boxSizing: "border-box",
       }}
     >
-      <div>
+      {/* Top Accent Bar */}
+      <div style={{ display: "flex", height: "5px", width: "100%" }}>
+        <div style={{ flex: 3, backgroundColor: "#0F172A" }} />
+        <div style={{ flex: 1, backgroundColor: "#D97706" }} />
+      </div>
+
+      <div style={{ padding: "26px 44px 16px 44px", flex: 1 }}>
         <div
           style={{
             display: "flex",
             justifyContent: "space-between",
-            fontSize: "10px",
+            fontSize: "9.8px",
             color: "#334155",
+            fontVariantNumeric: "tabular-nums",
           }}
         >
           <span>
-            {bi("Miejscowość", "Ort", "Place")}: <strong>{isCarBlank ? DOTS_SHORT : city}</strong>
+            {bi("Miejscowość", "Ort", "Place")}: <strong style={{ color: "#0F172A" }}>{isCarBlank ? DOTS_SHORT : city}</strong>
           </span>
           <span>
-            {bi("Data", "Datum", "Date")}: <strong>{isCarBlank ? "....-....-20...." : date}</strong> ·{" "}
+            {bi("Data", "Datum", "Date")}: <strong style={{ color: "#0F172A" }}>{isCarBlank ? "....-....-20...." : date}</strong> ·{" "}
             {bi("Godzina wydania", "Übergabezeit", "Handover time")}:{" "}
-            <strong>
+            <strong style={{ color: "#0F172A" }}>
               {showTimeBlank
                 ? "...... : ......"
                 : handoverTime || "...... : ......"}
@@ -340,11 +346,13 @@ export function CarSaleContractGenerator({
         <div
           style={{
             textAlign: "center",
-            fontSize: contractLang === "pl" ? "17px" : "14.5px",
-            fontWeight: 800,
-            marginTop: "12px",
+            fontSize: contractLang === "pl" ? "16.5px" : "14px",
+            fontWeight: 900,
+            marginTop: "10px",
             marginBottom: "12px",
-            letterSpacing: "0.025em",
+            paddingBottom: "8px",
+            borderBottom: "2px solid #0F172A",
+            letterSpacing: "0.02em",
           }}
         >
           {bi(
@@ -354,28 +362,31 @@ export function CarSaleContractGenerator({
           )}
         </div>
 
-        {/* Seller & Buyer Boxes */}
+        {/* Seller & Buyer Left-Accented Boxes */}
         <div
           style={{
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
             gap: "12px",
-            marginBottom: "12px",
+            marginBottom: "11px",
           }}
         >
           <div
             style={{
               border: "1px solid #CBD5E1",
-              padding: "9px 11px",
-              borderRadius: "6px",
+              borderLeft: "3px solid #D97706",
+              padding: "8px 11px",
+              borderRadius: "5px",
+              backgroundColor: "#FFFDF9",
             }}
           >
             <div
               style={{
-                fontSize: "9px",
+                fontSize: "8.5px",
                 fontWeight: 800,
                 color: "#B45309",
-                marginBottom: "4px",
+                letterSpacing: "0.05em",
+                marginBottom: "3px",
               }}
             >
               {bi("SPRZEDAJĄCY", "VERKÄUFER", "SELLER")}
@@ -388,7 +399,7 @@ export function CarSaleContractGenerator({
               {bi("Adres", "Anschrift", "Address")}:{" "}
               <strong>{isSellerBlank ? DOTS_SHORT : sellerAddress}</strong>
             </div>
-            <div>
+            <div style={{ fontVariantNumeric: "tabular-nums" }}>
               PESEL / NIP:{" "}
               <strong>{isSellerBlank ? DOTS_SHORT : sellerPesel}</strong>
             </div>
@@ -399,10 +410,10 @@ export function CarSaleContractGenerator({
             {hasCoOwner && (
               <div
                 style={{
-                  marginTop: "5px",
+                  marginTop: "4px",
                   paddingTop: "4px",
                   borderTop: "1px dashed #CBD5E1",
-                  fontSize: "9px",
+                  fontSize: "8.8px",
                 }}
               >
                 {bi("Współwłaściciel", "Miteigentümer", "Co-owner")}: {DOTS}
@@ -413,16 +424,19 @@ export function CarSaleContractGenerator({
           <div
             style={{
               border: "1px solid #CBD5E1",
-              padding: "9px 11px",
-              borderRadius: "6px",
+              borderLeft: "3px solid #0F172A",
+              padding: "8px 11px",
+              borderRadius: "5px",
+              backgroundColor: "#F8FAFC",
             }}
           >
             <div
               style={{
-                fontSize: "9px",
+                fontSize: "8.5px",
                 fontWeight: 800,
-                color: "#B45309",
-                marginBottom: "4px",
+                color: "#0F172A",
+                letterSpacing: "0.05em",
+                marginBottom: "3px",
               }}
             >
               {bi("KUPUJĄCY", "KÄUFER", "BUYER")}
@@ -435,7 +449,7 @@ export function CarSaleContractGenerator({
               {bi("Adres", "Anschrift", "Address")}:{" "}
               <strong>{isBuyerBlank ? DOTS_SHORT : buyerAddress}</strong>
             </div>
-            <div>
+            <div style={{ fontVariantNumeric: "tabular-nums" }}>
               PESEL / NIP:{" "}
               <strong>{isBuyerBlank ? DOTS_SHORT : buyerPesel}</strong>
             </div>
@@ -446,55 +460,86 @@ export function CarSaleContractGenerator({
           </div>
         </div>
 
+        {/* § 1 Structured Vehicle Specification Grid */}
         <div style={{ marginBottom: "9px" }}>
-          <strong>{bi("§ 1. Przedmiot umowy", "§ 1. Vertragsgegenstand", "§ 1. Subject of Agreement")}</strong>
-          <div>
-            Przedmiotem niniejszej umowy jest przeniesienie własności pojazdu
-            marki i modelu:{" "}
-            <strong>{isCarBlank ? DOTS_SHORT : carBrandModel}</strong>, rok
-            produkcji: <strong>{isCarBlank ? ".........." : carYear}</strong>,
-            numer nadwozia (VIN):{" "}
-            <strong>{isCarBlank ? DOTS_SHORT : carVin}</strong>, numer
-            rejestracyjny:{" "}
-            <strong>{isCarBlank ? "................" : carPlate}</strong>, nr
-            dowodu rejestracyjnego:{" "}
-            <strong>{isCarBlank ? "................" : carRegDoc}</strong>,
-            kolor: <strong>{isCarBlank ? "................" : carColor}</strong>
-            , aktualny przebieg:{" "}
-            <strong>{isCarBlank ? "................ km" : carMileage}</strong>.
-          </div>
-          {contractLang !== "pl" && (
-            <div style={{ color: "#475569", fontStyle: "italic", marginTop: "2px" }}>
-              {contractLang === "pl-de"
-                ? `Der Verkäufer verkauft dem Käufer das Fahrzeug (${isCarBlank ? "..." : carBrandModel}, Baujahr ${isCarBlank ? "..." : carYear}, FIN/VIN: ${isCarBlank ? "..." : carVin}, Kennzeichen: ${isCarBlank ? "..." : carPlate}, km-Stand: ${isCarBlank ? "..." : carMileage}).`
-                : `The Seller transfers ownership of the vehicle (${isCarBlank ? "..." : carBrandModel}, year ${isCarBlank ? "..." : carYear}, VIN: ${isCarBlank ? "..." : carVin}, plate: ${isCarBlank ? "..." : carPlate}, mileage: ${isCarBlank ? "..." : carMileage}) to the Buyer.`}
-            </div>
-          )}
+          <strong style={{ display: "block", marginBottom: "4px" }}>
+            {bi("§ 1. Przedmiot umowy", "§ 1. Vertragsgegenstand", "§ 1. Subject of Agreement")}
+          </strong>
+          <table
+            style={{
+              width: "100%",
+              borderCollapse: "collapse",
+              border: "1px solid #CBD5E1",
+              fontSize: contractLang === "pl" ? "9.8px" : "9px",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            <tbody>
+              <tr style={{ borderBottom: "1px solid #E2E8F0" }}>
+                <td style={{ padding: "4px 8px", backgroundColor: "#F8FAFC", color: "#475569", width: "22%", fontWeight: 600 }}>
+                  {bi("Marka i model", "Marke / Modell", "Make & model")}:
+                </td>
+                <td style={{ padding: "4px 8px", fontWeight: 700, width: "33%" }}>
+                  {isCarBlank ? DOTS_SHORT : carBrandModel}
+                </td>
+                <td style={{ padding: "4px 8px", backgroundColor: "#F8FAFC", color: "#475569", width: "20%", fontWeight: 600 }}>
+                  {bi("Rok produkcji", "Baujahr", "Year")}:
+                </td>
+                <td style={{ padding: "4px 8px", fontWeight: 700 }}>
+                  {isCarBlank ? ".........." : carYear}
+                </td>
+              </tr>
+              <tr style={{ borderBottom: "1px solid #E2E8F0" }}>
+                <td style={{ padding: "4px 8px", backgroundColor: "#F8FAFC", color: "#475569", fontWeight: 600 }}>
+                  Nr nadwozia (VIN):
+                </td>
+                <td style={{ padding: "4px 8px", fontWeight: 800, fontFamily: "monospace" }}>
+                  {isCarBlank ? DOTS_SHORT : carVin}
+                </td>
+                <td style={{ padding: "4px 8px", backgroundColor: "#F8FAFC", color: "#475569", fontWeight: 600 }}>
+                  {bi("Nr rejestracyjny", "Kennzeichen", "Reg. plate")}:
+                </td>
+                <td style={{ padding: "4px 8px", fontWeight: 800, fontFamily: "monospace" }}>
+                  {isCarBlank ? "................" : carPlate}
+                </td>
+              </tr>
+              <tr>
+                <td style={{ padding: "4px 8px", backgroundColor: "#F8FAFC", color: "#475569", fontWeight: 600 }}>
+                  {bi("Dowód rej. / Kolor", "Brief / Farbe", "Reg. doc / Color")}:
+                </td>
+                <td style={{ padding: "4px 8px", fontWeight: 600 }}>
+                  {isCarBlank ? "................" : `${carRegDoc} · ${carColor}`}
+                </td>
+                <td style={{ padding: "4px 8px", backgroundColor: "#F8FAFC", color: "#475569", fontWeight: 600 }}>
+                  {bi("Przebieg (drogomierz)", "km-Stand", "Odometer")}:
+                </td>
+                <td style={{ padding: "4px 8px", fontWeight: 800 }}>
+                  {isCarBlank ? "................ km" : carMileage}
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
-        <div style={{ marginBottom: "9px" }}>
+        <div style={{ marginBottom: "8px" }}>
           <strong>{bi("§ 2. Oświadczenia Sprzedającego", "§ 2. Erklärungen des Verkäufers", "§ 2. Seller's Representations")}</strong>
           <div>
-            Sprzedający oświadcza, że pojazd będący przedmiotem umowy stanowi
-            jego wyłączną własność (lub współwłasność osób wymienionych powyżej),
-            jest wolny od wad prawnych oraz praw osób trzecich, nie toczy się
-            żadne postępowanie, którego przedmiotem jest ten pojazd, ani nie
-            stanowi on przedmiotu zabezpieczenia.
+            Sprzedający oświadcza, że pojazd stanowi jego wyłączną własność (lub współwłasność osób wymienionych powyżej), jest wolny od wad prawnych, zastawu rejestrowego, przewłaszczenia na zabezpieczenie oraz praw osób trzecich, nie toczy się wobec niego żadne postępowanie egzekucyjne, a wskazanie drogomierza odzwierciedla rzeczywisty stan znany Sprzedającemu (art. 306a KK).
           </div>
           {contractLang !== "pl" && (
             <div style={{ color: "#475569", fontStyle: "italic", marginTop: "2px" }}>
               {contractLang === "pl-de"
-                ? "Der Verkäufer versichert, dass das Fahrzeug sein alleiniges Eigentum ist und frei von Rechten Dritter sowie Belastungen ist."
-                : "The Seller represents that the vehicle is their sole property, free of legal defects, liens, and third-party claims."}
+                ? "Der Verkäufer versichert, dass das Fahrzeug sein alleiniges Eigentum ist, frei von Rechten Dritter, Pfandrechten sowie Belastungen ist und der Kilometerstand nach bestem Wissen korrekt ist."
+                : "The Seller represents that the vehicle is their sole property, free of legal defects, liens, and third-party claims, and that the odometer reading is accurate to the best of Seller's knowledge."}
             </div>
           )}
         </div>
 
-        <div style={{ marginBottom: "9px" }}>
+        <div style={{ marginBottom: "8px" }}>
           <strong>{bi("§ 3. Cena i sposób zapłaty", "§ 3. Kaufpreis und Zahlung", "§ 3. Purchase Price and Payment")}</strong>
           <div>
             Strony ustaliły cenę sprzedaży pojazdu na kwotę:{" "}
-            <strong>
+            <strong style={{ fontVariantNumeric: "tabular-nums" }}>
               {showPriceBlank
                 ? ".......................... zł"
                 : `${pricePln.toLocaleString("pl-PL")} zł`}
@@ -517,42 +562,37 @@ export function CarSaleContractGenerator({
           )}
         </div>
 
-        <div style={{ marginBottom: "9px" }}>
-          <strong>{bi("§ 4. Stan techniczny i wydanie pojazdu", "§ 4. Zustand und Übergabe", "§ 4. Condition and Handover")}</strong>
+        <div style={{ marginBottom: "8px" }}>
+          <strong>{bi("§ 4. Stan techniczny, wydanie i polisa OC", "§ 4. Zustand, Übergabe & Haftpflicht", "§ 4. Condition, Handover & Insurance")}</strong>
           <div>
-            1. Kupujący oświadcza, że zapoznał się ze stanem technicznym pojazdu.
-            Znane usterki / uwagi:{" "}
+            1. Kupujący oświadcza, że zapoznał się ze stanem technicznym pojazdu. Znane usterki / uwagi:{" "}
             <strong>{isCarBlank ? DOTS : knownDefects}</strong>
             <br />
-            2. Wydanie pojazdu następuje w dniu i o godzinie wskazanych w
-            nagłówku umowy. Sprzedający przekazuje Kupującemu: kluczyki (szt.{" "}
-            <strong>{isCarBlank ? "...." : keysCount}</strong>), dowód
-            rejestracyjny oraz polisę OC (
-            <strong>{isCarBlank ? DOTS_SHORT : ocPolicy}</strong>).
+            2. Wydanie pojazdu następuje w dniu i o godzinie wskazanych w nagłówku umowy. Sprzedający przekazuje Kupującemu: kluczyki (szt.{" "}
+            <strong>{isCarBlank ? "...." : keysCount}</strong>), dowód rejestracyjny oraz polisę OC (
+            <strong>{isCarBlank ? DOTS_SHORT : ocPolicy}</strong>). Zgodnie z art. 31 ustawy o ubezpieczeniach obowiązkowych prawa i obowiązki z polisy OC przechodzą na Kupującego z chwilą zawarcia umowy.
           </div>
           {contractLang !== "pl" && (
             <div style={{ color: "#475569", fontStyle: "italic", marginTop: "2px" }}>
               {contractLang === "pl-de"
-                ? `Der Käufer hat das Fahrzeug besichtigt. Übergeben wurden: ${isCarBlank ? "..." : keysCount} Schlüssel, Zulassungsbescheinigung und Versicherungsschein.`
-                : `The Buyer has inspected the vehicle. Handed over: ${isCarBlank ? "..." : keysCount} keys, registration certificate, and liability insurance policy.`}
+                ? `Der Käufer hat das Fahrzeug besichtigt. Übergeben wurden: ${isCarBlank ? "..." : keysCount} Schlüssel, Zulassungsbescheinigung und Haftpflicht-Versicherungsschein (Übergang gem. Art. 31 poln. PflichtVG).`
+                : `The Buyer has inspected the vehicle. Handed over: ${isCarBlank ? "..." : keysCount} keys, registration certificate, and third-party liability policy (transferred under Art. 31 Compulsory Insurance Act).`}
             </div>
           )}
         </div>
 
-        <div style={{ marginBottom: "9px" }}>
-          <strong>{bi("§ 5. Koszty i podatki", "§ 5. Kosten und Steuern", "§ 5. Costs and Taxes")}</strong>
+        <div style={{ marginBottom: "8px" }}>
+          <strong>{bi("§ 5. Koszty, podatki i obowiązki urzędowe", "§ 5. Kosten und Steuern", "§ 5. Costs, Taxes & Registration")}</strong>
           <div>
-            Wszelkie koszty związane z zawarciem niniejszej umowy, w tym podatek
-            od czynności cywilnoprawnych (PCC-3 — 2%, jeśli zakup nie podlega VAT
-            i wartość rynkowa pojazdu przekracza {pccExemptThresholdPln.toLocaleString("pl-PL")} zł), obciążają Kupującego.
+            Koszty zawarcia umowy, w tym podatek PCC-3 (2% — termin 14 dni, gdy brak faktury VAT i wartość rynkowa przekracza {pccExemptThresholdPln.toLocaleString("pl-PL")} zł), obciążają Kupującego. Kupujący zobowiązany jest do złożenia wniosku o rejestrację pojazdu w terminie 30 dni (art. 73aa PoRD), a Sprzedający do zgłoszenia zbycia w ciągu 30 dni (gov.pl / mObywatel) i powiadomienia ubezpieczyciela OC w ciągu 14 dni.
             {contractLang === "pl-de" && (
-              <div style={{ marginTop: "3px", color: "#475569" }}>
-                Alle mit dem Abschluss dieses Vertrages verbundenen Kosten, einschließlich der Zivilrechtsverkehrssteuer (PCC-3 in Polen: 2%, sofern kein MwSt.-Kauf und Marktwert &gt; {pccExemptThresholdPln.toLocaleString("pl-PL")} PLN), trägt der Käufer.
+              <div style={{ marginTop: "2px", color: "#475569" }}>
+                Alle Vertragskosten einschl. Zivilrechtsverkehrssteuer (PCC-3 in Polen: 2%, Frist 14 Tage, bei Marktwert &gt; {pccExemptThresholdPln.toLocaleString("pl-PL")} PLN ohne MwSt.) trägt der Käufer. Zulassungsfrist: 30 Tage (Art. 73aa PoRD).
               </div>
             )}
             {contractLang === "pl-en" && (
-              <div style={{ marginTop: "3px", color: "#475569" }}>
-                All costs associated with this agreement, including civil law transaction tax (PCC-3 in Poland: 2% if not VAT-taxed and market value exceeds {pccExemptThresholdPln.toLocaleString("pl-PL")} PLN), shall be borne by the Buyer.
+              <div style={{ marginTop: "2px", color: "#475569" }}>
+                All costs including civil law transaction tax (PCC-3 in Poland: 2% within 14 days if not VAT-taxed and market value exceeds {pccExemptThresholdPln.toLocaleString("pl-PL")} PLN) are borne by the Buyer. Registration deadline: 30 days (Art. 73aa PoRD).
               </div>
             )}
           </div>
@@ -561,16 +601,14 @@ export function CarSaleContractGenerator({
         <div>
           <strong>{bi("§ 6. Postanowienia końcowe", "§ 6. Schlussbestimmungen", "§ 6. Final Provisions")}</strong>
           <div>
-            W sprawach nieuregulowanych niniejszą umową mają zastosowanie przepisy
-            Kodeksu Cywilnego (art. 535 i nast.). Umowę sporządzono w dwóch
-            jednobrzmiących egzemplarzach, po jednym dla każdej ze stron.
+            W sprawach nieuregulowanych niniejszą umową mają zastosowanie przepisy Kodeksu cywilnego (art. 535–556 i nast.). Umowę sporządzono w dwóch jednobrzmiących egzemplarzach, po jednym dla każdej ze stron.
             {contractLang === "pl-de" && (
-              <div style={{ marginTop: "3px", color: "#475569" }}>
+              <div style={{ marginTop: "2px", color: "#475569" }}>
                 In nicht geregelten Angelegenheiten gelten die Vorschriften des polnischen Zivilgesetzbuches (KC). Dieser Vertrag wurde in zwei gleichlautenden Ausfertigungen erstellt, je eine für jede Partei.
               </div>
             )}
             {contractLang === "pl-en" && (
-              <div style={{ marginTop: "3px", color: "#475569" }}>
+              <div style={{ marginTop: "2px", color: "#475569" }}>
                 Matters not regulated herein are governed by the Polish Civil Code (Art. 535 et seq.). Executed in two identical copies, one for each party.
               </div>
             )}
@@ -578,25 +616,27 @@ export function CarSaleContractGenerator({
         </div>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: "80px",
-          paddingTop: "32px",
-          textAlign: "center",
-          fontSize: "10px",
-        }}
-      >
-        <div style={{ borderTop: "1px solid #64748B", paddingTop: "6px" }}>
-          {bi(
-            `Czytelny podpis Sprzedającego${hasCoOwner ? " (i Współwłaściciela)" : ""}`,
-            "Unterschrift Verkäufer",
-            "Seller's signature"
-          )}
-        </div>
-        <div style={{ borderTop: "1px solid #64748B", paddingTop: "6px" }}>
-          {bi("Czytelny podpis Kupującego", "Unterschrift Käufer", "Buyer's signature")}
+      <div style={{ padding: "0 44px 26px 44px" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "72px",
+            paddingTop: "28px",
+            textAlign: "center",
+            fontSize: "9.8px",
+          }}
+        >
+          <div style={{ borderTop: "1px solid #64748B", paddingTop: "6px", fontWeight: 600 }}>
+            {bi(
+              `Czytelny podpis Sprzedającego${hasCoOwner ? " (i Współwłaściciela)" : ""}`,
+              "Unterschrift Verkäufer",
+              "Seller's signature"
+            )}
+          </div>
+          <div style={{ borderTop: "1px solid #64748B", paddingTop: "6px", fontWeight: 600 }}>
+            {bi("Czytelny podpis Kupującego", "Unterschrift Käufer", "Buyer's signature")}
+          </div>
         </div>
       </div>
     </div>

@@ -1,8 +1,9 @@
-const CACHE_VERSION = "calcupdf-static-v3";
+const CACHE_VERSION = "calcupdf-static-v4";
 const MAX_CACHE_ENTRIES = 80;
 const PRECACHE_URLS = [
   "/",
   "/manifest.webmanifest",
+  "/icon.svg",
   "/assets/fox-favicon.png",
   "/assets/fox-logo-3d.jpg",
 ];

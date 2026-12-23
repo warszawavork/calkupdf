@@ -5,12 +5,13 @@ import Link from "next/link";
 import {
   Check,
   ChevronDown,
-  CloudDownload,
-  CloudUpload,
+  Cloud,
+  CloudOff,
   LogIn,
   LogOut,
   Package,
   Palette,
+  RefreshCw,
   Settings2,
   ShieldCheck,
   Star,
@@ -24,7 +25,14 @@ import {
   signOutUser,
   subscribeAuthState,
 } from "@/lib/firebase";
-import { pullCompanyFromCloud, pushCompanyToCloud } from "@/lib/cloudSync";
+import {
+  CloudSyncStatusInfo,
+  getCloudSyncStatus,
+  reconcileCompanyOnSignIn,
+  resetCloudSyncSessionState,
+  subscribeCloudSyncStatus,
+  WORKSPACE_SYNC_EVENT,
+} from "@/lib/cloudSync";
 import { isAdminEmail } from "@/lib/adminConfig";
 import {
   SavedStylePreset,
@@ -33,14 +41,10 @@ import {
   STORAGE_KEY_STYLES_LIST,
 } from "@/types/offer";
 import {
-  CompanyAutoApplyPrefs,
   CompanyEmployee,
-  DEFAULT_COMPANY_AUTO_APPLY_PREFS,
   loadActiveEmployeeId,
-  loadCompanyAutoApplyPrefs,
   loadCompanyEmployees,
   saveActiveEmployeeId,
-  saveCompanyAutoApplyPrefs,
 } from "@/lib/companyTeam";
 
 interface HeaderAccountMenuProps {
@@ -54,13 +58,13 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
   const [defaultStyleId, setDefaultStyleId] = useState<string | null>(null);
   const [employees, setEmployees] = useState<CompanyEmployee[]>([]);
   const [activeEmployeeId, setActiveEmployeeId] = useState<string | null>(null);
-  const [autoApplyPrefs, setAutoApplyPrefs] = useState<CompanyAutoApplyPrefs>(
-    DEFAULT_COMPANY_AUTO_APPLY_PREFS
-  );
   const [feedback, setFeedback] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [cloudReady] = useState(() => isFirebaseConfigured());
+  const [cloudStatus, setCloudStatus] = useState<CloudSyncStatusInfo>(() =>
+    getCloudSyncStatus()
+  );
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -73,9 +77,13 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
       if (active) unsub = fn;
       else fn();
     });
+    const unsubStatus = subscribeCloudSyncStatus((nextStatus) => {
+      if (active) setCloudStatus(nextStatus);
+    });
     return () => {
       active = false;
       if (unsub) unsub();
+      unsubStatus();
     };
   }, [cloudReady]);
 
@@ -83,18 +91,26 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
     setAuthBusy(true);
     try {
       const signedIn = await signInWithGoogle();
-      const pulled = await pullCompanyFromCloud(signedIn.uid, { force: true });
+      if (!signedIn) {
+        // Mobile redirect flow initiated; browser will reload back authenticated
+        return;
+      }
+      const outcome = await reconcileCompanyOnSignIn(signedIn.uid);
       syncFromStorage();
       setFeedback(
-        pulled
+        outcome === "pulled"
           ? pl
-            ? "Zalogowano i pobrano ustawienia z chmury!"
-            : "Signed in & synced from cloud!"
-          : pl
-            ? "Zalogowano przez Google!"
-            : "Signed in with Google!"
+            ? "Zalogowano i pobrano dane z chmury Google!"
+            : "Signed in & synced from Google Cloud!"
+          : outcome === "pushed"
+            ? pl
+              ? "Zalogowano i zapisano Twoje dane w chmurze!"
+              : "Signed in & backed up your local data!"
+            : pl
+              ? "Zalogowano — auto-synchronizacja aktywna!"
+              : "Signed in — auto-sync active!"
       );
-      window.setTimeout(() => setFeedback(null), 2600);
+      window.setTimeout(() => setFeedback(null), 2800);
     } catch (err) {
       setFeedback(
         err instanceof Error ? err.message : pl ? "Nie udało się zalogować." : "Login failed."
@@ -105,60 +121,9 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
     }
   };
 
-  const handleSyncToCloud = async () => {
-    if (!user) return;
-    setAuthBusy(true);
-    try {
-      const res = await pushCompanyToCloud(user.uid);
-      const kb = Math.max(1, Math.round(res.bytes / 1024));
-      setFeedback(
-        pl
-          ? `Zapisano w chmurze (${res.docCount} baz · ${kb} KB)!`
-          : `Saved to cloud (${res.docCount} stores · ${kb} KB)!`
-      );
-      window.setTimeout(() => setFeedback(null), 2600);
-    } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : pl ? "Błąd synchronizacji." : "Sync error."
-      );
-      window.setTimeout(() => setFeedback(null), 3500);
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
-  const handlePullFromCloud = async () => {
-    if (!user) return;
-    setAuthBusy(true);
-    try {
-      const pulled = await pullCompanyFromCloud(user.uid, { force: true });
-      syncFromStorage();
-      window.dispatchEvent(new Event("storage"));
-      const docCount = pulled?.workspaceDocuments
-        ? Object.keys(pulled.workspaceDocuments).length
-        : 0;
-      setFeedback(
-        pulled
-          ? pl
-            ? `Pobrano z chmury (${docCount} baz dokumentów)!`
-            : `Pulled from cloud (${docCount} document stores)!`
-          : pl
-            ? "Brak zapisanych danych w chmurze."
-            : "No saved cloud data yet."
-      );
-      window.setTimeout(() => setFeedback(null), 2600);
-    } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : pl ? "Błąd pobierania z chmury." : "Cloud pull error."
-      );
-      window.setTimeout(() => setFeedback(null), 3500);
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
   const handleLogout = async () => {
     await signOutUser();
+    resetCloudSyncSessionState();
     setUser(null);
     setFeedback(pl ? "Wylogowano — aktywny Tryb Gościa." : "Signed out — Guest Mode active.");
     window.setTimeout(() => setFeedback(null), 2500);
@@ -177,11 +142,13 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
     }
     setEmployees(loadCompanyEmployees());
     setActiveEmployeeId(loadActiveEmployeeId());
-    setAutoApplyPrefs(loadCompanyAutoApplyPrefs());
   };
 
   useEffect(() => {
     syncFromStorage();
+    const onRemoteSync = () => syncFromStorage();
+    window.addEventListener(WORKSPACE_SYNC_EVENT, onRemoteSync);
+    return () => window.removeEventListener(WORKSPACE_SYNC_EVENT, onRemoteSync);
   }, []);
 
   useEffect(() => {
@@ -328,25 +295,48 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
 
             {cloudReady && (
               user ? (
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    disabled={authBusy}
-                    onClick={() => void handleSyncToCloud()}
-                    className="inline-flex items-center justify-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
-                  >
-                    <CloudUpload className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{pl ? "Zapisz chmurę" : "Push Cloud"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={authBusy}
-                    onClick={() => void handlePullFromCloud()}
-                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-indigo-800 hover:bg-indigo-50 disabled:opacity-50 cursor-pointer"
-                  >
-                    <CloudDownload className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{pl ? "Pobierz nowe" : "Pull Latest"}</span>
-                  </button>
+                <div className="flex items-center justify-between gap-2 rounded-lg bg-white border border-slate-200/80 px-2.5 py-1.5 text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 min-w-0">
+                    {cloudStatus.state === "pushing" || cloudStatus.state === "pulling" ? (
+                      <RefreshCw className="h-3.5 w-3.5 text-amber-600 animate-spin shrink-0" />
+                    ) : cloudStatus.state === "offline" || cloudStatus.state === "error" ? (
+                      <CloudOff className="h-3.5 w-3.5 text-rose-600 shrink-0" />
+                    ) : (
+                      <Cloud className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {cloudStatus.state === "pushing"
+                        ? pl
+                          ? "Synchronizuję zmiany..."
+                          : "Syncing changes..."
+                        : cloudStatus.state === "pulling"
+                          ? pl
+                            ? "Aktualizuję z chmury..."
+                            : "Updating from cloud..."
+                          : cloudStatus.state === "offline"
+                            ? pl
+                              ? "Offline — zsynchronizuję po sieci"
+                              : "Offline — syncs when online"
+                            : cloudStatus.state === "pending"
+                              ? pl
+                                ? "Zapis w chmurze za chwilę..."
+                                : "Syncing shortly..."
+                              : cloudStatus.state === "error"
+                                ? cloudStatus.errorMessage ||
+                                  (pl ? "Ponawiam synchronizację..." : "Retrying sync...")
+                                : pl
+                                  ? "Chmura Google zsynchronizowana"
+                                  : "Google Cloud synced"}
+                    </span>
+                  </span>
+                  {cloudStatus.lastSyncedAt && (
+                    <span className="shrink-0 font-mono text-[10px] text-slate-400 tabular-nums">
+                      {new Date(cloudStatus.lastSyncedAt).toLocaleTimeString(
+                        pl ? "pl-PL" : "en-US",
+                        { hour: "2-digit", minute: "2-digit" }
+                      )}
+                    </span>
+                  )}
                 </div>
               ) : (
                 <button

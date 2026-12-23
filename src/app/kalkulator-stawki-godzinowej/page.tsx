@@ -6,9 +6,9 @@ import { AdSlot } from "@/components/AdSlot";
 import { FreelanceCalcClient } from "./FreelanceCalcClient";
 
 export const metadata: Metadata = {
-  title: "Darmowy Kalkulator Stawki Godzinowej Freelancera i B2B PDF — CalcuPDF",
+  title: "Kalkulator Stawki Godzinowej Freelancera i B2B PDF — CalcuPDF",
   description:
-    "Policz swoją minimalną stawkę godzinową i dniówkę na B2B (ryczałt, liniowy, ZUS, urlop). Pobierz gotowe wyliczenie A4 w PDF lub JPG za darmo.",
+    "Policz swoją minimalną stawkę godzinową i dniówkę na B2B (ryczałt, liniowy, ZUS 2026, urlop). Pobierz gotowe wyliczenie A4 w PDF lub JPG.",
   alternates: { canonical: "/kalkulator-stawki-godzinowej" },
 };
 

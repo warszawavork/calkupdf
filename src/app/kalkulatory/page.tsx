@@ -17,9 +17,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Darmowe Kalkulatory Budowlane, Biznesowe i Motoryzacyjne PDF — CalcuPDF",
+  title: "Kalkulatory Budowlane, Biznesowe i Motoryzacyjne PDF — CalcuPDF",
   description:
-    "Wszystkie darmowe kalkulatory online z eksportem do PDF i JPG: płytki 3D, budowa domu, farba, panele, marża i VAT, stawka godzinowa B2B, spalanie EV oraz koszt transportu TSL.",
+    "Wszystkie kalkulatory online z eksportem do PDF i JPG: płytki 3D, budowa domu, farba, panele, marża i VAT, stawka godzinowa B2B, spalanie EV oraz koszt transportu TSL.",
   alternates: { canonical: "/kalkulatory" },
 };
 

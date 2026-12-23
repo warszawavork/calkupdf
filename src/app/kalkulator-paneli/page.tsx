@@ -6,7 +6,7 @@ import { AdSlot } from "@/components/AdSlot";
 import { FlooringCalcClient } from "./FlooringCalcClient";
 
 export const metadata: Metadata = {
-  title: "Darmowy Kalkulator Paneli Podłogowych PDF/JPG — Paczki, podkład i listwy | CalcuPDF",
+  title: "Kalkulator Paneli Podłogowych PDF/JPG — Paczki, podkład i listwy | CalcuPDF",
   description:
     "Policz dokładnie ile paczek paneli podłogowych z zapasem %, podkładu i listew przypodłogowych potrzebujesz. Eksportuj listę zakupów A4 do PDF i JPG.",
   alternates: { canonical: "/kalkulator-paneli" },

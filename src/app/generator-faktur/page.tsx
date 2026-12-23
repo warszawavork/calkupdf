@@ -8,7 +8,7 @@ import { AdSlot } from "@/components/AdSlot";
 import { InvoicePageClient } from "./InvoicePageClient";
 
 export const metadata: Metadata = {
-  title: "Darmowy Generator Faktur VAT, Korygujących, Zaliczkowych, Marża i KSeF FA(3) — CalcuPDF",
+  title: "Generator Faktur VAT, Korygujących, Zaliczkowych, Marża i KSeF FA(3) — CalcuPDF",
   description:
     "Wystaw fakturę VAT, korygującą (art. 106j), zaliczkową (art. 106f), VAT marża (art. 119/120), proformę, rachunek lub WZ zgodnie z polskim prawem. Szkic XML KSeF FA(3), walidacja NIP/NRB (mod-97), książka kontrahentów i eksport A4 PDF/JPG.",
   alternates: {

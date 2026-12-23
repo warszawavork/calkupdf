@@ -1,5 +1,5 @@
 import { InvoiceData } from "@/types/invoice";
-import { InvoiceSummary, parseEuVatId, validateNip, validatePolishIban } from "./invoiceMath";
+import { InvoiceSummary, parseEuVatId, validateAnyIban, validateNip } from "./invoiceMath";
 
 function escapeXml(value: string): string {
   return value
@@ -63,6 +63,15 @@ function resolveRodzajFaktury(subtype: InvoiceData["subtype"]): string {
   }
 }
 
+/** Maps Polish payment method label to official KSeF FA(3) TFormaPlatnosci code */
+function mapPaymentMethodToKsefCode(method: string): string {
+  const low = (method || "").toLowerCase();
+  if (low.includes("gotówk") || low.includes("cash")) return "1";
+  if (low.includes("kart") || low.includes("card")) return "2";
+  if (low.includes("blik") || low.includes("mobil")) return "7";
+  return "6"; // Przelew bankowy (default)
+}
+
 export interface KsefIssue {
   level: "error" | "warning";
   message: string;
@@ -103,7 +112,7 @@ export function getKsefReadinessIssues(
   }
 
   if (data.bankAccount.trim()) {
-    const ibanCheck = validatePolishIban(data.bankAccount);
+    const ibanCheck = validateAnyIban(data.bankAccount);
     if (!ibanCheck.valid && !ibanCheck.isPlaceholder) {
       issues.push({ level: "warning", message: `Rachunek bankowy (NrRB): ${ibanCheck.reason}` });
     }
@@ -175,20 +184,31 @@ export function buildKsefFa3Xml(
   const rateNp = summary.vatSummaryByRate.find(
     (r) => r.label === "np." || r.label === "np"
   );
+  const hasAnyExempt = isExempt || Boolean(rateZw);
+  const needsForeignPlnVat = isoCurrency !== "PLN" && summary.nbpRate > 0;
 
   const summaryLines: string[] = [];
   if (!isMargin) {
     if (rate23) {
       summaryLines.push(`    <P_13_1>${rate23.net.toFixed(2)}</P_13_1>`);
       summaryLines.push(`    <P_14_1>${rate23.vat.toFixed(2)}</P_14_1>`);
+      if (needsForeignPlnVat && rate23.vatPln !== null && rate23.vat > 0) {
+        summaryLines.push(`    <P_14_1W>${rate23.vatPln.toFixed(2)}</P_14_1W>`);
+      }
     }
     if (rate8) {
       summaryLines.push(`    <P_13_2>${rate8.net.toFixed(2)}</P_13_2>`);
       summaryLines.push(`    <P_14_2>${rate8.vat.toFixed(2)}</P_14_2>`);
+      if (needsForeignPlnVat && rate8.vatPln !== null && rate8.vat > 0) {
+        summaryLines.push(`    <P_14_2W>${rate8.vatPln.toFixed(2)}</P_14_2W>`);
+      }
     }
     if (rate5) {
       summaryLines.push(`    <P_13_3>${rate5.net.toFixed(2)}</P_13_3>`);
       summaryLines.push(`    <P_14_3>${rate5.vat.toFixed(2)}</P_14_3>`);
+      if (needsForeignPlnVat && rate5.vatPln !== null && rate5.vat > 0) {
+        summaryLines.push(`    <P_14_3W>${rate5.vatPln.toFixed(2)}</P_14_3W>`);
+      }
     }
     if (rate0) {
       if (data.euMode === "wdt") {
@@ -201,7 +221,11 @@ export function buildKsefFa3Xml(
       summaryLines.push(`    <P_13_7>${rateZw.net.toFixed(2)}</P_13_7>`);
     }
     if (rateNp) {
-      summaryLines.push(`    <P_13_9>${rateNp.net.toFixed(2)}</P_13_9>`);
+      if (data.euMode === "eu-services") {
+        summaryLines.push(`    <P_13_9>${rateNp.net.toFixed(2)}</P_13_9>`);
+      } else {
+        summaryLines.push(`    <P_13_8>${rateNp.net.toFixed(2)}</P_13_8>`);
+      }
     }
   } else {
     summaryLines.push(`    <P_13_11>${summary.totalGross.toFixed(2)}</P_13_11>`);
@@ -221,6 +245,9 @@ export function buildKsefFa3Xml(
         `      <P_9A>${r.unitNet.toFixed(2)}</P_9A>`,
         `      <P_11>${r.net.toFixed(2)}</P_11>`,
         rateTag ? `      <P_12>${rateTag}</P_12>` : "",
+        needsForeignPlnVat && r.vat > 0
+          ? `      <KursWaluty>${summary.nbpRate.toFixed(4)}</KursWaluty>`
+          : "",
         "    </FaWiersz>",
       ]
         .filter(Boolean)
@@ -293,7 +320,7 @@ export function buildKsefFa3Xml(
     `    <P_6>${escapeXml(data.saleDate)}</P_6>`,
     ...summaryLines,
     `    <P_15>${summary.totalGross.toFixed(2)}</P_15>`,
-    summary.isForeignCurrencyVat && summary.nbpRate > 0
+    data.subtype === "advance-invoice" && summary.isForeignCurrencyVat && summary.nbpRate > 0
       ? `    <KursWalutyZ>${summary.nbpRate.toFixed(4)}</KursWalutyZ>`
       : "",
     "    <Adnotacje>",
@@ -302,10 +329,14 @@ export function buildKsefFa3Xml(
     `      <P_18>${data.reverseCharge ? "1" : "2"}</P_18>`,
     `      <P_18A>${data.splitPayment ? "1" : "2"}</P_18A>`,
     "      <Zwolnienie>",
-    isExempt
+    hasAnyExempt
       ? `        <P_19>1</P_19>\n        <P_19A>${escapeXml(data.vatExemptBasis || "Art. 113 ust. 1 ustawy o VAT")}</P_19A>`
       : "        <P_19N>1</P_19N>",
     "      </Zwolnienie>",
+    "      <NoweSrodkiTransportu>",
+    "        <P_22N>1</P_22N>",
+    "      </NoweSrodkiTransportu>",
+    "      <P_23>2</P_23>",
     isMargin
       ? buildMarginTagXml(data.marginScheme)
       : "      <PMarzy>\n        <P_PMarzyN>1</P_PMarzyN>\n      </PMarzy>",
@@ -320,6 +351,7 @@ export function buildKsefFa3Xml(
     data.paymentStatus === "Zapłacono"
       ? `      <Zaplacono>1</Zaplacono>\n      <DataZaplaty>${escapeXml(data.issueDate)}</DataZaplaty>`
       : `      <TerminPlatnosci>\n        <Termin>${escapeXml(data.dueDate)}</Termin>\n      </TerminPlatnosci>`,
+    `      <FormaPlatnosci>${mapPaymentMethodToKsefCode(data.paymentMethod)}</FormaPlatnosci>`,
     bankDigits
       ? [
           "      <RachunekBankowy>",

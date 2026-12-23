@@ -194,7 +194,7 @@ export function AdminCloudStorageTab({
   const handlePushLocalToCloud = async () => {
     setSyncingAction("push");
     try {
-      const res = await pushCompanyToCloud(adminUid);
+      const res = await pushCompanyToCloud(adminUid, { force: true });
       readLocal();
       onNotice(
         `Wysłano Twój lokalny profil (${formatBytes(res.bytes)}) do chmury Firebase!`
@@ -214,7 +214,7 @@ export function AdminCloudStorageTab({
   const handlePullCloudToLocal = async () => {
     setSyncingAction("pull");
     try {
-      const res = await pullCompanyFromCloud(adminUid);
+      const res = await pullCompanyFromCloud(adminUid, { force: true });
       readLocal();
       if (!res) {
         onNotice("W chmurze nie ma jeszcze profilu zapisanego dla Twojego UID.");
@@ -287,6 +287,9 @@ export function AdminCloudStorageTab({
   const localStylesCount = Array.isArray(localSnapshot?.savedStyles)
     ? localSnapshot.savedStyles.length
     : 0;
+  const localDocsCount = localSnapshot?.workspaceDocuments
+    ? Object.keys(localSnapshot.workspaceDocuments).length
+    : 0;
 
   return (
     <div className="space-y-5">
@@ -296,7 +299,7 @@ export function AdminCloudStorageTab({
           <div>
             <h2 className="flex items-center gap-2 text-base sm:text-lg font-extrabold text-slate-950">
               <HardDrive className="h-5 w-5 text-violet-600" />
-              Pamięć i zużycie chmury Firebase (Spark 0 zł)
+              Pamięć i zużycie chmury Firebase (Spark 1 GiB)
             </h2>
             <p className="text-xs text-slate-500">
               Dane zsynchronizowane na żywo z kolekcji Firestore projektu{" "}
@@ -357,7 +360,7 @@ export function AdminCloudStorageTab({
             <div className="mt-1 text-xl sm:text-2xl font-extrabold text-slate-950 tabular-nums">
               {formatBytes(freeBytes)}
             </div>
-            <div className="text-[11px] text-slate-600">Darmowy plan Firebase Spark</div>
+            <div className="text-[11px] text-slate-600">Plan Firebase Spark (1 GiB)</div>
           </div>
 
           <div className="rounded-xl border border-sky-200/80 bg-sky-50/40 p-3.5">
@@ -401,19 +404,19 @@ export function AdminCloudStorageTab({
           </div>
         </div>
 
-        {/* Free tier reference strip */}
+        {/* Firestore Spark limits strip */}
         <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-semibold text-slate-600">
           <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1">
             Limit dokumentu firmy: <strong className="text-slate-900">900 KB</strong> (zabezp. przed 1 MiB)
           </span>
           <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1">
-            Darmowe odczyty: <strong className="text-slate-900">50 000 / dzień</strong>
+            Limit odczytów: <strong className="text-slate-900">50 000 / dzień</strong>
           </span>
           <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1">
-            Darmowe zapisy: <strong className="text-slate-900">20 000 / dzień</strong>
+            Limit zapisów: <strong className="text-slate-900">20 000 / dzień</strong>
           </span>
           <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1">
-            Obrazy (logo/podpisy): <strong className="text-slate-900">Base64 w Firestore (0 zł, bez karty)</strong>
+            Obrazy (logo/podpisy): <strong className="text-slate-900">Base64 w Firestore</strong>
           </span>
         </div>
       </section>
@@ -511,7 +514,7 @@ export function AdminCloudStorageTab({
                 {formatBytes(localSnapshot?.approxBytes ?? 0)}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+            <div className="grid grid-cols-4 gap-2 text-center text-[11px]">
               <div className="rounded-lg bg-white border border-slate-200 p-2">
                 <div className="font-extrabold text-slate-950 tabular-nums">{localEmployeesCount}</div>
                 <div className="text-slate-500">Doradcy</div>
@@ -523,6 +526,10 @@ export function AdminCloudStorageTab({
               <div className="rounded-lg bg-white border border-slate-200 p-2">
                 <div className="font-extrabold text-slate-950 tabular-nums">{localStylesCount}</div>
                 <div className="text-slate-500">Style</div>
+              </div>
+              <div className="rounded-lg bg-white border border-slate-200 p-2">
+                <div className="font-extrabold text-slate-950 tabular-nums">{localDocsCount}</div>
+                <div className="text-slate-500">Biurko/Dok.</div>
               </div>
             </div>
           </div>

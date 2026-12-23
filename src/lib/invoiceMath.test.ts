@@ -235,4 +235,16 @@ describe("computeInvoiceSummary & Polish Art. 106e compliance", () => {
     const okIssues = getInvoiceComplianceIssues(euValid, computeInvoiceSummary(euValid));
     assert.equal(okIssues.filter((i) => i.level === "warning").length, 0);
   });
+
+  it("treats both 'zł' and 'PLN' as domestic currency and flags missing saleDate", () => {
+    const plnInv = makeBaseInvoice({ currency: "PLN", nbpExchangeRate: 0 });
+    const plnSummary = computeInvoiceSummary(plnInv);
+    assert.equal(plnSummary.isForeignCurrencyVat, false);
+    assert.equal(plnSummary.totalVatPln, null);
+
+    const noSaleDate = makeBaseInvoice({ saleDate: "" });
+    const issues = getInvoiceComplianceIssues(noSaleDate, computeInvoiceSummary(noSaleDate));
+    assert.ok(issues.some((i) => i.level === "warning" && i.message.includes("daty sprzedaży")));
+  });
 });
+

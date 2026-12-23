@@ -73,10 +73,10 @@ export default function ContactPage() {
             </div>
             <div className="rounded-2xl border border-amber-200/70 dark:border-[#DFA44C]/30 bg-amber-50/40 dark:bg-[#DFA44C]/10 p-4">
               <Wrench className="h-5 w-5 text-amber-700 dark:text-[#E4AB52] mb-2" />
-              <h3 className="text-sm font-bold text-slate-950 dark:text-[#F4F5F7]">Darmowy dostęp</h3>
+              <h3 className="text-sm font-bold text-slate-950 dark:text-[#F4F5F7]">Natychmiastowy eksport A4</h3>
               <p className="mt-1 text-xs text-slate-600 dark:text-[#B6C0D0] leading-relaxed">
-                Narzędzia utrzymujemy dzięki nieinwazyjnym reklamom (po zgodzie
-                użytkownika) — nigdy nie blokujemy eksportu A4.
+                Wszystkie narzędzia generują gotowe pliki PDF, JPG i XML KSeF
+                bezpośrednio w przeglądarce — z opcjonalną synchronizacją w chmurze.
               </p>
             </div>
           </div>

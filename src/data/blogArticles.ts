@@ -1499,6 +1499,100 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   },
 ];
 
+export interface BlogArticleCover {
+  src: string;
+  altPl: string;
+  altEn: string;
+  captionPl: string;
+}
+
+const BLOG_COVER_LIBRARY: Record<
+  "ksef" | "cmr" | "budowa" | "samochod" | "finanse" | "nieruchomosci",
+  BlogArticleCover
+> = {
+  ksef: {
+    src: "/assets/blog/ksef-faktury.jpg",
+    altPl: "Nowoczesne stanowisko księgowe i dokumentacja fakturowa KSeF FA(3)",
+    altEn: "Modern accounting workspace and VAT invoicing documentation",
+    captionPl: "Redakcja CalcuPDF · Dokumentacja, fakturowanie i prawo gospodarcze",
+  },
+  cmr: {
+    src: "/assets/blog/cmr-transport.jpg",
+    altPl: "Transport międzynarodowy ciężarowy na europejskiej trasie — list przewozowy CMR",
+    altEn: "European long-haul freight transport across highway bridge",
+    captionPl: "Redakcja CalcuPDF · Transport międzynarodowy, logistyka i Konwencja CMR",
+  },
+  budowa: {
+    src: "/assets/blog/budowa-remont.jpg",
+    altPl: "Próbki płytek ceramicznych, paneli dębowych i projekt architektoniczny na stole pracowni",
+    altEn: "Architectural renovation studio with ceramic tiles, oak flooring, and rolled blueprints",
+    captionPl: "Redakcja CalcuPDF · Budowa, remont i kosztorysowanie materiałów",
+  },
+  samochod: {
+    src: "/assets/blog/umowa-samochod.jpg",
+    altPl: "Kluczyk samochodowy, skórzana teczka z umową i pióro wieczne na biurku",
+    altEn: "Modern car key fob alongside a leather contract folio and brass pen",
+    captionPl: "Redakcja CalcuPDF · Motoryzacja, rejestracja pojazdów i podatek PCC-3",
+  },
+  finanse: {
+    src: "/assets/blog/finanse-zus.jpg",
+    altPl: "Biurko menedżerskie z notatnikiem, linijką z mosiądzu i narzędziami analitycznymi B2B",
+    altEn: "Executive desk workspace for B2B finance, ZUS, and pricing calculations",
+    captionPl: "Redakcja CalcuPDF · Finanse firmowe, ZUS, PIT i kalkulacja rentowności",
+  },
+  nieruchomosci: {
+    src: "/assets/blog/nieruchomosci-prawo.jpg",
+    altPl: "Klucze do mieszkania na kamiennej konsoli w jasnym nowoczesnym wnętrzu",
+    altEn: "Minimalist brass apartment keys on travertine console in sunlit interior",
+    captionPl: "Redakcja CalcuPDF · Nieruchomości, najem i protokoły zdawczo-odbiorcze",
+  },
+};
+
+const SLUG_COVER_KEY: Record<string, keyof typeof BLOG_COVER_LIBRARY> = {
+  "ksef-fa3-faktura-vat-obowiazkowe-pola-2026": "ksef",
+  "list-przewozowy-cmr-pola-1-24-konwencja-genewska": "cmr",
+  "marza-narzut-i-vat-wzory-roznice-przyklady": "finanse",
+  "ile-plytek-farby-i-paneli-kupic-zapas-na-docinki": "budowa",
+  "umowa-kupna-sprzedazy-samochodu-pcc3-rejestracja-2026": "samochod",
+  "wynagrodzenie-uop-zlecenie-dzielo-b2b-jak-liczyc-2026": "finanse",
+  "oferta-handlowa-bez-vat-zwolnienie-2026": "ksef",
+  "protokol-odbioru-prac-budowlanych-remontu-wzor-2026": "budowa",
+  "ile-kosztuje-budowa-domu-2026-etapy-kosztorys": "budowa",
+  "umowa-najmu-mieszkania-2026-kaucja-wypowiedzenie-wzor": "nieruchomosci",
+  "faktura-proforma-a-faktura-vat-kiedy-wystawic-2026": "ksef",
+  "wezwanie-do-zaplaty-wzor-pdf-odsetki-termin-2026": "finanse",
+  "spalanie-auta-i-kilometrowka-2026-jak-liczyc-koszt-trasy": "cmr",
+  "leasing-czy-kredyt-na-firme-2026-koszty-vat-pit": "samochod",
+  "wypowiedzenie-umowy-o-prace-2026-okresy-wzor-pdf": "ksef",
+  "umowa-zlecenie-a-umowa-o-dzielo-2026-zus-podatki-wzor": "ksef",
+  "najem-okazjonalny-2026-jak-zrobic-koszt-notariusza-pakiet": "nieruchomosci",
+  "jak-napisac-reklamacje-towaru-rekojmia-2026-wzor-pdf": "ksef",
+  "faktura-korygujaca-2026-kiedy-wystawic-ksef-wzor": "ksef",
+  "faktura-zaliczkowa-i-koncowa-2026-rozliczenie-vat": "ksef",
+  "zadatek-a-zaliczka-2026-roznice-pokwitowanie-kw": "finanse",
+  "pelnomocnictwo-wydzial-komunikacji-poczta-2026-oplata-17-zl": "samochod",
+  "protokol-zdawczo-odbiorczy-mieszkania-2026-liczniki-kaucja": "nieruchomosci",
+  "stawka-godzinowa-b2b-2026-jak-wyliczyc-zus-urlop": "finanse",
+};
+
+export function getBlogArticleCover(
+  slug: string,
+  category: BlogCategory
+): BlogArticleCover {
+  const mapped = SLUG_COVER_KEY[slug];
+  if (mapped) return BLOG_COVER_LIBRARY[mapped];
+  switch (category) {
+    case "transport-i-umowy":
+      return BLOG_COVER_LIBRARY.cmr;
+    case "budowa-i-wyceny":
+      return BLOG_COVER_LIBRARY.budowa;
+    case "finanse-i-b2b":
+      return BLOG_COVER_LIBRARY.finanse;
+    default:
+      return BLOG_COVER_LIBRARY.ksef;
+  }
+}
+
 export function getBlogArticleBySlug(slug: string): BlogArticle | undefined {
   return BLOG_ARTICLES.find((a) => a.slug === slug);
 }

@@ -1,4 +1,4 @@
-import { validateNip, validatePolishIban } from "./invoiceMath";
+import { validateAnyIban, validateNip } from "./invoiceMath";
 
 /**
  * Pure server/client structural validator for KSeF FA(3) XML drafts.
@@ -222,11 +222,11 @@ export function validateKsefFa3Xml(rawXml: string): KsefXmlValidationResult {
     }
   }
 
-  // Optional bank account check inside <NrRB>
+  // Optional bank account check inside <NrRB> (supports Polish NRB & international ISO 13616 IBAN)
   const nrRb = extractTagValue(xml, "NrRB");
   let ibanValid: boolean | null = null;
   if (nrRb) {
-    const ibanCheck = validatePolishIban(nrRb);
+    const ibanCheck = validateAnyIban(nrRb);
     ibanValid = ibanCheck.valid && !ibanCheck.isPlaceholder;
     if (!ibanValid) {
       issues.push({
@@ -238,8 +238,8 @@ export function validateKsefFa3Xml(rawXml: string): KsefXmlValidationResult {
         messageEn: ibanCheck.isPlaceholder
           ? "Bank account <NrRB> looks like a placeholder zero number."
           : "Bank account <NrRB> failed MOD-97 checksum validation.",
-        tipPl: "Wpisz poprawny 26-cyfrowy numer rachunku NRB przed wysyłką do KSeF.",
-        tipEn: "Provide a valid 26-digit Polish NRB before submitting to KSeF.",
+        tipPl: "Wpisz poprawny numer rachunku NRB/IBAN przed wysyłką do KSeF.",
+        tipEn: "Provide a valid NRB/IBAN bank account before submitting to KSeF.",
       });
     }
   }
@@ -286,7 +286,17 @@ export function validateKsefFa3Xml(rawXml: string): KsefXmlValidationResult {
   const p15Raw = extractTagValue(xml, "P_15");
   const grossTotal = p15Raw && Number.isFinite(Number(p15Raw)) ? Number(p15Raw) : null;
 
-  const netTags = ["P_13_1", "P_13_2", "P_13_3", "P_13_6_1", "P_13_7", "P_13_11"];
+  const netTags = [
+    "P_13_1",
+    "P_13_2",
+    "P_13_3",
+    "P_13_6_1",
+    "P_13_6_2",
+    "P_13_7",
+    "P_13_8",
+    "P_13_9",
+    "P_13_11",
+  ];
   const sumTags = [...netTags, "P_14_1", "P_14_2", "P_14_3"];
 
   let computedNet = 0;
@@ -340,6 +350,29 @@ export function validateKsefFa3Xml(rawXml: string): KsefXmlValidationResult {
 
   const invoiceType = extractTagValue(xml, "RodzajFaktury") || "VAT";
   const currency = extractTagValue(xml, "KodWaluty") || "PLN";
+
+  // Art. 106e ust. 11: Foreign currency invoice with positive VAT must declare P_14_*W in PLN
+  if (currency && currency !== "PLN") {
+    const vatPairs: Array<[string, string]> = [
+      ["P_14_1", "P_14_1W"],
+      ["P_14_2", "P_14_2W"],
+      ["P_14_3", "P_14_3W"],
+    ];
+    for (const [vatTag, plnTag] of vatPairs) {
+      const vatVal = Number(extractTagValue(xml, vatTag) || "0");
+      if (Number.isFinite(vatVal) && vatVal > 0 && extractTagValue(xml, plnTag) === null) {
+        issues.push({
+          level: "warning",
+          field: plnTag,
+          messagePl: `Waluta ${currency} i VAT > 0 (${vatTag}): brak wymaganego przeliczenia podatku VAT na PLN (<${plnTag}>).`,
+          messageEn: `Currency ${currency} with VAT > 0 (${vatTag}): missing mandatory PLN VAT conversion (<${plnTag}>).`,
+          tipPl: "Zgodnie z art. 106e ust. 11 ustawy o VAT uzupełnij kurs NBP, aby wygenerować pole P_14_*W.",
+          tipEn: "Under Art. 106e(11) Polish VAT Act, provide the NBP exchange rate to populate P_14_*W.",
+        });
+      }
+    }
+  }
+
   const errors = issues.filter((i) => i.level === "error");
   const warnings = issues.filter((i) => i.level === "warning");
 

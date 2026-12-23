@@ -84,6 +84,7 @@ export function AdminTallySubmissionsTab({
   const [statusFilter, setStatusFilter] = useState<"all" | TallySubmissionStatus>("all");
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [sendingTest, setSendingTest] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const webhookUrl =
     typeof window !== "undefined"
@@ -228,11 +229,9 @@ export function AdminTallySubmissionsTab({
   };
 
   const handleDelete = async (sub: TallySubmissionRecord) => {
-    if (!window.confirm(`Usunąć zgłoszenie „${sub.formName}” (${sub.userEmail || sub.id})?`)) {
-      return;
-    }
     try {
       await deleteTallySubmission(sub.id);
+      setConfirmDeleteId(null);
       onNotice("Usunięto zgłoszenie z Firestore.");
     } catch (err) {
       onError(err instanceof Error ? err.message : "Błąd usuwania zgłoszenia.");
@@ -439,14 +438,33 @@ export function AdminTallySubmissionsTab({
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => void handleDelete(sub)}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
-                    title="Usuń zgłoszenie"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  {confirmDeleteId === sub.id ? (
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(sub)}
+                        className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-700 cursor-pointer"
+                      >
+                        Potwierdź usunięcie
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                      >
+                        Anuluj
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(sub.id)}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                      title="Usuń zgłoszenie"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
               </article>
             );

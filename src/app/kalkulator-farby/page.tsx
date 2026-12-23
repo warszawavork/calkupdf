@@ -6,7 +6,7 @@ import { AdSlot } from "@/components/AdSlot";
 import { PaintCalcClient } from "./PaintCalcClient";
 
 export const metadata: Metadata = {
-  title: "Darmowy Kalkulator Farby i Malowania PDF/JPG — Litry, wiadra i grunt | CalcuPDF",
+  title: "Kalkulator Farby i Malowania PDF/JPG — Litry, wiadra i grunt | CalcuPDF",
   description:
     "Policz ile litrów farby, wiader i gruntu potrzebujesz na ściany i sufit (1–3 warstwy). Pobierz gotową listę zakupów A4 w PDF/JPG lub przenieś wycenę do Generatora Ofert.",
   alternates: { canonical: "/kalkulator-farby" },

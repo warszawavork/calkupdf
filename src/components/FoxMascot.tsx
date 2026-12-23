@@ -120,7 +120,7 @@ export function FoxMascot({ lang }: FoxMascotProps) {
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
           <div className="flex items-center gap-2 text-xs font-medium text-slate-300/90 dark:text-[#9CA6B8] tabular-nums">
-            <span>{pl ? "PDF, JPG i KSeF XML · 0 zł" : "PDF, JPG & KSeF XML · Free"}</span>
+            <span>{pl ? "PDF, JPG i KSeF XML · Local-First" : "PDF, JPG & KSeF XML · Local-First"}</span>
             <span aria-hidden="true">·</span>
             <Link
               href="/dokumenty"

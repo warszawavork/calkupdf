@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { computeCmrLoadMetrics } from "./cmrMath";
+import { computeCmrLoadMetrics, getCmrComplianceIssues } from "./cmrMath";
 
 test("computeCmrLoadMetrics calculates EUR pallets, LDM, and detects overloads", () => {
   const normal = computeCmrLoadMetrics([
@@ -21,3 +21,45 @@ test("computeCmrLoadMetrics calculates EUR pallets, LDM, and detects overloads",
   assert.equal(overloaded.palletOverload, true);
   assert.equal(overloaded.weightOverload, true);
 });
+
+test("getCmrComplianceIssues validates Art. 6 mandatory boxes and ADR dangerous goods fields", () => {
+  const valid = getCmrComplianceIssues({
+    cmrNumber: "CMR/2026/12/001",
+    sender: "POL-LOGISTICS Sp. z o.o., Warszawa",
+    consignee: "BERLIN HANDEL GmbH, Berlin",
+    deliveryPlace: "Berlin, DE",
+    loadingPlace: "Warszawa, PL",
+    loadingDate: "2026-12-20",
+    carrier: "EURO-TRANS Sp. z o.o., Poznań",
+    vehiclePlates: "PO 12345 / PO 98765",
+    issuePlace: "Warszawa",
+    issueDate: "2026-12-20",
+    adrEnabled: false,
+    cargoRows: [
+      { nature: "Części maszyn", packages: "12", packing: "Palety EUR", weightKg: 4200, volumeM3: 16 },
+    ],
+  });
+  assert.equal(valid.length, 0);
+
+  const adrMissing = getCmrComplianceIssues({
+    cmrNumber: "CMR/2026/12/002",
+    sender: "Nadawca",
+    consignee: "",
+    deliveryPlace: "Hamburg, DE",
+    loadingPlace: "Poznań, PL",
+    loadingDate: "2026-12-20",
+    carrier: "Przewoźnik",
+    vehiclePlates: "",
+    issuePlace: "Poznań",
+    issueDate: "2026-12-20",
+    adrEnabled: true,
+    adrClass: "",
+    adrUnNumber: "",
+    cargoRows: [{ nature: "Farby", packages: "4", packing: "Palety EUR", weightKg: 0, volumeM3: 5 }],
+  });
+  assert.ok(adrMissing.some((i) => i.box === "Pole 2"));
+  assert.ok(adrMissing.some((i) => i.box === "Pole 11"));
+  assert.ok(adrMissing.some((i) => i.box === "ADR"));
+  assert.ok(adrMissing.some((i) => i.box === "Pole 16" && i.level === "info"));
+});
+

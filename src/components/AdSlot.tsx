@@ -87,8 +87,8 @@ export function AdSlot({
         <div className="max-w-lg space-y-1">
           <div className="text-[11px] font-semibold text-slate-600">
             {pl
-              ? "Przestrzeń reklamowa wspierająca darmowy dostęp (Google AdSense)"
-              : "Ad space supporting free access (Google AdSense)"}
+              ? "Przestrzeń reklamowa wspierająca rozwój narzędzi (Google AdSense)"
+              : "Ad space supporting tool development (Google AdSense)"}
           </div>
           <div className="text-[11px] text-slate-400 leading-relaxed">
             {consent === "all"

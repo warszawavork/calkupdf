@@ -2,8 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, BookOpen, Calendar, Clock } from "lucide-react";
-import { BLOG_ARTICLES, getCategoryMeta } from "@/data/blogArticles";
+import {
+  BLOG_ARTICLES,
+  getBlogArticleCover,
+  getCategoryMeta,
+} from "@/data/blogArticles";
 import { Lang } from "@/lib/i18n";
 
 interface HomeBlogPreviewSectionProps {
@@ -22,8 +27,7 @@ function formatDate(iso: string, lang: Lang): string {
 
 /**
  * Editorial Blog & Guides showcase on the homepage.
- * Highlights original, practical guides right on / so visitors and search/AdSense
- * reviewers immediately see high-value editorial depth beyond tools alone.
+ * Displays bespoke 16:9 cover photography and original practical guides right on /.
  */
 export function HomeBlogPreviewSection({ lang }: HomeBlogPreviewSectionProps) {
   const pl = lang === "pl";
@@ -48,7 +52,10 @@ export function HomeBlogPreviewSection({ lang }: HomeBlogPreviewSectionProps) {
                 {pl ? "Blog, Poradniki i Aktualizacje" : "Blog, Guides & Updates"}
               </h2>
               <span className="text-xs font-semibold text-slate-500 dark:text-[#9CA6B8] tabular-nums">
-                · {pl ? `${BLOG_ARTICLES.length} autorskich artykułów` : `${BLOG_ARTICLES.length} original guides`}
+                ·{" "}
+                {pl
+                  ? `${BLOG_ARTICLES.length} autorskich artykułów`
+                  : `${BLOG_ARTICLES.length} original guides`}
               </span>
             </div>
             <p className="mt-1 text-sm text-slate-600 dark:text-[#A7B1C2]">
@@ -68,46 +75,59 @@ export function HomeBlogPreviewSection({ lang }: HomeBlogPreviewSectionProps) {
         </Link>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
         {featured.map((article) => {
           const meta = getCategoryMeta(article.category);
+          const cover = getBlogArticleCover(article.slug, article.category);
           return (
             <Link
               key={article.slug}
               href={`/blog/${article.slug}`}
-              className="group relative overflow-hidden flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-400/80 dark:hover:border-[#DFA44C]/50 hover:shadow-[0_14px_30px_-20px_rgba(15,23,42,0.16)] dark:hover:bg-[#181E2A]"
+              className="group relative overflow-hidden flex flex-col rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-400/80 dark:hover:border-[#DFA44C]/50 hover:shadow-[0_16px_32px_-20px_rgba(15,23,42,0.18)] dark:hover:bg-[#181E2A]"
             >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-amber-500/45 via-amber-400/15 to-transparent opacity-60 transition-opacity duration-200 group-hover:opacity-100 dark:from-[#E4AB52]/75 dark:via-[#DFA44C]/25"
-              />
-              <div>
-                <div className="mb-3 flex items-center justify-between gap-2 text-xs">
-                  <span className={`font-bold ${meta.accentText} dark:text-[#DFB36B]`}>
+              <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-900">
+                <Image
+                  src={cover.src}
+                  alt={pl ? cover.altPl : cover.altEn}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"
+                />
+                <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-center justify-between text-[11px] font-bold text-white/95">
+                  <span className="truncate drop-shadow-sm">
                     {pl ? meta.labelPl : meta.labelEn}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-slate-500 dark:text-[#8E98A8] tabular-nums">
-                    <Clock className="h-3.5 w-3.5" />
+                  <span className="inline-flex items-center gap-1 shrink-0 tabular-nums text-amber-200 drop-shadow-sm">
+                    <Clock className="h-3 w-3" />
                     {article.readMinutes} min
                   </span>
                 </div>
-                <h3 className="text-[15px] sm:text-base font-bold text-slate-950 dark:text-[#F4F5F7] leading-snug group-hover:text-amber-800 dark:group-hover:text-[#F5DCAB] transition-colors">
-                  {pl ? article.titlePl : article.titleEn}
-                </h3>
-                <p className="mt-2 text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
-                  {pl ? article.excerptPl : article.excerptEn}
-                </p>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs">
-                <span className="inline-flex items-center gap-1 text-slate-400 dark:text-[#7E899B] tabular-nums">
-                  <Calendar className="h-3 w-3" />
-                  {formatDate(article.updatedAt, lang)}
-                </span>
-                <span className="inline-flex items-center gap-1 font-bold text-slate-800 dark:text-[#E8ECF2] group-hover:text-amber-800 dark:group-hover:text-[#F5DCAB]">
-                  {pl ? "Czytaj" : "Read"}
-                  <ArrowRight className="h-3.5 w-3.5 text-slate-400 dark:text-[#7E899B] transition-transform group-hover:translate-x-1 group-hover:text-amber-700 dark:group-hover:text-[#E4AB52]" />
-                </span>
+              <div className="flex flex-1 flex-col justify-between p-5">
+                <div>
+                  <h3 className="text-[15px] sm:text-base font-bold text-slate-950 dark:text-[#F4F5F7] leading-snug group-hover:text-amber-800 dark:group-hover:text-[#F5DCAB] transition-colors">
+                    {pl ? article.titlePl : article.titleEn}
+                  </h3>
+                  <p className="mt-2 text-[13px] text-slate-600 dark:text-[#A7B1C2] leading-relaxed line-clamp-3">
+                    {pl ? article.excerptPl : article.excerptEn}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3 text-xs">
+                  <span className="inline-flex items-center gap-1 text-slate-400 dark:text-[#7E899B] tabular-nums">
+                    <Calendar className="h-3 w-3" />
+                    {formatDate(article.updatedAt, lang)}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-bold text-slate-800 dark:text-[#E8ECF2] group-hover:text-amber-800 dark:group-hover:text-[#F5DCAB]">
+                    {pl ? "Czytaj" : "Read"}
+                    <ArrowRight className="h-3.5 w-3.5 text-slate-400 dark:text-[#7E899B] transition-transform group-hover:translate-x-1 group-hover:text-amber-700 dark:group-hover:text-[#E4AB52]" />
+                  </span>
+                </div>
               </div>
             </Link>
           );

@@ -54,7 +54,11 @@ import {
   isFirebaseConfigured,
   subscribeAuthState,
 } from "@/lib/firebase";
-import { deleteCompanyCloudData, pushCompanyToCloud } from "@/lib/cloudSync";
+import {
+  deleteCompanyCloudData,
+  pushCompanyToCloud,
+  WORKSPACE_SYNC_EVENT,
+} from "@/lib/cloudSync";
 import { WatermarkConstructorModal } from "./WatermarkConstructorModal";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 
@@ -155,7 +159,7 @@ export function CompanySettingsStudio() {
   const csvInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    const hydrateFromStorage = () => {
       try {
         const rawComp = localStorage.getItem(STORAGE_KEY_COMPANY);
         if (rawComp) {
@@ -181,8 +185,14 @@ export function CompanySettingsStudio() {
       setActiveEmployeeId(loadActiveEmployeeId());
       setAutoApplyPrefs(loadCompanyAutoApplyPrefs());
       setCatalog(loadCatalogItems());
-    }, 0);
-    return () => window.clearTimeout(timer);
+    };
+
+    const timer = window.setTimeout(hydrateFromStorage, 0);
+    window.addEventListener(WORKSPACE_SYNC_EVENT, hydrateFromStorage);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(WORKSPACE_SYNC_EVENT, hydrateFromStorage);
+    };
   }, []);
 
   const flashBanner = (msg: string) => {
@@ -197,7 +207,7 @@ export function CompanySettingsStudio() {
       saveCompanyAutoApplyPrefs(autoApplyPrefs);
       if (cloudUser) {
         setCloudBusy(true);
-        await pushCompanyToCloud(cloudUser.uid);
+        await pushCompanyToCloud(cloudUser.uid, { force: true });
         flashBanner("Zapisano lokalnie i zsynchronizowano z chmurą Google!");
       } else {
         flashBanner("Zapisano dane firmy i styl! Nowe oferty i faktury użyją ich automatycznie.");
@@ -1454,7 +1464,7 @@ export function CompanySettingsStudio() {
         const catalogBytes = JSON.stringify(catalog).length;
         const metaBytes = JSON.stringify(company).length + JSON.stringify(employees).length;
         const totalBytes = logoBytes + sigBytes + catalogBytes + metaBytes;
-        const quotaBytes = 10 * 1024 * 1024; // 10 MB Free Cloud Quota
+        const quotaBytes = 10 * 1024 * 1024; // 10 MB Standard Cloud Quota
         const usedPct = Math.min(100, Math.max(1, Math.round((totalBytes / quotaBytes) * 100)));
         const fmtSize = (b: number) =>
           b >= 1024 * 1024 ? `${(b / (1024 * 1024)).toFixed(2)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
@@ -1514,7 +1524,7 @@ export function CompanySettingsStudio() {
                 <span className="font-bold text-slate-800">
                   Zajęte miejsce pakietu firmy:{" "}
                   <span className="text-indigo-700 tabular-nums">{fmtSize(totalBytes)}</span>{" "}
-                  <span className="text-slate-400 font-medium">/ 10 MB (Plan Darmowy)</span>
+                  <span className="text-slate-400 font-medium">/ 10 MB (Plan Standardowy)</span>
                 </span>
                 <span className="font-extrabold text-emerald-700 tabular-nums">
                   {usedPct}% wykorzystane

@@ -135,6 +135,8 @@ describe("ksefXml FA(3) draft builder", () => {
     });
     const otherNpXml = buildKsefFa3Xml(otherNp, computeInvoiceSummary(otherNp));
     assert.ok(otherNpXml.includes("<P_12>np I</P_12>"));
+    assert.ok(otherNpXml.includes("<P_13_8>300.00</P_13_8>"));
+    assert.ok(!otherNpXml.includes("<P_13_9>"));
 
     const marginUsed = sampleInvoice({
       subtype: "margin-invoice",
@@ -155,4 +157,31 @@ describe("ksefXml FA(3) draft builder", () => {
       buildKsefFa3Xml(marginTour, computeInvoiceSummary(marginTour)).includes("<P_PMarzy_2>1</P_PMarzy_2>")
     );
   });
+
+  it("emits P_14_1W, KursWaluty, NoweSrodkiTransportu/P_23, FormaPlatnosci, and per-row zw. Zwolnienie", async () => {
+    const { validateKsefFa3Xml } = await import("./ksefValidator");
+    const eurInv = sampleInvoice({
+      currency: "EUR",
+      nbpExchangeRate: 4.3,
+      paymentMethod: "Przelew bankowy",
+      items: [
+        { id: "1", name: "Usługa EUR", qty: 1, unit: "usł.", netPrice: 1000, vatRate: 23 },
+        { id: "2", name: "Szkolenie zwolnione", qty: 1, unit: "usł.", netPrice: 200, vatRate: "zw" },
+      ],
+      vatExemptBasis: "Art. 43 ust. 1 pkt 29 ustawy o VAT",
+    });
+    const xml = buildKsefFa3Xml(eurInv, computeInvoiceSummary(eurInv));
+    assert.ok(xml.includes("<P_14_1W>989.00</P_14_1W>"));
+    assert.ok(xml.includes("<KursWaluty>4.3000</KursWaluty>"));
+    assert.ok(xml.includes("<P_22N>1</P_22N>"));
+    assert.ok(xml.includes("<P_23>2</P_23>"));
+    assert.ok(xml.includes("<FormaPlatnosci>6</FormaPlatnosci>"));
+    assert.ok(xml.includes("<P_19>1</P_19>"));
+    assert.ok(xml.includes("Art. 43 ust. 1 pkt 29"));
+
+    const validation = validateKsefFa3Xml(xml);
+    assert.equal(validation.valid, true);
+    assert.equal(validation.warnings.length, 0);
+  });
 });
+

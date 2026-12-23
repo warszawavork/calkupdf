@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
@@ -20,6 +21,7 @@ import { BlogMiniWidgets } from "@/components/BlogMiniWidgets";
 import {
   BLOG_ARTICLES,
   getBlogArticleBySlug,
+  getBlogArticleCover,
   getCategoryMeta,
 } from "@/data/blogArticles";
 import { SITE_URL } from "@/lib/siteConfig";
@@ -39,6 +41,8 @@ export async function generateMetadata({
   const article = getBlogArticleBySlug(slug);
   if (!article) return {};
 
+  const cover = getBlogArticleCover(article.slug, article.category);
+
   return {
     title: `${article.titlePl} | Blog CalcuPDF`,
     description: article.excerptPl,
@@ -51,6 +55,14 @@ export async function generateMetadata({
       publishedTime: article.publishedAt,
       modifiedTime: article.updatedAt,
       authors: [article.author],
+      images: [
+        {
+          url: `${SITE_URL}${cover.src}`,
+          width: 1280,
+          height: 720,
+          alt: cover.altPl,
+        },
+      ],
     },
   };
 }
@@ -93,7 +105,14 @@ async function BlogArticleContent({ params }: BlogArticlePageProps) {
   if (!article) notFound();
 
   const meta = getCategoryMeta(article.category);
-  const related = BLOG_ARTICLES.filter((a) => a.slug !== article.slug).slice(0, 3);
+  const cover = getBlogArticleCover(article.slug, article.category);
+  const sameCategory = BLOG_ARTICLES.filter(
+    (a) => a.slug !== article.slug && a.category === article.category
+  );
+  const otherCategory = BLOG_ARTICLES.filter(
+    (a) => a.slug !== article.slug && a.category !== article.category
+  );
+  const related = [...sameCategory, ...otherCategory].slice(0, 3);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -102,6 +121,7 @@ async function BlogArticleContent({ params }: BlogArticlePageProps) {
         "@type": "Article",
         headline: article.titlePl,
         description: article.excerptPl,
+        image: `${SITE_URL}${cover.src}`,
         datePublished: article.publishedAt,
         dateModified: article.updatedAt,
         author: {
@@ -181,6 +201,23 @@ async function BlogArticleContent({ params }: BlogArticlePageProps) {
               {article.excerptPl}
             </p>
           </header>
+
+          {/* Editorial Cover Photography */}
+          <figure className="mt-6 overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-950">
+            <div className="relative aspect-[16/9] sm:aspect-[21/10] w-full">
+              <Image
+                src={cover.src}
+                alt={cover.altPl}
+                fill
+                priority
+                sizes="(max-width: 896px) 100vw, 820px"
+                className="object-cover"
+              />
+            </div>
+            <figcaption className="border-t border-slate-200/70 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#141923] px-4 py-2 text-[11px] font-medium text-slate-500 dark:text-[#9CA6B8]">
+              {cover.captionPl}
+            </figcaption>
+          </figure>
 
           {/* Key Takeaways Summary Box */}
           <section
@@ -347,21 +384,35 @@ async function BlogArticleContent({ params }: BlogArticlePageProps) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {related.map((r) => {
               const rm = getCategoryMeta(r.category);
+              const rCover = getBlogArticleCover(r.slug, r.category);
               return (
                 <Link
                   key={r.slug}
                   href={`/blog/${r.slug}`}
-                  className="group rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#10141B] p-5 transition-all hover:-translate-y-0.5 hover:border-amber-400 dark:hover:border-[#E4AB52]/60"
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#10141B] transition-all hover:-translate-y-0.5 hover:border-amber-400 dark:hover:border-[#E4AB52]/60"
                 >
-                  <div className={`text-[11px] font-bold ${rm.accentText} dark:text-[#E4AB52]`}>
-                    {rm.labelPl}
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
+                    <Image
+                      src={rCover.src}
+                      alt={rCover.altPl}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 33vw"
+                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                    />
                   </div>
-                  <h3 className="mt-1.5 text-sm font-bold text-slate-950 dark:text-[#F4F5F7] leading-snug group-hover:text-amber-800 dark:group-hover:text-[#F5DCAB]">
-                    {r.titlePl}
-                  </h3>
-                  <div className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-[#9CA6B8] group-hover:text-amber-800 dark:group-hover:text-[#E4AB52]">
-                    Czytaj
-                    <ArrowRight className="h-3.5 w-3.5" />
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div>
+                      <div className={`text-[11px] font-bold ${rm.accentText} dark:text-[#E4AB52]`}>
+                        {rm.labelPl}
+                      </div>
+                      <h3 className="mt-1.5 text-sm font-bold text-slate-950 dark:text-[#F4F5F7] leading-snug group-hover:text-amber-800 dark:group-hover:text-[#F5DCAB]">
+                        {r.titlePl}
+                      </h3>
+                    </div>
+                    <div className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-[#9CA6B8] group-hover:text-amber-800 dark:group-hover:text-[#E4AB52]">
+                      Czytaj
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </div>
                   </div>
                 </Link>
               );

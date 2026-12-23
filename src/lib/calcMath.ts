@@ -30,10 +30,28 @@ export interface SalaryResult {
 }
 
 /**
- * Polish 2026 payroll calculations (UoP, Umowa zlecenie, Umowa o dzieło).
- * Minimalna krajowa 2026: 4 806 zł brutto.
+ * Polish 2026 payroll & B2B statutory constants (gov.pl / ZUS / MF):
+ * - Minimalna krajowa 2026 (Dz.U. 2025 poz. 1242): 4 806 zł brutto, min. stawka godz.: 31,40 zł
+ * - Prognozowane przeciętne wynagrodzenie 2026: 9 420 zł → podstawa Duży ZUS (60%): 5 652 zł
+ * - Roczny limit 30-krotności ZUS 2026: 282 600 zł
+ * - Duży ZUS 2026 bez chorobowej (19,52% + 8,00% + 1,67% + 2,45% FP): 1 788,29 zł (z chorobową 2,45%: 1 926,76 zł)
+ * - Minimalna składka zdrowotna 2026 (skala / liniowy, 9% × 4 806 zł): 432,54 zł
+ * - Roczny limit odliczenia zdrowotnej na liniowym 2026 (M.P. 2025 poz. 1291): 14 100 zł
+ * - Składka zdrowotna ryczałt 2026 (GUS IV kw. 2025 = 9 228,64 zł): 498,35 / 830,58 / 1 495,04 zł
  */
 export const MIN_WAGE_PL_2026 = 4806;
+export const MIN_HOURLY_PL_2026 = 31.4;
+export const ZUS_30X_LIMIT_2026 = 282600;
+export const ZUS_2026_BASE = 5652;
+export const ZUS_2026_DUZY_BEZ_CHOROBOWEJ = 1788.29;
+export const ZUS_2026_DUZY_Z_CHOROBOWA = 1926.76;
+export const MIN_HEALTH_2026 = 432.54;
+export const LINIOWY_HEALTH_DEDUCTION_2026 = 14100;
+export const RYCZALT_HEALTH_2026 = {
+  tier1: 498.35, // przychód roczny <= 60 000 zł
+  tier2: 830.58, // 60 000 - 300 000 zł
+  tier3: 1495.04, // > 300 000 zł
+} as const;
 
 export function computePolishSalary(input: SalaryInput): SalaryResult {
   const g = Math.max(0, Number(input.grossSalary) || 0);
@@ -283,27 +301,31 @@ export function computeSalaryComparison2026(
     dzieloKup50,
   });
 
-  // Approximate 2026 B2B Duży ZUS (spoleczne pogladowo ~1774 zł bez chorobowego; zdrowotna wg formy)
-  const b2bZusSpoleczne = 1774;
+  // Exact 2026 B2B Duży ZUS społeczne bez chorobowej (1 788,29 zł; z chorobową: 1 926,76 zł)
+  const b2bZusSpoleczne = ZUS_2026_DUZY_BEZ_CHOROBOWEJ;
   const annualB2b = budget * 12;
 
-  // Ryczałt (np. 12% IT / usługi, zdrowotna progowa 2026 poglądowo)
+  // Ryczałt (np. 12% IT / usługi, zdrowotna progowa 2026 wg GUS IV kw. 2025)
   const ryczaltHealth =
-    annualB2b <= 60000 ? 498 : annualB2b <= 300000 ? 830 : 1495;
+    annualB2b <= 60000
+      ? RYCZALT_HEALTH_2026.tier1
+      : annualB2b <= 300000
+        ? RYCZALT_HEALTH_2026.tier2
+        : RYCZALT_HEALTH_2026.tier3;
   const ryczaltTaxBase = Math.max(0, budget - b2bZusSpoleczne - ryczaltHealth * 0.5);
   const ryczaltTax = ryczaltTaxBase * ryczaltRate;
   const b2bRyczaltNet = Math.max(0, budget - b2bZusSpoleczne - ryczaltHealth - ryczaltTax);
 
-  // Podatek liniowy 19% (zdrowotna 4.9%, min ~432 zł)
+  // Podatek liniowy 19% (zdrowotna 4,9%, min. 432,54 zł; limit odliczenia 2026: 14 100 zł/rok)
   const linIncomeBeforeHealth = Math.max(0, budget - b2bZusSpoleczne);
-  const linHealth = Math.max(432, linIncomeBeforeHealth * 0.049);
-  const linHealthDed = Math.min(linHealth, 12900 / 12);
+  const linHealth = Math.max(MIN_HEALTH_2026, linIncomeBeforeHealth * 0.049);
+  const linHealthDed = Math.min(linHealth, LINIOWY_HEALTH_DEDUCTION_2026 / 12);
   const linTax = Math.max(0, (linIncomeBeforeHealth - linHealthDed) * 0.19);
   const b2bLinNet = Math.max(0, budget - b2bZusSpoleczne - linHealth - linTax);
 
-  // Skala podatkowa 12% / 32% (zdrowotna 9%, min ~432 zł, kwota wolna 30k/12 = 2500/mies. -> 300 zł)
+  // Skala podatkowa 12% / 32% (zdrowotna 9%, min. 432,54 zł, kwota wolna 30 000 zł/rok)
   const skIncome = Math.max(0, budget - b2bZusSpoleczne);
-  const skHealth = Math.max(432, skIncome * 0.09);
+  const skHealth = Math.max(MIN_HEALTH_2026, skIncome * 0.09);
   const annualTaxBase = Math.max(0, skIncome * 12 - 30000);
   const skAnnualTax =
     annualTaxBase <= 90000

@@ -57,3 +57,17 @@ test("validateKsefFa3Xml checks Buyer NIP checksum, NrRB IBAN, and due-date orde
   assert.ok(res.warnings.some((w) => w.field === "Platnosc/NrRB"));
   assert.ok(res.warnings.some((w) => w.field === "Platnosc/Termin"));
 });
+
+test("validateKsefFa3Xml accepts EU P_13_6_2/P_13_9 without false P_15 warning and flags missing P_14_1W in EUR", () => {
+  const euXml = VALID_SAMPLE.replace("<P_13_1>100.00</P_13_1>", "<P_13_9>100.00</P_13_9>")
+    .replace("<P_14_1>23.00</P_14_1>", "")
+    .replace("<P_15>123.00</P_15>", "<P_15>100.00</P_15>");
+  const euRes = validateKsefFa3Xml(euXml);
+  assert.equal(euRes.valid, true);
+  assert.equal(euRes.warnings.length, 0);
+
+  const eurMissingPlnVat = VALID_SAMPLE.replace("<KodWaluty>PLN</KodWaluty>", "<KodWaluty>EUR</KodWaluty>");
+  const eurRes = validateKsefFa3Xml(eurMissingPlnVat);
+  assert.ok(eurRes.warnings.some((w) => w.field === "P_14_1W"));
+});
+

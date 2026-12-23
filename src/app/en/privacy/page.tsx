@@ -87,10 +87,10 @@ export default function EnPrivacyPage() {
               </li>
               <li>
                 <strong>Fox AI Assistant (<code className="font-mono text-xs">/api/ai</code>):</strong>{" "}
-                An automated AI system (EU AI Act Art. 50) using <strong>free-tier APIs</strong>{" "}
+                An automated AI system (EU AI Act Art. 50) using <strong>external AI APIs</strong>{" "}
                 (Google Gemini API and/or Groq, Inc.).{" "}
                 <strong>Do not enter personal, financial, or confidential data</strong> — outside
-                the EEA/UK/Switzerland, free-tier API providers may retain or review prompts to
+                the EEA/UK/Switzerland, external API providers may retain or review prompts to
                 improve their models under their terms. Client-side checks warn before common PII
                 (email, IBAN, tax/national ID) is sent.
               </li>

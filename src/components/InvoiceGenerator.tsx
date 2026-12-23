@@ -670,6 +670,25 @@ export function InvoiceGenerator({
     };
   }, [initialSeedData, meta.defaultDueDays, meta.defaultWatermark, meta.prefix, onClearSeedData, subtype]);
 
+  // Live-refresh saved invoices, styles, contractors, catalog & seller profiles on cloud sync
+  useEffect(() => {
+    const onCloudSync = () => {
+      try {
+        const rawHistory = localStorage.getItem(STORAGE_KEY_INVOICE_HISTORY);
+        setHistory(rawHistory ? (JSON.parse(rawHistory) as SavedInvoiceEntry[]) : []);
+        const rawStyles = localStorage.getItem(STORAGE_KEY_STYLES_LIST);
+        setSavedStyles(rawStyles ? (JSON.parse(rawStyles) as SavedStylePreset[]) : []);
+        setContractors(loadContractors());
+        setCatalogItems(loadCatalogItems());
+        setSellerProfiles(loadSellerProfiles());
+      } catch {
+        /* ignore malformed storage */
+      }
+    };
+    window.addEventListener("calcupdf-workspace-sync", onCloudSync);
+    return () => window.removeEventListener("calcupdf-workspace-sync", onCloudSync);
+  }, []);
+
   const summary = computeInvoiceSummary(data);
 
   const PROFORMA_DISCLAIMER =
@@ -3637,12 +3656,13 @@ export function InvoiceGenerator({
                       </span>
                     </div>
 
-                    <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50/75 px-3 py-2 text-[10.5px] leading-relaxed text-amber-950">
-                      <strong>Uwaga prawna (KSeF 2026/2027):</strong> Ten plik to lokalny{" "}
-                      <strong>szkic XML FA(3)</strong>. Dla krajowych faktur B2B okres przejściowy
-                      (limit 10 000 zł/mies.) kończy się <strong>1 stycznia 2027 r.</strong> — sam
-                      PDF nie zastępuje wysyłki do KSeF ani obowiązkowego{" "}
-                      <strong>kodu QR</strong> na wizualizacji faktury przekazywanej poza systemem.
+                    <div className="mb-3 rounded-xl border border-amber-200 dark:border-[#E4AB52]/30 bg-amber-50/75 dark:bg-[#DFB36B]/10 px-3 py-2.5 text-[10.5px] leading-relaxed text-amber-950 dark:text-[#F5DCAB] space-y-1">
+                      <p>
+                        <strong>Status prawny (2026/2027):</strong> Faktura PDF z CalcuPDF spełnia wszystkie wymogi art. 106e ustawy o VAT i Dyrektywy UE 2006/112/WE — jest pełnoprawnym dokumentem dla <strong>B2C, proform, rachunków, WZ</strong> oraz firm w okresie przejściowym KSeF (limit 10 000 zł/mies. do końca 2026 r.).
+                      </p>
+                      <p>
+                        <strong>Dla krajowych faktur B2B w KSeF 2.0:</strong> pobierz poniższy plik <strong>XML FA(3)</strong>, wyślij go w oficjalnej Aplikacji Podatnika MF, a nadany numer KSeF wklej w formularzu — PDF wygeneruje się z oficjalnym <strong>kodem QR (Kod I)</strong>.
+                      </p>
                     </div>
 
                     <div className="mb-3 grid grid-cols-3 gap-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-[#141923] p-2.5 text-center text-[10px]">

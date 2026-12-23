@@ -7,6 +7,8 @@ import {
   Check,
   CheckSquare,
   Download,
+  Edit3,
+  Eye,
   Image as ImageIcon,
   Plus,
   Printer,
@@ -56,7 +58,34 @@ interface ProtocolGeneratorProps {
 
 const PROTOCOL_DRAFT_KEY = "calcupdf_protocol_draft_v1";
 
+type ProtocolType = "koncowy" | "czesciowy" | "pogwarancyjny";
+
+const PROTOCOL_TYPE_META: Record<
+  ProtocolType,
+  { label: string; docTitle: string; kicker: string; legalBasis: string }
+> = {
+  koncowy: {
+    label: "Odbiór końcowy (art. 647 KC)",
+    docTitle: "PROTOKÓŁ ODBIORU KOŃCOWEGO PRAC",
+    kicker: "ODBIÓR KOŃCOWY ROBÓT I USŁUG · ART. 647 KC",
+    legalBasis: "podstawę do wystawienia faktury końcowej i końcowego rozliczenia umowy",
+  },
+  czesciowy: {
+    label: "Odbiór częściowy / etapowy (art. 654 KC)",
+    docTitle: "PROTOKÓŁ ODBIORU CZĘŚCIOWEGO PRAC",
+    kicker: "ODBIÓR ETAPOWY ROBÓT · ART. 654 KC",
+    legalBasis: "podstawę do rozliczenia odebranego etapu prac (faktura częściowa)",
+  },
+  pogwarancyjny: {
+    label: "Odbiór po usunięciu usterek / pogwarancyjny",
+    docTitle: "PROTOKÓŁ ODBIORU POGWARANCYJNEGO",
+    kicker: "POTWIERDZENIE USUNIĘCIA USTEREK · RĘKOJMIA / GWARANCJA",
+    legalBasis: "potwierdzenie należytego usunięcia zgłoszonych usterek",
+  },
+};
+
 export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
+  const [protocolType, setProtocolType] = useState<ProtocolType>("koncowy");
   const [protocolNo, setProtocolNo] = useState("PO/2026/12/001");
   const [date, setDate] = useState("2026-12-18");
   const [location, setLocation] = useState("Warszawa, ul. Przykładowa 12");
@@ -69,8 +98,9 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
     "1. Przygotowanie podłoża i gruntowanie powierzchni.\n2. Układanie płytek gresowych w łazience i korytarzu.\n3. Fugowanie, silikonowanie i sprzątanie po pracach."
   );
   const [status, setStatus] = useState("Bez zastrzeżeń i usterek");
+  const [defectDeadline, setDefectDeadline] = useState("");
   const [remarks, setRemarks] = useState(
-    "Brak uwag. Prace wykonano zgodnie ze sztuką budowlaną i umową."
+    "Brak uwag. Prace wykonano zgodnie ze sztuką budowlaną, projektem i zawartą umową."
   );
   const [warrantyMonths, setWarrantyMonths] = useState("24 miesiące");
   const [settlementAmount, setSettlementAmount] = useState("");
@@ -78,6 +108,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
   const [handoverDocs, setHandoverDocs] = useState(true);
   const [handoverWarrantyCard, setHandoverWarrantyCard] = useState(true);
   const router = useRouter();
+  const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
   const [savedNotice, setSavedNotice] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
@@ -91,6 +122,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
   const exportRef = useRef<HTMLDivElement>(null);
 
   const currentSig = JSON.stringify({
+    protocolType,
     protocolNo,
     date,
     location,
@@ -99,6 +131,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
     client,
     scope,
     status,
+    defectDeadline,
     remarks,
     warrantyMonths,
     settlementAmount,
@@ -114,6 +147,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
       const today = new Date().toISOString().slice(0, 10);
       setDate(today);
       let loadedSig = JSON.stringify({
+        protocolType,
         protocolNo,
         date: today,
         location,
@@ -122,6 +156,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
         client,
         scope,
         status,
+        defectDeadline,
         remarks,
         warrantyMonths,
         settlementAmount,
@@ -135,6 +170,9 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
           const raw = localStorage.getItem(PROTOCOL_DRAFT_KEY);
           if (raw) {
             const p = JSON.parse(raw);
+            if (p.protocolType === "koncowy" || p.protocolType === "czesciowy" || p.protocolType === "pogwarancyjny") {
+              setProtocolType(p.protocolType);
+            }
             if (p.protocolNo) setProtocolNo(p.protocolNo);
             if (p.date) setDate(p.date);
             if (p.location) setLocation(p.location);
@@ -143,6 +181,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
             if (p.client) setClient(p.client);
             if (p.scope) setScope(p.scope);
             if (p.status) setStatus(p.status);
+            if (typeof p.defectDeadline === "string") setDefectDeadline(p.defectDeadline);
             if (p.remarks) setRemarks(p.remarks);
             if (p.warrantyMonths) setWarrantyMonths(p.warrantyMonths);
             if (typeof p.settlementAmount === "string") setSettlementAmount(p.settlementAmount);
@@ -152,6 +191,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
               setHandoverWarrantyCard(p.handoverWarrantyCard);
             }
             loadedSig = JSON.stringify({
+              protocolType: p.protocolType ?? protocolType,
               protocolNo: p.protocolNo ?? protocolNo,
               date: p.date ?? today,
               location: p.location ?? location,
@@ -160,6 +200,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
               client: p.client ?? client,
               scope: p.scope ?? scope,
               status: p.status ?? status,
+              defectDeadline: typeof p.defectDeadline === "string" ? p.defectDeadline : defectDeadline,
               remarks: p.remarks ?? remarks,
               warrantyMonths: p.warrantyMonths ?? warrantyMonths,
               settlementAmount: typeof p.settlementAmount === "string" ? p.settlementAmount : settlementAmount,
@@ -281,6 +322,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
   if (handoverKeys) handedItems.push("komplet kluczy / pilotów");
 
   const isCleanAcceptance = status === "Bez zastrzeżeń i usterek";
+  const typeMeta = PROTOCOL_TYPE_META[protocolType];
 
   const renderProtocolSheet = (refProp?: React.Ref<HTMLDivElement>) => (
     <div
@@ -290,148 +332,153 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
         minHeight: "1123px",
         backgroundColor: "#FFFFFF",
         color: "#0F172A",
-        padding: "46px 52px",
         fontFamily: 'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-        fontSize: "11.5px",
-        lineHeight: 1.55,
+        fontSize: "11px",
+        lineHeight: 1.5,
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
         boxSizing: "border-box",
       }}
     >
-      <div>
-        {/* Top Meta Bar */}
+      {/* Top Executive Accent Strip */}
+      <div style={{ display: "flex", height: "6px", width: "100%" }}>
+        <div style={{ flex: 3, backgroundColor: "#0F172A" }} />
+        <div style={{ flex: 1, backgroundColor: "#D97706" }} />
+      </div>
+
+      <div style={{ padding: "36px 48px 20px 48px", flex: 1 }}>
+        {/* Header */}
         <div
           style={{
             display: "flex",
             justifyContent: "space-between",
-            alignItems: "center",
+            alignItems: "flex-start",
             borderBottom: "2px solid #0F172A",
-            paddingBottom: "10px",
-            marginBottom: "18px",
+            paddingBottom: "14px",
+            marginBottom: "16px",
+            gap: "16px",
           }}
         >
           <div>
-            <div style={{ fontSize: "10px", fontWeight: 700, color: "#B45309", letterSpacing: "0.06em" }}>
-              DOKUMENT ODBIORU ROBÓT I USŁUG
+            <div style={{ fontSize: "9px", fontWeight: 800, color: "#B45309", letterSpacing: "0.08em" }}>
+              {typeMeta.kicker}
             </div>
-            <div style={{ fontSize: "20px", fontWeight: 800, color: "#0F172A", marginTop: "2px" }}>
-              PROTOKÓŁ ODBIORU PRAC
+            <div style={{ fontSize: "19px", fontWeight: 900, color: "#0F172A", marginTop: "3px", letterSpacing: "-0.02em" }}>
+              {typeMeta.docTitle}
+            </div>
+            <div style={{ marginTop: "4px", fontSize: "10px", color: "#475569" }}>
+              Podstawa: <strong style={{ color: "#0F172A" }}>{contractRef || "Zlecenie / umowa"}</strong> · Miejsce:{" "}
+              <strong style={{ color: "#0F172A" }}>{location}</strong>
             </div>
           </div>
-          <div style={{ textAlign: "right" }}>
+          <div style={{ textAlign: "right", flexShrink: 0 }}>
             <div
               style={{
                 backgroundColor: "#0F172A",
                 color: "#FFFFFF",
                 fontWeight: 800,
-                fontSize: "12px",
+                fontSize: "11.5px",
                 padding: "5px 12px",
                 borderRadius: "4px",
+                fontVariantNumeric: "tabular-nums",
               }}
             >
               {protocolNo}
             </div>
-            <div style={{ marginTop: "4px", fontSize: "10.5px", color: "#475569" }}>
-              Data: <strong>{date}</strong>
+            <div style={{ marginTop: "5px", fontSize: "10px", color: "#475569", fontVariantNumeric: "tabular-nums" }}>
+              Data odbioru: <strong style={{ color: "#0F172A" }}>{date}</strong>
+            </div>
+            <div
+              style={{
+                marginTop: "4px",
+                display: "inline-block",
+                padding: "2px 8px",
+                borderRadius: "3px",
+                fontSize: "8.5px",
+                fontWeight: 800,
+                letterSpacing: "0.04em",
+                backgroundColor: isCleanAcceptance ? "#DCFCE7" : "#FEF3C7",
+                color: isCleanAcceptance ? "#166534" : "#92400E",
+                border: `1px solid ${isCleanAcceptance ? "#86EFAC" : "#FCD34D"}`,
+              }}
+            >
+              {isCleanAcceptance ? "ODBIÓR BEZUSTERKOWY" : "ODBIÓR Z UWAGAMI / WARUNKOWY"}
             </div>
           </div>
         </div>
 
-        {/* Metadata Strip */}
+        {/* Parties — Left-Accented Executive Cards */}
         <div
           style={{
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
-            gap: "12px",
-            backgroundColor: "#F8FAFC",
-            border: "1px solid #E2E8F0",
-            borderRadius: "6px",
-            padding: "10px 14px",
+            gap: "14px",
             marginBottom: "18px",
-            fontSize: "11px",
-          }}
-        >
-          <div>
-            <span style={{ color: "#64748B" }}>Miejsce realizacji: </span>
-            <strong style={{ color: "#0F172A" }}>{location}</strong>
-          </div>
-          <div>
-            <span style={{ color: "#64748B" }}>Podstawa wykonania: </span>
-            <strong style={{ color: "#0F172A" }}>{contractRef || "Zlecenie ustne / pisemne"}</strong>
-          </div>
-        </div>
-
-        {/* Parties */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: "16px",
-            marginBottom: "20px",
           }}
         >
           <div
             style={{
-              border: "1px solid #CBD5E1",
-              borderRadius: "6px",
-              padding: "12px 14px",
-              backgroundColor: "#FAF9F7",
+              border: "1px solid #E2E8F0",
+              borderLeft: "3.5px solid #D97706",
+              borderRadius: "5px",
+              padding: "10px 13px",
+              backgroundColor: "#FFFDF9",
             }}
           >
-            <div style={{ fontSize: "9.5px", fontWeight: 800, color: "#B45309", letterSpacing: "0.05em" }}>
+            <div style={{ fontSize: "8.5px", fontWeight: 800, color: "#B45309", letterSpacing: "0.06em" }}>
               WYKONAWCA (PRZEKAZUJĄCY PRACE)
             </div>
-            <div style={{ marginTop: "5px", fontWeight: 700, fontSize: "11.5px", whiteSpace: "pre-line" }}>
+            <div style={{ marginTop: "4px", fontWeight: 700, fontSize: "11px", whiteSpace: "pre-line", color: "#0F172A" }}>
               {contractor}
             </div>
           </div>
           <div
             style={{
-              border: "1px solid #CBD5E1",
-              borderRadius: "6px",
-              padding: "12px 14px",
-              backgroundColor: "#FFFFFF",
+              border: "1px solid #E2E8F0",
+              borderLeft: "3.5px solid #0F172A",
+              borderRadius: "5px",
+              padding: "10px 13px",
+              backgroundColor: "#F8FAFC",
             }}
           >
-            <div style={{ fontSize: "9.5px", fontWeight: 800, color: "#334155", letterSpacing: "0.05em" }}>
+            <div style={{ fontSize: "8.5px", fontWeight: 800, color: "#334155", letterSpacing: "0.06em" }}>
               ZAMAWIAJĄCY / INWESTOR (ODBIERAJĄCY)
             </div>
-            <div style={{ marginTop: "5px", fontWeight: 700, fontSize: "11.5px", whiteSpace: "pre-line" }}>
+            <div style={{ marginTop: "4px", fontWeight: 700, fontSize: "11px", whiteSpace: "pre-line", color: "#0F172A" }}>
               {client}
             </div>
           </div>
         </div>
 
-        {/* Scope */}
-        <div style={{ marginBottom: "18px" }}>
-          <div style={{ fontSize: "12px", fontWeight: 800, color: "#0F172A", marginBottom: "6px" }}>
-            § 1. Zakres wykonanych i przekazanych prac
+        {/* § 1 Scope */}
+        <div style={{ marginBottom: "16px" }}>
+          <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#0F172A", marginBottom: "5px", borderBottom: "1px solid #E2E8F0", paddingBottom: "3px" }}>
+            § 1. Przedmiot i zakres odebranych prac
           </div>
           <div
             style={{
               whiteSpace: "pre-line",
-              border: "1px solid #CBD5E1",
-              borderRadius: "6px",
-              padding: "12px 14px",
+              border: "1px solid #E2E8F0",
+              borderRadius: "5px",
+              padding: "10px 13px",
               backgroundColor: "#FFFFFF",
-              lineHeight: 1.6,
+              lineHeight: 1.55,
             }}
           >
             {scope}
           </div>
         </div>
 
-        {/* Acceptance status & warranty table */}
-        <div style={{ marginBottom: "18px" }}>
-          <div style={{ fontSize: "12px", fontWeight: 800, color: "#0F172A", marginBottom: "6px" }}>
-            § 2. Ustalenia komisji odbiorowej i gwarancja
+        {/* § 2 Acceptance & Legal Warranty Table */}
+        <div style={{ marginBottom: "16px" }}>
+          <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#0F172A", marginBottom: "5px", borderBottom: "1px solid #E2E8F0", paddingBottom: "3px" }}>
+            § 2. Ustalenia odbiorowe, gwarancja umowna i rękojmia ustawowa
           </div>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "10.5px", border: "1px solid #E2E8F0", fontVariantNumeric: "tabular-nums" }}>
             <tbody>
               <tr style={{ borderBottom: "1px solid #E2E8F0" }}>
-                <td style={{ padding: "7px 10px", width: "36%", backgroundColor: "#F8FAFC", fontWeight: 600, color: "#475569" }}>
+                <td style={{ padding: "7px 10px", width: "34%", backgroundColor: "#F8FAFC", fontWeight: 700, color: "#475569" }}>
                   Wynik odbioru:
                 </td>
                 <td
@@ -444,17 +491,30 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
                   {status}
                 </td>
               </tr>
+              {!isCleanAcceptance && defectDeadline.trim() && (
+                <tr style={{ borderBottom: "1px solid #E2E8F0", backgroundColor: "#FFFBEB" }}>
+                  <td style={{ padding: "7px 10px", fontWeight: 700, color: "#92400E" }}>
+                    Termin usunięcia usterek:
+                  </td>
+                  <td style={{ padding: "7px 10px", fontWeight: 800, color: "#92400E" }}>
+                    do dnia {defectDeadline} (art. 636 / 647 KC)
+                  </td>
+                </tr>
+              )}
               <tr style={{ borderBottom: "1px solid #E2E8F0" }}>
-                <td style={{ padding: "7px 10px", backgroundColor: "#F8FAFC", fontWeight: 600, color: "#475569" }}>
-                  Okres gwarancji / rękojmi:
+                <td style={{ padding: "7px 10px", backgroundColor: "#F8FAFC", fontWeight: 700, color: "#475569" }}>
+                  Gwarancja Wykonawcy (art. 577 KC):
                 </td>
                 <td style={{ padding: "7px 10px", fontWeight: 700, color: "#0F172A" }}>
-                  {warrantyMonths} (od daty podpisania protokołu)
+                  {warrantyMonths} od daty podpisania protokołu{" "}
+                  <span style={{ fontWeight: 500, color: "#475569" }}>
+                    (niezależnie od ustawowej rękojmi — art. 556 / 568 § 1 KC)
+                  </span>
                 </td>
               </tr>
               {settlementAmount.trim() !== "" && (
                 <tr style={{ borderBottom: "1px solid #E2E8F0" }}>
-                  <td style={{ padding: "7px 10px", backgroundColor: "#F8FAFC", fontWeight: 600, color: "#475569" }}>
+                  <td style={{ padding: "7px 10px", backgroundColor: "#F8FAFC", fontWeight: 700, color: "#475569" }}>
                     Wartość odebranych prac:
                   </td>
                   <td style={{ padding: "7px 10px", fontWeight: 800, color: "#0F172A" }}>
@@ -462,9 +522,9 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
                   </td>
                 </tr>
               )}
-              <tr style={{ borderBottom: "1px solid #E2E8F0" }}>
-                <td style={{ padding: "7px 10px", backgroundColor: "#F8FAFC", fontWeight: 600, color: "#475569" }}>
-                  Przekazane załączniki:
+              <tr>
+                <td style={{ padding: "7px 10px", backgroundColor: "#F8FAFC", fontWeight: 700, color: "#475569" }}>
+                  Przekazane dokumenty / rzeczy:
                 </td>
                 <td style={{ padding: "7px 10px", color: "#0F172A" }}>
                   {handedItems.length > 0 ? handedItems.join(", ") : "Brak dodatkowych załączników"}
@@ -474,26 +534,27 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
           </table>
         </div>
 
-        {/* Remarks */}
+        {/* § 3 Remarks, Checklist & Photos */}
         <div>
-          <div style={{ fontSize: "12px", fontWeight: 800, color: "#0F172A", marginBottom: "6px" }}>
-            § 3. Uwagi końcowe i ewentualne usterki
+          <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#0F172A", marginBottom: "5px", borderBottom: "1px solid #E2E8F0", paddingBottom: "3px" }}>
+            § 3. Uwagi komisji, lista usterek i kontrola techniczna
           </div>
           <div
             style={{
               border: "1px solid #E2E8F0",
-              borderRadius: "6px",
-              padding: "10px 14px",
-              backgroundColor: "#FAF9F7",
+              borderRadius: "5px",
+              padding: "9px 13px",
+              backgroundColor: isCleanAcceptance ? "#FAF9F7" : "#FFFBEB",
               color: "#1E293B",
             }}
           >
             {remarks}
           </div>
+
           {checklist.length > 0 && (
-            <div style={{ marginTop: "12px", breakInside: "avoid" }}>
-              <div style={{ fontSize: "11px", fontWeight: 800, color: "#0F172A", marginBottom: "5px" }}>
-                Lista kontrolna odbioru (checklista techniczna):
+            <div style={{ marginTop: "10px", breakInside: "avoid" }}>
+              <div style={{ fontSize: "10px", fontWeight: 800, color: "#334155", marginBottom: "4px", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                Checklista odbioru technicznego ({checklist.filter((c) => c.checked).length}/{checklist.length})
               </div>
               <div
                 style={{
@@ -501,10 +562,10 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
                   gridTemplateColumns: "1fr 1fr",
                   gap: "4px 12px",
                   border: "1px solid #E2E8F0",
-                  borderRadius: "6px",
-                  padding: "8px 12px",
+                  borderRadius: "5px",
+                  padding: "8px 11px",
                   backgroundColor: "#FFFFFF",
-                  fontSize: "10px",
+                  fontSize: "9.8px",
                 }}
               >
                 {checklist.map((item) => (
@@ -513,7 +574,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
                       style={{
                         fontWeight: 800,
                         color: item.checked ? "#15803D" : "#94A3B8",
-                        fontSize: "11px",
+                        fontSize: "10.5px",
                         lineHeight: 1.2,
                       }}
                     >
@@ -529,9 +590,9 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
           )}
 
           {photos.length > 0 && (
-            <div style={{ marginTop: "12px", breakInside: "avoid" }}>
-              <div style={{ fontSize: "11px", fontWeight: 700, color: "#0F172A", marginBottom: "6px" }}>
-                Dokumentacja fotograficzna ({photos.length} {photos.length === 1 ? "zdjęcie" : "zdjęcia"}):
+            <div style={{ marginTop: "10px", breakInside: "avoid" }}>
+              <div style={{ fontSize: "10px", fontWeight: 800, color: "#334155", marginBottom: "5px", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                Dokumentacja fotograficzna ({photos.length} {photos.length === 1 ? "zdjęcie" : "zdjęcia"})
               </div>
               <div
                 style={{
@@ -545,8 +606,8 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
                     key={photo.id}
                     style={{
                       border: "1px solid #CBD5E1",
-                      borderRadius: "6px",
-                      padding: "5px",
+                      borderRadius: "5px",
+                      padding: "4px",
                       backgroundColor: "#FFFFFF",
                       textAlign: "center",
                     }}
@@ -556,16 +617,16 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
                       src={photo.dataUrl}
                       alt={photo.caption}
                       style={{
-                        maxHeight: photos.length === 1 ? "180px" : "120px",
+                        maxHeight: photos.length === 1 ? "165px" : "112px",
                         width: "100%",
                         objectFit: "cover",
                         margin: "0 auto",
                         display: "block",
-                        borderRadius: "4px",
+                        borderRadius: "3px",
                       }}
                     />
                     {photo.caption.trim() && (
-                      <div style={{ marginTop: "4px", fontSize: "9px", color: "#475569" }}>
+                      <div style={{ marginTop: "3px", fontSize: "8.8px", color: "#475569" }}>
                         {photo.caption}
                       </div>
                     )}
@@ -574,39 +635,66 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
               </div>
             </div>
           )}
-          <p style={{ marginTop: "10px", fontSize: "10px", color: "#475569" }}>
-            Niniejszy protokół sporządzono w dwóch jednobrzmiących egzemplarzach, po jednym dla każdej ze stron, i stanowi on podstawę do końcowego rozliczenia prac.
-          </p>
+
+          {/* § 4 Legal Closing Clause */}
+          <div style={{ marginTop: "12px", fontSize: "9.5px", color: "#475569", lineHeight: 1.45 }}>
+            <strong>§ 4. Postanowienia końcowe:</strong> Protokół sporządzono w dwóch jednobrzmiących egzemplarzach, po jednym dla każdej ze stron. Podpisany protokół stanowi {typeMeta.legalBasis}. W sprawach nieuregulowanych zastosowanie mają przepisy Kodeksu cywilnego (art. 627–658 oraz art. 556–581 KC).
+          </div>
         </div>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: "72px",
-          paddingTop: stampDataUrl ? "22px" : "48px",
-          fontSize: "10.5px",
-          textAlign: "center",
-          color: "#475569",
-          alignItems: "end",
-        }}
-      >
-        <div>
-          {stampDataUrl && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={stampDataUrl}
-              alt="Pieczątka wykonawcy"
-              style={{ maxHeight: "56px", maxWidth: "190px", objectFit: "contain", margin: "0 auto 6px" }}
-            />
-          )}
-          <div style={{ borderTop: "1px solid #64748B", paddingTop: "8px" }}>
-            Czytelny podpis Wykonawcy
+      {/* Signatures + Bottom Footer */}
+      <div style={{ padding: "0 48px 26px 48px" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "56px",
+            paddingTop: stampDataUrl ? "16px" : "36px",
+            fontSize: "10px",
+            textAlign: "center",
+            color: "#475569",
+            alignItems: "end",
+          }}
+        >
+          <div>
+            {stampDataUrl && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={stampDataUrl}
+                alt="Pieczątka wykonawcy"
+                style={{ maxHeight: "54px", maxWidth: "180px", objectFit: "contain", margin: "0 auto 6px" }}
+              />
+            )}
+            <div style={{ borderTop: "1px solid #64748B", paddingTop: "7px", fontWeight: 700, color: "#0F172A" }}>
+              Czytelny podpis i pieczęć Wykonawcy
+            </div>
+            <div style={{ fontSize: "8.5px", color: "#64748B", marginTop: "2px" }}>
+              (osoba przekazująca prace)
+            </div>
+          </div>
+          <div>
+            <div style={{ borderTop: "1px solid #64748B", paddingTop: "7px", fontWeight: 700, color: "#0F172A" }}>
+              Czytelny podpis Zamawiającego / Inwestora
+            </div>
+            <div style={{ fontSize: "8.5px", color: "#64748B", marginTop: "2px" }}>
+              (osoba odbierająca prace)
+            </div>
           </div>
         </div>
-        <div style={{ borderTop: "1px solid #64748B", paddingTop: "8px" }}>
-          Czytelny podpis Zamawiającego / Inwestora
+        <div
+          style={{
+            marginTop: "16px",
+            paddingTop: "8px",
+            borderTop: "1px solid #E2E8F0",
+            display: "flex",
+            justifyContent: "space-between",
+            fontSize: "8px",
+            color: "#94A3B8",
+          }}
+        >
+          <span>Protokół nr {protocolNo} · Data odbioru: {date}</span>
+          <span>Strona 1 z 1</span>
         </div>
       </div>
     </div>
@@ -663,6 +751,28 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
               </>
             )}
           </button>
+          <div className="inline-flex lg:hidden rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-1 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setMobileView("edit")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                mobileView === "edit" ? "bg-slate-950 text-white" : "text-slate-600"
+              }`}
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              Edytuj
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileView("preview")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                mobileView === "preview" ? "bg-slate-950 text-white" : "text-slate-600"
+              }`}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              Podgląd
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => window.print()}
@@ -692,9 +802,34 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
         </div>
       </div>
 
+      {/* Protocol Type Switcher (Art. 647 / Art. 654 KC) */}
+      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-3">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#9CA6B8] mr-1">
+          Rodzaj odbioru:
+        </span>
+        {(Object.keys(PROTOCOL_TYPE_META) as ProtocolType[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setProtocolType(key)}
+            className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              protocolType === key
+                ? "bg-slate-950 dark:bg-[#DFA44C] text-white dark:text-[#0B0D11]"
+                : "border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0D1118] text-slate-700 dark:text-[#C5CDD9] hover:border-amber-400"
+            }`}
+          >
+            {PROTOCOL_TYPE_META[key].label}
+          </button>
+        ))}
+      </div>
+
       {/* Main Split Editor + Live Sticky A4 Preview */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        <div className="lg:col-span-6 space-y-4">
+        <div
+          className={`lg:col-span-6 space-y-4 ${
+            mobileView === "preview" ? "hidden lg:block" : "block"
+          }`}
+        >
           <section className="card-3d rounded-2xl border border-slate-200/85 border-l-4 border-l-slate-900 bg-white p-5 space-y-4">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
               Dane nagłówkowe i strony odbioru
@@ -831,6 +966,20 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
                 />
               </div>
             </div>
+
+            {!isCleanAcceptance && (
+              <div className="rounded-xl border border-amber-200 dark:border-[#E4AB52]/35 bg-amber-50/60 dark:bg-[#DFB36B]/10 p-3">
+                <label className="mb-1 block text-xs font-bold text-amber-950 dark:text-[#F5DCAB]">
+                  Termin usunięcia usterek (art. 636 / 647 KC)
+                </label>
+                <input
+                  type="date"
+                  value={defectDeadline}
+                  onChange={(e) => setDefectDeadline(e.target.value)}
+                  className="w-full sm:w-64 rounded-xl border border-amber-300 dark:border-[#E4AB52]/40 bg-white dark:bg-[#141923] px-3 py-1.5 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+            )}
 
             {/* Interactive Handover Checklist */}
             <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#0D1118] p-3.5 space-y-2.5">
@@ -1033,7 +1182,11 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
         </div>
 
         {/* Sticky Live Scaled A4 Preview */}
-        <div className="lg:col-span-6 lg:sticky lg:top-24">
+        <div
+          className={`lg:col-span-6 lg:sticky lg:top-24 ${
+            mobileView === "edit" ? "hidden lg:block" : "block"
+          }`}
+        >
           <div className="mb-2 flex items-center justify-between text-xs text-slate-500 dark:text-[#9CA6B8]">
             <span className="font-bold text-slate-700 dark:text-[#C5CDD9]">Podgląd dokumentu A4 na żywo</span>
             <span className="tabular-nums">Format 210 × 297 mm</span>

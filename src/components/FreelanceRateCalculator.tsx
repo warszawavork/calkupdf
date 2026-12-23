@@ -248,6 +248,10 @@ export function FreelanceRateCalculator({
               />
             </div>
           </div>
+          <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/75 dark:bg-[#0D1118] px-3.5 py-2.5 text-[11px] text-slate-600 dark:text-[#9CA6B8] leading-relaxed">
+            <strong className="text-slate-900 dark:text-[#F4F5F7]">Wskazówka ZUS 2026 (JDG):</strong>{" "}
+            Duży ZUS społeczny bez chorobowej: <strong>1 788,29 zł/mies.</strong> (z chorobową: 1 926,76 zł) + składka zdrowotna min. <strong>432,54 zł</strong> (skala/liniowy) lub <strong>498,35 / 830,58 / 1 495,04 zł</strong> (ryczałt). Kalkulator stosuje bezpieczny model narzutu podatku od przychodu — wynik ma charakter poglądowy.
+          </div>
         </section>
 
         <aside className="rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 p-6 text-white shadow-xl space-y-4">

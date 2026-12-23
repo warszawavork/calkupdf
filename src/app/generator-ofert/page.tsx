@@ -7,9 +7,9 @@ import { ToolGuide } from "@/components/ToolGuide";
 import { SITE_URL } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Darmowy Generator Ofert PDF i JPG Online (A4) — CalcuPDF",
+  title: "Generator Ofert PDF i JPG Online (A4) — CalcuPDF",
   description:
-    "Stwórz ofertę handlową lub kosztorys A4 w PDF i JPG za darmo. Dodaj logo firmy, znak wodny, podpis i zapisz styl lokalnie — bez rejestracji.",
+    "Stwórz ofertę handlową lub kosztorys A4 w PDF i JPG online. Dodaj logo firmy, znak wodny, podpis i zapisz styl lokalnie — bez przymusowej rejestracji.",
   alternates: {
     canonical: "/generator-ofert",
   },

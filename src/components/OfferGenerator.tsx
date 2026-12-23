@@ -557,6 +557,23 @@ export function OfferGenerator({
     return () => window.clearTimeout(timer);
   }, [initialMode]);
 
+  // Live-refresh saved offers, styles, and catalog when another device syncs via Google Cloud
+  useEffect(() => {
+    const onCloudSync = () => {
+      try {
+        const rawHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+        setHistory(rawHistory ? (JSON.parse(rawHistory) as SavedOfferEntry[]) : []);
+        const rawStyles = localStorage.getItem(STORAGE_KEY_STYLES_LIST);
+        setSavedStyles(rawStyles ? (JSON.parse(rawStyles) as SavedStylePreset[]) : []);
+        setCatalogItems(loadCatalogItems());
+      } catch {
+        /* ignore malformed storage */
+      }
+    };
+    window.addEventListener("calcupdf-workspace-sync", onCloudSync);
+    return () => window.removeEventListener("calcupdf-workspace-sync", onCloudSync);
+  }, []);
+
   // Auto-save active offer draft whenever user customizes fields away from defaults
   useEffect(() => {
     const isModified =

@@ -302,7 +302,7 @@ export function TransportCostCalculator({
           </button>
           <button
             type="button"
-            onClick={() => router.push("/list-przewozowy-cmr")}
+            onClick={() => router.push("/generator-cmr")}
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-[#141923] px-4 py-2.5 text-xs font-bold text-slate-800 dark:text-[#F4F5F7] hover:border-amber-400 dark:hover:border-[#E4AB52]/50 transition-colors cursor-pointer"
           >
             Otwórz List Przewozowy CMR

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E293B" />
+      <stop offset="55%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#090E1A" />
+    </linearGradient>
+    <radialGradient id="warmGlow" cx="72%" cy="22%" r="62%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.28" />
+      <stop offset="60%" stop-color="#EA580C" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="foldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FBBF24" />
+      <stop offset="55%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+    <linearGradient id="accentBarGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+    <filter id="docShadow" x="-12%" y="-8%" width="124%" height="124%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#020617" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <!-- Rounded squircle background (fills 100% of Google Search circular crop + clean tab corners) -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bgGrad)" />
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#warmGlow)" />
+  <rect
+    x="6"
+    y="6"
+    width="500"
+    height="500"
+    rx="106"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-opacity="0.09"
+    stroke-width="6"
+  />
+
+  <!-- Crisp A4 document sheet centered in circular safe-zone -->
+  <g filter="url(#docShadow)">
+    <path
+      d="M158 92 H302 L386 176 V384 C386 404 370 420 350 420 H158 C138 420 122 404 122 384 V128 C122 108 138 92 158 92 Z"
+      fill="#FFFFFF"
+    />
+    <!-- Soft shadow beneath folded corner -->
+    <path d="M302 176 L386 176 L386 196 L296 176 Z" fill="#0F172A" fill-opacity="0.12" />
+    <!-- Signature warm amber-orange folded corner -->
+    <path
+      d="M302 92 L386 176 H326 C312.7 176 302 165.3 302 152 V92 Z"
+      fill="url(#foldGrad)"
+    />
+  </g>
+
+  <!-- Bold, ultra-legible document & calculation marks (crisp even at 16px & 26px) -->
+  <!-- Warm amber header bar -->
+  <rect x="160" y="156" width="108" height="28" rx="14" fill="url(#accentBarGrad)" />
+
+  <!-- Two clean dark-slate document lines -->
+  <rect x="160" y="218" width="188" height="26" rx="13" fill="#0F172A" />
+  <rect x="160" y="268" width="142" height="26" rx="13" fill="#334155" />
+
+  <!-- Bottom summary / calculation row: bold dark total + warm amber checkmark dot -->
+  <rect x="160" y="328" width="104" height="32" rx="16" fill="#0F172A" />
+  <circle cx="322" cy="344" r="30" fill="url(#foldGrad)" />
+  <path
+    d="M309 344.5 L318.5 354 L336 335"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

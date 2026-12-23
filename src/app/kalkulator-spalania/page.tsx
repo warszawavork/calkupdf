@@ -6,7 +6,7 @@ import { AdSlot } from "@/components/AdSlot";
 import { FuelCalcClient } from "./FuelCalcClient";
 
 export const metadata: Metadata = {
-  title: "Darmowy Kalkulator Spalania i Dziennik Tankowań PDF (Benzyna, Diesel, EV) — CalcuPDF",
+  title: "Kalkulator Spalania i Dziennik Tankowań PDF (Benzyna, Diesel, EV) — CalcuPDF",
   description:
     "Policz spalanie auta (benzyna, diesel, elektryk kWh/100 km), zapisuj tankowania w przeglądarce dla swojej marki i modelu oraz pobieraj miesięczny raport A4 w PDF i JPG.",
   alternates: { canonical: "/kalkulator-spalania" },

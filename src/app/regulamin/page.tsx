@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 export const metadata: Metadata = {
   title: "Regulamin i Warunki Korzystania (UŚUDE, DSA, AI Act) — CalcuPDF",
   description:
-    "Regulamin korzystania z darmowych generatorów PDF/JPG, wzorów dokumentów, kalkulatorów, konfiguratorów B2B oraz asystenta AI w serwisie CalcuPDF.",
+    "Regulamin korzystania z generatorów PDF/JPG, wzorów dokumentów, kalkulatorów, konfiguratorów B2B oraz asystenta AI w serwisie CalcuPDF.",
   alternates: {
     canonical: "/regulamin",
     languages: {
@@ -45,7 +45,7 @@ export default function TermsPage() {
             </h2>
             <p>
               Serwis <strong className="text-slate-950">CalcuPDF</strong> jest prowadzony przez osobę
-              prywatną i udostępnia bezpłatne narzędzia internetowe do tworzenia dokumentów A4
+              prywatną i udostępnia narzędzia internetowe do tworzenia dokumentów A4
               (PDF/JPG/XML KSeF FA(3)), wzorów pism i umów, kalkulacji budowlanych, finansowych i
               biznesowych oraz materiałów edukacyjnych na{" "}
               <Link
@@ -112,7 +112,7 @@ export default function TermsPage() {
             </h2>
             <p>
               Kod serwisu, projekt graficzny, marka CalcuPDF, artykuły oraz maskotka podlegają
-              ochronie prawnoautorskiej. Użytkownik otrzymuje bezpłatną, niewyłączną licencję na
+              ochronie prawnoautorskiej. Użytkownik otrzymuje niewyłączną licencję na
               korzystanie z narzędzi do własnych celów prywatnych i biznesowych (bez odsprzedaży
               serwisu). Użytkownik zachowuje pełne prawa do wprowadzonych danych, własnego logo,
               pieczątki, podpisu i wygenerowanych plików PDF/JPG/XML.
@@ -144,7 +144,7 @@ export default function TermsPage() {
               6. Odpowiedzialność, reklamacje, prawo właściwe i zmiany
             </h2>
             <p>
-              Narzędzia udostępniane są bezpłatnie z zachowaniem należytej staranności. Operator nie
+              Narzędzia udostępniane są z zachowaniem należytej staranności. Operator nie
               ponosi odpowiedzialności za decyzje finansowe, prawne ani podatkowe podjęte na
               podstawie wygenerowanych plików — z wyłączeniem szkody wyrządzonej umyślnie (art. 473
               § 2 KC) oraz bezwzględnie obowiązujących przepisów ochrony konsumentów.

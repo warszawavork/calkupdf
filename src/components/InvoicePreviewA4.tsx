@@ -19,6 +19,10 @@ import {
   computeSha256Base64Url,
   generateKsefQrDataUrl,
 } from "@/lib/ksefQr";
+import {
+  DocumentStampBlock,
+  DocumentWatermarkOverlay,
+} from "@/components/DocumentBrandingParts";
 
 interface InvoicePreviewA4Props {
   data: InvoiceData;
@@ -90,6 +94,10 @@ export const InvoicePreviewA4 = memo(
     }, [ksefQrEligible, data, summary]);
 
     const isMargin = data.subtype === "margin-invoice";
+    const isTaxStandard =
+      data.subtype === "vat-invoice" ||
+      data.subtype === "correction-invoice" ||
+      data.subtype === "advance-invoice";
     const legalAnnotations: string[] = [];
     if (isMargin) {
       legalAnnotations.push(MARGIN_SCHEME_LABELS[data.marginScheme || "used-goods"]);
@@ -97,18 +105,19 @@ export const InvoicePreviewA4 = memo(
     if (data.subtype === "vat-invoice" && data.isVatExempt && data.vatExemptBasis.trim()) {
       legalAnnotations.push(data.vatExemptBasis.trim());
     }
-    if (
-      (data.subtype === "vat-invoice" ||
-        data.subtype === "correction-invoice" ||
-        data.subtype === "advance-invoice") &&
-      data.splitPayment
-    ) {
-      legalAnnotations.push("Mechanizm podzielonej płatności");
+    if (isTaxStandard && data.splitPayment) {
+      legalAnnotations.push(
+        data.bilingualPlEn
+          ? "Mechanizm podzielonej płatności / Split payment"
+          : "Mechanizm podzielonej płatności"
+      );
     }
-    if (data.subtype === "vat-invoice" && data.cashAccounting) {
-      legalAnnotations.push("Metoda kasowa");
+    if (isTaxStandard && data.cashAccounting) {
+      legalAnnotations.push(
+        data.bilingualPlEn ? "Metoda kasowa / Cash accounting" : "Metoda kasowa"
+      );
     }
-    if (data.subtype === "vat-invoice" && data.reverseCharge && data.euMode !== "eu-services") {
+    if (isTaxStandard && data.reverseCharge && data.euMode !== "eu-services") {
       legalAnnotations.push(
         data.bilingualPlEn ? "Odwrotne obciążenie / Reverse charge" : "Odwrotne obciążenie"
       );
@@ -155,109 +164,8 @@ export const InvoicePreviewA4 = memo(
           overflow: "hidden",
         }}
       >
-        {/* Optional Watermark (Text or Image — shared constructor with OfferGenerator) */}
-        {style.showWatermark &&
-          ((style.watermarkMode === "text" && style.watermarkText.trim() !== "") ||
-            (style.watermarkMode === "image" && style.watermarkImageDataUrl)) &&
-          (() => {
-            const pos = style.watermarkPosition || "right";
-            const isCustom = pos === "custom";
-            const justifyContent =
-              pos === "right" || pos === "bottom-right"
-                ? "flex-end"
-                : pos === "left"
-                  ? "flex-start"
-                  : "center";
-            const alignItems = pos === "bottom-right" ? "flex-end" : "center";
-            const padding =
-              pos === "right"
-                ? "40px 28px 40px 40px"
-                : pos === "left"
-                  ? "40px 40px 40px 28px"
-                  : pos === "bottom-right"
-                    ? "40px 36px 96px 40px"
-                    : "40px";
-            const baseSize = pos === "center" ? 360 : 250;
-            const rotImg = isCustom
-              ? (style.watermarkRotate ?? 0)
-              : pos === "center"
-                ? -24
-                : 0;
-            const rotTxt = isCustom
-              ? (style.watermarkRotate ?? -24)
-              : pos === "center"
-                ? -32
-                : pos === "right"
-                  ? -90
-                  : pos === "left"
-                    ? 90
-                    : 0;
-
-            return (
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: isCustom ? "block" : "flex",
-                  alignItems,
-                  justifyContent,
-                  padding: isCustom ? 0 : padding,
-                  pointerEvents: "none",
-                  zIndex: 10,
-                  mixBlendMode: "multiply",
-                  overflow: "hidden",
-                }}
-              >
-                <div
-                  style={
-                    isCustom
-                      ? {
-                          position: "absolute",
-                          left: `${style.watermarkX ?? 75}%`,
-                          top: `${style.watermarkY ?? 50}%`,
-                          transform: `translate(-50%, -50%) rotate(${style.watermarkMode === "image" ? rotImg : rotTxt}deg)`,
-                        }
-                      : undefined
-                  }
-                >
-                  {style.watermarkMode === "image" && style.watermarkImageDataUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={style.watermarkImageDataUrl}
-                      alt="Znak wodny"
-                      style={{
-                        width: `${Math.round(baseSize * (style.watermarkScale || 1))}px`,
-                        maxWidth: "none",
-                        height: "auto",
-                        objectFit: "contain",
-                        opacity: style.watermarkOpacity,
-                        transform: isCustom ? undefined : `rotate(${rotImg}deg)`,
-                        userSelect: "none",
-                        display: "block",
-                      }}
-                    />
-                  ) : (
-                    <span
-                      style={{
-                        fontSize: `${Math.round((pos === "center" ? 84 : 54) * (style.watermarkScale || 1))}px`,
-                        fontWeight: 800,
-                        letterSpacing: "0.14em",
-                        textTransform: "uppercase",
-                        color: style.accentColor,
-                        opacity: style.watermarkOpacity,
-                        transform: isCustom ? undefined : `rotate(${rotTxt}deg)`,
-                        whiteSpace: "nowrap",
-                        userSelect: "none",
-                        display: "block",
-                      }}
-                    >
-                      {style.watermarkText}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })()}
+        {/* Optional Watermark (shared component) */}
+        <DocumentWatermarkOverlay style={style} />
 
         {/* Top Accent Strip */}
         <div
@@ -360,7 +268,7 @@ export const InvoicePreviewA4 = memo(
                         borderRadius: "4px",
                       }}
                     >
-                      ✓ OPŁACONO
+                      {data.bilingualPlEn ? "✓ OPŁACONO / PAID" : "✓ OPŁACONO"}
                     </span>
                   )}
                 </div>
@@ -371,9 +279,10 @@ export const InvoicePreviewA4 = memo(
                     letterSpacing: "-0.02em",
                     color: "#0F172A",
                     marginTop: "7px",
+                    fontVariantNumeric: "tabular-nums",
                   }}
                 >
-                  {meta.numberPrefix}: {data.docNumber || "—"}
+                  {data.bilingualPlEn ? `${meta.numberPrefix} / No.` : meta.numberPrefix}: {data.docNumber || "—"}
                 </div>
                 {meta.legalSubtitle && (
                   <div
@@ -391,7 +300,7 @@ export const InvoicePreviewA4 = memo(
             </div>
 
             {/* Right: Dates & Issue Place */}
-            <div style={{ textAlign: "right", fontSize: "10.5px", color: "#475569", lineHeight: 1.65, flexShrink: 0 }}>
+            <div style={{ textAlign: "right", fontSize: "10.5px", color: "#475569", lineHeight: 1.65, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
               {toggles.showIssuePlace && data.issuePlace && (
                 <div>
                   {data.bilingualPlEn ? "Miejsce wystawienia / Issue place:" : "Miejsce wystawienia:"}{" "}
@@ -429,8 +338,9 @@ export const InvoicePreviewA4 = memo(
             <div
               style={{
                 border: "1px solid #E2E8F0",
+                borderLeft: `3px solid ${style.accentColor}`,
                 borderRadius: "8px",
-                padding: "14px 16px",
+                padding: "13px 16px",
                 backgroundColor: "#FFFFFF",
               }}
             >
@@ -475,8 +385,9 @@ export const InvoicePreviewA4 = memo(
             <div
               style={{
                 border: "1px solid #E2E8F0",
+                borderLeft: "3px solid #94A3B8",
                 borderRadius: "8px",
-                padding: "14px 16px",
+                padding: "13px 16px",
                 backgroundColor: "#FFFFFF",
               }}
             >
@@ -581,7 +492,7 @@ export const InvoicePreviewA4 = memo(
             </div>
           )}
 
-          {/* Items Table (Art. 106e columns) */}
+          {/* Items Table (Art. 106e columns; gross-only columns for VAT Margin Scheme per Art. 106e ust. 3) */}
           <table
             style={{
               width: "100%",
@@ -589,12 +500,13 @@ export const InvoicePreviewA4 = memo(
               borderCollapse: "collapse",
               fontSize: "10.5px",
               border: "1px solid #CBD5E1",
+              fontVariantNumeric: "tabular-nums",
             }}
           >
             <thead>
-              <tr style={{ backgroundColor: "#F8FAFC", borderBottom: "1.5px solid #CBD5E1" }}>
+              <tr style={{ backgroundColor: "#F8FAFC", borderBottom: "1.5px solid #CBD5E1", fontSize: "9.5px", letterSpacing: "0.02em" }}>
                 <th style={{ padding: "8px 5px", textAlign: "center", width: "28px", borderRight: "1px solid #E2E8F0", color: "#334155" }}>
-                  {data.bilingualPlEn ? "Lp." : "Lp."}
+                  Lp.
                 </th>
                 <th style={{ padding: "8px 8px", textAlign: "left", borderRight: "1px solid #E2E8F0", color: "#334155" }}>
                   {data.bilingualPlEn ? "Nazwa towaru / usługi (Description)" : "Nazwa towaru / usługi"}
@@ -602,10 +514,20 @@ export const InvoicePreviewA4 = memo(
                 <th style={{ padding: "8px 6px", textAlign: "right", width: "62px", borderRight: "1px solid #E2E8F0", color: "#334155" }}>
                   {data.bilingualPlEn ? "Ilość / Qty" : "Ilość"}
                 </th>
-                {data.showPrices && (
+                {data.showPrices && isMargin && (
+                  <>
+                    <th style={{ padding: "8px 8px", textAlign: "right", width: "108px", borderRight: "1px solid #E2E8F0", color: "#334155" }}>
+                      {data.bilingualPlEn ? "Cena jedn. brutto / Unit gross" : "Cena jedn. brutto"}
+                    </th>
+                    <th style={{ padding: "8px 8px", textAlign: "right", width: "112px", color: "#334155" }}>
+                      {data.bilingualPlEn ? "Wart. brutto / Total gross" : "Wartość brutto"}
+                    </th>
+                  </>
+                )}
+                {data.showPrices && !isMargin && (
                   <>
                     <th style={{ padding: "8px 6px", textAlign: "right", width: "84px", borderRight: "1px solid #E2E8F0", color: "#334155" }}>
-                      {data.bilingualPlEn ? "Cena netto / Net price" : "Cena netto"}
+                      {data.bilingualPlEn ? "Cena netto / Net" : "Cena netto"}
                     </th>
                     <th style={{ padding: "8px 6px", textAlign: "right", width: "88px", borderRight: "1px solid #E2E8F0", color: "#334155" }}>
                       {data.bilingualPlEn ? "Wart. netto / Net" : "Wart. netto"}
@@ -627,7 +549,7 @@ export const InvoicePreviewA4 = memo(
               {summary.rows.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={data.showPrices ? 8 : 3}
+                    colSpan={data.showPrices ? (isMargin ? 5 : 8) : 3}
                     style={{
                       padding: "16px 12px",
                       textAlign: "center",
@@ -667,7 +589,26 @@ export const InvoicePreviewA4 = memo(
                     <td style={{ padding: "7px 6px", textAlign: "right", whiteSpace: "nowrap", borderRight: "1px solid #E2E8F0", verticalAlign: "top" }}>
                       {r.qty} {r.unit || "szt."}
                     </td>
-                    {data.showPrices && (
+                    {data.showPrices && isMargin && (
+                      <>
+                        <td style={{ padding: "7px 8px", textAlign: "right", whiteSpace: "nowrap", borderRight: "1px solid #E2E8F0", verticalAlign: "top" }}>
+                          {formatInvoiceMoney(r.unitNet, data.currency)}
+                        </td>
+                        <td
+                          style={{
+                            padding: "7px 8px",
+                            textAlign: "right",
+                            fontWeight: 700,
+                            color: style.accentDark,
+                            whiteSpace: "nowrap",
+                            verticalAlign: "top",
+                          }}
+                        >
+                          {formatInvoiceMoney(r.gross, data.currency)}
+                        </td>
+                      </>
+                    )}
+                    {data.showPrices && !isMargin && (
                       <>
                         <td style={{ padding: "7px 6px", textAlign: "right", whiteSpace: "nowrap", borderRight: "1px solid #E2E8F0", verticalAlign: "top" }}>
                           {formatInvoiceMoney(r.unitNet, data.currency)}
@@ -714,28 +655,41 @@ export const InvoicePreviewA4 = memo(
                 color: "#0F172A",
               }}
             >
-              Procedura marży — kwota podatku VAT nie podlega odrębnemu wykazaniu na fakturze.
+              {data.bilingualPlEn
+                ? "Procedura marży — kwota podatku VAT nie podlega odrębnemu wykazaniu na fakturze (art. 106e ust. 3 ustawy o VAT) / Margin scheme — VAT is not separately shown on this invoice."
+                : "Procedura marży — kwota podatku VAT nie podlega odrębnemu wykazaniu na fakturze (art. 106e ust. 3 ustawy o VAT)."}
             </div>
           )}
           {data.showPrices && !isMargin && toggles.showVatTable && summary.vatSummaryByRate.length > 0 && (
             <div style={{ marginTop: "14px", display: "flex", justifyContent: "flex-end" }}>
               <table
                 style={{
-                  width: summary.isForeignCurrencyVat && summary.nbpRate > 0 ? "500px" : "420px",
+                  width: summary.isForeignCurrencyVat && summary.nbpRate > 0 ? "510px" : "430px",
                   borderCollapse: "collapse",
                   fontSize: "10px",
                   border: "1px solid #CBD5E1",
+                  fontVariantNumeric: "tabular-nums",
                 }}
               >
                 <thead>
                   <tr style={{ backgroundColor: "#F8FAFC", borderBottom: "1px solid #CBD5E1" }}>
-                    <th style={{ padding: "5px 8px", textAlign: "left" }}>Stawka VAT</th>
-                    <th style={{ padding: "5px 8px", textAlign: "right" }}>Wartość netto</th>
-                    <th style={{ padding: "5px 8px", textAlign: "right" }}>Kwota VAT</th>
+                    <th style={{ padding: "5px 8px", textAlign: "left" }}>
+                      {data.bilingualPlEn ? "Stawka / Rate" : "Stawka VAT"}
+                    </th>
+                    <th style={{ padding: "5px 8px", textAlign: "right" }}>
+                      {data.bilingualPlEn ? "Netto / Net" : "Wartość netto"}
+                    </th>
+                    <th style={{ padding: "5px 8px", textAlign: "right" }}>
+                      {data.bilingualPlEn ? "VAT / Tax" : "Kwota VAT"}
+                    </th>
                     {summary.isForeignCurrencyVat && summary.nbpRate > 0 && (
-                      <th style={{ padding: "5px 8px", textAlign: "right" }}>VAT w PLN</th>
+                      <th style={{ padding: "5px 8px", textAlign: "right" }}>
+                        {data.bilingualPlEn ? "VAT (PLN)" : "VAT w PLN"}
+                      </th>
                     )}
-                    <th style={{ padding: "5px 8px", textAlign: "right" }}>Wartość brutto</th>
+                    <th style={{ padding: "5px 8px", textAlign: "right" }}>
+                      {data.bilingualPlEn ? "Brutto / Gross" : "Wartość brutto"}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -759,7 +713,9 @@ export const InvoicePreviewA4 = memo(
                     </tr>
                   ))}
                   <tr style={{ backgroundColor: "#F8FAFC", fontWeight: 800 }}>
-                    <td style={{ padding: "6px 8px" }}>RAZEM</td>
+                    <td style={{ padding: "6px 8px" }}>
+                      {data.bilingualPlEn ? "RAZEM / TOTAL" : "RAZEM"}
+                    </td>
                     <td style={{ padding: "6px 8px", textAlign: "right" }}>
                       {formatInvoiceMoney(summary.totalNet, data.currency)}
                     </td>
@@ -817,7 +773,7 @@ export const InvoicePreviewA4 = memo(
               }}
             >
               <span style={{ fontWeight: 700, color: style.accentDark, marginRight: "6px" }}>
-                Adnotacje prawne:
+                {data.bilingualPlEn ? "Adnotacje prawne / Legal notes:" : "Adnotacje prawne:"}
               </span>
               {legalAnnotations.join(" · ")}
             </div>
@@ -832,33 +788,50 @@ export const InvoicePreviewA4 = memo(
                 borderRadius: "6px",
                 padding: "13px 16px",
                 backgroundColor: "#FFFFFF",
+                fontVariantNumeric: "tabular-nums",
               }}
             >
               {summary.discountPct > 0 && (
                 <>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "#64748B", marginBottom: "3px" }}>
-                    <span>Wartość netto przed rabatem:</span>
+                    <span>
+                      {isMargin
+                        ? data.bilingualPlEn
+                          ? "Wartość brutto przed rabatem / Gross before discount:"
+                          : "Wartość brutto przed rabatem:"
+                        : data.bilingualPlEn
+                          ? "Wartość netto przed rabatem / Net before discount:"
+                          : "Wartość netto przed rabatem:"}
+                    </span>
                     <span>{formatInvoiceMoney(summary.subtotalNet, data.currency)}</span>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "#15803D", fontWeight: 600, marginBottom: "3px" }}>
-                    <span>Udzielony opust / rabat ({summary.discountPct}%):</span>
+                    <span>
+                      {data.bilingualPlEn
+                        ? `Udzielony rabat / Discount (${summary.discountPct}%):`
+                        : `Udzielony opust / rabat (${summary.discountPct}%):`}
+                    </span>
                     <span>-{formatInvoiceMoney(summary.discountNetAmount, data.currency)}</span>
                   </div>
                 </>
               )}
 
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px" }}>
-                <span style={{ color: "#334155" }}>
-                  {data.bilingualPlEn ? "Razem wartość netto / Total net:" : "Razem wartość netto:"}
-                </span>
-                <strong style={{ color: "#0F172A" }}>{formatInvoiceMoney(summary.totalNet, data.currency)}</strong>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", marginTop: "3px" }}>
-                <span style={{ color: "#334155" }}>
-                  {data.bilingualPlEn ? "Suma podatku VAT / Total VAT:" : "Suma podatku VAT:"}
-                </span>
-                <strong style={{ color: "#0F172A" }}>{formatInvoiceMoney(summary.totalVat, data.currency)}</strong>
-              </div>
+              {!isMargin && (
+                <>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px" }}>
+                    <span style={{ color: "#334155" }}>
+                      {data.bilingualPlEn ? "Razem wartość netto / Total net:" : "Razem wartość netto:"}
+                    </span>
+                    <strong style={{ color: "#0F172A" }}>{formatInvoiceMoney(summary.totalNet, data.currency)}</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", marginTop: "3px" }}>
+                    <span style={{ color: "#334155" }}>
+                      {data.bilingualPlEn ? "Suma podatku VAT / Total VAT:" : "Suma podatku VAT:"}
+                    </span>
+                    <strong style={{ color: "#0F172A" }}>{formatInvoiceMoney(summary.totalVat, data.currency)}</strong>
+                  </div>
+                </>
+              )}
 
               {data.paymentStatus === "Częściowo opłacono" && (
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", marginTop: "3px", color: "#15803D" }}>
@@ -869,9 +842,9 @@ export const InvoicePreviewA4 = memo(
 
               <div
                 style={{
-                  marginTop: "9px",
-                  paddingTop: "9px",
-                  borderTop: `1.5px solid ${style.accentColor}`,
+                  marginTop: isMargin && summary.discountPct === 0 && data.paymentStatus !== "Częściowo opłacono" ? "0px" : "9px",
+                  paddingTop: isMargin && summary.discountPct === 0 && data.paymentStatus !== "Częściowo opłacono" ? "0px" : "9px",
+                  borderTop: isMargin && summary.discountPct === 0 && data.paymentStatus !== "Częściowo opłacono" ? "none" : `1.5px solid ${style.accentColor}`,
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "baseline",
@@ -902,7 +875,7 @@ export const InvoicePreviewA4 = memo(
 
               {toggles.showAmountInWords && (
                 <div style={{ marginTop: "6px", fontSize: "10.5px", color: "#334155" }}>
-                  Słownie:{" "}
+                  {data.bilingualPlEn ? "Słownie / In words:" : "Słownie:"}{" "}
                   <strong>
                     {amountToPolishWords(
                       data.paymentStatus === "Zapłacono"
@@ -951,7 +924,9 @@ export const InvoicePreviewA4 = memo(
                 whiteSpace: "pre-line",
               }}
             >
-              <strong style={{ color: "#0F172A" }}>Uwagi: </strong>
+              <strong style={{ color: "#0F172A" }}>
+                {data.bilingualPlEn ? "Uwagi / Notes: " : "Uwagi: "}
+              </strong>
               {data.notes}
             </div>
           )}
@@ -1028,63 +1003,13 @@ export const InvoicePreviewA4 = memo(
                       marginBottom: "6px",
                     }}
                   >
-                    {style.showStamp && (
-                      style.stampImageDataUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={style.stampImageDataUrl}
-                          alt="Pieczątka firmowa"
-                          style={{
-                            maxHeight: "56px",
-                            maxWidth: "185px",
-                            objectFit: "contain",
-                            opacity: 0.9,
-                          }}
-                        />
-                      ) : (() => {
-                        const sColor = style.stampColor || "#1E3A8A";
-                        const sShape = style.stampShape || "classic";
-                        const l1 = style.stampLine1?.trim() || data.sellerName;
-                        const l2 =
-                          style.stampLine2?.trim() ||
-                          (style.stampMode === "advisor" ? "" : data.sellerAddress);
-                        const l3 =
-                          style.stampLine3?.trim() ||
-                          (data.sellerNip ? `NIP: ${data.sellerNip}` : style.stampNip);
-                        const l4 =
-                          style.stampLine4?.trim() ||
-                          (style.stampMode === "advisor"
-                            ? ""
-                            : data.sellerPhone
-                              ? `Tel.: ${data.sellerPhone}`
-                              : "");
-                        return (
-                          <div
-                            style={{
-                              border: sShape === "minimal" ? "none" : `1.5px solid ${sColor}`,
-                              borderTop: sShape === "minimal" ? `2px solid ${sColor}` : undefined,
-                              borderBottom: sShape === "minimal" ? `2px solid ${sColor}` : undefined,
-                              outline: sShape === "classic" ? `1px solid ${sColor}` : "none",
-                              outlineOffset: sShape === "classic" ? "2px" : undefined,
-                              borderRadius: sShape === "modern" ? "8px" : "0px",
-                              padding: "5px 10px",
-                              color: sColor,
-                              fontSize: "8px",
-                              lineHeight: 1.28,
-                              textAlign: "center",
-                              transform: "rotate(-2.5deg)",
-                              opacity: 0.85,
-                              maxWidth: "175px",
-                            }}
-                          >
-                            <div style={{ fontWeight: 800, fontSize: "8.5px" }}>{l1}</div>
-                            {l2 && <div>{l2}</div>}
-                            {l3 && <div style={{ fontWeight: 700 }}>{l3}</div>}
-                            {l4 && <div>{l4}</div>}
-                          </div>
-                        );
-                      })()
-                    )}
+                    <DocumentStampBlock
+                      style={style}
+                      companyName={data.sellerName}
+                      address={data.sellerAddress}
+                      nip={data.sellerNip}
+                      phone={data.sellerPhone}
+                    />
                     {style.signatureDataUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -1151,7 +1076,7 @@ export const InvoicePreviewA4 = memo(
                 .join(" · ")}
             </span>
             <span style={{ color: style.accentColor, fontWeight: 600 }}>
-              Strona 1 z 1
+              {data.bilingualPlEn ? "Strona 1 z 1 / Page 1 of 1" : "Strona 1 z 1"}
               {toggles.showFooterEmail && data.sellerEmail ? ` · ${data.sellerEmail}` : ""}
               {toggles.showPoweredBy ? " · CalcuPDF.com" : ""}
             </span>

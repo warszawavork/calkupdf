@@ -121,7 +121,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
       "Kompletna umowa najmu mieszkania lub pokoju: czynsz, media, kaucja zwrotna, okres wypowiedzenia i kwota słownie.",
     seoTitle: "Generator Umowy Najmu Mieszkania PDF i JPG — Wzór 2026 — CalcuPDF",
     seoDescription:
-      "Darmowy generator umowy najmu mieszkania lub lokalu w formacie A4 PDF i JPG. Gotowe paragrafy KC, kaucja, opłaty za media oraz wariant z pustymi liniami na najemcę.",
+      "Generator umowy najmu mieszkania lub lokalu w formacie A4 PDF i JPG. Gotowe paragrafy KC, kaucja, opłaty za media oraz wariant z pustymi liniami na najemcę.",
     category: "nieruchomosci",
     layout: "contract",
     docHeaderTitle: "UMOWA NAJMU LOKALU MIESZKALNEGO",
@@ -181,7 +181,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
       "Umowa najmu okazjonalnego lokalu mieszkalnego wraz ze wskazaniem lokalu zastępczego i oświadczeniem jego właściciela (wymaga aktu notarialnego).",
     seoTitle: "Najem Okazjonalny — Umowa i Załączniki PDF A4 (art. 19a) — CalcuPDF",
     seoDescription:
-      "Darmowy generator umowy najmu okazjonalnego lokalu mieszkalnego wg art. 19a u.o.p.l. wraz ze wskazaniem lokalu zastępczego i oświadczeniem właściciela do druku A4.",
+      "Generator umowy najmu okazjonalnego lokalu mieszkalnego wg art. 19a u.o.p.l. wraz ze wskazaniem lokalu zastępczego i oświadczeniem właściciela do druku A4.",
     category: "nieruchomosci",
     layout: "contract",
     docHeaderTitle: "UMOWA NAJMU OKAZJONALNEGO LOKALU MIESZKALNEGO",
@@ -224,7 +224,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
       "Obowiązkowy załącznik przy przekazaniu lub zwrocie mieszkania: liczniki prądu, wody, gazu, klucze oraz stan wyposażenia.",
     seoTitle: "Protokół Zdawczo-Odbiorczy Mieszkania A4 PDF — Liczniki i Klucze — CalcuPDF",
     seoDescription:
-      "Darmowy generator protokołu zdawczo-odbiorczego mieszkania ze stanem liczników (prąd, woda, gaz, CO), listą kluczy i uwagami do stanu lokalu.",
+      "Generator protokołu zdawczo-odbiorczego mieszkania ze stanem liczników (prąd, woda, gaz, CO), listą kluczy i uwagami do stanu lokalu.",
     category: "nieruchomosci",
     layout: "protocol",
     docHeaderTitle: "PROTOKÓŁ ZDAWCZO-ODBIORCZY LOKALU",
@@ -453,7 +453,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
       "Skuteczne pismo dla firm i osób prywatnych po przekroczeniu terminu płatności faktury lub umowy — z kwotą główną, terminem 7 dni i rachunkiem.",
     seoTitle: "Przedsądowe Wezwanie do Zapłaty PDF — Generator B2B 2026 — CalcuPDF",
     seoDescription:
-      "Darmowy generator przedsądowego wezwania do zapłaty przeterminowanej faktury lub należności z umowy. Kwota słownie, termin 7 dni i ostrzeżenie o KRD/sądzie.",
+      "Generator przedsądowego wezwania do zapłaty przeterminowanej faktury lub należności z umowy. Kwota słownie, termin 7 dni i ostrzeżenie o KRD/sądzie.",
     category: "finanse-b2b",
     layout: "letter",
     docHeaderTitle: "PRZEDSĄDOWE WEZWANIE DO ZAPŁATY",

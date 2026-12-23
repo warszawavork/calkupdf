@@ -6,7 +6,7 @@ import { AdSlot } from "@/components/AdSlot";
 import { TransportCalcClient } from "./TransportCalcClient";
 
 export const metadata: Metadata = {
-  title: "Darmowy Kalkulator Kosztu Transportu, Paliwa i Frachtu PDF — CalcuPDF",
+  title: "Kalkulator Kosztu Transportu, Paliwa i Frachtu PDF — CalcuPDF",
   description:
     "Policz koszt paliwa, opłaty drogowe, stawkę za kilometr i sugerowany fracht netto dla tras krajowych i międzynarodowych (TSL). Eksportuj kalkulację A4 do PDF i JPG.",
   alternates: { canonical: "/kalkulator-transportu" },

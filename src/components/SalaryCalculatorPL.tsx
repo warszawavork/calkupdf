@@ -550,6 +550,36 @@ export function SalaryCalculatorPL({ onBack }: SalaryCalculatorPLProps) {
         </aside>
       </div>
 
+      {/* Podstawa prawna 2026 (gov.pl / ZUS / MF) */}
+      <section className="mt-6 rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#10141B] p-4 sm:p-5 text-xs text-slate-600 dark:text-[#9CA6B8]">
+        <div className="font-bold uppercase tracking-wider text-[11px] text-slate-900 dark:text-[#F4F5F7] mb-2">
+          Podstawa prawna i wskaźniki 2026 (gov.pl / ZUS / MF)
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 tabular-nums">
+          <div>
+            <span className="text-slate-500 dark:text-[#7E899B]">Płaca minimalna 2026:</span>{" "}
+            <strong className="text-slate-900 dark:text-[#F4F5F7]">4 806 zł / 31,40 zł/h</strong>{" "}
+            <span className="text-[10.5px]">(Dz.U. 2025 poz. 1242)</span>
+          </div>
+          <div>
+            <span className="text-slate-500 dark:text-[#7E899B]">Limit 30-krotności ZUS:</span>{" "}
+            <strong className="text-slate-900 dark:text-[#F4F5F7]">282 600 zł / rok</strong>
+          </div>
+          <div>
+            <span className="text-slate-500 dark:text-[#7E899B]">Duży ZUS B2B 2026:</span>{" "}
+            <strong className="text-slate-900 dark:text-[#F4F5F7]">1 788,29 zł</strong>{" "}
+            <span className="text-[10.5px]">(z chor.: 1 926,76 zł)</span>
+          </div>
+          <div>
+            <span className="text-slate-500 dark:text-[#7E899B]">Zdrowotna min. / Liniowy odlicz.:</span>{" "}
+            <strong className="text-slate-900 dark:text-[#F4F5F7]">432,54 zł / 14 100 zł/rok</strong>
+          </div>
+        </div>
+        <p className="mt-2.5 text-[11px] text-slate-500 dark:text-[#7E899B] leading-relaxed">
+          Kalkulacja ma charakter informacyjno-poglądowy (ustawa o PIT, ustawa o systemie ubezpieczeń społecznych, ustawa o świadczeniach opieki zdrowotnej). Nie uwzględnia indywidualnych zwolnień (np. ulga dla rodzin 4+, na powrót, seniorów), składek wypadkowych różnicowanych dla pracodawcy ani przekroczenia limitu 30-krotności w trakcie roku. Nie stanowi porady podatkowej w rozumieniu ustawy o doradztwie podatkowym.
+        </p>
+      </section>
+
       {/* Off-screen Executive A4 Report */}
       <div
         aria-hidden="true"

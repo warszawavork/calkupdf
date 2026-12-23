@@ -134,12 +134,12 @@ export default function PrivacyPolicyPage() {
               Asystent <strong>„Lisek AI”</strong> jest zautomatyzowanym systemem sztucznej
               inteligencji (zgodnie z art. 50 rozporządzenia UE 2024/1689 — EU AI Act). Wysłana
               wiadomość trafia przez <code className="font-mono text-slate-900">/api/ai</code> do
-              zewnętrznego dostawcy modelu językowego działającego na{" "}
-              <strong>darmowym planie API</strong> (<strong>Google Gemini API</strong> lub{" "}
+              zewnętrznego dostawcy modelu językowego poprzez{" "}
+              <strong>zewnętrzne API AI</strong> (<strong>Google Gemini API</strong> lub{" "}
               <strong>Groq, Inc.</strong>) wyłącznie w celu wygenerowania odpowiedzi nawigacyjnej.
               <strong> Bezwzględnie nie wpisuj w czacie żadnych danych osobowych</strong> (imion i
               nazwisk, e-maili, telefonów, PESEL, NIP, numerów dowodu, rachunków bankowych ani
-              tajemnic przedsiębiorstwa) — na darmowym planie dostawcy spoza EOG/UK/CH mogą
+              tajemnic przedsiębiorstwa) — dostawcy spoza EOG/UK/CH mogą
               przetwarzać zapytania zgodnie ze swoimi warunkami (w tym w celach kontroli jakości lub
               ulepszania modeli). Czat dodatkowo ostrzega lokalnie przed wysłaniem typowych danych
               osobowych.

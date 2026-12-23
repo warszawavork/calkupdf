@@ -370,7 +370,7 @@ export function computeInvoiceSummary(data: InvoiceData): InvoiceSummary {
 
   const rawNbp = Number(data.nbpExchangeRate);
   const nbpRate = Number.isFinite(rawNbp) && rawNbp > 0 ? rawNbp : 0;
-  const isForeignCurrency = data.currency !== "zł";
+  const isForeignCurrency = data.currency !== "zł" && data.currency !== "PLN";
 
   const vatSummaryByRate: VatRateSummaryRow[] = Array.from(
     bucketsMap.values()
@@ -501,6 +501,17 @@ export function getInvoiceComplianceIssues(
     }
   }
 
+  if (
+    isTaxDoc &&
+    data.subtype !== "proforma" &&
+    !data.saleDate?.trim()
+  ) {
+    issues.push({
+      level: "warning",
+      message: "Brak daty sprzedaży / wykonania usługi (wymagana wg art. 106e ust. 1 pkt 6, jeśli różna od daty wystawienia).",
+    });
+  }
+
   if (data.showPrices && data.dueDate && data.issueDate && data.dueDate < data.issueDate) {
     issues.push({
       level: "warning",
@@ -622,6 +633,21 @@ export function getInvoiceComplianceIssues(
     issues.push({
       level: "warning",
       message: "Jedna z pozycji nie ma wpisanej nazwy towaru lub usługi.",
+    });
+  }
+
+  if (
+    isTaxDoc &&
+    data.subtype !== "proforma" &&
+    (!data.euMode || data.euMode === "none") &&
+    data.buyerNip.trim() !== "" &&
+    !validateNip(data.buyerNip).isForeignEuVat &&
+    !data.ksefNumber?.trim()
+  ) {
+    issues.push({
+      level: "info",
+      message:
+        "Faktura krajowa B2B (KSeF 2.0): jeśli podlegasz obowiązkowi KSeF, wyeksportuj XML FA(3) w zakładce „KSeF / XML”, wyślij w Aplikacji Podatnika MF i wpisz nadany numer KSeF, aby wygenerować wizualizację z kodem QR.",
     });
   }
 

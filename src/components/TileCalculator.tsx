@@ -860,7 +860,7 @@ export function TileCalculator({
               justifyContent: "space-between",
             }}
           >
-            <span>Wygenerowano bezpłatnie w CalcuPDF</span>
+            <span>Wygenerowano w CalcuPDF</span>
             <span>Strona 1 z 1</span>
           </div>
         </div>

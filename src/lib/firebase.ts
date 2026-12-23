@@ -49,31 +49,68 @@ export async function getFirebaseDb(): Promise<Firestore | null> {
   const app = await getFirebaseApp();
   if (!app) return null;
   if (!cachedDb) {
-    const { getFirestore } = await import("firebase/firestore");
-    cachedDb = getFirestore(app);
+    const { getFirestore, initializeFirestore } = await import("firebase/firestore");
+    try {
+      cachedDb = initializeFirestore(app, {
+        ignoreUndefinedProperties: true,
+        experimentalAutoDetectLongPolling: true,
+      });
+    } catch {
+      cachedDb = getFirestore(app);
+    }
   }
   return cachedDb;
 }
+
+let redirectResultChecked = false;
 
 export async function subscribeAuthState(
   cb: (user: User | null) => void
 ): Promise<() => void> {
   const auth = await getFirebaseAuth();
   if (!auth) return () => {};
-  const { onAuthStateChanged } = await import("firebase/auth");
+  const { getRedirectResult, onAuthStateChanged } = await import("firebase/auth");
+  if (!redirectResultChecked) {
+    redirectResultChecked = true;
+    void getRedirectResult(auth).catch(() => {
+      /* ignore stale or absent redirect result */
+    });
+  }
   return onAuthStateChanged(auth, cb);
 }
 
-export async function signInWithGoogle(): Promise<User> {
+function isLikelyMobilePopupError(err: unknown): boolean {
+  const code =
+    typeof err === "object" && err !== null && "code" in err
+      ? String((err as { code?: unknown }).code || "")
+      : "";
+  return (
+    code === "auth/popup-blocked" ||
+    code === "auth/operation-not-supported-in-this-environment" ||
+    code === "auth/web-storage-unsupported"
+  );
+}
+
+export async function signInWithGoogle(): Promise<User | null> {
   const auth = await getFirebaseAuth();
   if (!auth) {
     throw new Error("Logowanie Google (Firebase) nie jest jeszcze skonfigurowane.");
   }
-  const { GoogleAuthProvider, signInWithPopup } = await import("firebase/auth");
+  const { GoogleAuthProvider, signInWithPopup, signInWithRedirect } = await import(
+    "firebase/auth"
+  );
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-  const cred = await signInWithPopup(auth, provider);
-  return cred.user;
+  try {
+    const cred = await signInWithPopup(auth, provider);
+    return cred.user;
+  } catch (err) {
+    if (isLikelyMobilePopupError(err)) {
+      await signInWithRedirect(auth, provider);
+      return null;
+    }
+    throw err;
+  }
 }
 
 export async function signOutUser(): Promise<void> {

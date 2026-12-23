@@ -24,8 +24,8 @@ export function HomeTrustFaqSection({ lang }: HomeTrustFaqSectionProps) {
           a: "Otwórz Generator Ofert, uzupełnij dane firmy, klienta oraz pozycje wyceny i kliknij „Pobierz PDF A4”. Plik zapisze się od razu na komputerze lub telefonie — jest ostry, czytelny i gotowy do wysłania mailem lub druku.",
         },
         {
-          q: "Czy generator jest darmowy i czy dane zostają na moim urządzeniu?",
-          a: "Tak. Korzystanie z generatora ofert, 9 typów faktur, CMR, umów i kalkulatorów jest bezpłatne i nie wymaga rejestracji. W trybie gościa szkice, logo, pieczątki i historia zapisują się lokalnie w Twojej przeglądarce (localStorage). Funkcje sieciowe to dobrowolne Konto Firmowe Google (Firebase Firestore eur3), generowanie wektorowego PDF (/api/pdf), czat Lisek AI (/api/ai), formularze Tally B2B oraz zapytania MF/NBP.",
+          q: "Czy moje dokumenty i dane firmowe są bezpieczne?",
+          a: "Tak. W trybie gościa szkice, logo, pieczątki i historia zapisują się wyłącznie lokalnie w Twojej przeglądarce (localStorage) — bez zakładania konta. Dobrowolne funkcje sieciowe to Konto Firmowe Google (Firebase Firestore eur3), generowanie wektorowego PDF (/api/pdf), czat Lisek AI (/api/ai), formularze Tally B2B oraz zapytania MF/NBP.",
         },
         {
           q: "Czy oferta handlowa musi mieć NIP?",
@@ -62,8 +62,8 @@ export function HomeTrustFaqSection({ lang }: HomeTrustFaqSectionProps) {
           a: "Open the Offer Generator, fill in your company, client, and line items, then click “Download A4 PDF”. The crisp document saves instantly to your desktop or phone, ready to email or print.",
         },
         {
-          q: "Is CalcuPDF free and do my documents stay private?",
-          a: "Yes — all generators and calculators are free with no signup. Your company details, logos, stamps, drafts, and history stay strictly local in your browser (localStorage). Only voluntary questions sent to Fox AI (/api/ai) leave your device.",
+          q: "Do my documents and company data stay private?",
+          a: "Yes — in guest mode your company details, logos, stamps, drafts, and history stay strictly local in your browser (localStorage) with no signup required. Optional network features include Google Account sync (Firestore eur3), vector PDF export, and Fox AI.",
         },
         {
           q: "Does a business quote require a Tax ID (NIP / VAT ID)?",
@@ -106,7 +106,7 @@ export function HomeTrustFaqSection({ lang }: HomeTrustFaqSectionProps) {
             </h2>
             <p className="mt-2 text-sm text-slate-600 leading-relaxed">
               {pl
-                ? "Projektujemy CalcuPDF tak, aby tworzenie ofert, faktur i kosztorysów było błyskawiczne, zgodne z prawem i bezpieczne — bez rejestracji i ukrytych opłat."
+                ? "Projektujemy CalcuPDF tak, aby tworzenie ofert, faktur i kosztorysów było błyskawiczne, zgodne z prawem i bezpieczne — bez przymusowej rejestracji."
                 : "CalcuPDF is built for fast, honest local-first workflows aligned with European privacy law for businesses across Poland and the EU."}
             </p>
 

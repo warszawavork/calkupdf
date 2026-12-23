@@ -298,6 +298,9 @@ export function MarginVatCalculator({ onBack, onTransferToOffer }: MarginVatCalc
               />
             </div>
           </div>
+          <p className="text-[11px] text-slate-500 dark:text-[#9CA6B8] leading-relaxed">
+            Stawki VAT w Polsce (art. 41 i 146ef ustawy o VAT): 23% podstawowa, 8% obniżona (m.in. budownictwo mieszkaniowe), 5% (podstawowa żywność, książki), 0% (WDT / eksport). Obliczenia mają charakter pomocniczy.
+          </p>
         </section>
 
         <section className="rounded-2xl border-2 border-slate-950 dark:border-[#E4AB52]/40 bg-white dark:bg-[#141923] p-6 shadow-sm space-y-4">

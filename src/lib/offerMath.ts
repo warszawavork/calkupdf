@@ -22,9 +22,14 @@ export interface OfferSummary {
   vatBreakdown: Record<number, number>;
 }
 
+function round2(val: number): number {
+  return Math.round((val + Number.EPSILON) * 100) / 100;
+}
+
 /**
  * Pure offer calculation helper shared by OfferGenerator (live total, history, drafts)
  * and OfferPreviewA4 (printable A4 sheet).
+ * Applies grosz-accurate 2-decimal rounding so totalNet + totalVat === totalGross cleanly.
  */
 export function computeOfferSummary(offerData: OfferData): OfferSummary {
   const isVatExempt = Boolean(offerData.vatExempt);
@@ -44,36 +49,43 @@ export function computeOfferSummary(offerData: OfferData): OfferSummary {
       ? Math.min(100, Math.max(0, rawItemDisc))
       : 0;
 
-    const net = qty * unitNet * (1 - itemDisc / 100);
-    const vatAmount = isVatExempt ? 0 : (net * vatRate) / 100;
-    const gross = net + vatAmount;
+    const net = round2(qty * unitNet * (1 - itemDisc / 100));
+    const vatAmount = isVatExempt ? 0 : round2((net * vatRate) / 100);
+    const gross = round2(net + vatAmount);
     return { ...item, qty, unitNet, net, vatRate, vatAmount, gross };
   });
 
-  const subtotalNet = calculatedItems.reduce((sum, i) => sum + i.net, 0);
+  const subtotalNet = round2(calculatedItems.reduce((sum, i) => sum + i.net, 0));
   const rawDiscount = Number(offerData.discountPercent);
   const discountPct = Number.isFinite(rawDiscount)
     ? Math.min(100, Math.max(0, rawDiscount))
     : 0;
   const discountFactor = 1 - discountPct / 100;
-  const discountNetAmount = subtotalNet * (discountPct / 100);
-  const totalNet = subtotalNet * discountFactor;
-  const totalVat = calculatedItems.reduce(
-    (sum, i) => sum + i.vatAmount * discountFactor,
-    0
-  );
-  const totalGross = totalNet + totalVat;
 
-  const vatBreakdown = calculatedItems.reduce<Record<number, number>>(
-    (acc, item) => {
-      const discountedVat = item.vatAmount * discountFactor;
-      if (discountedVat > 0) {
-        acc[item.vatRate] = (acc[item.vatRate] || 0) + discountedVat;
+  // Group net by VAT rate after global discount so VAT breakdown and grand total match to the grosz
+  const netByRate = new Map<number, number>();
+  let totalNet = 0;
+  for (const item of calculatedItems) {
+    const discountedNet = round2(item.net * discountFactor);
+    totalNet = round2(totalNet + discountedNet);
+    netByRate.set(item.vatRate, round2((netByRate.get(item.vatRate) || 0) + discountedNet));
+  }
+
+  const discountNetAmount = round2(Math.max(0, subtotalNet - totalNet));
+
+  const vatBreakdown: Record<number, number> = {};
+  let totalVat = 0;
+  if (!isVatExempt) {
+    for (const [rate, bucketNet] of netByRate.entries()) {
+      const bucketVat = round2((bucketNet * rate) / 100);
+      if (bucketVat > 0) {
+        vatBreakdown[rate] = bucketVat;
+        totalVat = round2(totalVat + bucketVat);
       }
-      return acc;
-    },
-    {}
-  );
+    }
+  }
+
+  const totalGross = round2(totalNet + totalVat);
 
   return {
     calculatedItems,

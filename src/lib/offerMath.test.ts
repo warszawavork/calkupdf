@@ -135,3 +135,18 @@ test("computeOfferSummary zeroes VAT cleanly when vatExempt is enabled", () => {
   assert.equal(summary.totalGross, 1000);
   assert.deepEqual(summary.vatBreakdown, {});
 });
+
+test("computeOfferSummary maintains exact grosz coherence with fractional prices and discounts", () => {
+  const offer = makeOffer({
+    discountPercent: 7,
+    items: [
+      { id: "f1", title: "Usługa A", description: "", quantity: 3, unit: "szt.", netPrice: 33.33, vatRate: 23 },
+      { id: "f2", title: "Usługa B", description: "", quantity: 2, unit: "szt.", netPrice: 19.99, vatRate: 8 },
+    ],
+  });
+  const summary = computeOfferSummary(offer);
+  const sumBreakdown = Object.values(summary.vatBreakdown).reduce((a, b) => a + b, 0);
+  assert.equal(Math.round((summary.totalNet + summary.totalVat) * 100), Math.round(summary.totalGross * 100));
+  assert.equal(Math.round(sumBreakdown * 100), Math.round(summary.totalVat * 100));
+});
+

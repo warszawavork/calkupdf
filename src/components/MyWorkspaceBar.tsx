@@ -100,22 +100,18 @@ import {
   DeskMetaState,
   DeskSortMode,
   duplicateDeskDocumentInStorage,
-  getDaysSinceBackup,
   getDeskStatusMeta,
   loadDeskMeta,
   markBackupExported,
-  readLastBackupAt,
   saveDeskMeta,
   setDeskBulkStatus,
   setDeskItemStatus,
-  shouldShowBackupReminder,
   sortDeskEntries,
   toggleDeskItemPin,
 } from "@/lib/workspaceDesk";
+import { notifyLocalCloudChange } from "@/lib/cloudSync";
 import dynamic from "next/dynamic";
 import { Lang } from "@/lib/i18n";
-import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
-import { pushCompanyToCloud } from "@/lib/cloudSync";
 
 const EncryptedBackupModal = dynamic(
   () => import("@/components/EncryptedBackupModal").then((m) => m.EncryptedBackupModal),
@@ -218,6 +214,7 @@ function readStoredConfig(): WorkspaceConfig {
 function saveStoredConfig(next: WorkspaceConfig) {
   try {
     localStorage.setItem(WORKSPACE_CONFIG_KEY, JSON.stringify(next));
+    notifyLocalCloudChange();
   } catch {
     /* ignore storage quota errors */
   }
@@ -255,9 +252,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   const [statusFilter, setStatusFilter] = useState<DeskDocStatus | "all">("all");
   const [deskMeta, setDeskMeta] = useState<DeskMetaState>(DEFAULT_DESK_META);
   const [quickLookEntryId, setQuickLookEntryId] = useState<string | null>(null);
-  const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   const [clientNowMs, setClientNowMs] = useState<number | null>(null);
-  const [reminderDismissed, setReminderDismissed] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [encryptedModalOpen, setEncryptedModalOpen] = useState(false);
   const [storageSnapshot, setStorageSnapshot] = useState<Record<string, string | null>>({});
@@ -336,34 +331,12 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
     const onCloudDeskSync = () => {
       setConfig(readStoredConfig());
       setShortcuts(loadWorkspaceShortcuts(lang));
+      setDeskMeta(loadDeskMeta());
       refreshStorageReport(false);
     };
     window.addEventListener("calcupdf-workspace-sync", onCloudDeskSync);
     return () => window.removeEventListener("calcupdf-workspace-sync", onCloudDeskSync);
   }, [lang, refreshStorageReport]);
-
-  const cloudSyncTimerRef = useRef<number | null>(null);
-  const scheduleDeskCloudSync = useCallback(() => {
-    if (!isFirebaseConfigured() || typeof window === "undefined") return;
-    if (cloudSyncTimerRef.current) window.clearTimeout(cloudSyncTimerRef.current);
-    cloudSyncTimerRef.current = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const auth = await getFirebaseAuth();
-          const uid = auth?.currentUser?.uid;
-          if (uid) await pushCompanyToCloud(uid);
-        } catch {
-          /* silent best-effort background sync */
-        }
-      })();
-    }, 1200);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (cloudSyncTimerRef.current) window.clearTimeout(cloudSyncTimerRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -375,7 +348,6 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
       setConfig(readStoredConfig());
       setShortcuts(loadWorkspaceShortcuts(lang));
       setDeskMeta(loadDeskMeta());
-      setLastBackupAt(readLastBackupAt());
       setClientNowMs(Date.now());
       refreshStorageReport(false);
       void (async () => {
@@ -446,9 +418,8 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
         saveStoredConfig(next);
         return next;
       });
-      scheduleDeskCloudSync();
     },
-    [scheduleDeskCloudSync]
+    []
   );
 
   const pinnedTools = useMemo(
@@ -583,6 +554,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
       setDeskMeta((prev) => {
         const next = setDeskItemStatus(prev, itemId, status);
         saveDeskMeta(next);
+        notifyLocalCloudChange();
         return next;
       });
       const meta = getDeskStatusMeta(status);
@@ -600,6 +572,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
       setDeskMeta((prev) => {
         const next = toggleDeskItemPin(prev, itemId);
         saveDeskMeta(next);
+        notifyLocalCloudChange();
         return next;
       });
     },
@@ -708,19 +681,6 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   const quickLookEntry = useMemo(
     () => allEntries.find((e) => e.id === quickLookEntryId) ?? null,
     [allEntries, quickLookEntryId]
-  );
-
-  const showBackupBanner = useMemo(
-    () =>
-      clientNowMs !== null &&
-      !reminderDismissed &&
-      shouldShowBackupReminder(allEntries.length, lastBackupAt, clientNowMs),
-    [allEntries.length, clientNowMs, lastBackupAt, reminderDismissed]
-  );
-
-  const daysSinceBackup = useMemo(
-    () => (clientNowMs !== null ? getDaysSinceBackup(lastBackupAt, clientNowMs) : null),
-    [clientNowMs, lastBackupAt]
   );
 
   const visibleFolders = useMemo(() => {
@@ -960,8 +920,6 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       const nowIso = new Date().toISOString();
       markBackupExported(nowIso);
-      setLastBackupAt(nowIso);
-      setReminderDismissed(true);
       const count = Object.keys(payload.entries).length;
       flash(
         pl
@@ -2744,14 +2702,13 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
           onExported={() => {
             const nowIso = new Date().toISOString();
             markBackupExported(nowIso);
-            setLastBackupAt(nowIso);
-            setReminderDismissed(true);
             flash(pl ? "Pobrano szyfrowany sejf .calcupdf (AES-256)" : "Downloaded encrypted .calcupdf vault");
           }}
           onRestored={(count) => {
             setConfig(readStoredConfig());
             setShortcuts(loadWorkspaceShortcuts(lang));
             refreshStorageReport();
+            notifyLocalCloudChange();
             flash(
               pl
                 ? `Odszyfrowano i przywrócono ${count} sekcji Biurka`

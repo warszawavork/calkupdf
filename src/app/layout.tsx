@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { SITE_URL } from "@/lib/siteConfig";
 import { FoxHelperWidget } from "@/components/FoxHelperWidget";
@@ -31,13 +32,14 @@ export const metadata: Metadata = {
   other: { "google-adsense-account": ADSENSE_CLIENT },
   icons: {
     icon: [
-      { url: "/icon-48.png?v=9", type: "image/png", sizes: "48x48" },
-      { url: "/icon-96.png?v=9", type: "image/png", sizes: "96x96" },
-      { url: "/icon-192.png?v=9", type: "image/png", sizes: "192x192" },
-      { url: "/favicon.ico?v=9", sizes: "any" },
+      { url: "/icon.svg?v=10", type: "image/svg+xml" },
+      { url: "/icon-48.png?v=10", type: "image/png", sizes: "48x48" },
+      { url: "/icon-96.png?v=10", type: "image/png", sizes: "96x96" },
+      { url: "/icon-192.png?v=10", type: "image/png", sizes: "192x192" },
+      { url: "/favicon.ico?v=10", sizes: "any" },
     ],
-    shortcut: "/favicon.ico?v=9",
-    apple: "/apple-icon.png?v=9",
+    shortcut: "/favicon.ico?v=10",
+    apple: "/apple-icon.png?v=10",
   },
   alternates: {
     canonical: "/",
@@ -98,13 +100,8 @@ const jsonLd = {
   name: "CalcuPDF",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Any",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "PLN",
-  },
   description:
-    "Darmowy generator ofert A4 PDF/JPG, 9 typów faktur (w tym korygująca, zaliczkowa, VAT marża) ze szkicem XML KSeF FA(3), pełny CMR (4 kopie PDF), 9 wzorów umów/pism oraz kalkulatory budowlane i wynagrodzeń 2026 działające lokalnie w przeglądarce.",
+    "Profesjonalny generator ofert A4 PDF/JPG, 9 typów faktur (w tym korygująca, zaliczkowa, VAT marża) ze szkicem XML KSeF FA(3), pełny CMR (4 kopie PDF), 9 wzorów umów/pism oraz kalkulatory budowlane i wynagrodzeń 2026 działające lokalnie w przeglądarce.",
 };
 
 const faqJsonLd = {
@@ -121,10 +118,10 @@ const faqJsonLd = {
     },
     {
       "@type": "Question",
-      name: "Czy generator ofert i faktur CalcuPDF jest darmowy i bezpieczny?",
+      name: "Czy generator ofert i faktur CalcuPDF jest bezpieczny dla moich danych?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Tak. Korzystanie z generatora ofert, 9 typów faktur (w tym szkicu XML KSeF FA(3)), listu CMR, wzorów umów oraz kalkulatorów jest bezpłatne i nie wymaga zakładania konta. W trybie gościa szkice dokumentów zapisują się lokalnie w Twojej przeglądarce (localStorage); dobrowolne funkcje sieciowe to m.in. Konto Firmowe Google (Firebase Firestore eur3), generowanie wektorowego PDF (/api/pdf), czat Lisek AI (/api/ai), sprawdzanie MF/NBP oraz formularze Tally B2B.",
+        text: "Tak. W trybie gościa szkice dokumentów zapisują się wyłącznie lokalnie w Twojej przeglądarce (localStorage) bez przymusowego zakładania konta; dobrowolne funkcje sieciowe to m.in. Konto Firmowe Google (Firebase Firestore eur3), generowanie wektorowego PDF (/api/pdf), czat Lisek AI (/api/ai), sprawdzanie MF/NBP oraz formularze Tally B2B.",
       },
     },
     {
@@ -168,8 +165,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             __html: `(function(){try{document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';localStorage.removeItem('calcupdf_theme_v1');}catch(e){}window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments);}window.gtag=window.gtag||gtag;gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'granted',security_storage:'granted',wait_for_update:500});try{var gpc=Boolean(navigator&&navigator.globalPrivacyControl);if(!gpc){var s=localStorage.getItem('calcupdf_consent_v2');if(s){var p=JSON.parse(s);var ads=Boolean(p&&(p.ads===true||p.level==='all'));var ana=Boolean(p&&(p.analytics===true||p.level==='all'));if(ads||ana){gtag('consent','update',{ad_storage:ads?'granted':'denied',ad_user_data:ads?'granted':'denied',ad_personalization:ads?'granted':'denied',analytics_storage:ana?'granted':'denied'});}}}}catch(e){}})();`,
           }}
         />
-        <script
-          async
+      </head>
+      <body className="min-h-full flex flex-col bg-white text-slate-900 font-sans">
+        <Script
+          id="google-adsense-script"
+          strategy="afterInteractive"
           src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
           crossOrigin="anonymous"
         />
@@ -181,8 +181,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
         />
-      </head>
-      <body className="min-h-full flex flex-col bg-white text-slate-900 font-sans">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-xl focus:bg-slate-950 focus:px-4 focus:py-2.5 focus:text-xs focus:font-bold focus:text-amber-300 focus:shadow-xl"

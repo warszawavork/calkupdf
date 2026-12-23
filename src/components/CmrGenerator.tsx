@@ -6,10 +6,14 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  CheckCircle2,
   Download,
   Edit3,
   Eye,
+  Flame,
+  Globe,
   Image as ImageIcon,
+  Info,
   Layers,
   Plus,
   Printer,
@@ -21,7 +25,7 @@ import { MobileA4PreviewSheet } from "@/components/MobileA4PreviewSheet";
 import { SaveToast } from "@/components/SaveToast";
 import { ScaledA4Preview } from "@/components/ScaledA4Preview";
 import { StampCreatorModal } from "@/components/StampCreatorModal";
-import { computeCmrLoadMetrics } from "@/lib/cmrMath";
+import { computeCmrLoadMetrics, getCmrComplianceIssues } from "@/lib/cmrMath";
 import {
   exportElementToJpg,
   exportElementToPdf,
@@ -47,32 +51,53 @@ interface CmrCargoRow {
 }
 
 type CmrCopyType = "red" | "blue" | "green" | "black";
+type CmrLangMode = "eu" | "pl-en" | "pl" | "en";
 
 const CMR_COPY_STYLES: Record<
   CmrCopyType,
-  { label: string; copyTitle: string; color: string; bgTint: string }
+  {
+    label: string;
+    copyNum: string;
+    copyTitlePl: string;
+    copyTitleEn: string;
+    copyTitleDe: string;
+    color: string;
+    bgTint: string;
+  }
 > = {
   red: {
     label: "1. Czerwony (Nadawca)",
-    copyTitle: "1 — EGZEMPLARZ DLA NADAWCY / COPY FOR SENDER",
+    copyNum: "1",
+    copyTitlePl: "EGZEMPLARZ DLA NADAWCY",
+    copyTitleEn: "COPY FOR SENDER",
+    copyTitleDe: "EXEMPLAR FÜR DEN ABSENDER",
     color: "#DC2626",
     bgTint: "#FEF2F2",
   },
   blue: {
     label: "2. Niebieski (Odbiorca)",
-    copyTitle: "2 — EGZEMPLARZ DLA ODBIORCY / COPY FOR CONSIGNEE",
+    copyNum: "2",
+    copyTitlePl: "EGZEMPLARZ DLA ODBIORCY",
+    copyTitleEn: "COPY FOR CONSIGNEE",
+    copyTitleDe: "EXEMPLAR FÜR DEN EMPFÄNGER",
     color: "#1D4ED8",
     bgTint: "#EFF6FF",
   },
   green: {
     label: "3. Zielony (Przewoźnik)",
-    copyTitle: "3 — EGZEMPLARZ DLA PRZEWOŹNIKA / COPY FOR CARRIER",
+    copyNum: "3",
+    copyTitlePl: "EGZEMPLARZ DLA PRZEWOŹNIKA",
+    copyTitleEn: "COPY FOR CARRIER",
+    copyTitleDe: "EXEMPLAR FÜR DEN FRACHTFÜHRER",
     color: "#15803D",
     bgTint: "#F0FDF4",
   },
   black: {
     label: "4. Czarny (Archiwum)",
-    copyTitle: "4 — EGZEMPLARZ DODATKOWY / ARCHIVE COPY",
+    copyNum: "4",
+    copyTitlePl: "EGZEMPLARZ DODATKOWY",
+    copyTitleEn: "ADDITIONAL COPY",
+    copyTitleDe: "ZUSÄTZLICHES EXEMPLAR",
     color: "#0F172A",
     bgTint: "#F8FAFC",
   },
@@ -90,7 +115,11 @@ interface SavedCmrRoute {
 
 export function CmrGenerator({ onBack }: CmrGeneratorProps) {
   const [copyType, setCopyType] = useState<CmrCopyType>("red");
-  const [cmrNumber, setCmrNumber] = useState("CMR/2026/12/001");
+  const [cmrLang, setCmrLang] = useState<CmrLangMode>("eu");
+  const [cmrNumber, setCmrNumber] = useState(() => {
+    const now = new Date();
+    return `CMR/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/001`;
+  });
   const [sender, setSender] = useState(
     "TWOJA FIRMA SP. Z O.O.\nul. Przykładowa 12, 00-001 Warszawa, POLSKA\nNIP: PL1234567890"
   );
@@ -101,6 +130,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
   const [loadingPlaceDate, setLoadingPlaceDate] = useState(
     "Warszawa, POLSKA · 2026-12-18"
   );
+  const [loadingTime, setLoadingTime] = useState("");
   const [attachedDocs, setAttachedDocs] = useState(
     "Faktura VAT, Specyfikacja wysyłkowa (Packing List)"
   );
@@ -110,9 +140,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
   const [successiveCarriers, setSuccessiveCarriers] = useState("");
   const [tractorPlate, setTractorPlate] = useState("WX 12345");
   const [trailerPlate, setTrailerPlate] = useState("WX 67890");
-  const [reservations, setReservations] = useState(
-    "Brak zastrzeżeń / No reservations"
-  );
+  const [reservations, setReservations] = useState("");
   const [specialAgreements, setSpecialAgreements] = useState("");
   const [toBePaidBySender, setToBePaidBySender] = useState("Wg zlecenia");
   const [toBePaidByConsignee, setToBePaidByConsignee] = useState("—");
@@ -122,6 +150,15 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
   const [paymentTerms, setPaymentTerms] = useState("Przewoźne opłacone (Franco)");
   const [cashOnDelivery, setCashOnDelivery] = useState("Brak (0,00 EUR)");
   const [establishedIn, setEstablishedIn] = useState("Warszawa, 2026-12-18");
+  const [arrivalTime, setArrivalTime] = useState("");
+  const [departureTime, setDepartureTime] = useState("");
+
+  // ADR Dangerous Goods (Art. 6(1)(f) CMR & ADR 5.4.1)
+  const [adrEnabled, setAdrEnabled] = useState(false);
+  const [adrUnNumber, setAdrUnNumber] = useState("");
+  const [adrClass, setAdrClass] = useState("");
+  const [adrPackingGroup, setAdrPackingGroup] = useState("");
+  const [adrTunnelCode, setAdrTunnelCode] = useState("");
 
   const [cargoRows, setCargoRows] = useState<CmrCargoRow[]>([
     {
@@ -157,10 +194,12 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
   useUnsavedGuard(isDirty);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    const hydrateFromStorage = (updateDates: boolean) => {
       const today = new Date().toISOString().slice(0, 10);
-      setLoadingPlaceDate(`Warszawa, POLSKA · ${today}`);
-      setEstablishedIn(`Warszawa, ${today}`);
+      if (updateDates) {
+        setLoadingPlaceDate(`Warszawa, POLSKA · ${today}`);
+        setEstablishedIn(`Warszawa, ${today}`);
+      }
       let s = sender;
       let c = carrier;
       let tp = tractorPlate;
@@ -173,6 +212,9 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
           if (p.carrier) { c = p.carrier; setCarrier(p.carrier); }
           if (p.tractorPlate) { tp = p.tractorPlate; setTractorPlate(p.tractorPlate); }
           if (p.trailerPlate) { trp = p.trailerPlate; setTrailerPlate(p.trailerPlate); }
+          if (p.cmrLang === "eu" || p.cmrLang === "pl-en" || p.cmrLang === "pl" || p.cmrLang === "en") {
+            setCmrLang(p.cmrLang);
+          }
         }
         const rawRoutes = localStorage.getItem(CMR_ROUTES_KEY);
         if (rawRoutes) {
@@ -182,9 +224,18 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
       } catch {
         /* ignore */
       }
-      setLastSavedSig(JSON.stringify({ sender: s, carrier: c, tractorPlate: tp, trailerPlate: trp, cmrNumber, consignee, deliveryPlace, cargoRows }));
-    }, 0);
-    return () => window.clearTimeout(timer);
+      if (updateDates) {
+        setLastSavedSig(JSON.stringify({ sender: s, carrier: c, tractorPlate: tp, trailerPlate: trp, cmrNumber, consignee, deliveryPlace, cargoRows }));
+      }
+    };
+
+    const timer = window.setTimeout(() => hydrateFromStorage(true), 0);
+    const onCloudSync = () => hydrateFromStorage(false);
+    window.addEventListener("calcupdf-workspace-sync", onCloudSync);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("calcupdf-workspace-sync", onCloudSync);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -192,7 +243,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
     try {
       localStorage.setItem(
         CMR_PROFILE_KEY,
-        JSON.stringify({ sender, carrier, tractorPlate, trailerPlate })
+        JSON.stringify({ sender, carrier, tractorPlate, trailerPlate, cmrLang })
       );
       setSaveError(null);
       setLastSavedSig(currentSig);
@@ -243,6 +294,23 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
       volumeM3: Number(r.volumeM3) || 0,
     }))
   );
+  const cmrIssues = getCmrComplianceIssues({
+    cmrNumber,
+    sender,
+    consignee,
+    deliveryPlace,
+    loadingPlace: loadingPlaceDate,
+    loadingDate: loadingPlaceDate,
+    carrier,
+    vehiclePlates: `${tractorPlate} ${trailerPlate}`.trim(),
+    issuePlace: establishedIn,
+    issueDate: establishedIn,
+    adrEnabled,
+    adrClass,
+    adrUnNumber,
+    cargoRows,
+  });
+  const isFranco = paymentTerms.toLowerCase().includes("franco") && !paymentTerms.toLowerCase().includes("nieopłac");
 
   const handleExportPDF = async () => {
     if (!exportRef.current) return;
@@ -302,11 +370,40 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
     onPrint: () => void handleExportPDF(),
   });
 
+  const tCmr = (pl: string, en: string, de?: string) => {
+    if (cmrLang === "pl") return pl;
+    if (cmrLang === "en") return en;
+    if (cmrLang === "pl-en") return `${pl} · ${en}`;
+    return de ? `${pl} · ${en} · ${de}` : `${pl} · ${en}`;
+  };
+
   const renderCmrSheet = (
     copyKey: CmrCopyType = copyType,
     refProp?: React.Ref<HTMLDivElement>
   ) => {
     const theme = CMR_COPY_STYLES[copyKey];
+    const copyTitleText = tCmr(theme.copyTitlePl, theme.copyTitleEn, theme.copyTitleDe);
+    const mainTitle =
+      cmrLang === "en"
+        ? "INTERNATIONAL CONSIGNMENT NOTE CMR"
+        : "MIĘDZYNARODOWY LIST PRZEWOZOWY CMR";
+    const subTitle =
+      cmrLang === "pl"
+        ? "Konwencja o umowie międzynarodowego przewozu drogowego towarów (CMR)"
+        : cmrLang === "en"
+          ? "Convention on the Contract for the International Carriage of Goods by Road"
+          : cmrLang === "pl-en"
+            ? "INTERNATIONAL CONSIGNMENT NOTE (GENEVA 1956 · IRU 2007)"
+            : "INTERNATIONAL CONSIGNMENT NOTE · INTERNATIONALER FRACHTBRIEF";
+    const paramountClause =
+      cmrLang === "pl"
+        ? "Przewóz podlega, bez względu na jakąkolwiek przeciwną klauzulę, przepisom Konwencji o umowie międzynarodowego przewozu drogowego towarów (CMR, Genewa 1956)."
+        : cmrLang === "en"
+          ? "This carriage is subject, notwithstanding any clause to the contrary, to the Convention on the Contract for the International Carriage of Goods by Road (CMR, Geneva 1956)."
+          : cmrLang === "pl-en"
+            ? "Przewóz podlega, bez względu na jakąkolwiek przeciwną klauzulę, Konwencji CMR (Genewa 1956) / This carriage is subject, notwithstanding any clause to the contrary, to the CMR Convention."
+            : "Przewóz podlega, bez względu na jakąkolwiek przeciwną klauzulę, Konwencji CMR (Genewa 1956) / This carriage is subject, notwithstanding any clause to the contrary, to the CMR Convention / Diese Beförderung unterliegt trotz einer gegenteiligen Abmachung den Bestimmungen des CMR.";
+
     return (
     <div
       ref={refProp}
@@ -324,38 +421,82 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
       }}
     >
       <div style={{ height: "6px", backgroundColor: theme.color }} />
-      <div style={{ padding: "24px 36px", flex: 1 }}>
-        {/* Header */}
+      <div style={{ padding: "20px 32px 16px 32px", flex: 1 }}>
+        {/* Official IRU 2007 Top Header with Copy Number, CMR Title & Art. 6(1)(k) Paramount Clause */}
         <div
           style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
+            display: "grid",
+            gridTemplateColumns: "1.15fr 1fr",
+            gap: "12px",
             borderBottom: `2px solid ${theme.color}`,
             paddingBottom: "10px",
-            marginBottom: "12px",
+            marginBottom: "10px",
+            alignItems: "stretch",
           }}
         >
-          <div>
-            <div style={{ fontSize: "18px", fontWeight: 800, color: theme.color }}>
-              CMR — MIĘDZYNARODOWY LIST PRZEWOZOWY
-            </div>
-            <div style={{ fontSize: "9.5px", fontWeight: 700, color: "#475569", marginTop: "2px" }}>
-              {theme.copyTitle}
-            </div>
-          </div>
-          <div style={{ textAlign: "right" }}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: "10px" }}>
             <div
               style={{
+                width: "34px",
+                height: "34px",
+                borderRadius: "4px",
                 backgroundColor: theme.color,
                 color: "#FFFFFF",
-                fontWeight: 800,
-                fontSize: "12px",
-                padding: "5px 12px",
-                borderRadius: "4px",
+                fontSize: "20px",
+                fontWeight: 900,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+                fontVariantNumeric: "tabular-nums",
               }}
             >
-              {cmrNumber}
+              {theme.copyNum}
+            </div>
+            <div>
+              <div style={{ fontSize: "14px", fontWeight: 900, color: theme.color, letterSpacing: "-0.01em", lineHeight: 1.15 }}>
+                {mainTitle}
+              </div>
+              <div style={{ fontSize: "8.5px", fontWeight: 700, color: "#334155", marginTop: "2px" }}>
+                {subTitle}
+              </div>
+              <div style={{ fontSize: "7.5px", fontWeight: 700, color: theme.color, marginTop: "3px" }}>
+                {copyTitleText}
+              </div>
+            </div>
+          </div>
+
+          <div
+            style={{
+              border: `1px solid ${theme.color}`,
+              backgroundColor: theme.bgTint,
+              borderRadius: "4px",
+              padding: "6px 8px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+              <span style={{ fontSize: "8px", fontWeight: 800, color: theme.color, letterSpacing: "0.04em" }}>
+                CMR · IRU 2007 (ART. 6(1)(k))
+              </span>
+              <span
+                style={{
+                  backgroundColor: theme.color,
+                  color: "#FFFFFF",
+                  fontWeight: 800,
+                  fontSize: "10.5px",
+                  padding: "2px 8px",
+                  borderRadius: "3px",
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {cmrNumber}
+              </span>
+            </div>
+            <div style={{ fontSize: "7.3px", color: "#334155", lineHeight: 1.3 }}>
+              {paramountClause}
             </div>
           </div>
         </div>
@@ -366,110 +507,125 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
             border: `1.5px solid ${theme.color}`,
-            fontSize: "10.5px",
+            fontSize: "10px",
           }}
         >
           <div
             style={{
-              padding: "10px",
+              padding: "8px 10px",
               borderRight: `1px solid ${theme.color}`,
               borderBottom: `1px solid ${theme.color}`,
             }}
           >
-            <div style={{ fontSize: "9px", fontWeight: 700, color: theme.color }}>
-              1. Nadawca (Sender / Absender)
+            <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
+              1. {tCmr("Nadawca (nazwa, adres, kraj)", "Sender (name, address, country)", "Absender")}
             </div>
-            <div style={{ marginTop: "4px", whiteSpace: "pre-line", fontWeight: 600 }}>
-              {sender}
+            <div style={{ marginTop: "3px", whiteSpace: "pre-line", fontWeight: 600, lineHeight: 1.35 }}>
+              {sender || "—"}
             </div>
           </div>
 
-          <div style={{ padding: "10px", borderBottom: `1px solid ${theme.color}` }}>
-            <div style={{ fontSize: "9px", fontWeight: 700, color: theme.color }}>
-              16. Przewoźnik (Carrier / Frachtführer)
+          <div style={{ padding: "8px 10px", borderBottom: `1px solid ${theme.color}` }}>
+            <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
+              16. {tCmr("Przewoźnik (nazwa, adres, kraj)", "Carrier (name, address, country)", "Frachtführer")}
             </div>
-            <div style={{ marginTop: "4px", whiteSpace: "pre-line", fontWeight: 600 }}>
-              {carrier}
+            <div style={{ marginTop: "3px", whiteSpace: "pre-line", fontWeight: 600, lineHeight: 1.35 }}>
+              {carrier || "—"}
             </div>
-            <div style={{ marginTop: "6px", fontSize: "10px", color: "#334155" }}>
-              Ciągnik: <strong>{tractorPlate}</strong> · Naczepa:{" "}
-              <strong>{trailerPlate}</strong>
+            <div style={{ marginTop: "5px", fontSize: "9.5px", color: "#334155", fontVariantNumeric: "tabular-nums" }}>
+              {tCmr("Ciągnik", "Truck", "Zugmaschine")}: <strong>{tractorPlate || "—"}</strong> ·{" "}
+              {tCmr("Naczepa", "Trailer", "Auflieger")}: <strong>{trailerPlate || "—"}</strong>
             </div>
           </div>
 
           <div
             style={{
-              padding: "10px",
+              padding: "8px 10px",
               borderRight: `1px solid ${theme.color}`,
               borderBottom: `1px solid ${theme.color}`,
             }}
           >
-            <div style={{ fontSize: "9px", fontWeight: 700, color: theme.color }}>
-              2. Odbiorca (Consignee / Empfänger)
+            <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
+              2. {tCmr("Odbiorca (nazwa, adres, kraj)", "Consignee (name, address, country)", "Empfänger")}
             </div>
-            <div style={{ marginTop: "4px", whiteSpace: "pre-line", fontWeight: 600 }}>
-              {consignee}
+            <div style={{ marginTop: "3px", whiteSpace: "pre-line", fontWeight: 600, lineHeight: 1.35 }}>
+              {consignee || "—"}
             </div>
           </div>
 
-          <div style={{ padding: "10px", borderBottom: `1px solid ${theme.color}` }}>
-            <div style={{ fontSize: "9px", fontWeight: 700, color: theme.color }}>
-              17. Kolejni przewoźnicy (Successive carriers)
+          <div style={{ padding: "8px 10px", borderBottom: `1px solid ${theme.color}` }}>
+            <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
+              17. {tCmr("Kolejni przewoźnicy", "Successive carriers", "Nachfolgende Frachtführer")}
             </div>
-            <div style={{ marginTop: "3px", fontSize: "9.5px", whiteSpace: "pre-line", color: "#334155" }}>
+            <div style={{ marginTop: "2px", fontSize: "9px", whiteSpace: "pre-line", color: "#334155" }}>
               {successiveCarriers.trim() || "—"}
             </div>
-            <div style={{ fontSize: "9px", fontWeight: 700, color: theme.color, marginTop: "7px" }}>
-              18. Zastrzeżenia i uwagi przewoźnika (Carrier&apos;s reservations)
+            <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color, marginTop: "6px" }}>
+              18. {tCmr("Zastrzeżenia i uwagi przewoźnika (Art. 8)", "Carrier's reservations & observations (Art. 8)", "Vorbehalte")}
             </div>
-            <div style={{ marginTop: "3px", fontWeight: 500 }}>{reservations}</div>
+            {reservations.trim() ? (
+              <div style={{ marginTop: "2px", fontWeight: 500, minHeight: "14px", color: "#0F172A" }}>
+                {reservations.trim()}
+              </div>
+            ) : (
+              <div style={{ marginTop: "12px", borderBottom: "1px dotted #94A3B8", width: "100%" }} />
+            )}
           </div>
 
-          <div style={{ padding: "10px", borderRight: `1px solid ${theme.color}` }}>
-            <div style={{ fontSize: "9px", fontWeight: 700, color: theme.color }}>
-              3. Miejsce przeznaczenia (Place of delivery)
+          <div style={{ padding: "8px 10px", borderRight: `1px solid ${theme.color}` }}>
+            <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
+              3. {tCmr("Miejsce przeznaczenia", "Place of delivery", "Auslieferungsort")}
             </div>
-            <div style={{ marginTop: "2px", fontWeight: 600 }}>{deliveryPlace}</div>
+            <div style={{ marginTop: "2px", fontWeight: 600 }}>{deliveryPlace || "—"}</div>
             <div
               style={{
-                fontSize: "9px",
+                fontSize: "8px",
                 fontWeight: 700,
                 color: theme.color,
-                marginTop: "8px",
+                marginTop: "7px",
               }}
             >
-              4. Miejsce i data załadowania (Place &amp; date of taking over)
+              4. {tCmr("Miejsce i data załadowania", "Place & date of taking over", "Ort u. Tag der Übernahme")}
             </div>
-            <div style={{ marginTop: "2px", fontWeight: 600 }}>{loadingPlaceDate}</div>
+            <div style={{ marginTop: "2px", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+              {loadingPlaceDate || "—"}
+              {loadingTime.trim()
+                ? ` · ${cmrLang === "en" ? "time" : "godz."} ${loadingTime.trim()}`
+                : ""}
+            </div>
           </div>
 
-          <div style={{ padding: "10px" }}>
-            <div style={{ fontSize: "9px", fontWeight: 700, color: theme.color }}>
-              5. Załączone dokumenty (Documents attached)
+          <div style={{ padding: "8px 10px" }}>
+            <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
+              5. {tCmr("Załączone dokumenty", "Documents attached", "Beigefügte Dokumente")}
             </div>
-            <div style={{ marginTop: "2px", fontWeight: 600 }}>{attachedDocs}</div>
+            <div style={{ marginTop: "2px", fontWeight: 600 }}>{attachedDocs || "—"}</div>
             <div
               style={{
-                fontSize: "9px",
+                fontSize: "8px",
                 fontWeight: 700,
                 color: theme.color,
-                marginTop: "8px",
+                marginTop: "7px",
               }}
             >
-              14. Postanowienia odnośnie przewoźnego (Payment instructions)
+              14. {tCmr("Postanowienia odnośnie przewoźnego", "Payment instructions", "Frachtzahlungsanweisungen")}
             </div>
-            <div style={{ marginTop: "2px", fontWeight: 600 }}>{paymentTerms}</div>
+            <div style={{ marginTop: "3px", display: "flex", alignItems: "center", gap: "12px", fontSize: "9px", fontWeight: 600 }}>
+              <span>{isFranco ? "☑" : "☐"} {tCmr("Franco (opłacone)", "Carriage paid (Franco)", "Frei")}</span>
+              <span>{!isFranco ? "☑" : "☐"} {tCmr("Non-franco (nieopłacone)", "Carriage forward", "Unfrei")}</span>
+            </div>
           </div>
         </div>
 
-        {/* Cargo Table (Boxes 6-12) */}
+        {/* Cargo Table (Boxes 6-12 + Optional ADR Dangerous Goods Strip) */}
         <table
           style={{
             width: "100%",
-            marginTop: "12px",
+            marginTop: "10px",
             borderCollapse: "collapse",
             border: `1.5px solid ${theme.color}`,
-            fontSize: "10px",
+            fontSize: "9.5px",
+            fontVariantNumeric: "tabular-nums",
           }}
         >
           <thead>
@@ -477,57 +633,77 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
               style={{
                 backgroundColor: theme.bgTint,
                 borderBottom: `1px solid ${theme.color}`,
+                fontSize: "8.2px",
               }}
             >
-              <th style={{ padding: "6px", textAlign: "left", borderRight: `1px solid ${theme.color}`, width: "78px" }}>
-                6. Cechy i nr
+              <th style={{ padding: "5px 6px", textAlign: "left", borderRight: `1px solid ${theme.color}`, width: "76px" }}>
+                6. {tCmr("Cechy", "Marks", "Kennz.")}
               </th>
-              <th style={{ padding: "6px", textAlign: "left", borderRight: `1px solid ${theme.color}`, width: "68px" }}>
-                7. Ilość
+              <th style={{ padding: "5px 6px", textAlign: "left", borderRight: `1px solid ${theme.color}`, width: "66px" }}>
+                7. {tCmr("Ilość", "Qty", "Anzahl")}
               </th>
-              <th style={{ padding: "6px", textAlign: "left", borderRight: `1px solid ${theme.color}`, width: "96px" }}>
-                8. Opakowanie
+              <th style={{ padding: "5px 6px", textAlign: "left", borderRight: `1px solid ${theme.color}`, width: "92px" }}>
+                8. {tCmr("Opakow.", "Packing", "Art")}
               </th>
-              <th style={{ padding: "6px", textAlign: "left", borderRight: `1px solid ${theme.color}` }}>
-                9. Rodzaj towaru
+              <th style={{ padding: "5px 6px", textAlign: "left", borderRight: `1px solid ${theme.color}` }}>
+                9. {tCmr("Rodzaj towaru", "Nature of goods", "Bezeichnung des Gutes")}
               </th>
-              <th style={{ padding: "6px", textAlign: "left", borderRight: `1px solid ${theme.color}`, width: "68px" }}>
-                10. Nr stat.
+              <th style={{ padding: "5px 6px", textAlign: "left", borderRight: `1px solid ${theme.color}`, width: "64px" }}>
+                10. {tCmr("Nr stat.", "Stat. No", "HS")}
               </th>
-              <th style={{ padding: "6px", textAlign: "right", borderRight: `1px solid ${theme.color}`, width: "76px" }}>
-                11. Waga kg
+              <th style={{ padding: "5px 6px", textAlign: "right", borderRight: `1px solid ${theme.color}`, width: "74px" }}>
+                11. {tCmr("Brutto kg", "Gross kg")}
               </th>
-              <th style={{ padding: "6px", textAlign: "right", width: "68px" }}>
-                12. Obj. m³
+              <th style={{ padding: "5px 6px", textAlign: "right", width: "62px" }}>
+                12. {tCmr("Obj. m³", "Vol. m³")}
               </th>
             </tr>
           </thead>
           <tbody>
             {cargoRows.map((row) => (
               <tr key={row.id} style={{ borderBottom: "1px solid #CBD5E1" }}>
-                <td style={{ padding: "7px 6px", borderRight: `1px solid ${theme.color}` }}>
-                  {row.marks}
+                <td style={{ padding: "6px", borderRight: `1px solid ${theme.color}` }}>
+                  {row.marks || "—"}
                 </td>
-                <td style={{ padding: "7px 6px", borderRight: `1px solid ${theme.color}`, fontWeight: 600 }}>
+                <td style={{ padding: "6px", borderRight: `1px solid ${theme.color}`, fontWeight: 600 }}>
                   {row.packages}
                 </td>
-                <td style={{ padding: "7px 6px", borderRight: `1px solid ${theme.color}` }}>
+                <td style={{ padding: "6px", borderRight: `1px solid ${theme.color}` }}>
                   {row.packing}
                 </td>
-                <td style={{ padding: "7px 6px", borderRight: `1px solid ${theme.color}` }}>
+                <td style={{ padding: "6px", borderRight: `1px solid ${theme.color}` }}>
                   {row.nature}
                 </td>
-                <td style={{ padding: "7px 6px", borderRight: `1px solid ${theme.color}`, color: "#475569" }}>
+                <td style={{ padding: "6px", borderRight: `1px solid ${theme.color}`, color: "#475569" }}>
                   {row.statNumber || "—"}
                 </td>
-                <td style={{ padding: "7px 6px", textAlign: "right", borderRight: `1px solid ${theme.color}`, fontWeight: 700 }}>
+                <td style={{ padding: "6px", textAlign: "right", borderRight: `1px solid ${theme.color}`, fontWeight: 700 }}>
                   {row.weightKg} kg
                 </td>
-                <td style={{ padding: "7px 6px", textAlign: "right" }}>
+                <td style={{ padding: "6px", textAlign: "right" }}>
                   {row.volumeM3} m³
                 </td>
               </tr>
             ))}
+            {adrEnabled && (
+              <tr style={{ backgroundColor: "#FFF7ED", borderBottom: `1px solid ${theme.color}` }}>
+                <td colSpan={7} style={{ padding: "5px 8px", fontSize: "9px", color: "#9A3412" }}>
+                  <strong>ADR ({tCmr("Towary niebezpieczne", "Dangerous goods", "Gefahrgut")} · Art. 6(1)(f) CMR):</strong>{" "}
+                  UN: <strong>{adrUnNumber || "—"}</strong> · {tCmr("Klasa", "Class")}:{" "}
+                  <strong>{adrClass || "—"}</strong>
+                  {adrPackingGroup ? (
+                    <>
+                      {" · "}{tCmr("Grupa pak.", "PG")}: <strong>{adrPackingGroup}</strong>
+                    </>
+                  ) : null}
+                  {adrTunnelCode ? (
+                    <>
+                      {" · "}{tCmr("Kod tunelu", "Tunnel")}: <strong>{adrTunnelCode}</strong>
+                    </>
+                  ) : null}
+                </td>
+              </tr>
+            )}
             <tr style={{ backgroundColor: theme.bgTint, fontWeight: 800 }}>
               <td
                 colSpan={5}
@@ -537,7 +713,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                   borderRight: `1px solid ${theme.color}`,
                 }}
               >
-                RAZEM / TOTAL:
+                {tCmr("RAZEM", "TOTAL", "GESAMT")}:
               </td>
               <td
                 style={{
@@ -547,7 +723,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                   color: theme.color,
                 }}
               >
-                {totalWeight.toLocaleString("pl-PL")} kg
+                {totalWeight.toLocaleString(cmrLang === "en" ? "en-GB" : "pl-PL")} kg
               </td>
               <td style={{ padding: "6px", textAlign: "right", color: theme.color }}>
                 {totalVolume.toFixed(1)} m³
@@ -559,32 +735,32 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
         {/* Boxes 19 & 20 */}
         <div
           style={{
-            marginTop: "10px",
+            marginTop: "9px",
             display: "grid",
             gridTemplateColumns: "1.2fr 1fr",
             border: `1px solid ${theme.color}`,
-            fontSize: "10px",
+            fontSize: "9.5px",
           }}
         >
-          <div style={{ padding: "8px 10px", borderRight: `1px solid ${theme.color}` }}>
-            <div style={{ fontSize: "9px", fontWeight: 700, color: theme.color }}>
-              19. Postanowienia specjalne (Special agreements)
+          <div style={{ padding: "7px 10px", borderRight: `1px solid ${theme.color}` }}>
+            <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
+              19. {tCmr("Postanowienia specjalne", "Special agreements", "Besondere Vereinbarungen")}
             </div>
             <div style={{ marginTop: "3px", whiteSpace: "pre-line", color: "#334155" }}>
               {specialAgreements.trim() || "—"}
             </div>
           </div>
-          <div style={{ padding: "8px 10px" }}>
-            <div style={{ fontSize: "9px", fontWeight: 700, color: theme.color }}>
-              20. Do zapłacenia przez (To be paid by)
+          <div style={{ padding: "7px 10px" }}>
+            <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
+              20. {tCmr("Do zapłacenia przez", "To be paid by", "Zu zahlen vom")}
             </div>
-            <div style={{ marginTop: "3px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", fontSize: "9.5px" }}>
+            <div style={{ marginTop: "3px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", fontSize: "9px" }}>
               <div>
-                <span style={{ color: "#64748B" }}>Nadawca: </span>
+                <span style={{ color: "#64748B" }}>{tCmr("Nadawca", "Sender")}: </span>
                 <strong>{toBePaidBySender.trim() || "—"}</strong>
               </div>
               <div>
-                <span style={{ color: "#64748B" }}>Odbiorca: </span>
+                <span style={{ color: "#64748B" }}>{tCmr("Odbiorca", "Consignee")}: </span>
                 <strong>{toBePaidByConsignee.trim() || "—"}</strong>
               </div>
             </div>
@@ -594,55 +770,57 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
         {/* Box 13, 15 & Box 21 */}
         <div
           style={{
-            marginTop: "12px",
+            marginTop: "9px",
             display: "grid",
             gridTemplateColumns: "1.4fr 1fr 1fr",
             border: `1px solid ${theme.color}`,
-            fontSize: "10px",
+            fontSize: "9.5px",
           }}
         >
-          <div style={{ padding: "10px", borderRight: `1px solid ${theme.color}` }}>
-            <div style={{ fontSize: "9px", fontWeight: 700, color: theme.color }}>
-              13. Instrukcje nadawcy (Sender&apos;s instructions)
+          <div style={{ padding: "8px 10px", borderRight: `1px solid ${theme.color}` }}>
+            <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
+              13. {tCmr("Instrukcje nadawcy", "Sender's instructions", "Anweisungen des Absenders")}
             </div>
-            <div style={{ marginTop: "4px" }}>{instructions}</div>
+            <div style={{ marginTop: "3px" }}>{instructions || "—"}</div>
           </div>
-          <div style={{ padding: "10px", borderRight: `1px solid ${theme.color}` }}>
-            <div style={{ fontSize: "9px", fontWeight: 700, color: theme.color }}>
-              15. Zapłata / Pobranie (Cash on delivery)
+          <div style={{ padding: "8px 10px", borderRight: `1px solid ${theme.color}` }}>
+            <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
+              15. {tCmr("Zapłata / Pobranie (COD)", "Cash on delivery", "Rückerstattung")}
             </div>
-            <div style={{ marginTop: "4px", fontWeight: 600 }}>{cashOnDelivery}</div>
+            <div style={{ marginTop: "3px", fontWeight: 600 }}>{cashOnDelivery || "—"}</div>
           </div>
-          <div style={{ padding: "10px" }}>
-            <div style={{ fontSize: "9px", fontWeight: 700, color: theme.color }}>
-              21. Wystawiono w (Established in)
+          <div style={{ padding: "8px 10px" }}>
+            <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
+              21. {tCmr("Wystawiono w", "Established in", "Ausgefertigt in")}
             </div>
-            <div style={{ marginTop: "4px", fontWeight: 600 }}>{establishedIn}</div>
+            <div style={{ marginTop: "3px", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+              {establishedIn || "—"}
+            </div>
           </div>
         </div>
 
-        {/* Signatures (Boxes 22, 23, 24) */}
+        {/* Signatures (Boxes 22, 23, 24 with EU Arrival / Departure timestamps) */}
         <div
           style={{
-            marginTop: "20px",
+            marginTop: "14px",
             display: "grid",
             gridTemplateColumns: "1fr 1fr 1fr",
-            gap: "14px",
-            fontSize: "9.5px",
+            gap: "12px",
+            fontSize: "9px",
           }}
         >
           <div
             style={{
               border: `1px solid ${theme.color}`,
-              padding: "10px",
-              minHeight: "94px",
+              padding: "8px 10px",
+              minHeight: "100px",
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
             }}
           >
-            <span style={{ fontWeight: 700, color: theme.color }}>
-              22. Podpis i pieczęć nadawcy
+            <span style={{ fontWeight: 700, color: theme.color, fontSize: "8.2px" }}>
+              22. {tCmr("Podpis i pieczęć nadawcy", "Signature & stamp of sender", "Absender")}
             </span>
             {stampDataUrl && stampBox === "sender" && (
               /* eslint-disable-next-line @next/next/no-img-element */
@@ -652,20 +830,22 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                 style={{ maxHeight: "48px", maxWidth: "170px", objectFit: "contain", margin: "4px auto" }}
               />
             )}
-            <span style={{ color: "#94A3B8" }}>Data / Podpis</span>
+            <span style={{ color: "#94A3B8", fontSize: "8px" }}>
+              {tCmr("Data / Podpis i pieczęć", "Date / Signature & stamp")}
+            </span>
           </div>
           <div
             style={{
               border: `1px solid ${theme.color}`,
-              padding: "10px",
-              minHeight: "94px",
+              padding: "8px 10px",
+              minHeight: "100px",
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
             }}
           >
-            <span style={{ fontWeight: 700, color: theme.color }}>
-              23. Podpis i pieczęć przewoźnika
+            <span style={{ fontWeight: 700, color: theme.color, fontSize: "8.2px" }}>
+              23. {tCmr("Podpis i pieczęć przewoźnika", "Signature & stamp of carrier", "Frachtführer")}
             </span>
             {stampDataUrl && stampBox === "carrier" && (
               /* eslint-disable-next-line @next/next/no-img-element */
@@ -675,43 +855,53 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                 style={{ maxHeight: "48px", maxWidth: "170px", objectFit: "contain", margin: "4px auto" }}
               />
             )}
-            <span style={{ color: "#94A3B8" }}>Data / Podpis</span>
+            <span style={{ color: "#94A3B8", fontSize: "8px" }}>
+              {tCmr("Data / Podpis i pieczęć", "Date / Signature & stamp")}
+            </span>
           </div>
           <div
             style={{
               border: `1px solid ${theme.color}`,
-              padding: "10px",
-              minHeight: "94px",
+              padding: "8px 10px",
+              minHeight: "100px",
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
             }}
           >
-            <span style={{ fontWeight: 700, color: theme.color }}>
-              24. Potwierdzenie odbioru towaru
+            <span style={{ fontWeight: 700, color: theme.color, fontSize: "8.2px" }}>
+              24. {tCmr("Potwierdzenie odbioru", "Goods received", "Gut empfangen")}
             </span>
-            <span style={{ color: "#94A3B8" }}>Miejscowość / Data / Podpis</span>
+            <div style={{ fontSize: "8px", color: "#475569", lineHeight: 1.45, fontVariantNumeric: "tabular-nums" }}>
+              <div>{tCmr("Przyjazd", "Arrival")}: <strong>{arrivalTime.trim() || "____ : ____"}</strong></div>
+              <div>{tCmr("Odjazd", "Departure")}: <strong>{departureTime.trim() || "____ : ____"}</strong></div>
+            </div>
+            <span style={{ color: "#94A3B8", fontSize: "8px" }}>
+              {tCmr("Miejscowość / Data / Podpis i pieczęć", "Place / Date / Signature & stamp")}
+            </span>
           </div>
         </div>
       </div>
 
       <div
         style={{
-          padding: "10px 36px",
+          padding: "8px 32px",
           borderTop: "1px solid #E2E8F0",
-          fontSize: "9px",
+          fontSize: "7.8px",
           color: "#64748B",
           display: "flex",
           justifyContent: "space-between",
+          alignItems: "center",
         }}
       >
-        <span style={{ maxWidth: "85%", lineHeight: 1.35 }}>
-          <strong>Art. 6(1)(k) CMR:</strong> Przewóz podlega, bez względu na jakąkolwiek przeciwną
-          klauzulę, postanowieniom Konwencji CMR (Genewa, 19.05.1956) / This carriage is subject,
-          notwithstanding any clause to the contrary, to the Convention on the Contract for the
-          International Carriage of Goods by Road (CMR).
+        <span style={{ maxWidth: "86%", lineHeight: 1.3 }}>
+          {cmrLang === "en"
+            ? "CMR Consignment Note compliant with Geneva Convention (19.05.1956) & IRU 2007 (Boxes 1–24). Carrier liability limited to 8.33 SDR/kg gross weight (Art. 23(3) CMR). Print 4 copies for international haulage."
+            : "Wzór zgodny z Konwencją CMR (Genewa, 19.05.1956) oraz układem IRU 2007 (pola 1–24). Odpowiedzialność przewoźnika: maks. 8,33 SDR/kg wagi brutto (art. 23 ust. 3 CMR). W transporcie międzynarodowym zalecamy komplet 4 egzemplarzy."}
         </span>
-        <span style={{ flexShrink: 0 }}>Strona 1 z 1</span>
+        <span style={{ flexShrink: 0, fontWeight: 600 }}>
+          {cmrLang === "en" ? "Page 1 of 1" : "Strona 1 z 1"}
+        </span>
       </div>
     </div>
     );
@@ -834,32 +1024,66 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
         </div>
       </div>
 
-      {/* 4 Official CMR Copy Color Selector */}
-      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-3.5">
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#9CA6B8] mr-1">
-          Kolor egzemplarza:
-        </span>
-        {(Object.keys(CMR_COPY_STYLES) as CmrCopyType[]).map((key) => {
-          const item = CMR_COPY_STYLES[key];
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setCopyType(key)}
-              className={`inline-flex items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
-                copyType === key
-                  ? "border-slate-950 bg-slate-950 text-white"
-                  : "border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] text-slate-700 dark:text-[#C5CDD9] hover:border-slate-300"
-              }`}
-            >
-              <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: item.color }}
-              />
-              {item.label}
-            </button>
-          );
-        })}
+      {/* 1-Click CMR Language Switcher + 4 Official Copy Colors */}
+      <div className="mb-5 space-y-2.5 rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-white/[0.07]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#9CA6B8] mr-1">
+              <Globe className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
+              Język druku CMR:
+            </span>
+            {(
+              [
+                { id: "eu", label: "UE (PL / EN / DE)" },
+                { id: "pl-en", label: "PL + EN" },
+                { id: "pl", label: "Polski (PL)" },
+                { id: "en", label: "English (EN)" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setCmrLang(opt.id)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                  cmrLang === opt.id
+                    ? "bg-slate-950 dark:bg-[#DFA44C] text-white dark:text-[#0B0D11]"
+                    : "border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0D1118] text-slate-700 dark:text-[#C5CDD9] hover:border-amber-400"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <span className="text-[11px] text-slate-500 dark:text-[#9CA6B8]">
+            Konwencja CMR Genewa 1956 · IRU 2007 · Limit Art. 23: 8,33 SDR/kg
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#9CA6B8] mr-1">
+            Kolor egzemplarza:
+          </span>
+          {(Object.keys(CMR_COPY_STYLES) as CmrCopyType[]).map((key) => {
+            const item = CMR_COPY_STYLES[key];
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setCopyType(key)}
+                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                  copyType === key
+                    ? "border-slate-950 bg-slate-950 text-white"
+                    : "border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] text-slate-700 dark:text-[#C5CDD9] hover:border-slate-300"
+                }`}
+              >
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                />
+                {item.label}
+              </button>
+            );
+          })}
 
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-semibold text-slate-400">Trasa:</span>
@@ -915,6 +1139,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
             </button>
           ))}
         </div>
+      </div>
       </div>
 
       {/* Main Split Editor + Sticky Live A4 Preview */}
@@ -1019,12 +1244,22 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
               <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
                 4. Miejsce i data załadowania
               </label>
-              <input
-                type="text"
-                value={loadingPlaceDate}
-                onChange={(e) => setLoadingPlaceDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={loadingPlaceDate}
+                  onChange={(e) => setLoadingPlaceDate(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={loadingTime}
+                  onChange={(e) => setLoadingTime(e.target.value)}
+                  placeholder="Godz."
+                  title="Godzina załadunku (opcjonalnie)"
+                  className="w-24 shrink-0 rounded-xl border border-slate-300 dark:border-white/15 px-2.5 py-2 text-sm tabular-nums text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
+                />
+              </div>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
@@ -1048,10 +1283,47 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
               >
                 <option value="Przewoźne opłacone (Franco)">Przewoźne opłacone (Franco)</option>
                 <option value="Przewoźne nieopłacone (Do zapłaty przy odbiorze)">
-                  Przewoźne nieopłacone (Do zapłaty)
+                  Przewoźne nieopłacone (Non-franco / Do zapłaty)
                 </option>
               </select>
             </div>
+          </section>
+
+          {/* Live EU / Geneva CMR Convention Compliance Card */}
+          <section className="rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] px-4 py-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-slate-800 dark:text-[#E6E9EF]">
+                Kontrola zgodności CMR (Konwencja Genewska 1956 · IRU 2007 · UE)
+              </span>
+              {cmrIssues.filter((i) => i.level === "warning").length === 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 dark:bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Kompletny (art. 6)
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 dark:bg-[#DFB36B]/20 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:text-[#F5DCAB]">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  {cmrIssues.filter((i) => i.level === "warning").length} do uzupełnienia
+                </span>
+              )}
+            </div>
+            {cmrIssues.length > 0 && (
+              <ul className="mt-2 space-y-1 text-[11px] text-slate-600 dark:text-[#A7B1C2]">
+                {cmrIssues.map((iss, idx) => (
+                  <li key={idx} className="flex items-start gap-1.5">
+                    {iss.level === "warning" ? (
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-[#E4AB52]" />
+                    ) : (
+                      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    )}
+                    <span>
+                      <strong className="text-slate-800 dark:text-[#E6E9EF]">{iss.box}:</strong>{" "}
+                      {iss.message}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           {/* Cargo Rows */}
@@ -1234,6 +1506,54 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
               </div>
             ))}
 
+            {/* ADR Dangerous Goods Toggle (Art. 6(1)(f) CMR & EU ADR 5.4.1) */}
+            <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#0D1118] p-3">
+              <label className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800 dark:text-[#E6E9EF] cursor-pointer">
+                <span className="inline-flex items-center gap-1.5">
+                  <Flame className={`h-3.5 w-3.5 ${adrEnabled ? "text-orange-600" : "text-slate-400"}`} />
+                  Ładunek niebezpieczny ADR (Art. 6(1)(f) CMR · ADR 5.4.1)
+                </span>
+                <input
+                  type="checkbox"
+                  checked={adrEnabled}
+                  onChange={(e) => setAdrEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-amber-600 rounded"
+                />
+              </label>
+              {adrEnabled && (
+                <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <input
+                    type="text"
+                    value={adrUnNumber}
+                    onChange={(e) => setAdrUnNumber(e.target.value)}
+                    placeholder="Nr UN (np. UN 1203)"
+                    className="rounded-lg border border-orange-300 dark:border-orange-500/40 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-xs font-mono"
+                  />
+                  <input
+                    type="text"
+                    value={adrClass}
+                    onChange={(e) => setAdrClass(e.target.value)}
+                    placeholder="Klasa ADR (np. 3)"
+                    className="rounded-lg border border-orange-300 dark:border-orange-500/40 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={adrPackingGroup}
+                    onChange={(e) => setAdrPackingGroup(e.target.value)}
+                    placeholder="Grupa pak. (I / II / III)"
+                    className="rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={adrTunnelCode}
+                    onChange={(e) => setAdrTunnelCode(e.target.value)}
+                    placeholder="Kod tunelu (np. (D/E))"
+                    className="rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-xs font-mono"
+                  />
+                </div>
+              )}
+            </div>
+
             <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
@@ -1259,18 +1579,34 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                  18. Zastrzeżenia przewoźnika
+                  18. Zastrzeżenia przewoźnika (Art. 8)
                 </label>
                 <input
                   type="text"
                   value={reservations}
                   onChange={(e) => setReservations(e.target.value)}
+                  placeholder="Pozostaw puste do ręcznego wpisu kierowcy..."
                   className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-xs"
                 />
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {[
+                    { label: "Nieobecny przy załadunku", text: "Kierowca nieobecny przy załadunku — brak możliwości sprawdzenia ilości (Art. 8 CMR)" },
+                    { label: "Brak zastrzeżeń", text: "Brak zastrzeżeń / No reservations" },
+                  ].map((p) => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      onClick={() => setReservations(p.text)}
+                      className="rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0D1118] px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-[#A7B1C2] hover:border-amber-400 hover:text-amber-800 cursor-pointer"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2 border-t border-slate-100">
+            <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2 border-t border-slate-100 dark:border-white/10">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
                   17. Kolejni przewoźnicy (opcjonalnie)
@@ -1291,7 +1627,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                   type="text"
                   value={specialAgreements}
                   onChange={(e) => setSpecialAgreements(e.target.value)}
-                  placeholder="np. Temperatura +2°C..+6°C, ADR..."
+                  placeholder="np. Temperatura +2°C..+6°C, plomba celna nr..."
                   className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-xs"
                 />
               </div>
@@ -1317,6 +1653,30 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                   onChange={(e) => setToBePaidByConsignee(e.target.value)}
                   placeholder="np. Brak / dopłata postoju"
                   className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
+                  24. Godzina przyjazdu (opcjonalnie)
+                </label>
+                <input
+                  type="text"
+                  value={arrivalTime}
+                  onChange={(e) => setArrivalTime(e.target.value)}
+                  placeholder="np. 08:30 (puste = linia do wpisu)"
+                  className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-xs tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
+                  24. Godzina odjazdu (opcjonalnie)
+                </label>
+                <input
+                  type="text"
+                  value={departureTime}
+                  onChange={(e) => setDepartureTime(e.target.value)}
+                  placeholder="np. 10:15 (puste = linia do wpisu)"
+                  className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-xs tabular-nums"
                 />
               </div>
             </div>
