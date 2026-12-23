@@ -1,3 +1,5 @@
+import { sanitizeSvgDataUrl } from "./svgSanitizer";
+
 export interface ImageCompressOptions {
   maxWidth: number;
   maxHeight: number;
@@ -7,7 +9,7 @@ export interface ImageCompressOptions {
 /**
  * Compresses an uploaded image file client-side for crisp A4 print output
  * while keeping localStorage / IndexedDB usage dramatically smaller.
- * Preserves PNG transparency when the source image is PNG/WebP.
+ * Preserves PNG transparency when the source image is PNG/WebP and sanitizes SVGs.
  */
 export async function compressImageFileToDataUrl(
   file: File,
@@ -23,12 +25,16 @@ export async function compressImageFileToDataUrl(
     reader.readAsDataURL(file);
   });
 
-  if (typeof window === "undefined" || typeof Image === "undefined") {
-    return rawDataUrl;
+  // SVGs stay crisp and tiny, but MUST pass defensive sanitization first
+  if (file.type === "image/svg+xml") {
+    const safeSvg = sanitizeSvgDataUrl(rawDataUrl);
+    if (!safeSvg.ok || !safeSvg.dataUrl) {
+      throw new Error(safeSvg.reason || "Niebezpieczny lub nieprawidłowy plik SVG.");
+    }
+    return safeSvg.dataUrl;
   }
 
-  // SVGs stay crisp and tiny as-is
-  if (file.type === "image/svg+xml") {
+  if (typeof window === "undefined" || typeof Image === "undefined") {
     return rawDataUrl;
   }
 

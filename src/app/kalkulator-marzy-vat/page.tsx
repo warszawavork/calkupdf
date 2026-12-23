@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { RelatedSeoCluster } from "@/components/RelatedSeoCluster";
 import { ToolGuide } from "@/components/ToolGuide";
 import { AdSlot } from "@/components/AdSlot";
+import { LegalDisclaimerBanner } from "@/components/LegalDisclaimerBanner";
 import { MarginCalcClient } from "./MarginCalcClient";
 
 export const metadata: Metadata = {
@@ -20,10 +21,11 @@ export default function KalkulatorMarzyVatPage() {
 
       <main className="flex-1">
         <MarginCalcClient />
+        <LegalDisclaimerBanner kind="calculators" className="!max-w-4xl" />
         <div className="mx-auto max-w-4xl px-4 pb-10 sm:px-8">
           <AdSlot variant="leaderboard" slotId="margin-mid-leaderboard" />
         </div>
-              <ToolGuide slug="kalkulator-marzy-vat" />
+        <ToolGuide slug="kalkulator-marzy-vat" />
       </main>
 
       <RelatedSeoCluster cluster="finance" currentHref="/kalkulator-marzy-vat" />

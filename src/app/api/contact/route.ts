@@ -1,18 +1,22 @@
 import { NextResponse } from "next/server";
+import { isValidTelegramBotToken, isValidTelegramChatId } from "@/lib/aiProviderGuard";
 import {
   apiSecurityHeaders,
   checkRateLimit,
   createRequestId,
-  getClientIp,
+  getTrustedCloudflareIp,
+  isJsonContentType,
   isValidEmail,
   logApiEvent,
+  methodNotAllowedResponse,
   rateLimitHeaders,
-  readBoundedJson,
+  readStreamBoundedJson,
   sanitizeMultiLine,
   sanitizeSingleLine,
 } from "@/lib/apiSecurity";
 
 const CONTACT_LIMIT = 5;
+const ALLOWED_METHODS = ["POST"] as const;
 
 const ALLOWED_TOPICS = new Set([
   "bug",
@@ -29,7 +33,7 @@ const ALLOWED_TOPICS = new Set([
  */
 export async function POST(req: Request) {
   const requestId = createRequestId();
-  const ip = getClientIp(req);
+  const ip = getTrustedCloudflareIp(req);
   const rl = checkRateLimit(`contact:${ip}`, CONTACT_LIMIT, 10 * 60_000);
   const headers = apiSecurityHeaders(requestId, rateLimitHeaders(rl, CONTACT_LIMIT));
   if (!rl.allowed) {
@@ -42,7 +46,14 @@ export async function POST(req: Request) {
     );
   }
 
-  const parsed = await readBoundedJson<{
+  if (!isJsonContentType(req)) {
+    return NextResponse.json(
+      { error: "Wymagany nagłówek Content-Type: application/json.", requestId },
+      { status: 415, headers }
+    );
+  }
+
+  const parsed = await readStreamBoundedJson<{
     name?: unknown;
     email?: unknown;
     topic?: unknown;
@@ -105,16 +116,24 @@ export async function POST(req: Request) {
     );
   }
 
-  const resendKey = process.env.RESEND_API_KEY;
-  const toEmail = process.env.CONTACT_TO_EMAIL || "kontakt@calcupdf.com";
-  const fromEmail = process.env.CONTACT_FROM_EMAIL || "onboarding@resend.dev";
-  const tgToken = process.env.TELEGRAM_BOT_TOKEN;
-  const tgChatId = process.env.TELEGRAM_CHAT_ID;
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const toEmail = (process.env.CONTACT_TO_EMAIL || "kontakt@calcupdf.com").trim();
+  const rawFromEmail = process.env.CONTACT_FROM_EMAIL?.trim() || "";
+  const isProd = process.env.NODE_ENV === "production";
+  const fromEmail =
+    rawFromEmail || (isProd ? "" : "onboarding@resend.dev");
+  const fromEmailValid = Boolean(fromEmail && isValidEmail(fromEmail));
+  const resendConfigured = Boolean(resendKey && fromEmailValid);
+  const tgToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const tgChatId = process.env.TELEGRAM_CHAT_ID?.trim();
+  const tgConfigured = Boolean(
+    tgToken && tgChatId && isValidTelegramBotToken(tgToken) && isValidTelegramChatId(tgChatId)
+  );
 
   let deliveredTelegram = false;
   let deliveredEmail = false;
 
-  if (tgToken && tgChatId) {
+  if (tgConfigured && tgToken && tgChatId) {
     try {
       const tgText = [
         `📩 CalcuPDF — Nowa wiadomość (${topic})`,
@@ -133,6 +152,7 @@ export async function POST(req: Request) {
           text: tgText.slice(0, 4000),
           disable_web_page_preview: true,
         }),
+        redirect: "error",
         signal: AbortSignal.timeout(8000),
       });
 
@@ -143,18 +163,31 @@ export async function POST(req: Request) {
           status: tgRes.status,
         });
       }
+      await tgRes.body?.cancel().catch(() => {});
     } catch {
       logApiEvent("error", "/api/contact", requestId, "Telegram request timed out");
     }
+  } else if (tgToken || tgChatId) {
+    logApiEvent("error", "/api/contact", requestId, "Invalid Telegram env format");
   }
 
-  if (resendKey) {
+  if (resendKey && !fromEmailValid) {
+    logApiEvent(
+      "error",
+      "/api/contact",
+      requestId,
+      "CONTACT_FROM_EMAIL missing or invalid in production — Resend send blocked (fail-closed)"
+    );
+  }
+
+  if (resendConfigured && resendKey) {
     try {
       const mailRes = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${resendKey}`,
           "Content-Type": "application/json",
+          "Idempotency-Key": `contact-${requestId}`,
         },
         body: JSON.stringify({
           from: fromEmail,
@@ -163,6 +196,7 @@ export async function POST(req: Request) {
           subject: `[CalcuPDF / ${topic}] ${name}`,
           text: `Temat: ${topic}\nNadawca: ${name} <${email}>\nID: ${requestId}\n\n${message}`,
         }),
+        redirect: "error",
         signal: AbortSignal.timeout(8000),
       });
 
@@ -173,6 +207,7 @@ export async function POST(req: Request) {
           status: mailRes.status,
         });
       }
+      await mailRes.body?.cancel().catch(() => {});
     } catch {
       logApiEvent("error", "/api/contact", requestId, "Resend request timed out");
     }
@@ -190,7 +225,7 @@ export async function POST(req: Request) {
     );
   }
 
-  if (resendKey || (tgToken && tgChatId)) {
+  if (resendConfigured || tgConfigured) {
     return NextResponse.json(
       {
         error:
@@ -226,4 +261,20 @@ export async function POST(req: Request) {
     },
     { status: 503, headers }
   );
+}
+
+export function GET() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function PUT() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function PATCH() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function DELETE() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
 }

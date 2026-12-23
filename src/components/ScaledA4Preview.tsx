@@ -55,19 +55,20 @@ export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps)
 
   return (
     <div ref={containerRef} className="w-full">
-      <div className="mb-1.5 flex items-center justify-end gap-1 lg:hidden">
+      <div className="mb-2 flex items-center justify-end gap-1.5 lg:hidden">
         <button
           type="button"
           onClick={() => setZoom((z) => Math.max(0.8, Math.round((z - 0.2) * 10) / 10))}
           aria-label="Pomniejsz podgląd A4"
-          className="rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-2 py-0.5 text-xs font-bold text-slate-700 dark:text-[#DCE2EC]"
+          className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#20252B]/14 bg-white px-2.5 text-sm font-bold text-[#20252B] transition-colors hover:bg-[#FAF8F4] cursor-pointer"
         >
           −
         </button>
         <button
           type="button"
           onClick={() => setZoom(1)}
-          className="rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-[#A7B1C2] tabular-nums"
+          aria-label="Resetuj powiększenie do 100%"
+          className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#20252B]/14 bg-white px-3 text-xs font-bold text-[#4E5866] tabular-nums hover:bg-[#FAF8F4] cursor-pointer"
         >
           {Math.round(zoom * 100)}%
         </button>
@@ -75,7 +76,7 @@ export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps)
           type="button"
           onClick={() => setZoom((z) => Math.min(2, Math.round((z + 0.2) * 10) / 10))}
           aria-label="Powiększ podgląd A4"
-          className="rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-2 py-0.5 text-xs font-bold text-slate-700 dark:text-[#DCE2EC]"
+          className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#20252B]/14 bg-white px-2.5 text-sm font-bold text-[#20252B] transition-colors hover:bg-[#FAF8F4] cursor-pointer"
         >
           +
         </button>
@@ -83,7 +84,7 @@ export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps)
       <div className="w-full overflow-x-auto">
         <div
           data-a4-paper="true"
-          className="mx-auto shadow-xl dark:shadow-[0_28px_64px_-20px_rgba(0,0,0,0.85)] ring-1 ring-slate-900/10 dark:ring-white/15 bg-white text-slate-900"
+          className="mx-auto bg-white text-slate-900 ring-1 ring-[#20252B]/12 shadow-[0_2px_6px_rgba(32,37,43,0.06),0_18px_38px_-20px_rgba(32,37,43,0.28)]"
           style={{
             width: `${Math.round(A4_WIDTH * effectiveScale)}px`,
             height: `${Math.round(A4_HEIGHT * effectiveScale)}px`,

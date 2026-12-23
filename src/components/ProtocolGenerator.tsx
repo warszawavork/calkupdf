@@ -2,25 +2,38 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import {
   ArrowLeft,
-  Check,
   CheckSquare,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Download,
-  Edit3,
-  Eye,
   Image as ImageIcon,
+  Info,
   Plus,
-  Printer,
-  Save,
   ShieldCheck,
   Stamp,
   Trash2,
+  X,
 } from "lucide-react";
-import dynamic from "next/dynamic";
-import { MobileA4PreviewSheet } from "@/components/MobileA4PreviewSheet";
 import { SaveToast } from "@/components/SaveToast";
 import { ScaledA4Preview } from "@/components/ScaledA4Preview";
+import { MobileGeneratorBar } from "@/components/MobileGeneratorBar";
+import { OfferStepHeader } from "@/components/documents/OfferStepHeader";
+import {
+  DocumentActionBar,
+  DocumentActionMenuItem,
+} from "@/components/documents/DocumentActionBar";
+import { DocumentPreviewPanel } from "@/components/documents/DocumentPreviewPanel";
+import { SaveStatusIndicator } from "@/components/documents/SaveStatusIndicator";
+import {
+  DocumentSaveStatus,
+  DocumentStepState,
+  getAdjacentStepKey,
+} from "@/lib/documentStudio";
+import { computeProtocolStepStates } from "@/lib/phase10Studio";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import { safeSetLocalStorageItem } from "@/lib/localStorageHealth";
 import { useDebouncedSave } from "@/lib/useDebouncedSave";
@@ -84,15 +97,24 @@ const PROTOCOL_TYPE_META: Record<
   },
 };
 
+const DEFAULT_OPEN_SECTIONS: Record<DocumentStepState["key"], boolean> = {
+  s1: true,
+  s2: true,
+  s3: true,
+  s4: false,
+  s5: false,
+};
+
+const STUDIO_INPUT_CLS =
+  "w-full min-w-0 rounded-xl border border-[#20252B]/14 bg-white px-3 py-2 text-sm text-[#20252B] placeholder:text-[#626C7A]/75 transition-colors focus:border-[#E98636] focus:outline-none focus:ring-2 focus:ring-[#E98636]/20";
+
 export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
   const [protocolType, setProtocolType] = useState<ProtocolType>("koncowy");
   const [protocolNo, setProtocolNo] = useState("PO/2026/12/001");
   const [date, setDate] = useState("2026-12-18");
   const [location, setLocation] = useState("Warszawa, ul. Przykładowa 12");
   const [contractRef, setContractRef] = useState("Umowa / Zlecenie nr 12/2026");
-  const [contractor, setContractor] = useState(
-    "TWOJA FIRMA SP. Z O.O., NIP: 123-456-78-90"
-  );
+  const [contractor, setContractor] = useState("TWOJA FIRMA SP. Z O.O., NIP: 123-456-78-90");
   const [client, setClient] = useState("Jan Kowalski");
   const [scope, setScope] = useState(
     "1. Przygotowanie podłoża i gruntowanie powierzchni.\n2. Układanie płytek gresowych w łazience i korytarzu.\n3. Fugowanie, silikonowanie i sprzątanie po pracach."
@@ -107,9 +129,16 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
   const [handoverKeys, setHandoverKeys] = useState(false);
   const [handoverDocs, setHandoverDocs] = useState(true);
   const [handoverWarrantyCard, setHandoverWarrantyCard] = useState(true);
+
   const router = useRouter();
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
+  const [openSections, setOpenSections] = useState<Record<DocumentStepState["key"], boolean>>(
+    DEFAULT_OPEN_SECTIONS
+  );
+  const [activeStepKey, setActiveStepKey] = useState<DocumentStepState["key"]>("s1");
+  const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [hasSavedDraft, setHasSavedDraft] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
   const [lastSavedSig, setLastSavedSig] = useState<string | null>(null);
@@ -118,8 +147,10 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
   const [newCheckLabel, setNewCheckLabel] = useState("");
   const [stampDataUrl, setStampDataUrl] = useState<string | null>(null);
   const [stampModalOpen, setStampModalOpen] = useState(false);
+
   const photoInputRef = useRef<HTMLInputElement>(null);
   const exportRef = useRef<HTMLDivElement>(null);
+  const sectionRefs = useRef<Partial<Record<DocumentStepState["key"], HTMLElement | null>>>({});
 
   const currentSig = JSON.stringify({
     protocolType,
@@ -141,6 +172,14 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
   });
   const isDirty = lastSavedSig !== null && currentSig !== lastSavedSig;
   useUnsavedGuard(isDirty);
+
+  const saveStatus: DocumentSaveStatus = saveError
+    ? "error"
+    : isDirty
+      ? "dirty"
+      : savedNotice || hasSavedDraft
+        ? "saved"
+        : "idle";
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -169,8 +208,13 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
         if (params.get("draft") === "1") {
           const raw = localStorage.getItem(PROTOCOL_DRAFT_KEY);
           if (raw) {
+            setHasSavedDraft(true);
             const p = JSON.parse(raw);
-            if (p.protocolType === "koncowy" || p.protocolType === "czesciowy" || p.protocolType === "pogwarancyjny") {
+            if (
+              p.protocolType === "koncowy" ||
+              p.protocolType === "czesciowy" ||
+              p.protocolType === "pogwarancyjny"
+            ) {
               setProtocolType(p.protocolType);
             }
             if (p.protocolNo) setProtocolNo(p.protocolNo);
@@ -200,13 +244,18 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
               client: p.client ?? client,
               scope: p.scope ?? scope,
               status: p.status ?? status,
-              defectDeadline: typeof p.defectDeadline === "string" ? p.defectDeadline : defectDeadline,
+              defectDeadline:
+                typeof p.defectDeadline === "string" ? p.defectDeadline : defectDeadline,
               remarks: p.remarks ?? remarks,
               warrantyMonths: p.warrantyMonths ?? warrantyMonths,
-              settlementAmount: typeof p.settlementAmount === "string" ? p.settlementAmount : settlementAmount,
+              settlementAmount:
+                typeof p.settlementAmount === "string" ? p.settlementAmount : settlementAmount,
               handoverKeys: typeof p.handoverKeys === "boolean" ? p.handoverKeys : handoverKeys,
               handoverDocs: typeof p.handoverDocs === "boolean" ? p.handoverDocs : handoverDocs,
-              handoverWarrantyCard: typeof p.handoverWarrantyCard === "boolean" ? p.handoverWarrantyCard : handoverWarrantyCard,
+              handoverWarrantyCard:
+                typeof p.handoverWarrantyCard === "boolean"
+                  ? p.handoverWarrantyCard
+                  : handoverWarrantyCard,
             });
           }
         }
@@ -219,10 +268,20 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!fullscreenOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFullscreenOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [fullscreenOpen]);
+
   const persistDraft = (): boolean => {
     const res = safeSetLocalStorageItem(PROTOCOL_DRAFT_KEY, currentSig);
     if (res.ok) {
       setSaveError(null);
+      setHasSavedDraft(true);
       setLastSavedSig(currentSig);
       return true;
     }
@@ -304,10 +363,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
   const addChecklistItem = () => {
     const trimmed = newCheckLabel.trim();
     if (!trimmed) return;
-    setChecklist((prev) => [
-      ...prev,
-      { id: `chk_${Date.now()}`, label: trimmed, checked: true },
-    ]);
+    setChecklist((prev) => [...prev, { id: `chk_${Date.now()}`, label: trimmed, checked: true }]);
     setNewCheckLabel("");
   };
 
@@ -323,6 +379,158 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
 
   const isCleanAcceptance = status === "Bez zastrzeżeń i usterek";
   const typeMeta = PROTOCOL_TYPE_META[protocolType];
+  const checkedCount = checklist.filter((c) => c.checked).length;
+
+  const protocolSteps = computeProtocolStepStates({
+    protocolNo,
+    date,
+    location,
+    contractor,
+    client,
+    scope,
+    status,
+    defectDeadline,
+    warrantyMonths,
+    checklistCount: checklist.length,
+    checklistCheckedCount: checkedCount,
+    photosCount: photos.length,
+    remarks,
+  });
+
+  const handleSelectStep = (key: DocumentStepState["key"]) => {
+    setActiveStepKey(key);
+    setOpenSections((prev) => ({ ...prev, [key]: true }));
+    if (mobileView === "preview") setMobileView("edit");
+    window.setTimeout(() => {
+      sectionRefs.current[key]?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 30);
+  };
+
+  const toggleSection = (key: DocumentStepState["key"]) => {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+    setActiveStepKey(key);
+  };
+
+  const expandAll = () => setOpenSections({ s1: true, s2: true, s3: true, s4: false, s5: false });
+  const collapseAll = () =>
+    setOpenSections({ s1: false, s2: false, s3: false, s4: false, s5: false });
+
+  const moreActionItems: DocumentActionMenuItem[] = [
+    {
+      id: "jpg",
+      label: exporting === "jpg" ? "Eksport JPG..." : "Pobierz jako JPG",
+      description: "Gotowy arkusz A4 w wysokiej jakości",
+      icon: <ImageIcon className="h-4 w-4" aria-hidden="true" />,
+      onClick: () => void handleExportJPG(),
+      disabled: exporting !== null,
+    },
+    {
+      id: "stamp",
+      label: stampDataUrl ? "Zmień pieczątkę PNG" : "Dodaj pieczątkę PNG",
+      description: "Umieść przy podpisie wykonawcy",
+      icon: <Stamp className="h-4 w-4" aria-hidden="true" />,
+      onClick: () => setStampModalOpen(true),
+    },
+  ];
+
+  const renderSectionCard = (
+    step: DocumentStepState,
+    subtitle: string,
+    children: React.ReactNode
+  ) => {
+    const isOpen = openSections[step.key];
+    const prevKey = getAdjacentStepKey(protocolSteps, step.key, -1);
+    const nextKey = getAdjacentStepKey(protocolSteps, step.key, 1);
+    const panelId = `protocol-section-panel-${step.key}`;
+
+    return (
+      <section
+        key={step.key}
+        ref={(el) => {
+          sectionRefs.current[step.key] = el;
+        }}
+        className="scroll-mt-24 rounded-2xl border border-[#20252B]/10 bg-white shadow-[0_1px_2px_rgba(32,37,43,0.03)]"
+      >
+        <button
+          type="button"
+          onClick={() => toggleSection(step.key)}
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#FAF8F4] rounded-t-2xl cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span
+              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold tabular-nums ${
+                step.complete
+                  ? "bg-[#DCE8E6] text-[#1F4E4A]"
+                  : activeStepKey === step.key
+                    ? "bg-[#20252B] text-white"
+                    : "bg-[#EFEBE3] text-[#4E5866]"
+              }`}
+            >
+              {step.number}
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <h2 className="text-sm font-extrabold tracking-tight text-[#20252B]">
+                  {step.label}
+                </h2>
+                <span className="text-[11px] font-medium text-[#626C7A] truncate">
+                  {step.summary}
+                </span>
+              </div>
+              <p className="text-[11px] text-[#626C7A] truncate">{subtitle}</p>
+            </div>
+          </div>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-[#626C7A] transition-transform duration-150 ${
+              isOpen ? "rotate-180" : ""
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {isOpen && (
+          <div id={panelId} className="border-t border-[#20252B]/8 px-4 pb-4 pt-4 space-y-4">
+            {children}
+
+            <div className="flex items-center justify-between gap-2 border-t border-[#20252B]/8 pt-3">
+              {prevKey ? (
+                <button
+                  type="button"
+                  onClick={() => handleSelectStep(prevKey)}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#20252B]/12 bg-[#FAF8F4] px-3 text-xs font-semibold text-[#20252B] hover:bg-[#EFEBE3] cursor-pointer"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Wstecz</span>
+                </button>
+              ) : (
+                <span />
+              )}
+              {nextKey ? (
+                <button
+                  type="button"
+                  onClick={() => handleSelectStep(nextKey)}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-[#20252B] px-3.5 text-xs font-bold text-white hover:bg-[#2E353E] cursor-pointer"
+                >
+                  <span>Dalej</span>
+                  <ChevronRight className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setFullscreenOpen(true)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#DCE8E6] px-3.5 text-xs font-bold text-[#1F4E4A] hover:bg-[#cfe0dd] cursor-pointer"
+                >
+                  <span>Sprawdź podgląd A4</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+    );
+  };
 
   const renderProtocolSheet = (refProp?: React.Ref<HTMLDivElement>) => (
     <div
@@ -332,7 +540,8 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
         minHeight: "1123px",
         backgroundColor: "#FFFFFF",
         color: "#0F172A",
-        fontFamily: 'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+        fontFamily:
+          'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
         fontSize: "11px",
         lineHeight: 1.5,
         display: "flex",
@@ -364,12 +573,20 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
             <div style={{ fontSize: "9px", fontWeight: 800, color: "#B45309", letterSpacing: "0.08em" }}>
               {typeMeta.kicker}
             </div>
-            <div style={{ fontSize: "19px", fontWeight: 900, color: "#0F172A", marginTop: "3px", letterSpacing: "-0.02em" }}>
+            <div
+              style={{
+                fontSize: "19px",
+                fontWeight: 900,
+                color: "#0F172A",
+                marginTop: "3px",
+                letterSpacing: "-0.02em",
+              }}
+            >
               {typeMeta.docTitle}
             </div>
             <div style={{ marginTop: "4px", fontSize: "10px", color: "#475569" }}>
-              Podstawa: <strong style={{ color: "#0F172A" }}>{contractRef || "Zlecenie / umowa"}</strong> · Miejsce:{" "}
-              <strong style={{ color: "#0F172A" }}>{location}</strong>
+              Podstawa: <strong style={{ color: "#0F172A" }}>{contractRef || "Zlecenie / umowa"}</strong> ·
+              Miejsce: <strong style={{ color: "#0F172A" }}>{location}</strong>
             </div>
           </div>
           <div style={{ textAlign: "right", flexShrink: 0 }}>
@@ -408,7 +625,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
           </div>
         </div>
 
-        {/* Parties — Left-Accented Executive Cards */}
+        {/* Parties */}
         <div
           style={{
             display: "grid",
@@ -429,7 +646,15 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
             <div style={{ fontSize: "8.5px", fontWeight: 800, color: "#B45309", letterSpacing: "0.06em" }}>
               WYKONAWCA (PRZEKAZUJĄCY PRACE)
             </div>
-            <div style={{ marginTop: "4px", fontWeight: 700, fontSize: "11px", whiteSpace: "pre-line", color: "#0F172A" }}>
+            <div
+              style={{
+                marginTop: "4px",
+                fontWeight: 700,
+                fontSize: "11px",
+                whiteSpace: "pre-line",
+                color: "#0F172A",
+              }}
+            >
               {contractor}
             </div>
           </div>
@@ -445,7 +670,15 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
             <div style={{ fontSize: "8.5px", fontWeight: 800, color: "#334155", letterSpacing: "0.06em" }}>
               ZAMAWIAJĄCY / INWESTOR (ODBIERAJĄCY)
             </div>
-            <div style={{ marginTop: "4px", fontWeight: 700, fontSize: "11px", whiteSpace: "pre-line", color: "#0F172A" }}>
+            <div
+              style={{
+                marginTop: "4px",
+                fontWeight: 700,
+                fontSize: "11px",
+                whiteSpace: "pre-line",
+                color: "#0F172A",
+              }}
+            >
               {client}
             </div>
           </div>
@@ -453,7 +686,16 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
 
         {/* § 1 Scope */}
         <div style={{ marginBottom: "16px" }}>
-          <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#0F172A", marginBottom: "5px", borderBottom: "1px solid #E2E8F0", paddingBottom: "3px" }}>
+          <div
+            style={{
+              fontSize: "11.5px",
+              fontWeight: 800,
+              color: "#0F172A",
+              marginBottom: "5px",
+              borderBottom: "1px solid #E2E8F0",
+              paddingBottom: "3px",
+            }}
+          >
             § 1. Przedmiot i zakres odebranych prac
           </div>
           <div
@@ -472,13 +714,38 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
 
         {/* § 2 Acceptance & Legal Warranty Table */}
         <div style={{ marginBottom: "16px" }}>
-          <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#0F172A", marginBottom: "5px", borderBottom: "1px solid #E2E8F0", paddingBottom: "3px" }}>
+          <div
+            style={{
+              fontSize: "11.5px",
+              fontWeight: 800,
+              color: "#0F172A",
+              marginBottom: "5px",
+              borderBottom: "1px solid #E2E8F0",
+              paddingBottom: "3px",
+            }}
+          >
             § 2. Ustalenia odbiorowe, gwarancja umowna i rękojmia ustawowa
           </div>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "10.5px", border: "1px solid #E2E8F0", fontVariantNumeric: "tabular-nums" }}>
+          <table
+            style={{
+              width: "100%",
+              borderCollapse: "collapse",
+              fontSize: "10.5px",
+              border: "1px solid #E2E8F0",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
             <tbody>
               <tr style={{ borderBottom: "1px solid #E2E8F0" }}>
-                <td style={{ padding: "7px 10px", width: "34%", backgroundColor: "#F8FAFC", fontWeight: 700, color: "#475569" }}>
+                <td
+                  style={{
+                    padding: "7px 10px",
+                    width: "34%",
+                    backgroundColor: "#F8FAFC",
+                    fontWeight: 700,
+                    color: "#475569",
+                  }}
+                >
                   Wynik odbioru:
                 </td>
                 <td
@@ -536,7 +803,16 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
 
         {/* § 3 Remarks, Checklist & Photos */}
         <div>
-          <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#0F172A", marginBottom: "5px", borderBottom: "1px solid #E2E8F0", paddingBottom: "3px" }}>
+          <div
+            style={{
+              fontSize: "11.5px",
+              fontWeight: 800,
+              color: "#0F172A",
+              marginBottom: "5px",
+              borderBottom: "1px solid #E2E8F0",
+              paddingBottom: "3px",
+            }}
+          >
             § 3. Uwagi komisji, lista usterek i kontrola techniczna
           </div>
           <div
@@ -553,8 +829,17 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
 
           {checklist.length > 0 && (
             <div style={{ marginTop: "10px", breakInside: "avoid" }}>
-              <div style={{ fontSize: "10px", fontWeight: 800, color: "#334155", marginBottom: "4px", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                Checklista odbioru technicznego ({checklist.filter((c) => c.checked).length}/{checklist.length})
+              <div
+                style={{
+                  fontSize: "10px",
+                  fontWeight: 800,
+                  color: "#334155",
+                  marginBottom: "4px",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.04em",
+                }}
+              >
+                Checklista odbioru technicznego ({checkedCount}/{checklist.length})
               </div>
               <div
                 style={{
@@ -580,9 +865,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
                     >
                       {item.checked ? "☑" : "☐"}
                     </span>
-                    <span style={{ color: item.checked ? "#0F172A" : "#64748B" }}>
-                      {item.label}
-                    </span>
+                    <span style={{ color: item.checked ? "#0F172A" : "#64748B" }}>{item.label}</span>
                   </div>
                 ))}
               </div>
@@ -591,8 +874,18 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
 
           {photos.length > 0 && (
             <div style={{ marginTop: "10px", breakInside: "avoid" }}>
-              <div style={{ fontSize: "10px", fontWeight: 800, color: "#334155", marginBottom: "5px", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                Dokumentacja fotograficzna ({photos.length} {photos.length === 1 ? "zdjęcie" : "zdjęcia"})
+              <div
+                style={{
+                  fontSize: "10px",
+                  fontWeight: 800,
+                  color: "#334155",
+                  marginBottom: "5px",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.04em",
+                }}
+              >
+                Dokumentacja fotograficzna ({photos.length}{" "}
+                {photos.length === 1 ? "zdjęcie" : "zdjęcia"})
               </div>
               <div
                 style={{
@@ -638,7 +931,10 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
 
           {/* § 4 Legal Closing Clause */}
           <div style={{ marginTop: "12px", fontSize: "9.5px", color: "#475569", lineHeight: 1.45 }}>
-            <strong>§ 4. Postanowienia końcowe:</strong> Protokół sporządzono w dwóch jednobrzmiących egzemplarzach, po jednym dla każdej ze stron. Podpisany protokół stanowi {typeMeta.legalBasis}. W sprawach nieuregulowanych zastosowanie mają przepisy Kodeksu cywilnego (art. 627–658 oraz art. 556–581 KC).
+            <strong>§ 4. Postanowienia końcowe:</strong> Protokół sporządzono w dwóch
+            jednobrzmiących egzemplarzach, po jednym dla każdej ze stron. Podpisany protokół stanowi{" "}
+            {typeMeta.legalBasis}. W sprawach nieuregulowanych zastosowanie mają przepisy Kodeksu
+            cywilnego (art. 627–658 oraz art. 556–581 KC).
           </div>
         </div>
       </div>
@@ -693,7 +989,9 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
             color: "#94A3B8",
           }}
         >
-          <span>Protokół nr {protocolNo} · Data odbioru: {date}</span>
+          <span>
+            Protokół nr {protocolNo} · Data odbioru: {date}
+          </span>
           <span>Strona 1 z 1</span>
         </div>
       </div>
@@ -701,121 +999,60 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
   );
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 pb-28 sm:px-8 lg:pb-12">
-      {/* Header */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
+    <div className="mx-auto max-w-[1440px] px-3 pt-4 pb-28 sm:px-6 lg:px-8 lg:pb-12">
+      {/* Studio Header */}
+      <header className="no-print mb-5 flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-3 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] shadow-xs hover:bg-slate-50 hover:text-slate-950"
+            aria-label="Wróć"
+            className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/14 bg-white text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FAF8F4] cursor-pointer"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#A94D0E]">
               Budowa · Remont · Usługi B2B
             </div>
-            <h1 className="mt-0.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
-              Protokół Odbioru Prac → PDF / JPG
+            <h1 className="mt-0.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#20252B]">
+              Protokół Odbioru Prac
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-[#9CA6B8]">
-              Kompletny protokół zdawczo-odbiorczy z okresem gwarancji, załącznikami i podglądem A4 na żywo.
-            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#626C7A]">
+              <span className="font-semibold text-[#20252B] tabular-nums">{protocolNo}</span>
+              <span aria-hidden="true" className="hidden sm:inline">
+                ·
+              </span>
+              <SaveStatusIndicator status={saveStatus} />
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setStampModalOpen(true)}
-            className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50 dark:hover:bg-white/[0.06] cursor-pointer"
-          >
-            <Stamp className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
-            <span>{stampDataUrl ? "Zmień pieczątkę" : "Pieczątka PNG"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleSaveToDesk}
-            className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300 dark:border-[#E4AB52]/40 bg-amber-50 dark:bg-[#DFB36B]/15 px-3.5 py-2 text-xs font-bold text-amber-950 dark:text-[#F5DCAB] hover:border-amber-400 hover:bg-amber-100 transition-colors cursor-pointer"
-          >
-            {savedNotice ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-700" />
-                <span>Zapisano!</span>
-              </>
-            ) : (
-              <>
-                <Save className="h-3.5 w-3.5 text-amber-700 dark:text-[#E4AB52]" />
-                <span>{isDirty ? "Zapisz do Biurka •" : "Zapisz do Biurka"}</span>
-              </>
-            )}
-          </button>
-          <div className="inline-flex lg:hidden rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-1 shadow-xs">
-            <button
-              type="button"
-              onClick={() => setMobileView("edit")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                mobileView === "edit" ? "bg-slate-950 text-white" : "text-slate-600"
-              }`}
-            >
-              <Edit3 className="h-3.5 w-3.5" />
-              Edytuj
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileView("preview")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                mobileView === "preview" ? "bg-slate-950 text-white" : "text-slate-600"
-              }`}
-            >
-              <Eye className="h-3.5 w-3.5" />
-              Podgląd
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Drukuj
-          </button>
-          <button
-            type="button"
-            onClick={handleExportJPG}
-            disabled={exporting !== null}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50"
-          >
-            <ImageIcon className="h-4 w-4" />
-            {exporting === "jpg" ? "Eksport..." : "JPG"}
-          </button>
-          <button
-            type="button"
-            onClick={handleExportPDF}
-            disabled={exporting !== null}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-amber-600 to-orange-500 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:from-amber-700 hover:to-orange-600"
-          >
-            <Download className="h-4 w-4" />
-            {exporting === "pdf" ? "Generuję..." : "Pobierz PDF A4"}
-          </button>
-        </div>
-      </div>
+        <button
+          type="button"
+          onClick={() => setStampModalOpen(true)}
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#20252B]/14 bg-white px-3 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FAF8F4] cursor-pointer"
+        >
+          <Stamp className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
+          <span>{stampDataUrl ? "Zmień pieczątkę" : "Pieczątka PNG"}</span>
+        </button>
+      </header>
 
       {/* Protocol Type Switcher (Art. 647 / Art. 654 KC) */}
-      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-3">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#9CA6B8] mr-1">
+      <div className="no-print mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-[#20252B]/10 bg-white p-3 sm:px-4 shadow-[0_1px_2px_rgba(32,37,43,0.03)]">
+        <span className="mr-1 text-[11px] font-bold uppercase tracking-[0.06em] text-[#626C7A]">
           Rodzaj odbioru:
         </span>
         {(Object.keys(PROTOCOL_TYPE_META) as ProtocolType[]).map((key) => (
           <button
             key={key}
             type="button"
+            aria-pressed={protocolType === key}
             onClick={() => setProtocolType(key)}
-            className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+            className={`inline-flex min-h-[40px] items-center rounded-xl border px-3 text-xs font-semibold transition-colors cursor-pointer ${
               protocolType === key
-                ? "bg-slate-950 dark:bg-[#DFA44C] text-white dark:text-[#0B0D11]"
-                : "border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0D1118] text-slate-700 dark:text-[#C5CDD9] hover:border-amber-400"
+                ? "border-[#20252B] bg-[#20252B] text-white"
+                : "border-[#20252B]/12 bg-[#FAF8F4] text-[#20252B] hover:border-[#E98636]/70 hover:bg-[#FDF1E5]"
             }`}
           >
             {PROTOCOL_TYPE_META[key].label}
@@ -823,379 +1060,526 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
         ))}
       </div>
 
-      {/* Main Split Editor + Live Sticky A4 Preview */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+      {/* Main Split Editor + Sticky Live Drafting-Board Preview */}
+      <div className="no-print grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <div
           className={`lg:col-span-6 space-y-4 ${
             mobileView === "preview" ? "hidden lg:block" : "block"
           }`}
         >
-          <section className="card-3d rounded-2xl border border-slate-200/85 border-l-4 border-l-slate-900 bg-white p-5 space-y-4">
-            <h2 className="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
-              Dane nagłówkowe i strony odbioru
-            </h2>
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                  Numer protokołu
-                </label>
-                <input
-                  type="text"
-                  value={protocolNo}
-                  onChange={(e) => setProtocolNo(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                  Data odbioru
-                </label>
-                <input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                  Miejsce realizacji
-                </label>
-                <input
-                  type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                  Podstawa wykonania (nr umowy / zlecenia)
-                </label>
-                <input
-                  type="text"
-                  value={contractRef}
-                  onChange={(e) => setContractRef(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-            </div>
+          <OfferStepHeader
+            steps={protocolSteps}
+            openSections={openSections}
+            activeKey={activeStepKey}
+            onSelectStep={handleSelectStep}
+            onExpandAll={expandAll}
+            onCollapseAll={collapseAll}
+            ariaLabel="Etapy przygotowania protokołu odbioru"
+          />
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                  Wykonawca (firma / NIP)
-                </label>
-                <textarea
-                  rows={2}
-                  value={contractor}
-                  onChange={(e) => setContractor(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                  Zamawiający / Inwestor
-                </label>
-                <textarea
-                  rows={2}
-                  value={client}
-                  onChange={(e) => setClient(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-            </div>
-          </section>
-
-          <section className="card-3d rounded-2xl border border-slate-200/85 border-l-4 border-l-slate-900 bg-white p-5 space-y-4">
-            <h2 className="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
-              Zakres prac, wynik odbioru i gwarancja
-            </h2>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                Zakres odebranych robót / usług
-              </label>
-              <textarea
-                rows={4}
-                value={scope}
-                onChange={(e) => setScope(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                  Wynik odbioru
-                </label>
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-                >
-                  <option value="Bez zastrzeżeń i usterek">Bez zastrzeżeń i usterek</option>
-                  <option value="Z drobnymi uwagami do poprawy">Z drobnymi uwagami do poprawy</option>
-                  <option value="Odbiór warunkowy (termin poprawek)">Odbiór warunkowy</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                  Gwarancja / rękojmia
-                </label>
-                <select
-                  value={warrantyMonths}
-                  onChange={(e) => setWarrantyMonths(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-                >
-                  <option value="12 miesięcy">12 miesięcy</option>
-                  <option value="24 miesiące">24 miesiące (standard)</option>
-                  <option value="36 miesięcy">36 miesięcy</option>
-                  <option value="60 miesięcy">60 miesięcy</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                  Wartość prac (opcjonalnie)
-                </label>
-                <input
-                  type="text"
-                  value={settlementAmount}
-                  onChange={(e) => setSettlementAmount(e.target.value)}
-                  placeholder="np. 14 500,00 zł netto"
-                  className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {!isCleanAcceptance && (
-              <div className="rounded-xl border border-amber-200 dark:border-[#E4AB52]/35 bg-amber-50/60 dark:bg-[#DFB36B]/10 p-3">
-                <label className="mb-1 block text-xs font-bold text-amber-950 dark:text-[#F5DCAB]">
-                  Termin usunięcia usterek (art. 636 / 647 KC)
-                </label>
-                <input
-                  type="date"
-                  value={defectDeadline}
-                  onChange={(e) => setDefectDeadline(e.target.value)}
-                  className="w-full sm:w-64 rounded-xl border border-amber-300 dark:border-[#E4AB52]/40 bg-white dark:bg-[#141923] px-3 py-1.5 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-            )}
-
-            {/* Interactive Handover Checklist */}
-            <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#0D1118] p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-[#F4F5F7]">
-                  <CheckSquare className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
-                  Checklista odbioru technicznego ({checklist.filter((c) => c.checked).length}/{checklist.length})
-                </span>
-              </div>
-              <div className="space-y-1.5">
-                {checklist.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between gap-2 text-xs">
-                    <label className="inline-flex items-center gap-2 text-slate-700 dark:text-[#C5CDD9] cursor-pointer flex-1">
-                      <input
-                        type="checkbox"
-                        checked={item.checked}
-                        onChange={(e) =>
-                          setChecklist((prev) =>
-                            prev.map((c) =>
-                              c.id === item.id ? { ...c, checked: e.target.checked } : c
-                            )
-                          )
-                        }
-                        className="h-4 w-4 accent-amber-600 shrink-0"
-                      />
-                      <span className={item.checked ? "" : "line-through opacity-60"}>
-                        {item.label}
-                      </span>
-                    </label>
-                    <button
-                      type="button"
-                      aria-label="Usuń punkt checklisty"
-                      onClick={() =>
-                        setChecklist((prev) => prev.filter((c) => c.id !== item.id))
-                      }
-                      className="text-slate-400 hover:text-red-500 p-0.5 cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <div className="flex gap-1.5 pt-1">
-                <input
-                  type="text"
-                  value={newCheckLabel}
-                  onChange={(e) => setNewCheckLabel(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addChecklistItem();
-                    }
-                  }}
-                  placeholder="Dodaj własny punkt kontroli…"
-                  className="flex-1 rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={addChecklistItem}
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-900 dark:bg-[#DFA44C] px-2.5 py-1.5 text-[11px] font-bold text-white dark:text-[#0B0D11] cursor-pointer"
-                >
-                  <Plus className="h-3 w-3" />
-                  Dodaj
-                </button>
-              </div>
-            </div>
-
-            {/* Multi-photo documentation (up to 4 in 2x2 A4 grid) */}
-            <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/20 bg-slate-50/70 dark:bg-[#0D1118] p-3.5 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-700 dark:text-[#C5CDD9]">
-                  Dokumentacja zdjęciowa na A4 ({photos.length}/4 · siatka 2×2)
-                </span>
-                <div className="flex items-center gap-2">
+          {/* Step 1: Parties & Header */}
+          {renderSectionCard(
+            protocolSteps[0],
+            "Numer protokołu, data, miejsce realizacji, wykonawca oraz zamawiający",
+            <div className="space-y-3.5">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="proto-no" className="mb-1 block text-xs font-semibold text-[#4E5866]">
+                    Numer protokołu
+                  </label>
                   <input
-                    ref={photoInputRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={(e) => void handlePhotoUpload(e)}
-                    className="hidden"
+                    id="proto-no"
+                    type="text"
+                    value={protocolNo}
+                    onChange={(e) => setProtocolNo(e.target.value)}
+                    className={`${STUDIO_INPUT_CLS} font-semibold tabular-nums`}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="proto-date" className="mb-1 block text-xs font-semibold text-[#4E5866]">
+                    Data odbioru
+                  </label>
+                  <input
+                    id="proto-date"
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className={`${STUDIO_INPUT_CLS} tabular-nums`}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="proto-location" className="mb-1 block text-xs font-semibold text-[#4E5866]">
+                    Miejsce realizacji
+                  </label>
+                  <input
+                    id="proto-location"
+                    type="text"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    className={STUDIO_INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="proto-contract" className="mb-1 block text-xs font-semibold text-[#4E5866]">
+                    Podstawa wykonania (nr umowy / zlecenia)
+                  </label>
+                  <input
+                    id="proto-contract"
+                    type="text"
+                    value={contractRef}
+                    onChange={(e) => setContractRef(e.target.value)}
+                    className={STUDIO_INPUT_CLS}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="proto-contractor" className="mb-1 block text-xs font-semibold text-[#4E5866]">
+                    Wykonawca (firma / NIP)
+                  </label>
+                  <textarea
+                    id="proto-contractor"
+                    rows={3}
+                    value={contractor}
+                    onChange={(e) => setContractor(e.target.value)}
+                    className={`${STUDIO_INPUT_CLS} leading-relaxed`}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="proto-client" className="mb-1 block text-xs font-semibold text-[#4E5866]">
+                    Zamawiający / Inwestor
+                  </label>
+                  <textarea
+                    id="proto-client"
+                    rows={3}
+                    value={client}
+                    onChange={(e) => setClient(e.target.value)}
+                    className={`${STUDIO_INPUT_CLS} leading-relaxed`}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 2: Scope, Outcome & Warranty */}
+          {renderSectionCard(
+            protocolSteps[1],
+            "Zakres prac, wynik odbioru, termin poprawek, gwarancja i przekazane dokumenty",
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="proto-scope" className="mb-1 block text-xs font-semibold text-[#4E5866]">
+                  Zakres odebranych robót / usług
+                </label>
+                <textarea
+                  id="proto-scope"
+                  rows={4}
+                  value={scope}
+                  onChange={(e) => setScope(e.target.value)}
+                  className={`${STUDIO_INPUT_CLS} leading-relaxed`}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                <div>
+                  <label htmlFor="proto-status" className="mb-1 block text-xs font-semibold text-[#4E5866]">
+                    Wynik odbioru
+                  </label>
+                  <select
+                    id="proto-status"
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                    className={STUDIO_INPUT_CLS}
+                  >
+                    <option value="Bez zastrzeżeń i usterek">Bez zastrzeżeń i usterek</option>
+                    <option value="Z drobnymi uwagami do poprawy">Z drobnymi uwagami do poprawy</option>
+                    <option value="Odbiór warunkowy (termin poprawek)">Odbiór warunkowy</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="proto-warranty" className="mb-1 block text-xs font-semibold text-[#4E5866]">
+                    Gwarancja / rękojmia
+                  </label>
+                  <select
+                    id="proto-warranty"
+                    value={warrantyMonths}
+                    onChange={(e) => setWarrantyMonths(e.target.value)}
+                    className={STUDIO_INPUT_CLS}
+                  >
+                    <option value="12 miesięcy">12 miesięcy</option>
+                    <option value="24 miesiące">24 miesiące (standard)</option>
+                    <option value="36 miesięcy">36 miesięcy</option>
+                    <option value="60 miesięcy">60 miesięcy</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="proto-amount" className="mb-1 block text-xs font-semibold text-[#4E5866]">
+                    Wartość prac (opcjonalnie)
+                  </label>
+                  <input
+                    id="proto-amount"
+                    type="text"
+                    value={settlementAmount}
+                    onChange={(e) => setSettlementAmount(e.target.value)}
+                    placeholder="np. 14 500,00 zł netto"
+                    className={STUDIO_INPUT_CLS}
+                  />
+                </div>
+              </div>
+
+              {!isCleanAcceptance && (
+                <div className="rounded-xl border border-[#E98636]/45 bg-[#FDF1E5] p-3">
+                  <label
+                    htmlFor="proto-deadline"
+                    className="mb-1 block text-xs font-bold text-[#A94D0E]"
+                  >
+                    Termin usunięcia usterek (art. 636 / 647 KC)
+                  </label>
+                  <input
+                    id="proto-deadline"
+                    type="date"
+                    value={defectDeadline}
+                    onChange={(e) => setDefectDeadline(e.target.value)}
+                    className={`${STUDIO_INPUT_CLS} sm:w-64 border-[#E98636]/55 tabular-nums`}
+                  />
+                </div>
+              )}
+
+              <div>
+                <div className="mb-1.5 text-xs font-semibold text-[#4E5866]">
+                  Przekazane wraz z pracami:
+                </div>
+                <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-[#20252B]">
+                  <label className="inline-flex min-h-[32px] items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={handoverDocs}
+                      onChange={(e) => setHandoverDocs(e.target.checked)}
+                      className="h-4 w-4 accent-[#E98636]"
+                    />
+                    Dokumentacja / instrukcje
+                  </label>
+                  <label className="inline-flex min-h-[32px] items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={handoverWarrantyCard}
+                      onChange={(e) => setHandoverWarrantyCard(e.target.checked)}
+                      className="h-4 w-4 accent-[#E98636]"
+                    />
+                    Karta gwarancyjna / atesty
+                  </label>
+                  <label className="inline-flex min-h-[32px] items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={handoverKeys}
+                      onChange={(e) => setHandoverKeys(e.target.checked)}
+                      className="h-4 w-4 accent-[#E98636]"
+                    />
+                    Komplet kluczy / pilotów
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 3: Checklist, Photos & Remarks */}
+          {renderSectionCard(
+            protocolSteps[2],
+            "Checklista techniczna, dokumentacja zdjęciowa (siatka 2×2) i uwagi końcowe",
+            <div className="space-y-4">
+              {/* Honest session-only persistence notice */}
+              <div className="flex items-start gap-2 rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] px-3 py-2.5 text-[11px] leading-relaxed text-[#4E5866]">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A94D0E]" aria-hidden="true" />
+                <p>
+                  Szkic lokalny zapisuje pola tekstowe i ustawienia protokołu.{" "}
+                  <strong className="text-[#20252B]">
+                    Checklista, zdjęcia oraz pieczątka PNG
+                  </strong>{" "}
+                  dotyczą bieżącej sesji i trafiają do pobieranego pliku PDF/JPG.
+                </p>
+              </div>
+
+              {/* Interactive Handover Checklist */}
+              <div className="rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#20252B] tabular-nums">
+                    <CheckSquare className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
+                    Checklista odbioru technicznego ({checkedCount}/{checklist.length})
+                  </span>
+                </div>
+
+                {checklist.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-[#20252B]/16 bg-white px-3 py-3 text-center text-[11px] text-[#626C7A]">
+                    Lista jest pusta — dodaj poniżej własne punkty kontroli technicznej.
+                  </p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {checklist.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between gap-2 text-xs">
+                        <label className="inline-flex min-h-[30px] flex-1 items-center gap-2 text-[#20252B] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={item.checked}
+                            onChange={(e) =>
+                              setChecklist((prev) =>
+                                prev.map((c) =>
+                                  c.id === item.id ? { ...c, checked: e.target.checked } : c
+                                )
+                              )
+                            }
+                            className="h-4 w-4 shrink-0 accent-[#E98636]"
+                          />
+                          <span className={item.checked ? "" : "line-through opacity-55"}>
+                            {item.label}
+                          </span>
+                        </label>
+                        <button
+                          type="button"
+                          aria-label={`Usuń punkt checklisty: ${item.label}`}
+                          onClick={() =>
+                            setChecklist((prev) => prev.filter((c) => c.id !== item.id))
+                          }
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#626C7A] hover:bg-white hover:text-[#9A2C22] cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex gap-1.5 pt-1">
+                  <input
+                    type="text"
+                    value={newCheckLabel}
+                    onChange={(e) => setNewCheckLabel(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addChecklistItem();
+                      }
+                    }}
+                    placeholder="Dodaj własny punkt kontroli…"
+                    aria-label="Nowy punkt checklisty"
+                    className="flex-1 min-w-0 rounded-lg border border-[#20252B]/14 bg-white px-2.5 py-2 text-xs text-[#20252B] placeholder:text-[#626C7A]/75 focus:border-[#E98636] focus:outline-none"
                   />
                   <button
                     type="button"
-                    disabled={photos.length >= 4}
-                    onClick={() => photoInputRef.current?.click()}
-                    className="inline-flex items-center gap-1 rounded-lg bg-slate-900 dark:bg-[#DFA44C] px-2.5 py-1 text-[11px] font-bold text-white dark:text-[#0B0D11] disabled:opacity-40 cursor-pointer"
+                    onClick={addChecklistItem}
+                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-[#20252B] px-3 text-xs font-bold text-white hover:bg-[#2E353E] cursor-pointer"
                   >
-                    <ImageIcon className="h-3 w-3" />
-                    Dodaj zdjęcie ({photos.length}/4)
+                    <Plus className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+                    <span>Dodaj</span>
                   </button>
-                  {stampDataUrl && (
+                </div>
+              </div>
+
+              {/* Multi-photo documentation (up to 4 in 2x2 A4 grid) */}
+              <div className="rounded-xl border border-dashed border-[#20252B]/22 bg-[#FAF8F4] p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#20252B] tabular-nums">
+                    Dokumentacja zdjęciowa na A4 ({photos.length}/4 · siatka 2×2)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={photoInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={(e) => void handlePhotoUpload(e)}
+                      className="hidden"
+                    />
                     <button
                       type="button"
-                      onClick={() => setStampDataUrl(null)}
-                      className="text-[11px] font-semibold text-red-600 dark:text-red-400 hover:underline cursor-pointer"
+                      disabled={photos.length >= 4}
+                      onClick={() => photoInputRef.current?.click()}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#20252B] px-3 text-[11px] font-bold text-white hover:bg-[#2E353E] disabled:opacity-40 cursor-pointer"
                     >
-                      Usuń pieczątkę
+                      <ImageIcon className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+                      <span>Dodaj zdjęcie ({photos.length}/4)</span>
                     </button>
-                  )}
-                </div>
-              </div>
-              {photos.length > 0 && (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {photos.map((photo, idx) => (
-                    <div
-                      key={photo.id}
-                      className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-1.5"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={photo.dataUrl}
-                        alt={photo.caption}
-                        className="h-10 w-12 shrink-0 rounded object-cover"
-                      />
-                      <input
-                        type="text"
-                        value={photo.caption}
-                        onChange={(e) =>
-                          setPhotos((prev) =>
-                            prev.map((p) =>
-                              p.id === photo.id ? { ...p, caption: e.target.value } : p
-                            )
-                          )
-                        }
-                        placeholder={`Podpis zdjęcia ${idx + 1}…`}
-                        className="min-w-0 flex-1 rounded border border-slate-200 dark:border-white/10 bg-transparent px-2 py-1 text-[11px] text-slate-900 dark:text-[#F4F5F7]"
-                      />
+                    {stampDataUrl && (
                       <button
                         type="button"
-                        aria-label="Usuń zdjęcie"
-                        onClick={() =>
-                          setPhotos((prev) => prev.filter((p) => p.id !== photo.id))
-                        }
-                        className="text-slate-400 hover:text-red-500 p-1 cursor-pointer"
+                        onClick={() => setStampDataUrl(null)}
+                        className="text-[11px] font-semibold text-[#9A2C22] hover:underline cursor-pointer"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        Usuń pieczątkę
                       </button>
-                    </div>
-                  ))}
+                    )}
+                  </div>
                 </div>
-              )}
-            </div>
+                {photos.length > 0 && (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {photos.map((photo, idx) => (
+                      <div
+                        key={photo.id}
+                        className="flex items-center gap-2 rounded-lg border border-[#20252B]/12 bg-white p-1.5"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photo.dataUrl}
+                          alt={photo.caption}
+                          className="h-10 w-12 shrink-0 rounded object-cover"
+                        />
+                        <input
+                          type="text"
+                          value={photo.caption}
+                          onChange={(e) =>
+                            setPhotos((prev) =>
+                              prev.map((p) =>
+                                p.id === photo.id ? { ...p, caption: e.target.value } : p
+                              )
+                            )
+                          }
+                          placeholder={`Podpis zdjęcia ${idx + 1}…`}
+                          className="min-w-0 flex-1 rounded border border-[#20252B]/12 bg-transparent px-2 py-1 text-[11px] text-[#20252B]"
+                        />
+                        <button
+                          type="button"
+                          aria-label={`Usuń zdjęcie ${idx + 1}`}
+                          onClick={() =>
+                            setPhotos((prev) => prev.filter((p) => p.id !== photo.id))
+                          }
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#626C7A] hover:text-[#9A2C22] cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                Przekazane wraz z pracami:
-              </label>
-              <div className="flex flex-wrap gap-4 text-xs font-medium text-slate-700 dark:text-[#C5CDD9]">
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={handoverDocs}
-                    onChange={(e) => setHandoverDocs(e.target.checked)}
-                    className="h-4 w-4 accent-amber-600"
-                  />
-                  Dokumentacja / instrukcje
+              <div>
+                <label htmlFor="proto-remarks" className="mb-1 block text-xs font-semibold text-[#4E5866]">
+                  Uwagi / Lista usterek i termin usunięcia
                 </label>
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={handoverWarrantyCard}
-                    onChange={(e) => setHandoverWarrantyCard(e.target.checked)}
-                    className="h-4 w-4 accent-amber-600"
-                  />
-                  Karta gwarancyjna / atesty
-                </label>
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={handoverKeys}
-                    onChange={(e) => setHandoverKeys(e.target.checked)}
-                    className="h-4 w-4 accent-amber-600"
-                  />
-                  Komplet kluczy / pilotów
-                </label>
+                <textarea
+                  id="proto-remarks"
+                  rows={3}
+                  value={remarks}
+                  onChange={(e) => setRemarks(e.target.value)}
+                  className={`${STUDIO_INPUT_CLS} leading-relaxed`}
+                />
               </div>
             </div>
+          )}
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                Uwagi / Lista usterek i termin usunięcia
-              </label>
-              <textarea
-                rows={2}
-                value={remarks}
-                onChange={(e) => setRemarks(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
-              />
-            </div>
-          </section>
-
-          <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200/80 dark:border-emerald-500/25 bg-emerald-50/60 dark:bg-emerald-950/30 p-4 text-xs text-slate-700 dark:text-[#C5CDD9]">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          {/* Soft Sage Legal Note */}
+          <div className="flex items-start gap-2.5 rounded-2xl border border-[#1F4E4A]/18 bg-[#DCE8E6]/45 p-4 text-xs text-[#1F4E4A]">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1F4E4A]" aria-hidden="true" />
             <p className="leading-relaxed">
               Podpisany protokół odbioru końcowego (art. 647 KC) stanowi podstawę do wystawienia
-              faktury końcowej i wyznacza początek biegu dobrowolnej gwarancji wykonawcy (niezależnej od ustawowej rękojmi — art. 556 / 568 § 1 / 638 KC: 2 lata dla dzieła/usługi, 5 lat dla wad nieruchomości).
+              faktury końcowej i wyznacza początek biegu dobrowolnej gwarancji wykonawcy
+              (niezależnej od ustawowej rękojmi — art. 556 / 568 § 1 / 638 KC: 2 lata dla
+              dzieła/usługi, 5 lat dla wad nieruchomości).
             </p>
           </div>
         </div>
 
-        {/* Sticky Live Scaled A4 Preview */}
+        {/* Sticky Live Drafting-Board Preview */}
         <div
           className={`lg:col-span-6 lg:sticky lg:top-24 ${
             mobileView === "edit" ? "hidden lg:block" : "block"
           }`}
         >
-          <div className="mb-2 flex items-center justify-between text-xs text-slate-500 dark:text-[#9CA6B8]">
-            <span className="font-bold text-slate-700 dark:text-[#C5CDD9]">Podgląd dokumentu A4 na żywo</span>
-            <span className="tabular-nums">Format 210 × 297 mm</span>
-          </div>
-          <div className="rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-100/70 dark:bg-[#141923] p-2 sm:p-3">
+          <DocumentPreviewPanel
+            title="Podgląd protokołu A4 na żywo"
+            subtitle="Format 210 × 297 mm"
+            metrics={[
+              {
+                label: "Checklista",
+                value: `${checkedCount}/${checklist.length}`,
+                highlight: checklist.length > 0 && checkedCount === checklist.length,
+              },
+              {
+                label: "Zdjęcia",
+                value: `${photos.length}/4`,
+              },
+              {
+                label: "Gwarancja",
+                value: warrantyMonths,
+              },
+            ]}
+            onExpand={() => setFullscreenOpen(true)}
+            expandLabel="Podgląd A4"
+          >
             <ScaledA4Preview>{renderProtocolSheet()}</ScaledA4Preview>
-          </div>
+          </DocumentPreviewPanel>
         </div>
       </div>
+
+      {/* Desktop Sticky Action Bar */}
+      <DocumentActionBar
+        totalLabel="Checklista"
+        totalValue={`${checkedCount}/${checklist.length}`}
+        saveStatus={saveStatus}
+        savedJustNow={savedNotice}
+        onSave={handleSaveToDesk}
+        onPreview={() => setFullscreenOpen(true)}
+        onPrint={() => window.print()}
+        onDownloadPdf={handleExportPDF}
+        exporting={exporting}
+        moreItems={moreActionItems}
+        primaryLabel="Pobierz PDF A4"
+      />
+
+      {/* Mobile Thumb-Zone Bottom Bar */}
+      <MobileGeneratorBar
+        activeMode={mobileView === "edit" ? "form" : "preview"}
+        onSelectForm={() => setMobileView("edit")}
+        onSelectPreview={() => setMobileView("preview")}
+        onDownloadPdf={handleExportPDF}
+        downloading={exporting !== null}
+        totalLabel={`${checkedCount}/${checklist.length} pkt`}
+      />
+
+      {/* Fullscreen A4 Preview Modal */}
+      {fullscreenOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Pełny podgląd protokołu ${protocolNo}`}
+          className="no-print fixed inset-0 z-50 flex flex-col bg-[#20252B]/75 backdrop-blur-xs"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setFullscreenOpen(false);
+          }}
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#20252B] px-4 py-3 text-white">
+            <span className="truncate text-sm font-bold">Protokół {protocolNo}</span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleExportPDF}
+                disabled={exporting !== null}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#E98636] px-3 text-xs font-bold text-[#20252B] hover:bg-[#f0954b] cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Pobierz PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFullscreenOpen(false)}
+                aria-label="Zamknij podgląd A4"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          <div
+            className="flex-1 overflow-auto p-4 sm:p-8"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setFullscreenOpen(false);
+            }}
+          >
+            <div className="mx-auto max-w-[820px] rounded-xl bg-[#ECE7DF] p-3 sm:p-5 shadow-2xl">
+              <ScaledA4Preview>{renderProtocolSheet()}</ScaledA4Preview>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Off-screen 1:1 A4 export */}
       <div
@@ -1204,16 +1588,6 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
       >
         {renderProtocolSheet(exportRef)}
       </div>
-
-      <MobileA4PreviewSheet
-        triggerLabel="Podgląd A4"
-        title="Protokół odbioru"
-        onDownloadPdf={handleExportPDF}
-        onDownloadJpg={handleExportJPG}
-        busy={exporting}
-      >
-        {renderProtocolSheet()}
-      </MobileA4PreviewSheet>
 
       {stampModalOpen && (
         <StampCreatorModal
@@ -1225,7 +1599,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
       )}
 
       <SaveToast
-        message={saveError || (savedNotice ? "Protokół zapisany w Moim Biurku" : null)}
+        message={saveError || (savedNotice ? "Protokół zapisany lokalnie w Moim Biurku" : null)}
         variant={saveError ? "error" : "success"}
         actionLabel={saveError ? undefined : "Otwórz Biurko"}
         onAction={saveError ? undefined : () => router.push("/#moje-biurko")}

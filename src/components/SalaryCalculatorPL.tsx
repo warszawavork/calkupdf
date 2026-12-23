@@ -1,14 +1,16 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { ArrowLeft, BarChart3, Check, Download, Image as ImageIcon, Save, Wallet } from "lucide-react";
+import { ArrowLeft, BarChart3, Check, Download, Image as ImageIcon, Printer, Save, Wallet } from "lucide-react";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
 import {
   computePolishSalary,
   computeSalaryComparison2026,
   ContractType,
-  MIN_WAGE_PL_2026,
 } from "@/lib/calcMath";
+import { getPayrollParamsByYear } from "@/lib/payrollParams";
+import { getWarsawYear } from "@/lib/warsawDate";
+import { formatCurrency } from "@/lib/formatters";
 import { saveCalcToDesk } from "@/lib/calcStorage";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 
@@ -30,9 +32,13 @@ export function SalaryCalculatorPL({ onBack }: SalaryCalculatorPLProps) {
   const [viewMode, setViewMode] = useState<"single" | "compare">("single");
   const [b2bRyczaltPct, setB2bRyczaltPct] = useState(12);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [payrollYear, setPayrollYear] = useState<number>(() => (getWarsawYear() >= 2027 ? 2027 : 2026));
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
   const exportRef = useRef<HTMLDivElement>(null);
 
+  const activeParams = getPayrollParamsByYear(payrollYear);
+  const minWage = activeParams.minWageGrossMonthly;
+  const minHourly = activeParams.minHourlyGross;
   const g = Math.max(0, Number(grossSalary) || 0);
   const res = computePolishSalary({
     contract,
@@ -114,14 +120,33 @@ export function SalaryCalculatorPL({ onBack }: SalaryCalculatorPLProps) {
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
-              Przepisy PL 2026 · Płaca min. {MIN_WAGE_PL_2026.toLocaleString("pl-PL")} zł · Zlecenie min. 31,40 zł/h
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
+              <span>
+                Przepisy PL {activeParams.year} ({activeParams.legalAct}) · Płaca min. {formatCurrency("PLN", minWage)} · Zlecenie min. {formatCurrency("PLN", minHourly)}/h
+              </span>
+              <span className="inline-flex items-center gap-1 normal-case">
+                {[2026, 2027].map((yr) => (
+                  <button
+                    key={yr}
+                    type="button"
+                    onClick={() => setPayrollYear(yr)}
+                    className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                      payrollYear === yr
+                        ? "bg-slate-900 text-white"
+                        : "border border-slate-200 bg-white text-slate-600 hover:border-amber-400"
+                    }`}
+                  >
+                    {yr}
+                  </button>
+                ))}
+              </span>
             </div>
             <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
-              Kalkulator Wynagrodzeń 2026 (Brutto → Netto)
+              Kalkulator Wynagrodzeń {activeParams.year} (Brutto → Netto)
             </h1>
             <p className="mt-1 text-sm text-slate-500 dark:text-[#9CA6B8]">
               UoP, zlecenie i dzieło — składki ZUS, zdrowotna 9%, PIT-2 (300 zł), II próg 32%, ulga do 26 lat i koszt pracodawcy.
+              {activeParams.provisionalFieldsNote ? ` ${activeParams.provisionalFieldsNote}` : ""}
             </p>
           </div>
         </div>
@@ -142,6 +167,15 @@ export function SalaryCalculatorPL({ onBack }: SalaryCalculatorPLProps) {
                 Zapisz w Biurku
               </>
             )}
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            title="Drukuj kalkulację przez przeglądarkę"
+            className="no-print inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50 cursor-pointer"
+          >
+            <Printer className="h-4 w-4" />
+            Drukuj
           </button>
           <button
             type="button"
@@ -365,29 +399,29 @@ export function SalaryCalculatorPL({ onBack }: SalaryCalculatorPLProps) {
               className="w-full rounded-xl border border-slate-300 dark:border-white/15 px-3 py-2.5 text-base font-extrabold text-slate-950 dark:text-[#F6F5F2] tabular-nums focus:border-amber-500 focus:outline-none"
             />
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {[MIN_WAGE_PL_2026, 6500, 8500, 12000, 15000].map((v) => (
+              {[minWage, 6500, 8500, 12000, 15000].map((v) => (
                 <button
                   key={v}
                   type="button"
                   onClick={() => setGrossSalary(v)}
                   className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-[#A7B1C2] hover:border-amber-500 hover:text-amber-700 tabular-nums"
                 >
-                  {v.toLocaleString("pl-PL")} zł
-                  {v === MIN_WAGE_PL_2026 ? " (min. 2026)" : ""}
+                  {formatCurrency("PLN", v, { alwaysTwoDecimals: false })}
+                  {v === minWage ? ` (min. ${activeParams.year})` : ""}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="space-y-2.5 pt-2 text-xs text-slate-700 dark:text-[#C5CDD9]">
-            {contract === "uop" && g > 0 && g < MIN_WAGE_PL_2026 && (
+            {contract === "uop" && g > 0 && g < minWage && (
               <div className="rounded-xl border border-amber-200 dark:border-[#E4AB52]/30 bg-amber-50 dark:bg-[#DFB36B]/15 px-3 py-2 text-[11px] text-amber-900 dark:text-[#F2D59B]">
-                Kwota poniżej płacy minimalnej 2026 ({MIN_WAGE_PL_2026.toLocaleString("pl-PL")} zł brutto dla pełnego etatu). Dla niepełnego etatu obliczenie ma charakter poglądowy.
+                Kwota poniżej płacy minimalnej {activeParams.year} ({formatCurrency("PLN", minWage)} brutto dla pełnego etatu, {activeParams.legalAct}). Dla niepełnego etatu obliczenie ma charakter poglądowy.
               </div>
             )}
             {contract === "zlecenie" && (
               <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-3 py-2 text-[11px] text-slate-600 dark:text-[#A7B1C2]">
-                Minimalna stawka godzinowa w 2026 r. wynosi <strong>31,40 zł brutto/h</strong> (wymagane potwierdzanie liczby godzin — art. 8a–8b).
+                Minimalna stawka godzinowa w {activeParams.year} r. wynosi <strong>{formatCurrency("PLN", minHourly)}/h brutto</strong> ({activeParams.legalAct}, wymagane potwierdzanie liczby godzin — art. 8a–8b).
               </div>
             )}
             {contract !== "dzielo" && (

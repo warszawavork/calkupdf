@@ -1,0 +1,1013 @@
+# CALCUPDF.COM – MASTER SECURITY PATCH P0-05
+# DURABLE TELEGRAM WEBHOOK IDEMPOTENCY
+## Trwała ochrona przed duplikatami, powtarzaniem aktualizacji Telegram i wielokrotnym wysyłaniem e-maili
+
+==================================================
+ROLA I ODPOWIEDZIALNOŚĆ
+==================================================
+
+Pracujesz jako zespół doświadczonych specjalistów:
+
+- Principal Software Architect;
+- Senior Cloudflare Workers Engineer;
+- Senior Durable Objects / SQLite Engineer;
+- Senior Backend Developer;
+- Senior Distributed Systems Engineer;
+- Application Security Engineer;
+- Senior QA Automation Engineer.
+
+Projekt: CalcuPDF.com
+
+Twoim zadaniem jest przeprowadzenie kompleksowej analizy, a następnie implementacja trwałego mechanizmu idempotencji dla Telegram Webhook.
+
+Pracujesz na istniejącym, działającym projekcie.
+
+Nie tworzysz nowej aplikacji.
+
+Nie zmieniasz stosu technologicznego bez konieczności.
+
+==================================================
+1. AKTUALNA ARCHITEKTURA PROJEKTU
+==================================================
+
+Projekt korzysta z:
+
+- Next.js 16.5.3;
+- React 19;
+- TypeScript strict;
+- Cloudflare Workers;
+- Wrangler 4;
+- @opennextjs/cloudflare;
+- Cloudflare Email Worker;
+- Telegram Bot API;
+- Resend API;
+- Firebase Authentication;
+- Firestore.
+
+Istniejące pliki istotne dla zadania:
+
+- src/app/api/telegram-webhook/route.ts
+- src/lib/telegramWebhookHandler.ts
+- src/lib/telegramSecurity.ts
+- src/lib/adminTestAiKeyHandler.ts
+- src/components/AdminAiKeysTab.tsx
+- src/lib/apiSecurity.ts
+- cloudflare-email-worker/email-to-telegram.js
+- wrangler.jsonc
+- open-next.config.ts
+- package.json
+
+Najpierw zweryfikuj, czy wszystkie te pliki nadal istnieją i czy ich zawartość odpowiada wcześniejszym raportom.
+
+Nie zakładaj, że projekt nie został zmieniony od ostatniego audytu.
+
+==================================================
+2. HISTORIA DOTYCHCZASOWYCH ZABEZPIECZEŃ
+==================================================
+
+W projekcie zakończono następujące zakresy:
+
+P0-01 – Administrator:
+- serwerowa weryfikacja Firebase ID Token;
+- autoryzacja administratora;
+- ochrona endpointu testowania AI;
+- blokada niebezpiecznego custom provider i SSRF;
+- usunięcie sekretów testowych z localStorage.
+
+P0-02 – Telegram:
+- obowiązkowy TELEGRAM_WEBHOOK_SECRET;
+- FAIL CLOSED;
+- weryfikacja podpisu webhooka;
+- stałoczasowe porównanie sekretu;
+- sprawdzanie Telegram Chat ID;
+- sprawdzanie uprawnionego nadawcy;
+- ochrona odpowiedzi na e-maile klientów;
+- walidacja adresów e-mail;
+- escapowanie HTML;
+- ograniczenie wielkości żądania;
+- interfejs UpdateIdStore.
+
+P0-03 – Firestore:
+- zamknięcie publicznego zapisu Tally;
+- dedykowane konto techniczne;
+- zabezpieczenie Firestore Security Rules.
+
+P0-04 – Backup:
+- jawna allowlista danych;
+- wykluczenie sekretów;
+- czyszczenie starych kluczy;
+- AES-256-GCM;
+- PBKDF2;
+- AAD;
+- bezpieczny import i eksport;
+- rollback danych.
+
+Nie cofaj żadnej z tych poprawek.
+
+Nie usuwaj istniejących testów.
+
+Nie osłabiaj żadnej reguły bezpieczeństwa.
+
+==================================================
+3. CEL BIZNESOWY
+==================================================
+
+Obecny Telegram Webhook obsługuje odpowiedzi administratora na wiadomości klientów.
+
+Przepływ:
+
+1. Klient wysyła wiadomość przez formularz CalcuPDF lub e-mail.
+2. Powiadomienie trafia na Telegram administratora.
+3. Administrator używa funkcji Reply.
+4. CalcuPDF rozpoznaje oryginalne powiadomienie.
+5. Odpowiedź jest wysyłana do klienta przez Resend.
+
+Problem:
+
+Telegram może ponownie dostarczyć identyczną aktualizację.
+
+Może również wystąpić awaria pomiędzy wysłaniem e-maila przez Resend i zapisaniem informacji o sukcesie w aplikacji.
+
+W rezultacie klient może otrzymać kilka identycznych wiadomości.
+
+Naszym celem jest trwałe zapamiętywanie stanu każdej operacji i uniemożliwienie niekontrolowanego ponownego wysłania.
+
+Priorytetem jest:
+- bezpieczeństwo;
+- brak duplikatów;
+- trwałość informacji;
+- poprawna obsługa awarii;
+- brak utraty danych;
+- brak przechowywania PII w systemie idempotencji.
+
+Nie obiecuj absolutnej gwarancji exactly-once, ponieważ wysyłka do zewnętrznego dostawcy i zapis stanu są oddzielnymi operacjami.
+
+Zastosuj mechanizmy, które rzeczywiście ograniczają ryzyko w granicach możliwości Telegram i Resend.
+
+==================================================
+4. ETAP PIERWSZY – AUDYT READ-ONLY
+==================================================
+
+Przed zmianami wykonaj dokładną analizę:
+
+A. Aktualny UpdateIdStore:
+- implementacja has();
+- implementacja mark();
+- wszystkie miejsca użycia;
+- obsługiwane typy aktualizacji;
+- aktualny sposób rozpoznawania duplikatów.
+
+B. Telegram Webhook:
+- weryfikacja secret token;
+- walidacja JSON;
+- identyfikacja update_id;
+- identyfikacja chat.id;
+- identyfikacja from.id;
+- kontrola odpowiedzi na wiadomość bota;
+- generowanie treści wiadomości e-mail.
+
+C. Resend:
+- dokładny sposób wywoływania API;
+- sposób przekazywania klucza API;
+- format request body;
+- obsługa HTTP 2xx;
+- obsługa HTTP 4xx;
+- obsługa HTTP 5xx;
+- timeout;
+- obsługa błędów sieciowych.
+
+D. Cloudflare:
+- wrangler.jsonc;
+- OpenNext;
+- worker entrypoint;
+- istniejące bindings;
+- obecne migracje Durable Objects, jeśli istnieją;
+- konfiguracja environments;
+- skrypty build i preview.
+
+E. Testy:
+- istniejący runner;
+- testy P0-01;
+- testy P0-02;
+- testy Resend;
+- możliwość lokalnego uruchomienia Durable Objects.
+
+Przedstaw krótkie podsumowanie architektury i przejdź do implementacji, jeżeli nie występuje nierozstrzygnięta przeszkoda bezpieczeństwa lub kompatybilności.
+
+Nie wykonuj deployu.
+
+==================================================
+5. WYBÓR ARCHITEKTURY DURABLE OBJECTS
+==================================================
+
+Preferowana technologia:
+
+Cloudflare Durable Objects z SQLite Storage.
+
+Aktualna dokumentacja:
+https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/
+
+Cloudflare zaleca SQLite-backed Durable Objects dla nowych namespace.
+
+W naszym przypadku ruch administracyjnych odpowiedzi e-mail jest niewielki.
+
+Preferuję początkowo jeden stabilny Durable Object dla deduplikacji odpowiedzi e-mail Telegrama.
+
+Przykładowa klasa:
+
+TelegramIdempotencyDO
+
+Przykładowy binding:
+
+TELEGRAM_IDEMPOTENCY
+
+Przykładowa deterministyczna nazwa obiektu:
+
+calcupdf-telegram-email-idempotency-v1
+
+Nie wdrażaj bez potrzeby 16 shardów.
+
+Nie komplikuj architektury przed poznaniem rzeczywistego obciążenia.
+
+Najpierw zastosuj prosty, trwały i transakcyjny mechanizm.
+
+Jeżeli analiza pokaże, że jeden Durable Object będzie stanowił rzeczywiste ograniczenie wydajności, przedstaw wariant shardingowania oraz jego konsekwencje dla deduplikacji i migracji.
+
+Nie wprowadzaj shardingowania tylko dla pozornego skalowania.
+
+==================================================
+6. INTEGRACJA Z ISTNIEJĄCYM OPENNEXT
+==================================================
+
+To krytyczny punkt.
+
+Projekt nie jest czystym Cloudflare Workerem. Działa poprzez Next.js i @opennextjs/cloudflare.
+
+Nie kopiuj przykładowego projektu Worker i nie przebudowuj istniejącego entrypointu.
+
+Przeanalizuj dokładną wersję zainstalowanego adaptera i aktualną dokumentację:
+
+https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/
+
+Ustal:
+
+1. Jak istniejący Worker eksportuje dodatkowe klasy.
+2. Jak poprawnie podpiąć Durable Object binding.
+3. Jak route handler Next.js pobiera binding środowiskowy.
+4. Jak działa dostęp do Cloudflare env w obecnej wersji OpenNext.
+5. Czy wymagane jest dodatkowe exportowanie klasy w entrypoincie.
+6. Jak działają skrypty build i preview.
+7. Jak wygenerować prawidłowe typy TypeScript.
+
+Preferuj oficjalny mechanizm dostępu do Cloudflare Runtime używany przez zainstalowaną wersję adaptera.
+
+Nie wymyślaj własnego globalnego obiektu env.
+
+Nie zakładaj, że process.env jest właściwym dostępem do bindingów Durable Objects.
+
+Nie edytuj ręcznie plików wygenerowanych w .open-next.
+
+Nie zmieniaj OpenNext na vinext.
+
+Nie wykonuj migracji frameworka.
+
+==================================================
+7. BEZPIECZNA KONFIGURACJA WRANGLER
+==================================================
+
+Przeanalizuj istniejący wrangler.jsonc.
+
+Cloudflare posiada obecnie dwa sposoby zarządzania cyklem życia Durable Objects:
+- starszy migrations;
+- nowszy exports.
+
+Nie wolno używać obu modeli równocześnie.
+
+Jeśli obecny Worker korzysta z migrations:
+- zachowaj dotychczasową historię;
+- dodaj nowy, unikalny wpis z new_sqlite_classes;
+- nie zmieniaj istniejących migracji.
+
+Jeżeli aktualny projekt korzysta już z exports:
+- dodaj nowy wpis klasy;
+- storage musi być sqlite;
+- zachowaj wszystkie istniejące klasy i deklaracje.
+
+Nie przepisuj istniejącego modelu konfiguracji bez potrzeby.
+
+Nie zmieniaj nazwy Workera.
+
+Nie usuwaj istniejących bindings.
+
+Nie zmieniaj compatibility_date bez uzasadnienia.
+
+Nie wykonuj żadnych migracji produkcyjnych.
+
+==================================================
+8. PROJEKT BAZY SQLITE
+==================================================
+
+Zaprojektuj minimalną tabelę:
+
+telegram_idempotency
+
+Preferowane pola:
+
+- update_id TEXT PRIMARY KEY;
+- operation TEXT;
+- status TEXT;
+- payload_fingerprint TEXT;
+- first_seen_at INTEGER;
+- first_attempt_at INTEGER;
+- updated_at INTEGER;
+- lease_until INTEGER;
+- retry_safe_until INTEGER;
+- attempt_count INTEGER;
+- resend_message_id TEXT NULL;
+- schema_version INTEGER.
+
+Dostosuj strukturę do potrzeb rzeczywistej implementacji.
+
+Nie przechowuj:
+- e-maila klienta;
+- imienia i nazwiska;
+- numeru telefonu;
+- adresu odbiorcy;
+- treści odpowiedzi;
+- oryginalnej treści formularza;
+- pełnego payloadu Telegrama;
+- Telegram Bot Token;
+- Telegram Secret Token;
+- Resend API Key.
+
+Trwały magazyn ma być możliwie wolny od danych osobowych.
+
+Do identyfikacji operacji używaj update_id i stałego typu operacji.
+
+Przed zapisem wykonuj ścisłą walidację.
+
+Nie stosuj dynamicznych nazw tabel ani kolumn pochodzących z request body.
+
+Wszystkie zapytania SQL muszą korzystać z bezpiecznego parametryzowania.
+
+==================================================
+9. BEZPIECZNY FINGERPRINT PAYLOADU
+==================================================
+
+Ważny problem:
+
+Jeżeli Telegram ponowi to samo update_id, ale payload Resend zostanie zbudowany inaczej, nie wolno potraktować go jako tej samej bezpiecznej operacji.
+
+Nie zapisuj jawnej treści e-maila tylko w celu porównania.
+
+Wprowadź deterministyczny fingerprint żądania Resend.
+
+Preferowane rozwiązanie:
+- przygotowanie kanonicznej reprezentacji payloadu;
+- uporządkowanie pól w stabilny sposób;
+- HMAC-SHA256 wyliczany kluczem pochodnym;
+- użycie HKDF-SHA256 do uzyskania osobnego klucza z TELEGRAM_WEBHOOK_SECRET;
+- zastosowanie stałego kontekstu domenowego, np. calcupdf/telegram-email-fingerprint/v1.
+
+Nie używaj surowego TELEGRAM_WEBHOOK_SECRET bezpośrednio jako klucza HMAC.
+
+Nie zapisuj treści payloadu.
+
+Nie zapisuj jego odbiorcy.
+
+Przechowuj wyłącznie fingerprint.
+
+Weryfikuj, czy nowe żądanie z tym samym update_id generuje identyczny fingerprint.
+
+Jeżeli fingerprint się różni:
+- nie wysyłaj e-maila;
+- oznacz operację jako MANUAL_REVIEW;
+- nie zmieniaj automatycznie klucza idempotencji.
+
+Nie generuj fingerprintu na podstawie zmiennego czasu lub losowych pól.
+
+==================================================
+10. STANY OPERACJI
+==================================================
+
+Zastosuj czytelną maszynę stanów:
+
+NEW:
+Aktualizacja nie została jeszcze przetworzona.
+
+PROCESSING:
+Operacja została zarezerwowana i aktualnie jest wykonywana.
+
+RESEND_ACCEPTED:
+Resend potwierdził przyjęcie żądania e-mail.
+
+RETRYABLE_UNCERTAIN:
+Wystąpił błąd przejściowy lub niejednoznaczny. Ponowienie jest możliwe tylko w bezpiecznym oknie Resend.
+
+FAILED_PERMANENT:
+Błąd niepodlegający automatycznemu ponowieniu.
+
+MANUAL_REVIEW:
+Nie można bezpiecznie stwierdzić, czy wysłano wiadomość, albo stwierdzono niezgodność fingerprintu.
+
+Ważne:
+
+RESEND_ACCEPTED oznacza zaakceptowanie żądania przez Resend, a nie potwierdzenie dostarczenia e-maila do skrzynki odbiorcy.
+
+Nie używaj nazw sugerujących większą gwarancję, niż faktycznie istnieje.
+
+Nie pozwalaj na dowolną zmianę statusu z poziomu niezaufanego request body.
+
+==================================================
+11. ATOMOWY MECHANIZM CLAIM
+==================================================
+
+Stwórz trwałą metodę:
+
+claimUpdate(updateId, operation, fingerprint)
+
+Operacja musi być atomowa.
+
+Scenariusz 1 – nowa aktualizacja:
+
+- brak rekordu;
+- atomowe utworzenie PROCESSING;
+- zapis fingerprintu;
+- zapis czasu pierwszej próby;
+- ustanowienie lease;
+- attempt_count = 1;
+- zwrócenie CLAIMED.
+
+Scenariusz 2 – RESEND_ACCEPTED:
+
+- brak wysyłki;
+- zwrócenie DUPLICATE_ACCEPTED;
+- odpowiedź HTTP 200.
+
+Scenariusz 3 – PROCESSING z aktywnym lease:
+
+- nie przejmuj operacji;
+- nie wywołuj Resend;
+- zwróć IN_PROGRESS;
+- webhook ma zwrócić nie-2xx, jeśli bezpieczny retry jest potrzebny.
+
+Scenariusz 4 – PROCESSING z wygasłym lease:
+
+- sprawdź retry_safe_until;
+- porównaj fingerprint;
+- jeśli fingerprint jest identyczny i okno jest aktywne, atomowo przejmij lease;
+- zachowaj ten sam klucz idempotencji;
+- zwiększ attempt_count.
+
+Scenariusz 5 – RETRYABLE_UNCERTAIN:
+
+- retry wyłącznie w dozwolonym oknie;
+- identyczny fingerprint;
+- identyczny Resend Idempotency-Key.
+
+Scenariusz 6 – FAILED_PERMANENT:
+
+- bez automatycznego retry.
+
+Scenariusz 7 – MANUAL_REVIEW:
+
+- bez automatycznej wysyłki;
+- bez automatycznego odblokowania.
+
+Nie używaj operacji blockConcurrencyWhile() jako blokady obejmującej długotrwałe wywołanie Resend.
+
+Transakcje SQLite muszą obejmować wyłącznie krótkie operacje magazynu.
+
+Wywołanie zewnętrznego API wykonuj poza transakcją.
+
+Zadbaj o prawidłowe działanie przy wielu równoczesnych requestach.
+
+==================================================
+12. RESEND IDEMPOTENCY KEY
+==================================================
+
+Wykorzystaj oficjalną funkcję Resend:
+
+https://resend.com/changelog/idempotency-keys
+
+Resend obsługuje:
+- nagłówek HTTP Idempotency-Key;
+- maksymalnie 256 znaków;
+- retencję klucza przez 24 godziny;
+- zwracanie tego samego identyfikatora wiadomości dla tego samego żądania;
+- 409 concurrent_idempotent_requests;
+- 409 invalid_idempotent_request.
+
+Przygotuj stabilny klucz, np.:
+
+calcupdf:telegram-reply:v1:[UPDATE_ID]
+
+Klucz musi:
+- być deterministyczny;
+- być powiązany z jedną logiczną operacją;
+- nie zawierać PII;
+- nie zawierać sekretów;
+- być krótszy niż 256 znaków;
+- pozostawać identyczny podczas wszystkich ponowień.
+
+Ta sama aktualizacja nie może otrzymać nowego klucza przy kolejnym żądaniu.
+
+Nie wolno generować nowego klucza tylko po to, aby ominąć błąd Resend.
+
+Nie zmieniaj adresata ani treści żądania podczas retry.
+
+Treść żądania musi być deterministyczna.
+
+Nie wstawiaj do treści wiadomości aktualnej daty ani losowych identyfikatorów generowanych podczas każdego ponowienia.
+
+Jeżeli istniejące wiadomości wymagają daty, wykorzystuj stabilną datę wynikającą z pierwotnego zdarzenia.
+
+==================================================
+13. OBSŁUGA OKNA 24 GODZIN
+==================================================
+
+Resend zachowuje idempotency keys przez 24 godziny.
+
+Przyjmij bezpieczne okno automatycznych ponowień wynoszące maksymalnie 23 godziny od pierwszej próby wysłania żądania.
+
+Zapisz czas rozpoczęcia okna przed pierwszym wywołaniem Resend.
+
+Przy niepewnym stanie:
+
+- przed upływem bezpiecznego okna można użyć tego samego klucza i identycznego payloadu;
+- po upływie okna nie wolno automatycznie wysyłać ponownie;
+- operację należy oznaczyć MANUAL_REVIEW.
+
+Nie przyjmuj, że Resend będzie pamiętał klucz bezterminowo.
+
+Nie usuwaj rekordu tylko dlatego, że upłynęło 24 godziny.
+
+Nie twórz drugiej wiadomości pod nowym kluczem, aby obejść idempotencję.
+
+==================================================
+14. OBSŁUGA ODPOWIEDZI RESEND
+==================================================
+
+Zaimplementuj precyzyjną klasyfikację odpowiedzi.
+
+A. Sukces HTTP 2xx:
+- bezpiecznie zweryfikuj odpowiedź;
+- pobierz message ID;
+- oznacz RESEND_ACCEPTED;
+- zapisz updated_at;
+- usuń lease.
+
+B. 409 concurrent_idempotent_requests:
+- pozostaw operację jako RETRYABLE_UNCERTAIN;
+- nie zmieniaj klucza;
+- nie zmieniaj payloadu;
+- zwróć 503.
+
+C. 409 invalid_idempotent_request:
+- oznacz MANUAL_REVIEW;
+- bez automatycznego retry;
+- bez zmiany klucza.
+
+D. HTTP 429:
+- odczytaj Retry-After, jeżeli występuje;
+- ogranicz maksymalny czas oczekiwania;
+- ponawiaj tylko w bezpiecznym oknie i z tym samym kluczem.
+
+E. HTTP 5xx:
+- traktuj wynik jako potencjalnie niejednoznaczny;
+- zachowaj klucz i fingerprint;
+- retry tylko w bezpiecznym oknie.
+
+F. Timeout lub zerwanie połączenia:
+- nie zakładaj, że e-mail nie został wysłany;
+- oznacz RETRYABLE_UNCERTAIN;
+- przy ponowieniu używaj tego samego klucza.
+
+G. Definitywne błędy 4xx:
+- klasyfikuj jako FAILED_PERMANENT, jeśli nie ma podstaw do retry;
+- nie ujawniaj surowej treści błędu.
+
+Nie zapisuj pełnych odpowiedzi Resend w logach.
+
+==================================================
+15. INTEGRACJA Z TELEGRAM WEBHOOK
+==================================================
+
+Zintegruj mechanizm z istniejącym:
+
+src/lib/telegramWebhookHandler.ts
+
+Zachowaj dokładną kolejność istniejących zabezpieczeń P0-02:
+
+1. Sprawdzenie metody POST.
+2. Weryfikacja TELEGRAM_WEBHOOK_SECRET.
+3. Weryfikacja X-Telegram-Bot-Api-Secret-Token.
+4. Walidacja Content-Type.
+5. Ograniczony odczyt body.
+6. Parsowanie JSON.
+7. Walidacja update_id.
+8. Weryfikacja chat.id.
+9. Weryfikacja from.id.
+10. Odrzucenie botów i nieuprawnionych użytkowników.
+11. Weryfikacja autentycznego Reply na wiadomość bota.
+12. Walidacja adresata e-mail.
+13. Budowa deterministycznego payloadu.
+14. Wyliczenie fingerprintu.
+15. Atomowy claim w Durable Object.
+16. Wywołanie Resend z Idempotency-Key.
+17. Zapis wyniku w Durable Object.
+18. Bezpieczna odpowiedź HTTP.
+
+Nie wywołuj Resend przed uzyskaniem CLAIMED.
+
+Nie zmieniaj zasad uprawnień użytkowników Telegram.
+
+Nie osłabiaj walidacji wiadomości i adresów.
+
+Jeżeli Durable Object nie jest dostępny:
+
+- FAIL CLOSED dla wysyłki e-mail;
+- brak fallbacku do Map w RAM;
+- brak wysyłki przez starą ścieżkę;
+- odpowiedni HTTP 503;
+- brak fałszywego sukcesu.
+
+==================================================
+16. ZAKRES AKTUALIZACJI TELEGRAM
+==================================================
+
+Przeanalizuj wszystkie aktualizacje Telegram.
+
+Szczególną uwagę zwróć na:
+- update_id;
+- message;
+- reply_to_message;
+- message.from;
+- callback_query, jeżeli jest używany.
+
+Nie stosuj prostego globalnego last_update_id.
+
+Telegram dopuszcza dostarczanie aktualizacji w różnych kolejnościach.
+
+Weryfikuj indywidualnie każdy update_id.
+
+Waliduj typ, całkowitość i bezpieczny zakres update_id. Nie pozwalaj na utratę precyzji identyfikatora podczas konwersji.
+
+Zakres P0-05 dotyczy przede wszystkim operacji wysyłających odpowiedzi e-mail przez Resend.
+
+Komendy /start i /status:
+- zachowaj ich działanie;
+- sprawdź, czy generują dodatkowe efekty uboczne;
+- nie twórz fikcyjnej gwarancji exactly-once dla Telegram sendMessage, jeżeli API nie zapewnia takiego mechanizmu;
+- jeżeli wymagają osobnego mechanizmu deduplikacji, opisz to w raporcie.
+
+Nie zmieniaj istniejącej logiki bez uzasadnienia.
+
+==================================================
+17. RETENCJA I CZYSZCZENIE SQLITE
+==================================================
+
+Przyjmij następujące zasady retencji:
+
+- RESEND_ACCEPTED: 180 dni;
+- FAILED_PERMANENT: 180 dni;
+- PROCESSING: nie usuwać, jeżeli lease nadal aktywny;
+- RETRYABLE_UNCERTAIN: nie usuwać przed zakończeniem bezpiecznego retry;
+- MANUAL_REVIEW: nie usuwać automatycznie.
+
+Nie zapisuj danych klientów.
+
+Przygotuj indeksy odpowiednie do identyfikacji i czyszczenia rekordów.
+
+Wykonuj czyszczenie w małych porcjach.
+
+Jeżeli wykorzystujesz Durable Object Alarms:
+- sprawdź aktualną dokumentację;
+- zadbaj o idempotentne działanie;
+- nie pozwalaj alarmowi usunąć aktywnego rekordu;
+- nie blokuj obsługi webhooków;
+- nie uruchamiaj niepotrzebnych cyklicznych zadań.
+
+==================================================
+18. DIAGNOSTYKA W PANELU ADMINISTRATORA
+==================================================
+
+Nie twórz nowego dużego panelu.
+
+Rozważ dodanie ograniczonej diagnostyki do istniejącej zakładki Telegram w AdminAiKeysTab.tsx.
+
+Możliwe informacje:
+
+- Durable Object: ACTIVE / UNAVAILABLE;
+- storage: ACTIVE / UNAVAILABLE;
+- liczba operacji zakończonych;
+- liczba operacji oczekujących;
+- liczba operacji MANUAL_REVIEW;
+- data ostatniej poprawnej operacji.
+
+Dane mogą być udostępniane wyłącznie po istniejącej autoryzacji Firebase administratora.
+
+Nie udostępniaj:
+- treści wiadomości;
+- odbiorców e-mail;
+- adresów klientów;
+- Telegram ID użytkowników;
+- sekretów;
+- pełnych rekordów SQLite.
+
+Jeżeli dodanie diagnostyki wymaga zbyt dużych zmian, pomiń UI i opisz to jako osobny backlog.
+
+==================================================
+19. BEZPIECZEŃSTWO I OBSŁUGA BŁĘDÓW
+==================================================
+
+Weryfikuj:
+
+- brak publicznego endpointu Durable Object;
+- brak możliwości wywołania operacji przez frontend;
+- dostęp tylko przez wewnętrzny binding Worker;
+- walidację wszystkich argumentów metod;
+- ochronę operacji SQL;
+- prawidłowe granice transakcji;
+- brak zmiany statusu SENT przez niezaufane dane;
+- limity liczby rekordów;
+- bezpieczne komunikaty błędów;
+- ochronę przed nadużyciami;
+- brak PII w logach;
+- brak sekretów w logach.
+
+Nie ujawniaj danych użytkowników w diagnostyce.
+
+Nie zapisuj całych payloadów request.
+
+Nie loguj odpowiedzi Resend zawierającej potencjalne dane osobowe.
+
+==================================================
+20. TESTY JEDNOSTKOWE I INTEGRACYJNE
+==================================================
+
+Przygotuj rozbudowany zestaw testów.
+
+A. PODSTAWOWE
+
+1. Pierwsze update_id → CLAIMED.
+2. Ten sam update_id ponownie → DUPLICATE.
+3. RESEND_ACCEPTED → HTTP 200 bez drugiej wysyłki.
+4. FAILED_PERMANENT → brak automatycznego retry.
+5. MANUAL_REVIEW → brak automatycznego retry.
+6. Brak bindingu DO → 503 i brak Resend.
+7. Nieprawidłowy update_id → odmowa.
+8. Nieznana operacja → odmowa.
+9. Nieprawidłowy fingerprint → MANUAL_REVIEW.
+
+B. KONKURENCJA
+
+10. 10 równoczesnych identycznych requestów.
+11. 50 równoczesnych identycznych requestów.
+12. Tylko jedna operacja otrzymuje CLAIMED.
+13. Nie powstają dwa aktywne lease dla tego samego update_id.
+14. IN_PROGRESS nie wywołuje Resend.
+15. Dwa różne update_id mogą być obsługiwane niezależnie.
+
+C. TRWAŁOŚĆ
+
+16. Restart Workera nie usuwa statusu.
+17. Nowy izolat odczytuje ten sam status.
+18. Nowy request w innym PoP nie omija deduplikacji.
+19. RESEND_ACCEPTED pozostaje trwały.
+20. Wygaśnięcie lease jest obsługiwane prawidłowo.
+21. Restart Durable Object nie powoduje utraty wpisów.
+
+D. RESEND
+
+22. Sukces 2xx → RESEND_ACCEPTED.
+23. 409 concurrent_idempotent_requests → bezpieczny retry.
+24. 409 invalid_idempotent_request → MANUAL_REVIEW.
+25. HTTP 429 → kontrolowany retry.
+26. HTTP 5xx → RETRYABLE_UNCERTAIN.
+27. Timeout → RETRYABLE_UNCERTAIN.
+28. Ten sam klucz przy każdej próbie.
+29. Ten sam payload przy każdej próbie.
+30. Różny fingerprint → brak drugiej wysyłki.
+31. Inny update_id → inny klucz.
+
+E. AWARIE
+
+32. Awaria Workera po claim, przed Resend.
+33. Awaria po przyjęciu wiadomości przez Resend, przed zapisaniem statusu.
+34. Niedostępność Durable Object.
+35. Niepowodzenie zapisu statusu po wywołaniu Resend.
+36. Telegram ponawia identyczną aktualizację.
+37. Ponowienie w oknie idempotencji Resend.
+38. Ponowienie po przekroczeniu 23 godzin.
+39. Stan po przekroczeniu okna trafia do MANUAL_REVIEW.
+40. Brak automatycznej wysyłki po wygaśnięciu ochrony Resend.
+
+F. SQLITE I RETENCJA
+
+41. Rekordy są zapisywane trwale.
+42. Atomowe zmiany statusów.
+43. Poprawne indeksy.
+44. Czyszczenie starszych rekordów.
+45. MANUAL_REVIEW nie jest usuwany.
+46. Aktywne lease nie jest usuwane.
+47. Powtórne uruchomienie cleanup nie powoduje uszkodzenia.
+
+G. REGRESJA
+
+48. P0-01 nadal działa.
+49. P0-02 nadal działa.
+50. P0-03 nadal działa.
+51. P0-04 nadal działa.
+52. Odpowiadanie klientom nadal działa.
+53. Komenda /start nadal działa.
+54. Komenda /status nadal działa.
+55. Nie zostały zmienione uprawnienia Telegram.
+
+Wszystkie wywołania Resend muszą być mockowane.
+
+Nie wykonuj prawdziwych wysyłek e-maili.
+
+==================================================
+21. PRAWDZIWE TESTY CLOUDFLARE DURABLE OBJECTS
+==================================================
+
+Nie wystarczy zwykły mock JavaScript.
+
+Wykorzystaj dostępne narzędzia zgodne z istniejącym projektem.
+
+Preferuj aktualny mechanizm testowania Cloudflare Workers i SQLite Durable Objects.
+
+Sprawdź:
+- czy istnieje już Miniflare;
+- czy można uruchomić Wrangler lokalnie;
+- czy aktualny projekt obsługuje Vitest Workers Pool lub odpowiednik;
+- czy trzeba dodać niewielką zależność testową.
+
+Nie aktualizuj całego stosu tylko po to, aby uruchomić testy.
+
+Przetestuj rzeczywiste:
+- inicjalizowanie SQLite;
+- tworzenie tabel;
+- transakcje;
+- współbieżność;
+- trwałość rekordów;
+- alarmy, jeśli zostały wykorzystane.
+
+Jeżeli nie uda się uruchomić rzeczywistego runtime Durable Objects:
+- podaj przyczynę;
+- nie deklaruj PASS;
+- przygotuj instrukcję uruchomienia testu lokalnego;
+- oddziel wyniki mocków od testów rzeczywistego runtime.
+
+==================================================
+22. TESTY KOŃCOWE CAŁEJ APLIKACJI
+==================================================
+
+Uruchom:
+
+npx tsc --noEmit
+
+npm run lint
+
+npm test
+
+build produkcyjny Next.js.
+
+Build OpenNext / Cloudflare, jeśli istnieje osobny skrypt.
+
+Walidację wrangler.jsonc.
+
+Generowanie typów Cloudflare, jeżeli projekt korzysta z tego mechanizmu.
+
+Po wykonaniu testów porównaj wyniki z poprzednim stanem projektu.
+
+Nie usuwaj starych testów.
+
+Nie wyłączaj testów.
+
+Nie ukrywaj ostrzeżeń.
+
+Nie deklaruj testu jako wykonanego, jeśli go nie uruchomiłeś.
+
+==================================================
+23. OGRANICZENIA – CZEGO NIE WOLNO ROBIĆ
+==================================================
+
+Nie wykonuj deployu.
+
+Nie uruchamiaj:
+- wrangler deploy;
+- deploy:cf;
+- firebase deploy;
+- publikacji Firestore Rules.
+
+Nie modyfikuj produkcyjnych zasobów Cloudflare.
+
+Nie zmieniaj:
+- TELEGRAM_WEBHOOK_SECRET;
+- TELEGRAM_BOT_TOKEN;
+- TELEGRAM_CHAT_ID;
+- TELEGRAM_ALLOWED_USER_IDS;
+- RESEND_API_KEY;
+- FIREBASE_PROJECT_ID;
+- Firestore Security Rules;
+- Tally;
+- generatorów PDF;
+- kalkulatorów;
+- systemu backupów;
+- logiki wynagrodzeń.
+
+Nie dodawaj publicznych endpointów diagnostycznych.
+
+Nie stosuj fallbacku w postaci Map w RAM.
+
+Nie wykonuj automatycznych, niekontrolowanych zmian konfiguracji Cloudflare.
+
+Nie migruj z OpenNext do vinext.
+
+Nie usuwaj istniejących funkcji Telegram.
+
+Nie obiecuj exactly-once dla operacji, dla których nie istnieje odpowiednia gwarancja dostawcy.
+
+==================================================
+24. RAPORT KOŃCOWY DLA WŁAŚCICIELA
+==================================================
+
+Przygotuj kompletny raport w języku polskim.
+
+A. Analiza poprzedniego UpdateIdStore.
+
+B. Rzeczywiście wykryte problemy.
+
+C. Architektura Durable Object.
+
+D. Schemat SQLite.
+
+E. Sposób wykonywania atomowego claim.
+
+F. Sposób rozwiązywania problemów z równoczesnymi requestami.
+
+G. Integracja Resend Idempotency-Key.
+
+H. Obsługa retry i okna 24 godzin.
+
+I. Sposób zabezpieczenia danych klientów.
+
+J. Sposób obsługi MANUAL_REVIEW.
+
+K. Lista nowych plików.
+
+L. Lista zmodyfikowanych plików.
+
+M. Zmiany w wrangler.jsonc.
+
+N. Zmiany w integracji OpenNext.
+
+O. Nowe bindingi i wymagania środowiskowe.
+
+P. Instrukcja ręcznej konfiguracji Cloudflare.
+
+Q. Rzeczywiste wyniki wszystkich testów.
+
+R. Wyniki testów prawdziwego runtime Durable Objects.
+
+S. Wyniki build i TypeScript.
+
+T. Pozostałe ryzyka.
+
+U. Ograniczenia exactly-once.
+
+V. Informacja, czy dotychczasowa obsługa Telegram i Resend została zachowana.
+
+W. Informacja, czy zmodyfikowano jakiekolwiek dane użytkowników.
+
+X. Czy rozwiązanie jest gotowe do kontrolowanego wdrożenia.
+
+Y. Lista czynności, które właściciel musi wykonać ręcznie.
+
+Z. Lista kolejnych zadań bezpieczeństwa.
+
+==================================================
+25. OSTATECZNE POLECENIE
+==================================================
+
+Wykonaj P0-05 dokładnie według powyższych wymagań.
+
+Najpierw analizuj istniejący kod, następnie implementuj i testuj.
+
+Wybieraj rozwiązania najprostsze, trwałe i zgodne z rzeczywistą architekturą CalcuPDF.
+
+Priorytetem jest ochrona klientów i właściciela serwisu.
+
+Jeżeli natrafisz na konflikt architektoniczny:
+- nie obchodź go prowizorycznym rozwiązaniem;
+- nie usuwaj istniejących zabezpieczeń;
+- opisz problem;
+- zastosuj bezpieczne rozwiązanie zgodne z aktualną dokumentacją Cloudflare i Resend.
+
+Nie wdrażaj niczego na produkcję.
+
+Nie rozpoczynaj P0-06.
+
+Zakończ pracę po P0-05 i przedstaw kompletny raport końcowy.

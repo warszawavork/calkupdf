@@ -44,7 +44,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
       summaryTitle,
       summaryLeft,
       summaryRight,
-      footnote = "Dokument wygenerowano lokalnie w CalcuPDF. Wartości mają charakter kalkulacyjny.",
+      footnote = "Wygenerowano lokalnie w CalcuPDF.com. Wynik ma charakter szacunkowy i informacyjny — nie stanowi porady podatkowej, prawnej ani kosztorysu wiążącego.",
     },
     ref
   ) {
@@ -139,7 +139,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
                     letterSpacing: "0.04em",
                   }}
                 >
-                  CalcuPDF.pl
+                  CalcuPDF.com
                 </div>
                 <div style={{ marginTop: "6px", fontSize: "10.5px", color: "#475569" }}>
                   Data: <strong>{displayDate}</strong>

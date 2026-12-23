@@ -522,10 +522,10 @@ export const DesktopFileIcon = React.memo(function DesktopFileIcon({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`group relative flex flex-col items-center rounded-2xl p-2.5 sm:p-3 transition-all duration-150 select-none ${
+      className={`group relative flex flex-col items-center rounded-2xl border p-2.5 sm:p-3 transition-all duration-150 select-none ${
         dragOver
-          ? "bg-amber-100/85 dark:bg-[#DFA44C]/18 ring-2 ring-amber-400 dark:ring-[#DFA44C] scale-[1.02]"
-          : "hover:bg-white dark:hover:bg-[#171D28] hover:ring-1 hover:ring-slate-200/85 dark:hover:ring-[#DFA44C]/30 hover:shadow-[0_12px_26px_-16px_rgba(15,23,42,0.2)] dark:hover:shadow-[0_16px_30px_-18px_rgba(0,0,0,0.85)]"
+          ? "border-amber-400 bg-amber-100/85 ring-2 ring-amber-400 scale-[1.02]"
+          : "border-transparent bg-white/60 hover:-translate-y-0.5 hover:border-amber-300/80 hover:bg-white hover:shadow-[0_12px_26px_-16px_rgba(15,23,42,0.22)]"
       }`}
     >
       {/* Top-right clean contextual action trigger */}

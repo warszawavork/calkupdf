@@ -25,7 +25,7 @@ export function HomeTrustFaqSection({ lang }: HomeTrustFaqSectionProps) {
         },
         {
           q: "Czy moje dokumenty i dane firmowe są bezpieczne?",
-          a: "Tak. W trybie gościa szkice, logo, pieczątki i historia zapisują się wyłącznie lokalnie w Twojej przeglądarce (localStorage) — bez zakładania konta. Dobrowolne funkcje sieciowe to Konto Firmowe Google (Firebase Firestore eur3), generowanie wektorowego PDF (/api/pdf), czat Lisek AI (/api/ai), formularze Tally B2B oraz zapytania MF/NBP.",
+          a: "Tak. W trybie gościa szkice, logo, pieczątki, historia oraz generowanie PDF i JPG działają wyłącznie lokalnie w Twojej przeglądarce (localStorage) — bez zakładania konta. Dobrowolne funkcje sieciowe to Konto Firmowe Google (Firebase Firestore eur3), czat Lisek AI (/api/ai), formularze Tally B2B oraz zapytania MF/NBP.",
         },
         {
           q: "Czy oferta handlowa musi mieć NIP?",

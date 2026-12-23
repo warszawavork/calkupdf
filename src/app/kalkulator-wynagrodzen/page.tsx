@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { RelatedSeoCluster } from "@/components/RelatedSeoCluster";
 import { ToolGuide } from "@/components/ToolGuide";
 import { AdSlot } from "@/components/AdSlot";
+import { LegalDisclaimerBanner } from "@/components/LegalDisclaimerBanner";
 import { SalaryCalcClient } from "./SalaryCalcClient";
 
 export const metadata: Metadata = {
@@ -20,10 +21,11 @@ export default function KalkulatorWynagrodzenPage() {
 
       <main className="flex-1">
         <SalaryCalcClient />
+        <LegalDisclaimerBanner kind="calculators" className="!max-w-5xl" />
         <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-8">
           <AdSlot variant="leaderboard" slotId="salary-mid-leaderboard" />
         </div>
-              <ToolGuide slug="kalkulator-wynagrodzen" />
+        <ToolGuide slug="kalkulator-wynagrodzen" />
       </main>
 
       <RelatedSeoCluster cluster="finance" currentHref="/kalkulator-wynagrodzen" />

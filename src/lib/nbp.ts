@@ -83,7 +83,10 @@ export function parseNbpResponse(
     !Number.isFinite(first.mid) ||
     first.mid <= 0 ||
     typeof first.effectiveDate !== "string" ||
-    typeof first.no !== "string"
+    !/^\d{4}-\d{2}-\d{2}$/.test(first.effectiveDate) ||
+    typeof first.no !== "string" ||
+    first.no.length === 0 ||
+    first.no.length > 64
   ) {
     return null;
   }

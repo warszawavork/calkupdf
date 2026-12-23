@@ -15,15 +15,14 @@ const NBP_BATCH_KEY = "nbp:batch:EUR,USD,CHF,GBP";
 const NBP_CLIENT_TTL_MS = 10 * 60 * 1000;
 
 /**
- * High-contrast, executive live NBP Table A exchange rate bar backed by a single batched
+ * Clean, structured executive NBP Table A exchange rate strip backed by a single batched
  * `/api/nbp?batch=EUR,USD,CHF,GBP` call with client TTL deduplication.
- * Click any currency chip to copy its official rate straight to the clipboard.
+ * Click any currency cell to copy its official rate straight to the clipboard.
  */
 export function LiveNbpTicker({ lang }: { lang: Lang }) {
   const [rates, setRates] = useState<RateRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
-  const [checkedTime, setCheckedTime] = useState<string>("");
   const pl = lang === "pl";
 
   useEffect(() => {
@@ -50,10 +49,6 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
         if (!active) return;
         if (valid.length > 0) {
           setRates(valid);
-          const now = new Date();
-          const hh = String(now.getHours()).padStart(2, "0");
-          const mm = String(now.getMinutes()).padStart(2, "0");
-          setCheckedTime(`${hh}:${mm}`);
         }
       } catch {
         /* silently hide ticker if offline */
@@ -83,12 +78,20 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
     return (
       <div
         aria-hidden="true"
-        className="mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-amber-200/80 bg-white/90 px-3.5 py-2.5 shadow-xs lg:justify-start"
+        className="mt-5 w-full max-w-[492px] mx-auto lg:mx-0 overflow-hidden rounded-2xl border border-slate-200/85 bg-white"
       >
-        <span className="h-5 w-24 rounded-lg bg-slate-200/80 animate-pulse" />
-        <span className="h-6 w-24 rounded-lg bg-amber-100/70 animate-pulse" />
-        <span className="h-6 w-24 rounded-lg bg-amber-100/70 animate-pulse" />
-        <span className="h-6 w-24 rounded-lg bg-amber-100/70 animate-pulse" />
+        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-3.5 py-2">
+          <span className="h-3.5 w-36 rounded bg-slate-200/80 animate-pulse" />
+          <span className="h-3 w-24 rounded bg-slate-200/60 animate-pulse" />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-slate-100">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="px-3 py-2.5 space-y-1.5">
+              <span className="block h-3 w-8 rounded bg-slate-200/70 animate-pulse" />
+              <span className="block h-4 w-16 rounded bg-slate-200/90 animate-pulse" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -98,25 +101,38 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
   return (
     <div
       aria-label={pl ? "Aktualne średnie kursy walut NBP" : "Live NBP reference exchange rates"}
-      className="mt-5 inline-flex max-w-full flex-col gap-2 rounded-2xl border border-amber-300/85 bg-gradient-to-r from-white via-[#FFFDF8] to-amber-50/60 px-3.5 py-2.5 text-left shadow-[0_10px_26px_-18px_rgba(180,83,9,0.28)]"
+      className="mt-5 w-full max-w-[492px] mx-auto lg:mx-0 overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-left shadow-[0_1px_2px_rgba(15,23,42,0.03),0_10px_24px_-20px_rgba(15,23,42,0.16)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-900">
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-slate-950 text-amber-400">
-            <ArrowRightLeft className="h-3 w-3" />
+      {/* Quiet hairline metadata header */}
+      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/75 px-3.5 py-2">
+        <div className="flex items-center gap-1.5 min-w-0 text-[11px] font-semibold text-slate-700">
+          <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+          <span className="font-bold text-slate-900 whitespace-nowrap">
+            {pl ? "Kursy NBP" : "NBP Table A"}
           </span>
-          <span>{pl ? "Kursy walut NBP" : "NBP FX Rates"}</span>
-          <span className="rounded-md bg-amber-100/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-900 tabular-nums">
+          <span className="text-slate-300" aria-hidden="true">·</span>
+          <span className="font-mono text-[11px] text-slate-500 tabular-nums truncate">
             {rates[0].effectiveDate}
-            {checkedTime ? ` · ${checkedTime}` : ""}
           </span>
-        </span>
-        <span className="text-[10.5px] font-medium text-slate-500">
-          {pl ? "Kliknij kurs, aby skopiować" : "Click rate to copy"}
+        </div>
+
+        <span
+          className={`text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+            copiedCode ? "text-emerald-700 font-semibold" : "text-slate-400"
+          }`}
+        >
+          {copiedCode
+            ? pl
+              ? `Skopiowano ${copiedCode}`
+              : `Copied ${copiedCode}`
+            : pl
+              ? "Kliknij kurs, aby skopiować"
+              : "Click rate to copy"}
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:items-center">
+      {/* Aligned 4-column tabular FX grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-slate-100">
         {rates.map((r) => {
           const isCopied = copiedCode === r.currency;
           return (
@@ -126,20 +142,27 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
               onClick={() => handleCopy(r)}
               title={
                 pl
-                  ? `Kliknij, aby skopiować kurs ${r.currency}`
-                  : `Click to copy ${r.currency} rate`
+                  ? `Kliknij, aby skopiować średni kurs ${r.currency} NBP`
+                  : `Click to copy official NBP ${r.currency} rate`
               }
-              className={`inline-flex items-center justify-center sm:justify-start gap-1.5 rounded-xl border px-2.5 py-1.5 sm:py-1 text-xs tabular-nums transition-all cursor-pointer ${
+              className={`group flex flex-col justify-center px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
                 isCopied
-                  ? "border-emerald-400 bg-emerald-50 text-emerald-900 shadow-2xs"
-                  : "border-slate-200/90 bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-amber-400 hover:bg-amber-50/70"
+                  ? "bg-emerald-50/80"
+                  : "bg-white hover:bg-amber-50/60"
               }`}
             >
-              <strong className="font-extrabold text-amber-700">{r.currency}</strong>
-              <span className="font-mono font-bold text-slate-950">
-                {r.rate.toFixed(4).replace(".", pl ? "," : ".")} zł
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[10.5px] font-bold tracking-wider text-amber-700">
+                  1 {r.currency}
+                </span>
+                {isCopied && <Check className="h-3 w-3 text-emerald-600 shrink-0" />}
+              </div>
+              <span className="mt-0.5 font-mono text-[13px] font-bold tracking-tight text-slate-950 tabular-nums whitespace-nowrap">
+                {r.rate.toFixed(4).replace(".", pl ? "," : ".")}{" "}
+                <span className="font-sans text-[11px] font-semibold text-slate-500">
+                  zł
+                </span>
               </span>
-              {isCopied && <Check className="h-3.5 w-3.5 text-emerald-600" />}
             </button>
           );
         })}

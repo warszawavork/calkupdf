@@ -224,20 +224,19 @@ export function CookieConsentBar() {
               <p>
                 {pl ? (
                   <>
-                    W trybie gościa Twoje szkice, logo i kalkulacje zapisują się{" "}
+                    W trybie gościa Twoje szkice, logo, kalkulacje oraz eksport PDF/JPG działają{" "}
                     <strong className="text-slate-950">lokalnie w przeglądarce</strong> (z
                     wyjątkiem dobrowolnych funkcji sieciowych, takich jak Konto Google/chmura,
-                    wektorowy PDF <code>/api/pdf</code>, czat Lisek AI czy formularze Tally B2B).
-                    Opcjonalne cookies reklamowe ({" "}
+                    czat Lisek AI czy formularze Tally B2B). Opcjonalne cookies reklamowe ({" "}
                     <strong className="text-slate-950">Google AdSense</strong>) i analityczne
                     uruchamiamy <strong className="text-slate-950">wyłącznie za Twoją zgodą</strong>.
                   </>
                 ) : (
                   <>
-                    In guest mode your drafts, logo, and calculations stay{" "}
+                    In guest mode your drafts, logo, calculations, and PDF/JPG export stay{" "}
                     <strong className="text-slate-950">local in your browser</strong> (except
-                    optional server features like Google Cloud sync, vector PDF{" "}
-                    <code>/api/pdf</code>, Fox AI chat, or Tally B2B forms). Optional advertising (
+                    optional server features like Google Cloud sync, Fox AI chat, or Tally B2B
+                    forms). Optional advertising (
                     <strong className="text-slate-950">Google AdSense</strong>) and analytics
                     cookies remain off <strong className="text-slate-950">unless you consent</strong>.
                   </>
@@ -437,9 +436,9 @@ export function CookieConsentBar() {
                 <p>
                   {pl ? (
                     <>
-                      W trybie gościa szkice dokumentów, logo i pieczątki zapisują się lokalnie w
-                      Twojej przeglądarce (<code>localStorage</code>). Dobrowolne funkcje sieciowe
-                      (Konto Google, <code>/api/pdf</code>, Lisek AI, Tally) opisuje{" "}
+                      W trybie gościa szkice dokumentów, logo, pieczątki oraz eksport PDF/JPG
+                      działają lokalnie w Twojej przeglądarce (<code>localStorage</code>).
+                      Dobrowolne funkcje sieciowe (Konto Google, Lisek AI, Tally) opisuje{" "}
                       <Link
                         href={privacyHref}
                         onClick={() => setInfoModal(null)}
@@ -451,9 +450,9 @@ export function CookieConsentBar() {
                     </>
                   ) : (
                     <>
-                      In guest mode drafts, logos, and stamps remain locally in your browser (
-                      <code>localStorage</code>). Optional network features (Google Account,{" "}
-                      <code>/api/pdf</code>, Fox AI, Tally) are detailed in our{" "}
+                      In guest mode drafts, logos, stamps, and PDF/JPG export remain locally in
+                      your browser (<code>localStorage</code>). Optional network features (Google
+                      Account, Fox AI, Tally) are detailed in our{" "}
                       <Link
                         href={privacyHref}
                         onClick={() => setInfoModal(null)}

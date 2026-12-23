@@ -31,6 +31,11 @@ export interface KsefXmlValidationResult {
   };
 }
 
+const MAX_KSEF_XML_CHARS = 256 * 1024;
+const MAX_XML_NODES = 5_000;
+const MAX_XML_DEPTH = 40;
+const MAX_ENTITY_REFS = 2_000;
+
 function extractTagValue(xml: string, tag: string): string | null {
   const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`);
   const m = xml.match(re);
@@ -41,21 +46,32 @@ function extractAllTagValues(xml: string, tag: string): string[] {
   const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, "g");
   const out: string[] = [];
   let m: RegExpExecArray | null;
-  while ((m = re.exec(xml)) !== null) {
+  let guard = 0;
+  while ((m = re.exec(xml)) !== null && guard < MAX_XML_NODES) {
     out.push(m[1].trim());
+    guard += 1;
   }
   return out;
 }
 
-function hasBalancedTags(xml: string): { ok: boolean; badTag?: string } {
+function hasBalancedTags(xml: string): {
+  ok: boolean;
+  badTag?: string;
+  reason?: "MISMATCH" | "MAX_DEPTH" | "MAX_NODES";
+} {
   const stripped = xml
     .replace(/<\?xml[\s\S]*?\?>/g, "")
     .replace(/<!--[\s\S]*?-->/g, "");
   const tokenRe = /<\/?([A-Za-z_][A-Za-z0-9_.-]*)(?:\s[^>]*)?(\/?)>/g;
   const stack: string[] = [];
+  let nodeCount = 0;
   let match: RegExpExecArray | null;
 
   while ((match = tokenRe.exec(stripped)) !== null) {
+    nodeCount += 1;
+    if (nodeCount > MAX_XML_NODES) {
+      return { ok: false, reason: "MAX_NODES" };
+    }
     const full = match[0];
     const tagName = match[1];
     const selfClosing = match[2] === "/";
@@ -63,17 +79,32 @@ function hasBalancedTags(xml: string): { ok: boolean; badTag?: string } {
     if (full.startsWith("</")) {
       const top = stack.pop();
       if (top !== tagName) {
-        return { ok: false, badTag: tagName };
+        return { ok: false, badTag: tagName, reason: "MISMATCH" };
       }
     } else {
       stack.push(tagName);
+      if (stack.length > MAX_XML_DEPTH) {
+        return { ok: false, badTag: tagName, reason: "MAX_DEPTH" };
+      }
     }
   }
 
   if (stack.length > 0) {
-    return { ok: false, badTag: stack[stack.length - 1] };
+    return { ok: false, badTag: stack[stack.length - 1], reason: "MISMATCH" };
   }
   return { ok: true };
+}
+
+function emptySummary() {
+  return {
+    hasFaNamespace: false,
+    invoiceType: "",
+    currency: "",
+    lineCount: 0,
+    grossTotal: null,
+    buyerNipValid: null,
+    ibanValid: null,
+  };
 }
 
 export function validateKsefFa3Xml(rawXml: string): KsefXmlValidationResult {
@@ -93,15 +124,79 @@ export function validateKsefFa3Xml(rawXml: string): KsefXmlValidationResult {
       valid: false,
       errors: issues,
       warnings: [],
-      summary: {
-        hasFaNamespace: false,
-        invoiceType: "",
-        currency: "",
-        lineCount: 0,
-        grossTotal: null,
-        buyerNipValid: null,
-        ibanValid: null,
-      },
+      summary: emptySummary(),
+    };
+  }
+
+  if (xml.length > MAX_KSEF_XML_CHARS) {
+    issues.push({
+      level: "error",
+      field: "XML",
+      messagePl: "Dokument XML przekracza maksymalny dozwolony rozmiar (256 KB).",
+      messageEn: "XML document exceeds the maximum allowed size (256 KB).",
+      tipPl: "Skróć dokument XML przed ponowną walidacją.",
+      tipEn: "Reduce XML document size before validating again.",
+    });
+    return {
+      valid: false,
+      errors: issues,
+      warnings: [],
+      summary: emptySummary(),
+    };
+  }
+
+  // Reject disallowed XML 1.0 control characters (including NUL byte)
+  if (/[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(xml)) {
+    issues.push({
+      level: "error",
+      field: "XML",
+      messagePl: "Wykryto niedozwolone znaki sterujące w dokumencie XML.",
+      messageEn: "Disallowed control characters detected in XML document.",
+      tipPl: "Usuń znaki kontrolne (ASCII 0x00–0x1F poza tab/CR/LF) i zakoduj plik jako UTF-8.",
+      tipEn: "Remove control characters and encode the file as UTF-8.",
+    });
+    return {
+      valid: false,
+      errors: issues,
+      warnings: [],
+      summary: emptySummary(),
+    };
+  }
+
+  // Block DTD, external entities (XXE), and entity declarations (defense-in-depth)
+  if (/<!\s*(DOCTYPE|ENTITY)\b/i.test(xml)) {
+    issues.push({
+      level: "error",
+      field: "Bezpieczeństwo XML",
+      messagePl: "Deklaracje DOCTYPE oraz ENTITY są zablokowane ze względów bezpieczeństwa.",
+      messageEn: "DOCTYPE and ENTITY declarations are blocked for security reasons.",
+      tipPl: "Prześlij czysty dokument faktury FA(3) bez definicji DTD i encji zewnętrznych.",
+      tipEn: "Submit a clean FA(3) invoice XML without DTD or external entity declarations.",
+    });
+    return {
+      valid: false,
+      errors: issues,
+      warnings: [],
+      summary: emptySummary(),
+    };
+  }
+
+  // Cap entity references to prevent excessive expansion patterns
+  const entityCount = (xml.match(/&[a-zA-Z0-9#]+;/g) || []).length;
+  if (entityCount > MAX_ENTITY_REFS) {
+    issues.push({
+      level: "error",
+      field: "Bezpieczeństwo XML",
+      messagePl: "Zbyt duża liczba encji XML w dokumencie.",
+      messageEn: "Too many XML entity references in the document.",
+      tipPl: "Sprawdź, czy dokument nie zawiera nadmiarowej liczby encji.",
+      tipEn: "Verify the document does not contain excessive entity references.",
+    });
+    return {
+      valid: false,
+      errors: issues,
+      warnings: [],
+      summary: emptySummary(),
     };
   }
 
@@ -118,6 +213,29 @@ export function validateKsefFa3Xml(rawXml: string): KsefXmlValidationResult {
 
   const balance = hasBalancedTags(xml);
   if (!balance.ok) {
+    if (balance.reason === "MAX_DEPTH" || balance.reason === "MAX_NODES") {
+      issues.push({
+        level: "error",
+        field: "Struktura XML",
+        messagePl:
+          balance.reason === "MAX_DEPTH"
+            ? `Przekroczono maksymalną głębokość zagnieżdżenia XML (${MAX_XML_DEPTH}).`
+            : `Przekroczono maksymalną liczbę węzłów XML (${MAX_XML_NODES}).`,
+        messageEn:
+          balance.reason === "MAX_DEPTH"
+            ? `Maximum XML nesting depth exceeded (${MAX_XML_DEPTH}).`
+            : `Maximum XML node count exceeded (${MAX_XML_NODES}).`,
+        tipPl: "Prześlij standardowy dokument faktury KSeF FA(3).",
+        tipEn: "Submit a standard KSeF FA(3) invoice document.",
+      });
+      return {
+        valid: false,
+        errors: issues,
+        warnings: [],
+        summary: emptySummary(),
+      };
+    }
+
     issues.push({
       level: "error",
       field: balance.badTag || "Struktura XML",

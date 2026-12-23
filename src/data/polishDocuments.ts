@@ -56,6 +56,9 @@ export interface PolishDocTemplate {
   signatureBLabel: string;
   /** Optional guidance shown under the form */
   legalTip: string;
+  /** Optional display label overrides per field group (does not affect field keys or saved drafts) */
+  groupLabels?: Partial<Record<PolishDocField["group"], string>>;
+  groupShortLabels?: Partial<Record<PolishDocField["group"], string>>;
   presets?: PolishDocPreset[];
   fields: PolishDocField[];
 }
@@ -192,7 +195,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     signatureALabel: "Czytelny podpis Wynajmującego",
     signatureBLabel: "Czytelny podpis Najemcy",
     legalTip:
-      "Ważne (art. 19a u.o.p.l.): Do ważności najmu okazjonalnego niezbędne są: 1) oświadczenie najemcy w formie aktu notarialnego o poddaniu się egzekucji (art. 777 § 1 pkt 4 KPC), 2) wskazanie lokalu zastępczego, 3) oświadczenie właściciela tego lokalu (na żądanie wynajmującego z podpisem notarialnie poświadczonym), oraz 4) zgłoszenie umowy do urzędu skarbowego w ciągu 14 dni od rozpoczęcia najmu. Kaucja nie może przekraczać 6-krotności miesięcznego czynszu (art. 19a ust. 4).",
+      "Ważne (art. 19a u.o.p.l.): Najem okazjonalny może zawrzeć wyłącznie właściciel będący osobą fizyczną nieprowadzącą działalności gospodarczej w zakresie wynajmowania lokali. Do ważności niezbędne są: 1) oświadczenie najemcy w formie aktu notarialnego o poddaniu się egzekucji (art. 777 § 1 pkt 4 KPC), 2) wskazanie lokalu zastępczego, 3) oświadczenie właściciela tego lokalu (na żądanie wynajmującego z podpisem notarialnie poświadczonym), oraz 4) zgłoszenie umowy do urzędu skarbowego w ciągu 14 dni od rozpoczęcia najmu (art. 19b). Kaucja nie może przekraczać 6-krotności miesięcznego czynszu (art. 19a ust. 4).",
     fields: [
       { key: "city", label: "Miejscowość", group: "meta", type: "text", defaultValue: "Warszawa", halfWidth: true },
       { key: "date", label: "Data zawarcia", group: "meta", type: "date", defaultValue: "2026-12-20", halfWidth: true },
@@ -229,13 +232,15 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     layout: "protocol",
     docHeaderTitle: "PROTOKÓŁ ZDAWCZO-ODBIORCZY LOKALU",
     legalBasis:
-      "Załącznik dokumentujący stan techniczny lokalu, wyposażenie oraz wskazania liczników w dniu przekazania.",
+      "Załącznik sporządzony zgodnie z art. 6c ustawy o ochronie praw lokatorów, dokumentujący stan lokalu, wyposażenie i wskazania liczników.",
     partyATitle: "PRZEKAZUJĄCY",
     partyBTitle: "ODBIERAJĄCY",
     signatureALabel: "Podpis Przekazującego",
     signatureBLabel: "Podpis Odbierającego",
+    groupLabels: { amounts: "Stany liczników" },
+    groupShortLabels: { amounts: "Liczniki" },
     legalTip:
-      "Wskazówka: W dniu podpisania zrób również zdjęcia telefonem wszystkich liczników oraz ewentualnych śladów zużycia ścian i podłóg.",
+      "Wskazówka (art. 6c u.o.p.l.): Przed wydaniem lokalu najemcy strony mają ustawowy obowiązek sporządzić protokół określający stan techniczny i stopień zużycia instalacji oraz urządzeń — stanowi on podstawę rozliczenia przy zwrocie lokalu. Zrób również zdjęcia telefonem wszystkich liczników w dniu przekazania.",
     presets: [
       {
         id: "wydanie-najem",
@@ -410,7 +415,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     signatureALabel: "Czytelny podpis Mocodawcy",
     signatureBLabel: "Podpis Pełnomocnika (opcjonalnie)",
     legalTip:
-      "Wskazówka: Z opłaty skarbowej 17 zł zwolnione jest pełnomocnictwo udzielone małżonkowi, wstępnemu (rodzice, dziadkowie), zstępnemu (dzieci, wnuki) lub rodzeństwu. Jeżeli czynność prawna wymaga szczególnej formy (np. aktu notarialnego), pełnomocnictwo również musi zachować tę samą formę (art. 99 § 1 KC).",
+      "Wskazówka: Z opłaty skarbowej 17 zł (ustawa o opłacie skarbowej) zwolnione jest pełnomocnictwo udzielone małżonkowi, wstępnemu (rodzice, dziadkowie), zstępnemu (dzieci, wnuki) lub rodzeństwu. Jeżeli czynność prawna wymaga szczególnej formy (np. aktu notarialnego), pełnomocnictwo musi zachować tę samą formę (art. 99 § 1 KC). Uwaga: w sprawach podatkowych przed Urzędem Skarbowym wymagane są urzędowe druki PPS-1 lub UPL-1.",
     presets: [
       {
         id: "wydzial-komunikacji",
@@ -464,7 +469,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     signatureALabel: "Podpis Wierzyciela / Pieczęć firmy",
     signatureBLabel: "Potwierdzenie odbioru (opcjonalnie)",
     legalTip:
-      "Wskazówka: Wyślij pismo listem poleconym za potwierdzeniem odbioru (ZPO) oraz jako PDF na e-mail z umowy. W relacjach B2B możesz dodatkowo naliczać odsetki za opóźnienie w transakcjach handlowych oraz rekompensatę za koszty odzyskiwania należności (40 / 70 / 100 EUR wg art. 7 i 10 ustawy z dnia 8 marca 2013 r.).",
+      "Wskazówka: Wyślij pismo listem poleconym za potwierdzeniem odbioru (ZPO) oraz jako PDF na e-mail z umowy (dowód próby polubownej wg art. 187 § 1 pkt 3 KPC). W relacjach B2B możesz naliczać odsetki ustawowe za opóźnienie w transakcjach handlowych oraz rekompensatę 40 / 70 / 100 EUR (art. 7 i 10 ustawy z 8.03.2013 r.). Wpis do BIG/KRD wymaga spełnienia ustawowych progów (min. 200 zł dla konsumenta / 500 zł dla firmy, min. 30 dni po terminie oraz min. 30 dni od doręczenia wezwania z ostrzeżeniem).",
     fields: [
       { key: "city", label: "Miejscowość", group: "meta", type: "text", defaultValue: "Warszawa", halfWidth: true },
       { key: "date", label: "Data wystawienia", group: "meta", type: "date", defaultValue: "2026-12-20", halfWidth: true },
@@ -499,7 +504,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     signatureALabel: "Czytelny podpis Przyjmującego gotówkę",
     signatureBLabel: "Czytelny podpis Wpłacającego",
     legalTip:
-      "Wskazówka: Zadatek (art. 394 KC) przepada albo podlega zwrotowi w podwójnej wysokości, gdy niewykonanie umowy jest zawinione przez jedną ze stron. Jeśli umowę rozwiązano za zgodą obu stron lub z przyczyn niezawinionych (art. 394 § 3 KC), zadatek zwraca się w nominalnej wysokości — podobnie jak zaliczkę.",
+      "Wskazówka: Zadatek (art. 394 KC) przepada albo podlega zwrotowi w podwójnej wysokości, gdy niewykonanie umowy jest zawinione przez jedną ze stron. Jeśli umowę rozwiązano za zgodą obu stron lub z przyczyn niezawinionych (art. 394 § 3 KC), zadatek zwraca się w nominalnej wysokości — podobnie jak zaliczkę. Uwaga B2B: w transakcjach między przedsiębiorcami obowiązuje limit płatności gotówkowych 15 000 zł brutto (art. 19 ustawy Prawo przedsiębiorców).",
     presets: [
       {
         id: "zadatek",
@@ -546,7 +551,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     signatureALabel: "Czytelny podpis Kupującego",
     signatureBLabel: "Data przyjęcia i podpis Sprzedawcy",
     legalTip:
-      "Wskazówka: Od 2023 r. konsument w pierwszej kolejności żąda naprawy albo wymiany towaru (art. 43d ustawy o prawach konsumenta). Obniżenie ceny lub odstąpienie od umowy przysługuje dopiero w sytuacjach z art. 43e (np. odmowa, bezskuteczna naprawa lub istotna niezgodność). Odpowiedzialność sprzedawcy trwa 2 lata (art. 43c), a brak odpowiedzi w 14 dni oznacza uznanie reklamacji (art. 7a ust. 1).",
+      "Wskazówka: Konsument (oraz przedsiębiorca JDG przy zakupie niezawodowym — art. 7aa) w pierwszej kolejności żąda naprawy albo wymiany towaru (art. 43d ustawy o prawach konsumenta). Obniżenie ceny lub odstąpienie od umowy przysługuje w sytuacjach z art. 43e (np. odmowa, bezskuteczna naprawa lub istotna niezgodność). Odpowiedzialność sprzedawcy trwa 2 lata (art. 43c), a brak odpowiedzi w 14 dni kalendarzowych oznacza uznanie reklamacji (art. 7a ust. 1). W typowych relacjach B2B stosuje się rękojmię z art. 556 KC.",
     fields: [
       { key: "city", label: "Miejscowość", group: "meta", type: "text", defaultValue: "Katowice", halfWidth: true },
       { key: "date", label: "Data zgłoszenia", group: "meta", type: "date", defaultValue: "2026-12-20", halfWidth: true },

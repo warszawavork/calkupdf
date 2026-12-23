@@ -67,9 +67,13 @@ import {
   WorkspaceShortcut,
 } from "@/lib/workspaceShortcuts";
 import {
-  applyCalcupdfBackupEntries,
+  applyCalcupdfBackupEntriesAtomic,
+  BackupValidationResult,
+  buildBackupPayloadWithIntegrity,
   collectAllCalcupdfLocalStorage,
+  MAX_BACKUP_BYTES,
   parseAndValidateBackupPayload,
+  verifyBackupSha256IfPresent,
 } from "@/lib/workspaceBackup";
 import {
   exportContractorsCsv,
@@ -266,6 +270,9 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [largeIcons, setLargeIcons] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [stagedPlainRestore, setStagedPlainRestore] =
+    useState<BackupValidationResult | null>(null);
+  const [plainRestoreMode, setPlainRestoreMode] = useState<"merge" | "replace">("merge");
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -906,9 +913,12 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
     flash(pl ? "Dodano własny plik / skrót na biurko" : "Added shortcut to Desktop");
   };
 
-  const handleExportBackup = () => {
+  const handleExportBackup = async () => {
     try {
-      const payload = collectAllCalcupdfLocalStorage();
+      const base = collectAllCalcupdfLocalStorage({ backupType: "PLAINTEXT" });
+      const payload = await buildBackupPayloadWithIntegrity(base.entries, base.exportedAt, {
+        backupType: "PLAINTEXT",
+      });
       const blob = new Blob([JSON.stringify(payload, null, 2)], {
         type: "application/json",
       });
@@ -923,8 +933,8 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
       const count = Object.keys(payload.entries).length;
       flash(
         pl
-          ? `Wyeksportowano pełną kopię (${count} sekcji danych)`
-          : `Exported full backup (${count} data sections)`
+          ? `Wyeksportowano kopię JSON v3 (${count} sekcji, bez sekretów)`
+          : `Exported JSON backup v3 (${count} sections, secrets excluded)`
       );
     } catch {
       flash(pl ? "Nie udało się wyeksportować" : "Export failed");
@@ -934,13 +944,27 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setStagedPlainRestore(null);
+    if (file.size > MAX_BACKUP_BYTES * 2) {
+      setFormError(
+        pl
+          ? "Plik kopii zapasowej przekracza maksymalny bezpieczny limit."
+          : "Backup file exceeds the maximum safe size limit."
+      );
+      e.target.value = "";
+      return;
+    }
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const rawText = String(reader.result || "{}");
         try {
           const maybeVault = JSON.parse(rawText) as { format?: unknown };
-          if (maybeVault && maybeVault.format === "calcupdf-encrypted-vault") {
+          if (
+            maybeVault &&
+            (maybeVault.format === "calcupdf-encrypted-backup" ||
+              maybeVault.format === "calcupdf-encrypted-vault")
+          ) {
             setEncryptedModalOpen(true);
             flash(
               pl
@@ -952,24 +976,29 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
         } catch {
           /* continue to standard validator */
         }
-        const fullCheck = parseAndValidateBackupPayload(rawText);
-        if (fullCheck.ok) {
-          const restoredCount = applyCalcupdfBackupEntries(fullCheck.entries);
-          setConfig(readStoredConfig());
-          setShortcuts(loadWorkspaceShortcuts(lang));
-          setFormError(null);
-          const s = fullCheck.summary;
-          const detail = s
-            ? ` · oferty: ${s.offersCount}, faktury: ${s.invoicesCount}, kontrahenci: ${s.contractorsCount}`
-            : "";
-          const checkTag = fullCheck.checksumValid ? " ✓ suma OK" : "";
-          flash(
+
+        const shaOk = await verifyBackupSha256IfPresent(rawText);
+        if (!shaOk) {
+          setFormError(
             pl
-              ? `Przywrócono v${fullCheck.schemaVersion ?? 1} (${restoredCount} sekcji${detail})${checkTag}`
-              : `Restored v${fullCheck.schemaVersion ?? 1} (${restoredCount} sections)${fullCheck.checksumValid ? " ✓" : ""}`
+              ? "Suma kontrolna SHA-256 nie zgadza się — plik kopii może być uszkodzony."
+              : "SHA-256 checksum mismatch — backup file may be corrupted."
           );
           return;
         }
+
+        const fullCheck = parseAndValidateBackupPayload(rawText);
+        if (fullCheck.ok) {
+          setFormError(null);
+          setStagedPlainRestore(fullCheck);
+          return;
+        }
+
+        if (fullCheck.error && rawText.includes("calcupdf-full-backup")) {
+          setFormError(fullCheck.error);
+          return;
+        }
+
         // Backward compatibility with legacy workspace-layout-only JSON
         const parsed = parseWorkspaceConfig(JSON.parse(rawText));
         updateConfig(() => parsed);
@@ -981,6 +1010,57 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
     };
     reader.readAsText(file);
     e.target.value = "";
+  };
+
+  const handleConfirmPlainRestore = () => {
+    if (!stagedPlainRestore) return;
+    const res = applyCalcupdfBackupEntriesAtomic(
+      stagedPlainRestore.entries,
+      undefined,
+      plainRestoreMode
+    );
+    if (!res.ok) {
+      setFormError(
+        res.error ||
+          (pl
+            ? "Przywracanie nie powiodło się i zostało wycofane."
+            : "Restore failed and was rolled back.")
+      );
+      return;
+    }
+
+    const skippedTechnical =
+      (stagedPlainRestore.skippedDisallowedKeysCount ?? 0) > 0 ||
+      (stagedPlainRestore.removedSecretsCount ?? 0) > 0 ||
+      res.skippedDisallowedCount > 0;
+    const isLegacy = Boolean(stagedPlainRestore.isLegacyFormat);
+    const ver = stagedPlainRestore.schemaVersion ?? 1;
+    const s = stagedPlainRestore.summary;
+    setStagedPlainRestore(null);
+    setConfig(readStoredConfig());
+    setShortcuts(loadWorkspaceShortcuts(lang));
+    refreshStorageReport();
+    notifyLocalCloudChange();
+    setFormError(null);
+
+    const detail = s
+      ? ` · oferty: ${s.offersCount}, faktury: ${s.invoicesCount}, kontrahenci: ${s.contractorsCount}`
+      : "";
+    const skipNote = skippedTechnical
+      ? pl
+        ? " · pominięto ustawienia techniczne"
+        : " · technical settings skipped"
+      : "";
+    const legacyNote = isLegacy
+      ? pl
+        ? " · zalecamy nową kopię v3/.calcupdf"
+        : " · consider saving a fresh v3/.calcupdf backup"
+      : "";
+    flash(
+      pl
+        ? `Przywrócono v${ver} (${res.writtenCount} sekcji${detail})${skipNote}${legacyNote}`
+        : `Restored v${ver} (${res.writtenCount} sections)${skipNote}${legacyNote}`
+    );
   };
 
   const handleExportContractorsCsv = () => {
@@ -1067,13 +1147,18 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
       id="moje-biurko"
       className={`mb-8 scroll-mt-32 sm:scroll-mt-24 animate-fade-in ${largeIcons ? "desk-large-mode" : ""}`}
     >
-      <div className="overflow-visible rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#10141B] shadow-[0_20px_46px_-26px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_60px_-28px_rgba(0,0,0,0.85)]">
-        {/* TOP WINDOW BAR (macOS Finder / Windows Explorer Style) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-3xl border-b border-slate-200/75 dark:border-white/[0.07] bg-gradient-to-b from-white to-[#FCFBF9] dark:from-[#121721] dark:to-[#10141B] px-5 py-4 sm:px-7">
+      <div className="relative overflow-visible rounded-3xl border border-[#20252B]/10 dark:border-white/[0.08] bg-white dark:bg-[#10141B] shadow-[0_22px_50px_-28px_rgba(32,37,43,0.14),0_2px_6px_rgba(32,37,43,0.03)] dark:shadow-[0_28px_60px_-28px_rgba(0,0,0,0.85)]">
+        {/* Subtle CalcuPDF Studio Fox Amber top hairline */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none h-[2.5px] w-full rounded-t-3xl bg-gradient-to-r from-[#E98636] via-[#E98636]/55 to-[#DCE8E6]"
+        />
+        {/* TOP WINDOW BAR (CalcuPDF Studio Desk Header) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/8 dark:border-white/[0.07] bg-gradient-to-b from-white to-[#FAF8F4] dark:from-[#121721] dark:to-[#10141B] px-5 py-4 sm:px-7">
           {/* Left: Title or Breadcrumbs */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3.5 min-w-0">
             {activeView === "desktop" ? (
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-950 dark:bg-[#DFA44C]/14 dark:ring-1 dark:ring-[#DFA44C]/35 text-amber-400 dark:text-[#E4AB52]">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#20252B] ring-1 ring-[#E98636]/25 shadow-[0_8px_18px_-8px_rgba(32,37,43,0.4)] dark:bg-[#DFA44C]/14 dark:ring-[#DFA44C]/35 text-[#E98636] dark:text-[#E4AB52]">
                 <Monitor className="h-5 w-5" />
               </div>
             ) : (
@@ -1273,13 +1358,13 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
               </button>
             )}
 
-            {/* Company Settings & Catalog Studio (friendly Building2 icon) */}
+            {/* Company Settings & Catalog Studio (harmonized warm obsidian-amber accent) */}
             <Link
               href="/ustawienia-firmy"
               title={pl ? "Styl firmy, profile pracowników i firmowy katalog usług" : "Company Brand Kit, Team Profiles & Catalog"}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/75 px-3 py-1.5 text-xs font-bold text-indigo-950 transition-colors hover:border-indigo-400 hover:bg-indigo-100/80 whitespace-nowrap"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-amber-200/90 bg-amber-50/75 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-amber-400 hover:bg-amber-100/80 whitespace-nowrap"
             >
-              <Building2 className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+              <Building2 className="h-3.5 w-3.5 text-amber-700 shrink-0" />
               <span className="hidden sm:inline">{pl ? "Ustawienia Firmy" : "Company Settings"}</span>
             </Link>
 
@@ -1301,10 +1386,10 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                 });
                 setFormError(null);
               }}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold shadow-[0_1px_2px_rgba(15,23,42,0.03)] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 isEditing
                   ? "border-slate-900 bg-slate-950 text-white"
-                  : "border-slate-200 bg-slate-50 text-slate-800 hover:border-amber-400 hover:bg-amber-50/70"
+                  : "border-slate-200 bg-white text-slate-800 hover:border-amber-400 hover:bg-amber-50/60"
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -1566,8 +1651,8 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
           </div>
         )}
 
-        {/* MAIN DESKTOP SURFACE */}
-        <div className="rounded-b-3xl bg-[#F6F5F1] dark:bg-[#0C1016] px-4 py-5 sm:px-7 sm:py-6 shadow-[inset_0_1px_0_rgba(15,23,42,0.03)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        {/* MAIN DESKTOP SURFACE (warm CalcuPDF Studio canvas) */}
+        <div className="rounded-b-3xl bg-[#FAF8F4] bg-[radial-gradient(rgba(32,37,43,0.10)_0.85px,transparent_0.85px)] [background-size:20px_20px] dark:bg-[#0C1016] px-4 py-5 sm:px-7 sm:py-6 shadow-[inset_0_1px_0_rgba(32,37,43,0.03)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
           {/* 1. TRASH / RECYCLE BIN VIEW */}
           {activeView === "trash" ? (
             <div>
@@ -1646,41 +1731,51 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
               )}
             </div>
           ) : totalCollected === 0 ? (
-            /* 2. CLEAN FIRST-VISIT DESKTOP (with Kosz icon + clear auto-save starter shortcuts) */
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-              <div className="max-w-xl">
-                <p className="text-sm font-bold text-slate-900 dark:text-[#F6F5F2]">
+            /* 2. WARM CALCUPDF STUDIO FIRST-VISIT ONBOARDING DESK */
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 rounded-2xl border border-[#20252B]/10 bg-white/95 p-5 sm:p-6 shadow-[0_8px_24px_-16px_rgba(32,37,43,0.10)]">
+              <div className="max-w-2xl">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCE8E6] px-2.5 py-1 text-[11px] font-bold text-[#1F4E4A]">
+                  {pl ? "Osobista przestrzeń robocza · Local-First" : "Personal workspace · Local-First"}
+                </span>
+                <p className="mt-2.5 text-lg font-extrabold tracking-tight text-[#20252B] dark:text-[#F6F5F2]">
                   {pl
-                    ? "Twój osobisty pulpit na dokumenty i wyceny"
-                    : "Your personal desktop for documents & quotes"}
+                    ? "Tu pojawią się Twoje dokumenty, oferty i wyceny"
+                    : "Your saved documents, quotes and calculations live here"}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-[#A7B1C2]">
+                <p className="mt-1.5 text-sm leading-relaxed text-[#20252B]/72 dark:text-[#A7B1C2]">
                   {pl
-                    ? "Każda oferta, faktura, CMR, umowa auta lub wycena zostaje tutaj automatycznie jako ikonka. Wracasz później, otwierasz, zmieniasz nazwę, układasz w foldery albo przenosisz do kosza."
-                    : "Every quote, invoice, CMR note, car contract, or budget saves here automatically as a desktop icon. Come back anytime to open, rename, organize into folders, or move to Trash."}
+                    ? "Zacznij od pierwszego dokumentu — każda zapisana oferta, faktura, list CMR lub kalkulacja automatycznie wyląduje na Twoim biurku. Wszystko zostaje prywatnie w przeglądarce lub w Twojej opcjonalnej kopii w chmurze."
+                    : "Start with your first document — every saved quote, invoice, CMR note, or calculation appears right on your desk. Everything stays private in your browser or optional cloud backup."}
                 </p>
-                <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                <div className="mt-4 flex flex-wrap items-center gap-2">
                   <Link
                     href="/generator-ofert"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 dark:bg-gradient-to-r dark:from-[#E4AB52] dark:to-[#C98B32] px-3.5 py-2 text-xs font-bold text-white dark:text-[#090B0F] transition-colors hover:bg-slate-800 dark:hover:from-[#F0C173] dark:hover:to-[#DFA44C] whitespace-nowrap"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#20252B] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#323A44] whitespace-nowrap"
                   >
-                    <Palette className="h-3.5 w-3.5 text-amber-400 dark:text-[#090B0F]" />
-                    <span>{pl ? "Stwórz pierwszą ofertę" : "Create first quote"}</span>
+                    <Palette className="h-3.5 w-3.5 text-[#E98636]" />
+                    <span>{pl ? "Utwórz pierwszą ofertę" : "Create first quote"}</span>
+                  </Link>
+                  <Link
+                    href="/generator-faktur"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-white px-3.5 py-2 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FAF8F4] whitespace-nowrap"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-[#A94D0E]" />
+                    <span>{pl ? "Wystaw fakturę" : "Create invoice"}</span>
                   </Link>
                   <Link
                     href="/generator-cmr"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-[#DCE2EC] transition-colors hover:border-slate-300 dark:hover:border-[#DFA44C]/40 hover:text-slate-950 dark:hover:text-[#F5DCAB] whitespace-nowrap"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#20252B]/12 bg-[#FAF8F4] px-3.5 py-2 text-xs font-semibold text-[#20252B] transition-colors hover:border-[#20252B]/25 hover:bg-white whitespace-nowrap"
                   >
-                    <Truck className="h-3.5 w-3.5 text-slate-500 dark:text-[#E4AB52]" />
-                    <span>{pl ? "Zapisz profil CMR" : "Save CMR profile"}</span>
+                    <Truck className="h-3.5 w-3.5 text-[#1F4E4A]" />
+                    <span>{pl ? "List CMR" : "CMR Note"}</span>
                   </Link>
                   <button
                     type="button"
                     onClick={() => setIsEditing(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/90 dark:border-[#DFA44C]/35 bg-amber-50/80 dark:bg-[#DFA44C]/12 px-3.5 py-2 text-xs font-semibold text-amber-950 dark:text-[#F5DCAB] transition-colors hover:bg-amber-100/70 dark:hover:bg-[#DFA44C]/20 whitespace-nowrap"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E98636]/40 bg-[#E98636]/10 px-3.5 py-2 text-xs font-bold text-[#20252B] transition-colors hover:bg-[#E98636]/20 whitespace-nowrap cursor-pointer"
                   >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>{pl ? "Dodaj własny skrót" : "Add custom shortcut"}</span>
+                    <Plus className="h-3.5 w-3.5 text-[#A94D0E]" />
+                    <span>{pl ? "Własny skrót" : "Custom shortcut"}</span>
                   </button>
                 </div>
               </div>
@@ -2183,14 +2278,26 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
               )}
 
               {settingsTab === "backup" && (
-                <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4">
+                <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4">
+                  <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={handleExportBackup}
+                    onClick={() => setEncryptedModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/80 bg-amber-50/90 px-3 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100/80 whitespace-nowrap cursor-pointer"
+                  >
+                    <Lock className="h-3.5 w-3.5" />
+                    {pl ? "Szyfrowany sejf (.calcupdf) — zalecane" : "Encrypted vault (.calcupdf) — recommended"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleExportBackup();
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    {pl ? "Pełna kopia JSON" : "Full JSON backup"}
+                    {pl ? "Kopia JSON (nieszyfrowana)" : "JSON backup (plaintext)"}
                   </button>
 
                   <button
@@ -2204,19 +2311,10 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="application/json"
+                    accept="application/json,.calcupdf"
                     onChange={handleImportBackup}
                     className="hidden"
                   />
-
-                  <button
-                    type="button"
-                    onClick={() => setEncryptedModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/80 bg-amber-50/70 px-3 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100/70 whitespace-nowrap cursor-pointer"
-                  >
-                    <Lock className="h-3.5 w-3.5" />
-                    {pl ? "Szyfrowany sejf (.calcupdf)" : "Encrypted vault"}
-                  </button>
 
                   <button
                     type="button"
@@ -2253,6 +2351,83 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                     {pl ? "Auto-zapis prac" : "Auto-save work"}:{" "}
                     {config.showSavedShortcuts ? (pl ? "Wł." : "On") : pl ? "Wył." : "Off"}
                   </button>
+                  </div>
+
+                  <p className="text-[11px] leading-relaxed text-slate-600">
+                    {pl
+                      ? "Kopia eksportuje wyłącznie dane pracy (dokumenty, oferty, faktury, kontrahentów, katalog, dane firmy i układ Biurka). Klucze API, hasła, tokeny i dane techniczne są zawsze wykluczane. Kopia JSON (nieszyfrowana) zawiera dane firmowe/osobowe jawnym tekstem — do przenoszenia między urządzeniami zalecamy szyfrowany sejf (.calcupdf)."
+                      : "Backups export only workspace data (documents, quotes, invoices, contractors, catalog, company profile, and Desk layout). API keys, passwords, tokens, and technical settings are always excluded. Plaintext JSON backups contain readable business/personal data — for transfers we recommend the encrypted .calcupdf vault."}
+                  </p>
+
+                  {stagedPlainRestore && (
+                    <div className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-xs text-emerald-950">
+                      <p className="font-bold">
+                        {pl
+                          ? `Kopia v${stagedPlainRestore.schemaVersion ?? 1} zweryfikowana — gotowa do przywrócenia`
+                          : `Backup v${stagedPlainRestore.schemaVersion ?? 1} verified — ready to restore`}
+                      </p>
+                      <p className="text-[11px] text-emerald-900">
+                        {pl
+                          ? `Sekcji: ${stagedPlainRestore.count} · Oferty: ${stagedPlainRestore.summary?.offersCount ?? 0} · Faktury: ${stagedPlainRestore.summary?.invoicesCount ?? 0} · Kontrahenci: ${stagedPlainRestore.summary?.contractorsCount ?? 0}`
+                          : `Sections: ${stagedPlainRestore.count} · Quotes: ${stagedPlainRestore.summary?.offersCount ?? 0} · Invoices: ${stagedPlainRestore.summary?.invoicesCount ?? 0} · Contractors: ${stagedPlainRestore.summary?.contractorsCount ?? 0}`}
+                      </p>
+                      {((stagedPlainRestore.skippedDisallowedKeysCount ?? 0) > 0 ||
+                        (stagedPlainRestore.removedSecretsCount ?? 0) > 0) && (
+                        <p className="text-[11px] font-semibold text-amber-800">
+                          {pl
+                            ? "Niektóre ustawienia techniczne zostały automatycznie pominięte ze względów bezpieczeństwa."
+                            : "Some technical settings were automatically skipped for security reasons."}
+                        </p>
+                      )}
+                      {stagedPlainRestore.isLegacyFormat && (
+                        <p className="text-[11px] text-slate-700">
+                          {pl
+                            ? "Wykryto starszy format kopii — po przywróceniu zalecamy utworzenie nowej kopii v3 lub szyfrowanego sejfu .calcupdf."
+                            : "Older backup format detected — we recommend saving a new v3 or encrypted .calcupdf backup after restoring."}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setPlainRestoreMode("merge")}
+                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer ${
+                            plainRestoreMode === "merge"
+                              ? "border-slate-950 bg-slate-950 text-white"
+                              : "border-slate-200 bg-white text-slate-700"
+                          }`}
+                        >
+                          {pl ? "Scal z obecnymi" : "Merge with current"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPlainRestoreMode("replace")}
+                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer ${
+                            plainRestoreMode === "replace"
+                              ? "border-amber-600 bg-amber-600 text-white"
+                              : "border-slate-200 bg-white text-slate-700"
+                          }`}
+                        >
+                          {pl ? "Zastąp dane Biurka" : "Replace Desk data"}
+                        </button>
+                        <div className="ml-auto flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setStagedPlainRestore(null)}
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                          >
+                            {pl ? "Anuluj" : "Cancel"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleConfirmPlainRestore}
+                            className="rounded-lg bg-slate-950 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800 cursor-pointer"
+                          >
+                            {pl ? "Zatwierdź i przywróć" : "Confirm & restore"}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -2704,15 +2879,25 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
             markBackupExported(nowIso);
             flash(pl ? "Pobrano szyfrowany sejf .calcupdf (AES-256)" : "Downloaded encrypted .calcupdf vault");
           }}
-          onRestored={(count) => {
+          onRestored={(count, meta) => {
             setConfig(readStoredConfig());
             setShortcuts(loadWorkspaceShortcuts(lang));
             refreshStorageReport();
             notifyLocalCloudChange();
+            const skipNote = meta?.skippedTechnical
+              ? pl
+                ? " · pominięto ustawienia techniczne"
+                : " · technical settings skipped"
+              : "";
+            const legacyNote = meta?.legacyVersion
+              ? pl
+                ? " · zalecamy zapisanie nowej kopii"
+                : " · consider saving a new backup"
+              : "";
             flash(
               pl
-                ? `Odszyfrowano i przywrócono ${count} sekcji Biurka`
-                : `Decrypted & restored ${count} workspace sections`
+                ? `Odszyfrowano i przywrócono ${count} sekcji Biurka${skipNote}${legacyNote}`
+                : `Decrypted & restored ${count} workspace sections${skipNote}${legacyNote}`
             );
           }}
         />

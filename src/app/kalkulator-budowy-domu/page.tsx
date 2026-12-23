@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { RelatedSeoCluster } from "@/components/RelatedSeoCluster";
 import { ToolGuide } from "@/components/ToolGuide";
 import { AdSlot } from "@/components/AdSlot";
+import { LegalDisclaimerBanner } from "@/components/LegalDisclaimerBanner";
 import { HouseCalcClient } from "./HouseCalcClient";
 
 export const metadata: Metadata = {
@@ -20,10 +21,11 @@ export default function KalkulatorBudowyDomuPage() {
 
       <main className="flex-1">
         <HouseCalcClient />
+        <LegalDisclaimerBanner kind="calculators" />
         <div className="mx-auto max-w-[1440px] px-4 pb-10 sm:px-8">
           <AdSlot variant="leaderboard" slotId="house-mid-leaderboard" />
         </div>
-              <ToolGuide slug="kalkulator-budowy-domu" />
+        <ToolGuide slug="kalkulator-budowy-domu" />
       </main>
 
       <RelatedSeoCluster cluster="construction" currentHref="/kalkulator-budowy-domu" />

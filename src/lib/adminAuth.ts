@@ -1,0 +1,512 @@
+/**
+ * Server-side Firebase ID Token cryptographic verification & Admin authorization.
+ *
+ * Designed for Cloudflare Workers (Web Crypto API only, zero Node-only crypto deps)
+ * and Node.js 20+. Implements Google's Firebase ID Token verification specification:
+ * - Verifies RS256 JWT signature against Google's official JWKS keys
+ * - Verifies `alg`, `kid`, `iss`, `aud`, `exp`, `iat`, `auth_time`, `sub`, and `email_verified`
+ * - Enforces FAIL-CLOSED admin authorization using server-only `ADMIN_EMAILS` / `ADMIN_UIDS`
+ */
+
+import { isValidEmail } from "./apiSecurity";
+
+export const FIREBASE_JWKS_URL =
+  "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+
+const CLOCK_SKEW_SECONDS = 30;
+const MIN_JWKS_CACHE_MS = 60_000;
+const DEFAULT_JWKS_CACHE_MS = 60 * 60_000;
+const MAX_JWKS_CACHE_MS = 6 * 60 * 60_000;
+const FORCE_REFRESH_COOLDOWN_MS = 15_000;
+const JWKS_FETCH_TIMEOUT_MS = 6_000;
+const MAX_TOKEN_LENGTH = 8_192;
+
+export interface FirebaseJwk extends JsonWebKey {
+  kid: string;
+  kty: string;
+  alg?: string;
+  use?: string;
+}
+
+export interface VerifiedFirebaseToken {
+  uid: string;
+  email: string | null;
+  emailVerified: boolean;
+  issuer: string;
+  audience: string;
+  issuedAt: number;
+  expiresAt: number;
+}
+
+export interface VerifiedAdminUser extends VerifiedFirebaseToken {
+  matchedBy: "uid" | "email";
+}
+
+export type AdminAuthResult =
+  | { ok: true; admin: VerifiedAdminUser }
+  | {
+      ok: false;
+      status: 401 | 403 | 503;
+      code:
+        | "MISSING_TOKEN"
+        | "INVALID_TOKEN"
+        | "EMAIL_NOT_VERIFIED"
+        | "FORBIDDEN"
+        | "ADMIN_CONFIG_MISSING"
+        | "AUTH_SERVICE_UNAVAILABLE";
+      error: string;
+    };
+
+export interface AdminAllowlistConfig {
+  projectId: string | null;
+  emails: ReadonlySet<string>;
+  uids: ReadonlySet<string>;
+  configured: boolean;
+}
+
+export interface AdminAuthOptions {
+  env?: Record<string, string | undefined>;
+  nowMs?: number;
+  fetchImpl?: typeof fetch;
+  jwksOverride?: FirebaseJwk[];
+}
+
+interface JwksCacheState {
+  keysByKid: Map<string, FirebaseJwk>;
+  expiresAtMs: number;
+  lastForceRefreshMs: number;
+}
+
+let jwksCache: JwksCacheState = {
+  keysByKid: new Map(),
+  expiresAtMs: 0,
+  lastForceRefreshMs: 0,
+};
+
+export function resetAdminAuthCacheForTest(): void {
+  jwksCache = {
+    keysByKid: new Map(),
+    expiresAtMs: 0,
+    lastForceRefreshMs: 0,
+  };
+}
+
+function base64UrlToUint8Array(input: string): Uint8Array | null {
+  if (!input || !/^[A-Za-z0-9_-]+$/.test(input)) return null;
+  const padLen = (4 - (input.length % 4)) % 4;
+  const base64 = input.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat(padLen);
+  try {
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+function decodeBase64UrlJson<T>(segment: string): T | null {
+  const bytes = base64UrlToUint8Array(segment);
+  if (!bytes) return null;
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    const parsed: unknown = JSON.parse(text);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    return parsed as T;
+  } catch {
+    return null;
+  }
+}
+
+function parseCacheMaxAgeMs(cacheControl: string | null): number {
+  if (!cacheControl) return DEFAULT_JWKS_CACHE_MS;
+  const match = cacheControl.match(/max-age=(\d+)/i);
+  if (!match) return DEFAULT_JWKS_CACHE_MS;
+  const seconds = Number(match[1]);
+  if (!Number.isFinite(seconds) || seconds <= 0) return DEFAULT_JWKS_CACHE_MS;
+  const ms = seconds * 1000;
+  return Math.max(MIN_JWKS_CACHE_MS, Math.min(MAX_JWKS_CACHE_MS, ms));
+}
+
+async function fetchGoogleJwks(
+  fetchImpl: typeof fetch,
+  nowMs: number,
+  forceRefresh: boolean
+): Promise<Map<string, FirebaseJwk>> {
+  if (!forceRefresh && jwksCache.keysByKid.size > 0 && nowMs < jwksCache.expiresAtMs) {
+    return jwksCache.keysByKid;
+  }
+
+  if (
+    forceRefresh &&
+    jwksCache.keysByKid.size > 0 &&
+    nowMs - jwksCache.lastForceRefreshMs < FORCE_REFRESH_COOLDOWN_MS
+  ) {
+    return jwksCache.keysByKid;
+  }
+
+  const res = await fetchImpl(FIREBASE_JWKS_URL, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    redirect: "error",
+    signal: AbortSignal.timeout(JWKS_FETCH_TIMEOUT_MS),
+  });
+
+  if (!res.ok) {
+    throw new Error(`JWKS_HTTP_${res.status}`);
+  }
+
+  const body = (await res.json()) as { keys?: unknown };
+  if (!Array.isArray(body?.keys)) {
+    throw new Error("JWKS_INVALID_SHAPE");
+  }
+
+  const nextMap = new Map<string, FirebaseJwk>();
+  for (const item of body.keys) {
+    if (!item || typeof item !== "object") continue;
+    const jwk = item as FirebaseJwk;
+    if (
+      typeof jwk.kid === "string" &&
+      jwk.kid.length > 0 &&
+      jwk.kty === "RSA" &&
+      typeof jwk.n === "string" &&
+      typeof jwk.e === "string"
+    ) {
+      nextMap.set(jwk.kid, jwk);
+    }
+  }
+
+  if (nextMap.size === 0) {
+    throw new Error("JWKS_EMPTY");
+  }
+
+  const ttlMs = parseCacheMaxAgeMs(res.headers.get("cache-control"));
+  jwksCache = {
+    keysByKid: nextMap,
+    expiresAtMs: nowMs + ttlMs,
+    lastForceRefreshMs: forceRefresh ? nowMs : jwksCache.lastForceRefreshMs,
+  };
+  return nextMap;
+}
+
+async function resolveSigningKey(
+  kid: string,
+  options: { nowMs: number; fetchImpl: typeof fetch; jwksOverride?: FirebaseJwk[] }
+): Promise<FirebaseJwk | null> {
+  if (options.jwksOverride) {
+    return (
+      options.jwksOverride.find(
+        (k) => k.kid === kid && k.kty === "RSA" && typeof k.n === "string" && typeof k.e === "string"
+      ) ?? null
+    );
+  }
+
+  const keys = await fetchGoogleJwks(options.fetchImpl, options.nowMs, false);
+  const found = keys.get(kid);
+  if (found) return found;
+
+  // Handle Google key rotation with throttled single refresh
+  const refreshed = await fetchGoogleJwks(options.fetchImpl, options.nowMs, true);
+  return refreshed.get(kid) ?? null;
+}
+
+export function extractBearerToken(req: Request): string | null {
+  const authHeader = req.headers.get("authorization");
+  if (!authHeader) return null;
+  const match = authHeader.match(/^Bearer\s+([^\s]+)\s*$/i);
+  if (!match) return null;
+  const token = match[1];
+  if (!token || token.length > MAX_TOKEN_LENGTH) return null;
+  return token;
+}
+
+/**
+ * Parses server-only admin authorization config.
+ * FAIL CLOSED: requires Firebase project ID AND at least one valid entry
+ * in `ADMIN_EMAILS` or `ADMIN_UIDS`. Never falls back to hardcoded defaults.
+ */
+export function parseAdminAllowlist(
+  env: Record<string, string | undefined> = process.env
+): AdminAllowlistConfig {
+  const projectIdRaw = (
+    env.FIREBASE_PROJECT_ID ||
+    env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
+    ""
+  ).trim();
+  const projectId = /^[a-z0-9-]{4,64}$/i.test(projectIdRaw) ? projectIdRaw : null;
+
+  const emails = new Set<string>();
+  const rawEmails = env.ADMIN_EMAILS || "";
+  for (const part of rawEmails.split(/[\s,;]+/)) {
+    const cleaned = part.trim().toLowerCase();
+    if (cleaned && isValidEmail(cleaned)) {
+      emails.add(cleaned);
+    }
+  }
+
+  const uids = new Set<string>();
+  const rawUids = env.ADMIN_UIDS || "";
+  for (const part of rawUids.split(/[\s,;]+/)) {
+    const cleaned = part.trim();
+    if (cleaned && /^[A-Za-z0-9_-]{6,128}$/.test(cleaned)) {
+      uids.add(cleaned);
+    }
+  }
+
+  return {
+    projectId,
+    emails,
+    uids,
+    configured: Boolean(projectId && (emails.size > 0 || uids.size > 0)),
+  };
+}
+
+interface JwtHeader {
+  alg?: unknown;
+  kid?: unknown;
+  typ?: unknown;
+}
+
+interface FirebaseJwtPayload {
+  iss?: unknown;
+  aud?: unknown;
+  sub?: unknown;
+  exp?: unknown;
+  iat?: unknown;
+  auth_time?: unknown;
+  email?: unknown;
+  email_verified?: unknown;
+}
+
+/**
+ * Cryptographically verifies a Firebase ID Token (RS256) using Web Crypto API.
+ */
+export async function verifyFirebaseIdToken(
+  token: string,
+  projectId: string,
+  options?: {
+    nowMs?: number;
+    fetchImpl?: typeof fetch;
+    jwksOverride?: FirebaseJwk[];
+  }
+): Promise<
+  | { ok: true; claims: VerifiedFirebaseToken }
+  | { ok: false; code: "INVALID_TOKEN" | "AUTH_SERVICE_UNAVAILABLE" }
+> {
+  if (!token || token.length > MAX_TOKEN_LENGTH) {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+
+  const parts = token.split(".");
+  if (parts.length !== 3) {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+
+  const [headerB64, payloadB64, signatureB64] = parts;
+  const header = decodeBase64UrlJson<JwtHeader>(headerB64);
+  const payload = decodeBase64UrlJson<FirebaseJwtPayload>(payloadB64);
+  const signatureBytes = base64UrlToUint8Array(signatureB64);
+
+  if (!header || !payload || !signatureBytes || signatureBytes.byteLength === 0) {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+
+  if (header.alg !== "RS256") {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+  if (typeof header.kid !== "string" || header.kid.length === 0 || header.kid.length > 128) {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+
+  const nowMs = options?.nowMs ?? Date.now();
+  const nowSec = Math.floor(nowMs / 1000);
+
+  // Validate claims strictly before/alongside crypto verification
+  const expectedIssuer = `https://securetoken.google.com/${projectId}`;
+  if (payload.iss !== expectedIssuer) {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+  if (payload.aud !== projectId) {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+  if (typeof payload.sub !== "string" || payload.sub.trim().length === 0 || payload.sub.length > 128) {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+  if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+  if (typeof payload.iat !== "number" || !Number.isFinite(payload.iat)) {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+  if (payload.exp <= nowSec - CLOCK_SKEW_SECONDS) {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+  if (payload.iat > nowSec + CLOCK_SKEW_SECONDS) {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+  if (
+    payload.auth_time !== undefined &&
+    (typeof payload.auth_time !== "number" ||
+      !Number.isFinite(payload.auth_time) ||
+      payload.auth_time > nowSec + CLOCK_SKEW_SECONDS)
+  ) {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+
+  let jwk: FirebaseJwk | null;
+  try {
+    jwk = await resolveSigningKey(header.kid, {
+      nowMs,
+      fetchImpl: options?.fetchImpl ?? fetch,
+      jwksOverride: options?.jwksOverride,
+    });
+  } catch {
+    return { ok: false, code: "AUTH_SERVICE_UNAVAILABLE" };
+  }
+
+  if (!jwk) {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+
+  try {
+    const cryptoKey = await crypto.subtle.importKey(
+      "jwk",
+      {
+        kty: jwk.kty,
+        n: jwk.n,
+        e: jwk.e,
+        alg: "RS256",
+        ext: true,
+      },
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+
+    const signingInput = new TextEncoder().encode(`${headerB64}.${payloadB64}`);
+    const sigBuffer = new Uint8Array(signatureBytes).buffer;
+    const valid = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5",
+      cryptoKey,
+      sigBuffer,
+      signingInput
+    );
+
+    if (!valid) {
+      return { ok: false, code: "INVALID_TOKEN" };
+    }
+  } catch {
+    return { ok: false, code: "INVALID_TOKEN" };
+  }
+
+  const email =
+    typeof payload.email === "string" && payload.email.trim().length > 0
+      ? payload.email.trim().toLowerCase()
+      : null;
+
+  return {
+    ok: true,
+    claims: {
+      uid: payload.sub.trim(),
+      email,
+      emailVerified: payload.email_verified === true,
+      issuer: expectedIssuer,
+      audience: projectId,
+      issuedAt: payload.iat,
+      expiresAt: payload.exp,
+    },
+  };
+}
+
+/**
+ * Full fail-closed server-side admin guard for protected `/api/admin/*` routes.
+ *
+ * Order of checks:
+ * 1. Extract Bearer token -> 401 if absent.
+ * 2. Verify server admin config (`FIREBASE_PROJECT_ID`/`NEXT_PUBLIC_FIREBASE_PROJECT_ID`
+ *    + non-empty `ADMIN_EMAILS` or `ADMIN_UIDS`) -> 503 FAIL CLOSED if missing.
+ * 3. Cryptographically verify Firebase ID Token (RS256 + claims) -> 401 if invalid, 503 if JWKS unreachable.
+ * 4. Require `email_verified === true` -> 403 if unverified.
+ * 5. Match UID against `ADMIN_UIDS` or verified email against `ADMIN_EMAILS` -> 403 otherwise.
+ */
+export async function requireAdminAuth(
+  req: Request,
+  options?: AdminAuthOptions
+): Promise<AdminAuthResult> {
+  const token = extractBearerToken(req);
+  if (!token) {
+    return {
+      ok: false,
+      status: 401,
+      code: "MISSING_TOKEN",
+      error: "Wymagana autoryzacja administratora.",
+    };
+  }
+
+  const allowlist = parseAdminAllowlist(options?.env);
+  if (!allowlist.configured || !allowlist.projectId) {
+    return {
+      ok: false,
+      status: 503,
+      code: "ADMIN_CONFIG_MISSING",
+      error: "Brak konfiguracji uprawnień administratora po stronie serwera.",
+    };
+  }
+
+  const verified = await verifyFirebaseIdToken(token, allowlist.projectId, {
+    nowMs: options?.nowMs,
+    fetchImpl: options?.fetchImpl,
+    jwksOverride: options?.jwksOverride,
+  });
+
+  if (!verified.ok) {
+    if (verified.code === "AUTH_SERVICE_UNAVAILABLE") {
+      return {
+        ok: false,
+        status: 503,
+        code: "AUTH_SERVICE_UNAVAILABLE",
+        error: "Usługa weryfikacji tożsamości jest chwilowo niedostępna.",
+      };
+    }
+    return {
+      ok: false,
+      status: 401,
+      code: "INVALID_TOKEN",
+      error: "Nieprawidłowy lub wygasły token autoryzacyjny.",
+    };
+  }
+
+  const { claims } = verified;
+
+  if (!claims.emailVerified) {
+    return {
+      ok: false,
+      status: 403,
+      code: "EMAIL_NOT_VERIFIED",
+      error: "Konto wymaga zweryfikowanego adresu e-mail.",
+    };
+  }
+
+  if (allowlist.uids.has(claims.uid)) {
+    return {
+      ok: true,
+      admin: { ...claims, matchedBy: "uid" },
+    };
+  }
+
+  if (claims.email && allowlist.emails.has(claims.email)) {
+    return {
+      ok: true,
+      admin: { ...claims, matchedBy: "email" },
+    };
+  }
+
+  return {
+    ok: false,
+    status: 403,
+    code: "FORBIDDEN",
+    error: "Brak uprawnień administratora.",
+  };
+}

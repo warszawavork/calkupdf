@@ -253,7 +253,7 @@ export interface SalaryComparisonRow {
 
 /**
  * Compares 6 Polish 2026 forms of work for the same monthly employer / client budget (superbrutto / netto na fakturze B2B).
- * B2B values use approximate 2026 Duży ZUS social (~1 926 zł/mies. without chorobowe — poglądowo) + health contribution.
+ * B2B values use 2026 Duży ZUS social (1 788,29 zł/mies. without chorobowe; 1 926,76 zł with chorobowe) + health contribution.
  */
 export function computeSalaryComparison2026(
   monthlyGrossUop: number,

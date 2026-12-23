@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import {
+  apiSecurityHeaders,
   checkRateLimit,
   createRequestId,
-  getClientIp,
+  getTrustedCloudflareIp,
   logApiEvent,
+  methodNotAllowedResponse,
   rateLimitHeaders,
+  readStreamBoundedResponseJson,
 } from "@/lib/apiSecurity";
 import {
   buildNbpApiUrl,
@@ -21,6 +24,8 @@ import { nbpServerCache } from "@/lib/serverCache";
 const NBP_CACHE_TTL_MS = 60 * 60_000; // 1 hour for latest rates
 const NBP_HISTORICAL_TTL_MS = 24 * 60 * 60_000; // 24 hours for historical tables
 const RATE_LIMIT = 45;
+const MAX_NBP_RESPONSE_BYTES = 32 * 1024;
+const ALLOWED_METHODS = ["GET", "HEAD"] as const;
 
 async function fetchSingleRate(
   currency: NbpCurrency,
@@ -47,22 +52,28 @@ async function fetchSingleRate(
     try {
       const res = await fetch(upstreamUrl, {
         headers: { Accept: "application/json" },
+        redirect: "error",
         next: { revalidate: 3600 },
         signal: AbortSignal.timeout(7000),
       });
 
       if (res.status === 404) {
         lastStatus = 404;
+        await res.body?.cancel().catch(() => {});
         continue;
       }
 
       if (!res.ok) {
         lastStatus = res.status;
+        await res.body?.cancel().catch(() => {});
         return { ok: false, status: 502, error: "API NBP jest chwilowo niedostępne." };
       }
 
-      const json = await res.json();
-      const parsed = parseNbpResponse(currency, json);
+      const bounded = await readStreamBoundedResponseJson(res, MAX_NBP_RESPONSE_BYTES);
+      if (!bounded.ok) {
+        return { ok: false, status: 502, error: "Nie udało się odczytać kursu z odpowiedzi NBP." };
+      }
+      const parsed = parseNbpResponse(currency, bounded.data);
       if (!parsed) {
         return { ok: false, status: 502, error: "Nie udało się odczytać kursu z odpowiedzi NBP." };
       }
@@ -106,14 +117,15 @@ async function fetchSingleRate(
  */
 export async function GET(req: Request) {
   const requestId = createRequestId();
-  const ip = getClientIp(req);
+  const ip = getTrustedCloudflareIp(req);
   const rl = checkRateLimit(`nbp:${ip}`, RATE_LIMIT, 60_000);
   const rlHeaders = rateLimitHeaders(rl, RATE_LIMIT);
+  const errorHeaders = apiSecurityHeaders(requestId, rlHeaders);
 
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "Zbyt wiele zapytań o kurs NBP. Spróbuj ponownie za minutę.", requestId },
-      { status: 429, headers: { "X-Request-Id": requestId, ...rlHeaders } }
+      { status: 429, headers: errorHeaders }
     );
   }
 
@@ -125,7 +137,7 @@ export async function GET(req: Request) {
   if (date === "INVALID") {
     return NextResponse.json(
       { error: "Nieprawidłowy format daty (użyj RRRR-MM-DD).", requestId },
-      { status: 400, headers: { "X-Request-Id": requestId, ...rlHeaders } }
+      { status: 400, headers: errorHeaders }
     );
   }
 
@@ -135,7 +147,7 @@ export async function GET(req: Request) {
     if (currencies.length === 0) {
       return NextResponse.json(
         { error: "Nieobsługiwana waluta w batch. Dozwolone: EUR, USD, GBP, CHF.", requestId },
-        { status: 400, headers: { "X-Request-Id": requestId, ...rlHeaders } }
+        { status: 400, headers: errorHeaders }
       );
     }
 
@@ -155,7 +167,7 @@ export async function GET(req: Request) {
       logApiEvent("warn", "/api/nbp", requestId, "Batch lookup returned 0 rates");
       return NextResponse.json(
         { error: "API NBP jest chwilowo niedostępne.", requestId },
-        { status: 502, headers: { "X-Request-Id": requestId, ...rlHeaders } }
+        { status: 502, headers: errorHeaders }
       );
     }
 
@@ -182,7 +194,7 @@ export async function GET(req: Request) {
   if (!currency) {
     return NextResponse.json(
       { error: "Nieobsługiwana waluta. Dozwolone: EUR, USD, GBP, CHF.", requestId },
-      { status: 400, headers: { "X-Request-Id": requestId, ...rlHeaders } }
+      { status: 400, headers: errorHeaders }
     );
   }
 
@@ -194,7 +206,7 @@ export async function GET(req: Request) {
     });
     return NextResponse.json(
       { error: outcome.error, requestId },
-      { status: outcome.status, headers: { "X-Request-Id": requestId, ...rlHeaders } }
+      { status: outcome.status, headers: errorHeaders }
     );
   }
 
@@ -211,4 +223,20 @@ export async function GET(req: Request) {
       },
     }
   );
+}
+
+export function POST() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function PUT() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function PATCH() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function DELETE() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
 }

@@ -74,9 +74,11 @@ export default function EnPrivacyPage() {
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-slate-700">
               <li>
-                <strong>Vector PDF Export (<code className="font-mono text-xs">/api/pdf</code>):</strong>{" "}
-                Document fields are processed strictly in ephemeral memory on Cloudflare Workers to
-                return your PDF file and are not stored in a database (Art. 6(1)(b) GDPR).
+                <strong>Local PDF &amp; JPG Export (100% Local-First):</strong>{" "}
+                All PDF and JPG documents are generated directly in your browser — document contents
+                are never uploaded to a server (the legacy{" "}
+                <code className="font-mono text-xs">/api/pdf</code> endpoint has been retired with
+                HTTP 410 Gone).
               </li>
               <li>
                 <strong>Optional Google Company Account (Firebase):</strong> If you sign in with
@@ -112,8 +114,7 @@ export default function EnPrivacyPage() {
               3. Subprocessors, International Transfers & Retention
             </h2>
             <p>
-              We use <strong>Cloudflare, Inc.</strong> (CDN, hosting, WAF, ephemeral{" "}
-              <code className="font-mono text-xs">/api/pdf</code>; logs up to 30 days),{" "}
+              We use <strong>Cloudflare, Inc.</strong> (CDN, hosting, WAF; logs up to 30 days),{" "}
               <strong>Google LLC / Google Ireland Ltd.</strong> (Firebase Auth, Firestore{" "}
               <code className="font-mono text-xs">eur3</code>, AdSense, Gemini API),{" "}
               <strong>Groq, Inc.</strong> (optional AI fallback), <strong>Tally BV</strong> (EU

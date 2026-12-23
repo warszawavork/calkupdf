@@ -18,7 +18,12 @@ import {
   MAX_FIRESTORE_DOC_BYTES,
   StorageMap,
 } from "./cloudSyncLogic";
-import { idbMirrorDelete, idbMirrorSet } from "./idbMirror";
+import {
+  idbMirrorDelete,
+  idbMirrorGetEnvelope,
+  idbMirrorSet,
+  resolveMirroredEntryWinner,
+} from "./idbMirror";
 import {
   STORAGE_KEY_COMPANY,
   STORAGE_KEY_HISTORY,
@@ -223,10 +228,55 @@ function readLocalSyncableStorageMap(): StorageMap {
   return map;
 }
 
+/**
+ * Reads all allowlisted sync keys by merging `localStorage` with `IndexedDB` envelopes.
+ * Prevents silently incomplete cloud snapshots when `localStorage` hit QuotaExceededError.
+ */
+export async function readMergedSyncableStorageMap(): Promise<{
+  map: StorageMap;
+  idbOnlyKeys: string[];
+}> {
+  const map = readLocalSyncableStorageMap();
+  const idbOnlyKeys: string[] = [];
+  if (typeof window === "undefined") return { map, idbOnlyKeys };
+
+  const checks = await Promise.all(
+    Array.from(IDB_MIRRORED_KEYS).map(async (key) => {
+      if (!ALL_SYNCED_STORAGE_KEYS.has(key)) return null;
+      const envelope = await idbMirrorGetEnvelope(key);
+      return { key, envelope };
+    })
+  );
+
+  for (const item of checks) {
+    if (!item || !item.envelope) continue;
+    const resolved = resolveMirroredEntryWinner(map[item.key] ?? null, item.envelope);
+    if (resolved.source === "idb" && resolved.value !== null) {
+      map[item.key] = resolved.value;
+      if (resolved.idbOnlyWarning) {
+        idbOnlyKeys.push(item.key);
+      }
+    }
+  }
+
+  return { map, idbOnlyKeys };
+}
+
 export function collectLocalCompanySnapshot(): CloudCompanyPayload {
   return buildCloudSnapshotFromStorage(readLocalSyncableStorageMap(), {
     clientId: getCloudClientId(),
   });
+}
+
+export async function collectLocalCompanySnapshotAsync(): Promise<{
+  snapshot: CloudCompanyPayload;
+  idbOnlyKeys: string[];
+}> {
+  const { map, idbOnlyKeys } = await readMergedSyncableStorageMap();
+  return {
+    snapshot: buildCloudSnapshotFromStorage(map, { clientId: getCloudClientId() }),
+    idbOnlyKeys,
+  };
 }
 
 export function applyCloudCompanySnapshot(payload: CloudCompanyPayload): number {
@@ -301,7 +351,11 @@ async function executePushToCloud(
   const db = await getFirebaseDb();
   if (!db) throw new Error("Chmura Firebase nie jest jeszcze skonfigurowana.");
 
-  const snapshot = collectLocalCompanySnapshot();
+  const { snapshot, idbOnlyKeys } = await collectLocalCompanySnapshotAsync();
+  const storageQuotaNotice =
+    idbOnlyKeys.length > 0
+      ? "Limit localStorage — część nowszych danych pobrano bezpośrednio z bezpiecznego bufora IndexedDB."
+      : null;
   const contentHash = snapshot.syncMeta?.contentHash || computePayloadContentHash(snapshot);
   const docCount = snapshot.workspaceDocuments
     ? Object.keys(snapshot.workspaceDocuments).length
@@ -361,7 +415,7 @@ async function executePushToCloud(
       lastBytes: snapshot.approxBytes,
       docCount,
       pendingChanges: false,
-      errorMessage: null,
+      errorMessage: storageQuotaNotice,
     });
 
     return {
@@ -493,7 +547,7 @@ async function executeReconcileCompanyOnSignIn(
 
   const { doc, getDoc } = await import("firebase/firestore");
   const snap = await getDoc(doc(db, "companies", uid));
-  const localSnap = collectLocalCompanySnapshot();
+  const { snapshot: localSnap } = await collectLocalCompanySnapshotAsync();
   const localHash = localSnap.syncMeta?.contentHash || computePayloadContentHash(localSnap);
   const localHasData = hasMeaningfulLocalData(localSnap);
 

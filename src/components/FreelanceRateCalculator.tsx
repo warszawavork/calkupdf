@@ -9,10 +9,14 @@ import {
   Clock,
   Download,
   Image as ImageIcon,
+  Printer,
   Save,
 } from "lucide-react";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
 import { computeFreelanceRate } from "@/lib/calcMath";
+import { getPayrollParamsByYear } from "@/lib/payrollParams";
+import { getWarsawYear } from "@/lib/warsawDate";
+import { formatCurrency } from "@/lib/formatters";
 import { saveCalcToDesk, stageOfferItemsForNavigation } from "@/lib/calcStorage";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import { OfferItem } from "@/types/offer";
@@ -112,7 +116,11 @@ export function FreelanceRateCalculator({
           </button>
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
-              Wycena czasu pracy B2B · PL 2026
+              {(() => {
+                const yr = getWarsawYear() >= 2027 ? 2027 : 2026;
+                const params = getPayrollParamsByYear(yr);
+                return `Wycena czasu pracy B2B · PL ${params.year} (min. zlecenie ${formatCurrency("PLN", params.minHourlyGross)}/h)`;
+              })()}
             </div>
             <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
               Kalkulator Stawki Godzinowej Freelancera / B2B → PDF
@@ -139,6 +147,15 @@ export function FreelanceRateCalculator({
                 Zapisz w Biurku
               </>
             )}
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            title="Drukuj kalkulację przez przeglądarkę"
+            className="no-print inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50 cursor-pointer"
+          >
+            <Printer className="h-4 w-4" />
+            Drukuj
           </button>
           <button
             type="button"

@@ -77,7 +77,9 @@ const PL_MAP: Record<string, string> = {
 };
 
 function pdfSafeText(text: string): string {
-  return text.replace(/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, (ch) => PL_MAP[ch] || ch);
+  return text
+    .replace(/[\x00-\x09\x0B-\x1F\x7F]/g, " ")
+    .replace(/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, (ch) => PL_MAP[ch] || ch);
 }
 
 function formatMoney(amount: number, currency: string): string {

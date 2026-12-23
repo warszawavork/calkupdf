@@ -178,8 +178,18 @@ export const FIRESTORE_SPARK_QUOTA_BYTES = 1024 * 1024 * 1024; // 1 GiB free tie
 export const FIRESTORE_SECURITY_RULES = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // PRZED WDROŻENIEM ZASTĄP PLACEHOLDER RZECZYWISTYM UID KONTA TECHNICZNEGO TALLY (TALLY_WEBHOOK_UID).
+    function tallyWebhookUid() {
+      return "REPLACE_WITH_TALLY_WEBHOOK_UID";
+    }
+    function isTallyWebhook() {
+      return request.auth != null
+        && tallyWebhookUid() != "REPLACE_WITH_TALLY_WEBHOOK_UID"
+        && request.auth.uid == tallyWebhookUid();
+    }
     function isSignedIn() {
       return request.auth != null
+        && !isTallyWebhook()
         && request.auth.token.email != null
         && request.auth.token.email_verified == true;
     }
@@ -187,44 +197,71 @@ service cloud.firestore {
       return request.auth.token.email.lower();
     }
     function isAdmin() {
-      return isSignedIn() && userEmail() == "warszawa.vork@gmail.com";
+      return isSignedIn()
+        && !isTallyWebhook()
+        && userEmail() == "warszawa.vork@gmail.com";
+    }
+    function isValidTallySubmission(subId) {
+      let d = request.resource.data;
+      return d.keys().hasAll([
+          "id", "eventId", "formId", "formName", "cfgSlug", "company",
+          "userEmail", "clientName", "clientPhone", "status", "answers",
+          "submittedAt", "source"
+        ])
+        && d.keys().hasOnly([
+          "id", "eventId", "formId", "formName", "cfgSlug", "company",
+          "userEmail", "clientName", "clientPhone", "status", "answers",
+          "submittedAt", "source"
+        ])
+        && d.id is string && d.id == subId && d.id.matches('^[a-zA-Z0-9_-]{1,80}$')
+        && d.eventId is string && d.eventId.size() >= 1 && d.eventId.size() <= 80
+        && d.formId is string && d.formId.matches('^[a-zA-Z0-9_-]{4,64}$')
+        && d.formName is string && d.formName.size() >= 1 && d.formName.size() <= 160
+        && d.cfgSlug is string && d.cfgSlug.size() <= 80
+        && d.company is string && d.company.size() <= 140
+        && d.userEmail is string && d.userEmail.size() <= 160
+        && d.clientName is string && d.clientName.size() <= 140
+        && d.clientPhone is string && d.clientPhone.size() <= 60
+        && d.status == "new"
+        && d.source == "calcupdf-tally-webhook"
+        && d.submittedAt is string && d.submittedAt.size() >= 10 && d.submittedAt.size() <= 64
+        && d.submittedAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T.+$')
+        && d.answers is list && d.answers.size() <= 60;
     }
 
     match /companies/{userId} {
-      allow read: if isAdmin() || (request.auth != null && request.auth.uid == userId);
+      allow read: if isAdmin() || (request.auth != null && !isTallyWebhook() && request.auth.uid == userId);
       allow create, update: if isAdmin() || (
         request.auth != null
+        && !isTallyWebhook()
         && request.auth.uid == userId
         && request.resource.data.keys().size() <= 20
         && (!("approxBytes" in request.resource.data) || request.resource.data.approxBytes <= 950000)
       );
-      allow delete: if isAdmin() || (request.auth != null && request.auth.uid == userId);
+      allow delete: if isAdmin() || (request.auth != null && !isTallyWebhook() && request.auth.uid == userId);
     }
 
     match /private_configurators/{cfgId} {
-      allow read: if isAdmin() || (isSignedIn() && userEmail() in resource.data.allowedEmails);
+      allow read: if isAdmin() || (isSignedIn() && !isTallyWebhook() && userEmail() in resource.data.allowedEmails);
       allow create, update, delete: if isAdmin();
     }
 
     match /app_settings/{docId} {
-      allow read: if true;
+      allow read: if !isTallyWebhook();
       allow write: if isAdmin();
     }
 
-    // Po wdrożeniu Firebase Admin SDK zmień allow create na: if false;
     match /tally_submissions/{subId} {
       allow read, update, delete: if isAdmin();
-      allow create: if request.resource.data.source == "calcupdf-tally-webhook"
-        && request.resource.data.keys().size() <= 16
-        && request.resource.data.formId is string
-        && request.resource.data.formId.size() >= 4
-        && request.resource.data.formId.size() <= 64
-        && request.resource.data.submittedAt is string
-        && request.resource.data.submittedAt.size() <= 64;
+      allow create: if isTallyWebhook() && isValidTallySubmission(subId);
     }
 
     match /admin_audit_log/{logId} {
       allow read, create, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }`;

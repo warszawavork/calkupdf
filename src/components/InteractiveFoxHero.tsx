@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, Clock, Search, Zap } from "lucide-react";
+import { ArrowDown, ArrowRight, Calculator, ClipboardCheck, FileText, Receipt, Search, Truck } from "lucide-react";
 import { Lang } from "@/lib/i18n";
 import { LivingFoxStage } from "@/components/LivingFoxStage";
 import { LiveNbpTicker } from "@/components/LiveNbpTicker";
@@ -14,9 +14,9 @@ interface InteractiveFoxHeroProps {
 }
 
 /**
- * CalcuPDF Quiet-Luxury Minimalist Hero:
- * - Left: editorial headline, 2-metric Chronograph card, focused primary CTA + quick launcher.
- * - Right: clean static frameless Fox desk visual.
+ * CalcuPDF Studio Hero Workspace Entry:
+ * Warm editorial canvas, friendly greeting, 6 Quick Action tiles,
+ * instant Ctrl+K Command Palette trigger, and calm Fox desk visual.
  */
 export function InteractiveFoxHero({
   lang,
@@ -59,73 +59,67 @@ export function InteractiveFoxHero({
     };
   }, [pl]);
 
-  return (
-    <div className="relative mx-auto mb-6 sm:mb-8 grid max-w-[1440px] grid-cols-1 items-center gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10">
-      {/* Left: Quiet Luxury Editorial Column */}
-      <div className="relative text-center lg:col-span-6 lg:text-left">
-        <div className="mb-3 inline-flex items-center justify-center lg:justify-start gap-2.5 text-xs sm:text-[13px] font-semibold text-amber-800 dark:text-[#DFB36B]">
-          <span
-            aria-hidden="true"
-            className="hidden sm:inline-block h-px w-6 bg-gradient-to-r from-amber-600/80 to-amber-400/20 dark:from-[#E4AB52] dark:to-[#E4AB52]/20"
-          />
-          <span>
-            {pl
-              ? "Dokumenty A4 · KSeF FA(3) XML · Kalkulatory dla firm"
-              : "A4 Documents · KSeF FA(3) XML · Business Calculators"}
-          </span>
-        </div>
+  const quickActions = pl
+    ? [
+        { href: "/generator-ofert", label: "Nowa oferta", sub: "PDF i JPG A4", icon: FileText },
+        { href: "/generator-faktur", label: "Nowa faktura", sub: "VAT i KSeF XML", icon: Receipt },
+        { href: "/dokumenty", label: "Dokument", sub: "14 wzorów A4", icon: FileText },
+        { href: "/kalkulatory", label: "Kalkulator", sub: "Koszty i płace", icon: Calculator },
+        { href: "/generator-cmr", label: "CMR", sub: "4 kopie PDF", icon: Truck },
+        { href: "/protokol-odbioru", label: "Protokół", sub: "Odbiór prac", icon: ClipboardCheck },
+      ]
+    : [
+        { href: "/generator-ofert", label: "New quote", sub: "A4 PDF & JPG", icon: FileText },
+        { href: "/generator-faktur", label: "New invoice", sub: "VAT & KSeF XML", icon: Receipt },
+        { href: "/dokumenty", label: "Document", sub: "14 A4 templates", icon: FileText },
+        { href: "/kalkulatory", label: "Calculator", sub: "Costs & payroll", icon: Calculator },
+        { href: "/generator-cmr", label: "CMR note", sub: "4-copy PDF", icon: Truck },
+        { href: "/protokol-odbioru", label: "Protocol", sub: "Handover A4", icon: ClipboardCheck },
+      ];
 
-        <h1 className="text-balance text-[34px] sm:text-5xl xl:text-[56px] font-extrabold tracking-[-0.038em] text-slate-950 dark:text-[#F6F5F2] leading-[1.06]">
-          {title1}
-          <span className="block mt-1 sm:mt-1.5 text-gradient-2k27 sm:whitespace-nowrap">
-            {titleAccent}
+  return (
+    <section className="relative mx-auto mb-8 sm:mb-10 grid max-w-[1440px] grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
+      {/* Left: Warm Studio Greeting & Primary Actions */}
+      <div className="relative text-center lg:col-span-7 lg:text-left">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
+          {pl
+            ? "CalcuPDF Studio · Dokumenty A4 i kalkulatory · 100% lokalnie"
+            : "CalcuPDF Studio · A4 Documents & Calculators · Local-First"}
+        </p>
+
+        <h1 className="mt-2.5 text-balance text-[34px] sm:text-5xl xl:text-[52px] font-extrabold tracking-[-0.032em] text-[#20252B] leading-[1.08]">
+          {pl ? "Dzień dobry! Co dziś przygotujemy?" : `${title1} `}
+          <span className="mt-1 block text-[#A94D0E] text-2xl sm:text-3xl xl:text-[32px] font-bold tracking-[-0.02em]">
+            {pl ? `${title1} ${titleAccent}` : titleAccent}
           </span>
         </h1>
 
-        {/* Ultra-Compact Minimalist 2-Metric Chronograph Plate */}
-        <div className="mt-5 sm:mt-6 inline-flex items-center justify-center lg:justify-start divide-x divide-slate-200/90 dark:divide-white/10 rounded-2xl border border-slate-200/90 dark:border-[#DFA44C]/22 bg-white/95 dark:bg-[#111620]/95 px-4 py-2.5 sm:px-5 sm:py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_30px_-20px_rgba(15,23,42,0.16)] dark:shadow-[inset_0_1px_0_rgba(245,220,171,0.1),0_20px_40px_-22px_rgba(0,0,0,0.88)] max-w-full">
-          <div className="flex items-center gap-2 pr-3.5 sm:pr-4">
-            <Clock className="h-4 w-4 text-slate-900 dark:text-[#E5C17B] shrink-0" />
-            <span className="text-[13px] sm:text-base font-extrabold tracking-tight text-slate-950 dark:text-[#F4F5F7] tabular-nums whitespace-nowrap">
-              {pl ? "−1 godz." : "−1 hr"}
-            </span>
-            <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-[#9CA6B8] whitespace-nowrap">
-              {pl ? "dziennie" : "daily"}
-            </span>
-          </div>
+        <p className="mt-3 mx-auto lg:mx-0 max-w-xl text-sm sm:text-[15px] leading-relaxed text-[#4E5866]">
+          {pl
+            ? "Przygotuj gotową ofertę, fakturę VAT, list CMR lub kosztorys w kilka minut — Twoje dane i pliki PDF powstają wyłącznie w przeglądarce."
+            : "Build polished quotes, VAT invoices, CMR notes, or estimates in minutes — your drafts and PDFs stay strictly inside your browser."}
+        </p>
 
-          <div className="flex items-center gap-2 pl-3.5 sm:pl-4">
-            <Zap className="h-4 w-4 text-amber-600 dark:text-[#E4AB52] shrink-0" />
-            <span className="text-[13px] sm:text-base font-extrabold tracking-tight text-slate-950 dark:text-[#F4F5F7] tabular-nums whitespace-nowrap">
-              3 min
-            </span>
-            <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-[#9CA6B8] whitespace-nowrap">
-              {pl ? "gotowy dokument" : "ready A4 doc"}
-            </span>
-          </div>
-        </div>
-
-        {/* Focused CTA Strip */}
-        <div className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+        {/* Primary CTA + Command Palette */}
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
           <Link
             href="/generator-ofert"
-            className="premium-cta group inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-slate-950 dark:bg-gradient-to-r dark:from-[#E9C37E] dark:via-[#DFA44C] dark:to-[#C98930] px-5 sm:px-6 py-3 text-xs sm:text-sm font-bold text-white dark:text-[#090B0F] shadow-[0_18px_36px_-14px_rgba(15,23,42,0.52)] dark:shadow-[0_18px_40px_-14px_rgba(223,164,76,0.48)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-900 dark:hover:brightness-105 whitespace-nowrap shrink-0"
+            className="group inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-[#20252B] px-5 sm:px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-[0_14px_28px_-14px_rgba(32,37,43,0.5)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[#2C333B] whitespace-nowrap shrink-0"
           >
             <span>{pl ? "Stwórz ofertę A4" : "Create A4 quote"}</span>
-            <ArrowRight className="h-4 w-4 text-amber-400 dark:text-[#090B0F] transition-transform duration-200 group-hover:translate-x-0.5" />
+            <ArrowRight className="h-4 w-4 text-[#E98636] transition-transform duration-150 group-hover:translate-x-0.5" />
           </Link>
 
           <button
             type="button"
-            onClick={() => {
-              document
-                .getElementById("generatory-dokumentow")
-                ?.scrollIntoView({ behavior: "smooth", block: "start" });
-            }}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border border-slate-200/95 dark:border-white/14 bg-white/95 dark:bg-[#121721] px-4 sm:px-5 py-3 text-xs sm:text-sm font-semibold text-slate-700 dark:text-[#E5E8EE] shadow-[0_4px_14px_-10px_rgba(15,23,42,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-300 dark:hover:border-[#DFA44C]/55 hover:bg-white dark:hover:bg-[#181F2C] hover:text-slate-950 dark:hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={() => window.dispatchEvent(new Event("calcupdf-open-search"))}
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border border-[#20252B]/14 bg-white px-4 py-3 text-xs sm:text-sm font-semibold text-[#20252B] shadow-[0_2px_10px_-6px_rgba(32,37,43,0.12)] transition-colors hover:border-[#E98636] hover:bg-[#FAF8F4] whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span>{pl ? "Dokumenty i wzory A4" : "A4 Documents"}</span>
-            <ArrowDown className="h-3.5 w-3.5 text-amber-700 dark:text-[#E4AB52]" />
+            <Search className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
+            <span>{pl ? "Szukaj narzędzia lub pliku" : "Search tools or files"}</span>
+            <kbd className="rounded bg-[#EFEBE3] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#4E5866]">
+              Ctrl+K
+            </kbd>
           </button>
 
           {hasSavedWork && (
@@ -134,53 +128,52 @@ export function InteractiveFoxHero({
               onClick={() => {
                 document
                   .getElementById("moje-biurko")
-                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
               }}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300 underline decoration-emerald-300 dark:decoration-emerald-500/40 underline-offset-4 transition-colors hover:text-emerald-950 dark:hover:text-emerald-200 cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-[#1F4E4A] underline decoration-[#1F4E4A]/40 underline-offset-4 hover:text-[#20252B] cursor-pointer"
             >
-              <span>{pl ? "Wróć do zapisanych prac" : "Resume saved work"}</span>
-              <ArrowDown className="h-3 w-3" />
+              <span>{pl ? "Moje Biurko" : "Open My Desk"}</span>
+              <ArrowDown className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
 
-        {/* Crisp Quick-Launcher Strip */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs font-medium text-slate-600 lg:justify-start">
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event("calcupdf-open-search"))}
-            className="group inline-flex items-center gap-1.5 rounded-xl border border-slate-200/95 bg-white px-3 py-1.5 font-bold text-slate-800 shadow-[0_2px_8px_-4px_rgba(15,23,42,0.1)] hover:border-amber-400 hover:bg-amber-50/50 hover:text-slate-950 transition-all cursor-pointer"
-          >
-            <Search className="h-3.5 w-3.5 text-amber-600 transition-transform group-hover:scale-110" />
-            <span>{pl ? "Szukaj narzędzia" : "Quick search"}</span>
-            <kbd className="rounded bg-slate-100 border border-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500">
-              Ctrl+K
-            </kbd>
-          </button>
-          <Link href="/generator-faktur" className="hover:text-slate-950 underline-offset-2 hover:underline">
-            {pl ? "Faktura VAT" : "VAT Invoice"}
-          </Link>
-          <span aria-hidden="true" className="text-slate-300">·</span>
-          <Link href="/generator-cmr" className="hover:text-slate-950 underline-offset-2 hover:underline">
-            CMR
-          </Link>
-          <span aria-hidden="true" className="text-slate-300">·</span>
-          <Link href="/kalkulator-wynagrodzen" className="hover:text-slate-950 underline-offset-2 hover:underline">
-            {pl ? "Wynagrodzenia" : "Salary"}
-          </Link>
-          <span aria-hidden="true" className="text-slate-300">·</span>
-          <Link href="/protokol-odbioru" className="hover:text-slate-950 underline-offset-2 hover:underline">
-            {pl ? "Protokół" : "Protocol"}
-          </Link>
+        {/* 6 Quick Action Tiles */}
+        <div
+          aria-label={pl ? "Szybkie akcje" : "Quick actions"}
+          className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 text-left"
+        >
+          {quickActions.map((action) => {
+            const Icon = action.icon;
+            return (
+              <Link
+                key={action.href}
+                href={action.href}
+                className="group flex items-center gap-2 sm:gap-3 rounded-2xl border border-[#20252B]/10 bg-white px-2.5 sm:px-3.5 py-2.5 sm:py-3 shadow-[0_1px_2px_rgba(32,37,43,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/75 hover:bg-[#FAF8F4]"
+              >
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-[#FDF1E5] text-[#A94D0E] transition-colors group-hover:bg-[#E98636] group-hover:text-[#20252B]">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[11.5px] sm:text-[13px] font-bold text-[#20252B]">
+                    {action.label}
+                  </span>
+                  <span className="block truncate text-[10.5px] sm:text-[11px] text-[#626C7A]">
+                    {action.sub}
+                  </span>
+                </span>
+              </Link>
+            );
+          })}
         </div>
 
         <LiveNbpTicker lang={lang} />
       </div>
 
-      {/* Right: Static Frameless Fox Stage */}
-      <div className="relative flex flex-col items-center justify-center lg:col-span-6">
+      {/* Right: Calm Frameless Fox Desk Stage */}
+      <div className="relative flex flex-col items-center justify-center lg:col-span-5">
         <LivingFoxStage lang={lang} />
       </div>
-    </div>
+    </section>
   );
 }

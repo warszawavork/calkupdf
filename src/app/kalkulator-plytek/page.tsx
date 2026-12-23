@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { RelatedSeoCluster } from "@/components/RelatedSeoCluster";
 import { ToolGuide } from "@/components/ToolGuide";
+import { LegalDisclaimerBanner } from "@/components/LegalDisclaimerBanner";
 import { TileCalcClient } from "./TileCalcClient";
 
 export const metadata: Metadata = {
@@ -19,7 +20,8 @@ export default function KalkulatorPlytekPage() {
 
       <main className="flex-1">
         <TileCalcClient />
-              <ToolGuide slug="kalkulator-plytek" />
+        <LegalDisclaimerBanner kind="calculators" />
+        <ToolGuide slug="kalkulator-plytek" />
       </main>
 
       <RelatedSeoCluster cluster="construction" currentHref="/kalkulator-plytek" />

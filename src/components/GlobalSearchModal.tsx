@@ -8,10 +8,10 @@ import {
   Box,
   Building2,
   Calculator,
+  Clock,
   FileText,
   FolderOpen,
   Keyboard,
-  Moon,
   Search,
   Sparkles,
   X,
@@ -22,93 +22,70 @@ import { POLISH_DOC_TEMPLATES } from "@/data/polishDocuments";
 import { loadContractors } from "@/lib/contractors";
 import { Lang } from "@/lib/i18n";
 import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
-import { readStoredTheme, setThemeMode } from "@/lib/theme";
 import { loadWorkspaceShortcuts } from "@/lib/workspaceShortcuts";
+import {
+  COMMAND_GROUP_LABELS,
+  CommandEntry,
+  CommandGroupId,
+  filterCommandEntries,
+  groupCommandEntries,
+} from "@/lib/commandPalette";
+import { loadRecentTools, recordRecentToolVisit } from "@/lib/recentTools";
 
-interface SearchEntry {
-  id: string;
-  group:
-    | "action"
-    | "desk"
-    | "contractor"
-    | "generator"
-    | "calculator"
-    | "template"
-    | "configurator"
-    | "blog";
-  titlePl: string;
-  titleEn: string;
-  subPl: string;
-  subEn: string;
-  href?: string;
-  actionType?: "toggle-theme" | "open-shortcuts";
-  keywords: string;
-}
-
-const QUICK_ACTIONS: SearchEntry[] = [
-  {
-    id: "act-new-invoice",
-    group: "action",
-    titlePl: "Nowa faktura VAT (szybki start)",
-    titleEn: "New VAT Invoice (quick start)",
-    subPl: "Akcja · Otwórz czysty formularz faktury VAT + KSeF",
-    subEn: "Action · Open a fresh VAT Invoice + KSeF form",
-    href: "/generator-faktur?subtype=vat-invoice",
-    keywords: "nowa faktura vat szybka akcja wystaw ksef",
-  },
+const QUICK_ACTIONS: CommandEntry[] = [
   {
     id: "act-new-offer",
     group: "action",
     titlePl: "Nowa oferta handlowa PDF A4",
     titleEn: "New A4 Business Quote PDF",
-    subPl: "Akcja · Przejdź od razu do generatora wycen",
-    subEn: "Action · Jump straight to the A4 quote editor",
+    subPl: "Otwórz generator wycen A4 z logo i podpisem",
+    subEn: "Open the A4 quote editor with logo & signature",
     href: "/generator-ofert",
     keywords: "nowa oferta wycena kosztorys szybka akcja",
   },
   {
-    id: "act-toggle-theme",
+    id: "act-new-invoice",
     group: "action",
-    titlePl: "Przełącz tryb ciemny / jasny",
-    titleEn: "Toggle Dark / Light Mode",
-    subPl: "Akcja · Natychmiast zmień motyw wizualny CalcuPDF",
-    subEn: "Action · Instantly switch the CalcuPDF color theme",
-    actionType: "toggle-theme",
-    keywords: "tryb ciemny jasny dark mode light motyw wyglad",
+    titlePl: "Nowa faktura VAT + KSeF",
+    titleEn: "New VAT Invoice + KSeF",
+    subPl: "Czysty formularz faktury VAT i szkic XML FA(3)",
+    subEn: "Open a fresh VAT Invoice + KSeF XML form",
+    href: "/generator-faktur?subtype=vat-invoice",
+    keywords: "nowa faktura vat szybka akcja wystaw ksef",
+  },
+  {
+    id: "act-my-desk",
+    group: "action",
+    titlePl: "Otwórz Moje Biurko",
+    titleEn: "Open My Desk",
+    subPl: "Zapisane dokumenty, foldery, statusy i kopie zapasowe",
+    subEn: "Saved documents, folders, statuses & backups",
+    href: "/#moje-biurko",
+    keywords: "moje biurko zapisane dokumenty foldery kosz backup",
   },
   {
     id: "act-vat-whitelist",
     group: "action",
     titlePl: "Sprawdź NIP w Białej Liście VAT MF",
     titleEn: "Check NIP on Polish VAT White List",
-    subPl: "Akcja · Weryfikacja czynnego podatnika VAT i konta bankowego",
-    subEn: "Action · Verify active VAT status & bank account",
+    subPl: "Weryfikacja czynnego podatnika VAT i konta bankowego",
+    subEn: "Verify active VAT status & bank account",
     href: "/#sprawdz-kontrahenta",
     keywords: "biala lista vat nip mf sprawdz kontrahenta konto",
-  },
-  {
-    id: "act-my-desk",
-    group: "action",
-    titlePl: "Otwórz Moje Biurko (zapisane dokumenty)",
-    titleEn: "Open My Desk (saved documents)",
-    subPl: "Akcja · Przejdź do zapisanych ofert, faktur, folderów i backupu",
-    subEn: "Action · Jump to saved quotes, invoices, folders & backup",
-    href: "/#moje-biurko",
-    keywords: "moje biurko zapisane dokumenty foldery kosz backup",
   },
   {
     id: "act-shortcuts",
     group: "action",
     titlePl: "Pokaż skróty klawiszowe (?)",
     titleEn: "Show keyboard shortcuts (?)",
-    subPl: "Akcja · Lista skrótów Ctrl+K, Ctrl+S, Ctrl+Z, Ctrl+P",
-    subEn: "Action · Full list of Ctrl+K, Ctrl+S, Ctrl+Z, Ctrl+P shortcuts",
+    subPl: "Lista skrótów Ctrl+K, Ctrl+S, Ctrl+Z, Ctrl+P",
+    subEn: "Full list of Ctrl+K, Ctrl+S, Ctrl+Z, Ctrl+P shortcuts",
     actionType: "open-shortcuts",
     keywords: "skroty klawiszowe klawiatura pomoc shortcuts hotkeys ?",
   },
 ];
 
-const STATIC_ENTRIES: SearchEntry[] = [
+const STATIC_ENTRIES: CommandEntry[] = [
   {
     id: "gen-offers",
     group: "generator",
@@ -212,8 +189,8 @@ const STATIC_ENTRIES: SearchEntry[] = [
   {
     id: "calc-house",
     group: "calculator",
-    titlePl: "Kalkulator Budowy Domu 2026",
-    titleEn: "House Construction Budget 2026",
+    titlePl: "Kalkulator Budowy Domu",
+    titleEn: "House Construction Budget",
     subPl: "6 etapów budowy, koszt za m², rezerwa",
     subEn: "6 build stages, cost per m²",
     href: "/kalkulator-budowy-domu",
@@ -222,12 +199,12 @@ const STATIC_ENTRIES: SearchEntry[] = [
   {
     id: "calc-salary",
     group: "calculator",
-    titlePl: "Kalkulator Wynagrodzeń (Brutto → Netto 2026)",
-    titleEn: "Polish Salary Calculator (Gross → Net 2026)",
+    titlePl: "Kalkulator Wynagrodzeń (2026 / 2027)",
+    titleEn: "Polish Salary Calculator (2026 / 2027)",
     subPl: "UoP, Zlecenie, Dzieło, PIT-2, PPK, B2B",
     subEn: "UoP, Mandate, Contract, PIT-2, B2B",
     href: "/kalkulator-wynagrodzen",
-    keywords: "wynagrodzenie pensja brutto netto uop b2b zus pit",
+    keywords: "wynagrodzenie pensja brutto netto uop b2b zus pit 2027",
   },
   {
     id: "calc-b2b",
@@ -254,8 +231,8 @@ const STATIC_ENTRIES: SearchEntry[] = [
     group: "configurator",
     titlePl: "Konfiguratory Firmowe 3D (Dostęp prywatny)",
     titleEn: "Private 3D Company Configurators (Locked)",
-    subPl: "🔒 Wymagane logowanie uprawnionym kontem Google",
-    subEn: "🔒 Authorized Google account sign-in required",
+    subPl: "Wymagane logowanie uprawnionym kontem Google",
+    subEn: "Authorized Google account sign-in required",
     href: "/konfiguratory",
     keywords: "konfigurator 3d meble kuchnia okna fotowoltaika pv remont",
   },
@@ -271,9 +248,27 @@ const STATIC_ENTRIES: SearchEntry[] = [
   },
 ];
 
-function buildDynamicUserEntries(lang: Lang): SearchEntry[] {
+function buildDynamicUserEntries(lang: Lang): CommandEntry[] {
   if (typeof window === "undefined") return [];
-  const dynamic: SearchEntry[] = [];
+  const dynamic: CommandEntry[] = [];
+
+  try {
+    const recents = loadRecentTools();
+    for (const r of recents) {
+      dynamic.push({
+        id: `recent-${r.id}`,
+        group: "recent",
+        titlePl: r.titlePl,
+        titleEn: r.titleEn,
+        subPl: COMMAND_GROUP_LABELS[r.category]?.pl ?? "Narzędzie",
+        subEn: COMMAND_GROUP_LABELS[r.category]?.en ?? "Tool",
+        href: r.href,
+        keywords: `${r.titlePl} ${r.titleEn} ostatnie recent`,
+      });
+    }
+  } catch {
+    /* ignore */
+  }
 
   try {
     const deskItems = loadWorkspaceShortcuts(lang);
@@ -286,7 +281,7 @@ function buildDynamicUserEntries(lang: Lang): SearchEntry[] {
         subPl: `${item.meta || "Dokument"} · Moje Biurko`,
         subEn: `${item.meta || "Document"} · My Desk`,
         href: item.href,
-        keywords: `${item.label} ${item.meta} ${item.sourceKind} biurko desk zapisane`.toLowerCase(),
+        keywords: `${item.label} ${item.meta} ${item.sourceKind} biurko desk zapisane`,
       });
     }
   } catch {
@@ -304,7 +299,7 @@ function buildDynamicUserEntries(lang: Lang): SearchEntry[] {
         subPl: `Kontrahent · ${c.nip || c.address || "Zapisany profil"}`,
         subEn: `Contractor · ${c.nip || c.address || "Saved profile"}`,
         href: "/generator-faktur",
-        keywords: `${c.name} ${c.nip} ${c.address} kontrahent firma nip`.toLowerCase(),
+        keywords: `${c.name} ${c.nip} ${c.address} kontrahent firma nip`,
       });
     }
   } catch {
@@ -314,8 +309,8 @@ function buildDynamicUserEntries(lang: Lang): SearchEntry[] {
   return dynamic;
 }
 
-function buildStaticEntries(): SearchEntry[] {
-  const templates: SearchEntry[] = POLISH_DOC_TEMPLATES.map((tpl) => ({
+function buildStaticEntries(): CommandEntry[] {
+  const templates: CommandEntry[] = POLISH_DOC_TEMPLATES.map((tpl) => ({
     id: `tpl-${tpl.slug}`,
     group: "template",
     titlePl: tpl.shortTitle,
@@ -323,10 +318,10 @@ function buildStaticEntries(): SearchEntry[] {
     subPl: "Gotowy wzór dokumentu A4 → PDF/JPG",
     subEn: "Polish A4 legal document template → PDF/JPG",
     href: `/dokumenty/${tpl.slug}`,
-    keywords: `${tpl.slug} ${tpl.shortTitle} ${tpl.seoTitle}`.toLowerCase(),
+    keywords: `${tpl.slug} ${tpl.shortTitle} ${tpl.seoTitle}`,
   }));
 
-  const articles: SearchEntry[] = BLOG_ARTICLES.map((a) => ({
+  const articles: CommandEntry[] = BLOG_ARTICLES.map((a) => ({
     id: `blog-${a.slug}`,
     group: "blog",
     titlePl: a.titlePl,
@@ -334,7 +329,7 @@ function buildStaticEntries(): SearchEntry[] {
     subPl: `Poradnik · ${a.readMinutes} min czytania`,
     subEn: `Guide · ${a.readMinutes} min read`,
     href: `/blog/${a.slug}`,
-    keywords: `${a.titlePl} ${a.titleEn} ${a.category} ${a.excerptPl}`.toLowerCase(),
+    keywords: `${a.titlePl} ${a.titleEn} ${a.category} ${a.excerptPl}`,
   }));
 
   return [...STATIC_ENTRIES, ...templates, ...articles];
@@ -344,30 +339,29 @@ function GroupIcon({
   group,
   actionType,
 }: {
-  group: SearchEntry["group"];
-  actionType?: SearchEntry["actionType"];
+  group: CommandGroupId;
+  actionType?: CommandEntry["actionType"];
 }) {
-  if (actionType === "toggle-theme") {
-    return <Moon className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />;
-  }
   if (actionType === "open-shortcuts") {
-    return <Keyboard className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />;
+    return <Keyboard className="h-4 w-4 text-[#A94D0E]" />;
   }
   switch (group) {
+    case "recent":
+      return <Clock className="h-4 w-4 text-[#1F4E4A]" />;
     case "action":
-      return <Zap className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />;
+      return <Zap className="h-4 w-4 text-[#A94D0E]" />;
     case "desk":
-      return <FolderOpen className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />;
+      return <FolderOpen className="h-4 w-4 text-[#A94D0E]" />;
     case "contractor":
-      return <Building2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />;
+      return <Building2 className="h-4 w-4 text-[#1F4E4A]" />;
     case "calculator":
-      return <Calculator className="h-4 w-4 text-indigo-600 dark:text-indigo-300" />;
+      return <Calculator className="h-4 w-4 text-[#20252B]" />;
     case "configurator":
-      return <Box className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />;
+      return <Box className="h-4 w-4 text-[#A94D0E]" />;
     case "blog":
-      return <BookOpen className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />;
+      return <BookOpen className="h-4 w-4 text-[#1F4E4A]" />;
     default:
-      return <FileText className="h-4 w-4 text-slate-700 dark:text-[#C5CCD8]" />;
+      return <FileText className="h-4 w-4 text-[#20252B]" />;
   }
 }
 
@@ -376,7 +370,7 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
-  const [userEntries, setUserEntries] = useState<SearchEntry[]>([]);
+  const [userEntries, setUserEntries] = useState<CommandEntry[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const pl = lang === "pl";
   const [signedIn, setSignedIn] = useState(false);
@@ -443,61 +437,77 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
   }, [open, lang]);
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const all = [...QUICK_ACTIONS, ...userEntries, ...staticEntries];
+    const q = query.trim();
     if (!q) {
+      const recents = userEntries.filter((e) => e.group === "recent").slice(0, 4);
+      const desk = userEntries.filter((e) => e.group === "desk").slice(0, 4);
       return [
+        ...recents,
         ...QUICK_ACTIONS.slice(0, 4),
-        ...userEntries.slice(0, 5),
+        ...desk,
         ...staticEntries.slice(0, 6),
       ];
     }
-    return all
-      .filter((e) =>
-        `${e.titlePl} ${e.titleEn} ${e.subPl} ${e.subEn} ${e.keywords}`
-          .toLowerCase()
-          .includes(q)
-      )
-      .slice(0, 18);
+    const all = [...userEntries, ...QUICK_ACTIONS, ...staticEntries];
+    return filterCommandEntries(all, q, 18);
   }, [userEntries, staticEntries, query]);
 
-  const executeEntry = (entry: SearchEntry) => {
+  const grouped = useMemo(() => groupCommandEntries(results), [results]);
+
+  const executeEntry = (entry: CommandEntry) => {
     setOpen(false);
     setQuery("");
     setActiveIdx(0);
-    if (entry.actionType === "toggle-theme") {
-      const next = readStoredTheme() === "dark" ? "light" : "dark";
-      setThemeMode(next);
-      return;
-    }
     if (entry.actionType === "open-shortcuts") {
       window.dispatchEvent(new Event("calcupdf-open-shortcuts"));
       return;
     }
     if (entry.href) {
+      if (
+        entry.group === "generator" ||
+        entry.group === "calculator" ||
+        entry.group === "template" ||
+        entry.group === "configurator" ||
+        entry.group === "blog"
+      ) {
+        recordRecentToolVisit({
+          id: entry.id,
+          href: entry.href,
+          titlePl: entry.titlePl,
+          titleEn: entry.titleEn,
+          category: entry.group,
+        });
+      }
       router.push(entry.href);
     }
   };
 
   if (!open) return null;
 
+  const activeEntry = results[activeIdx];
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={pl ? "Paleta poleceń CalcuPDF" : "CalcuPDF Command Palette"}
-      className="fixed inset-0 z-70 flex items-start justify-center bg-slate-950/60 dark:bg-black/72 px-4 pt-[11vh] backdrop-blur-sm"
+      aria-label={pl ? "Paleta poleceń CalcuPDF Studio" : "CalcuPDF Studio Command Palette"}
+      className="fixed inset-0 z-70 flex items-start justify-center bg-[#20252B]/55 px-4 pt-[10vh] backdrop-blur-xs"
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-2xl overflow-hidden rounded-3xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#10141B] shadow-2xl dark:shadow-[0_32px_80px_-20px_rgba(0,0,0,0.92),inset_0_1px_0_rgba(255,255,255,0.08)]"
+        className="w-full max-w-2xl overflow-hidden rounded-3xl border border-[#20252B]/12 bg-[#FAF8F4] shadow-[0_32px_72px_-20px_rgba(32,37,43,0.42)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-slate-100 dark:border-white/[0.08] px-5 py-4">
-          <Search className="h-5 w-5 shrink-0 text-amber-600 dark:text-[#E4AB52]" />
+        <div className="flex items-center gap-3 border-b border-[#20252B]/10 bg-white px-5 py-4">
+          <Search className="h-5 w-5 shrink-0 text-[#A94D0E]" aria-hidden="true" />
           <input
             ref={inputRef}
             type="search"
+            role="combobox"
+            aria-expanded={true}
+            aria-controls="command-palette-listbox"
+            aria-activedescendant={activeEntry ? `cmd-opt-${activeEntry.id}` : undefined}
+            aria-autocomplete="list"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -517,101 +527,109 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
             }}
             placeholder={
               pl
-                ? "Wpisz akcję, nazwę dokumentu z Biurka, kontrahenta, generator lub poradnik…"
-                : "Type an action, saved Desk document, contractor, generator, or guide…"
+                ? "Szukaj narzędzia, akcji, dokumentu z Biurka lub kontrahenta…"
+                : "Search tools, actions, saved Desk docs, or contractors…"
             }
             aria-label={pl ? "Fraza wyszukiwania" : "Search query"}
-            className="flex-1 border-none bg-transparent text-sm text-slate-950 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#6F7B8E] focus:outline-none focus:ring-0"
+            className="flex-1 border-none bg-transparent text-sm font-medium text-[#20252B] placeholder:text-[#626C7A] focus:outline-none focus:ring-0"
           />
           <button
             type="button"
             onClick={() => setOpen(false)}
-            aria-label={pl ? "Zamknij wyszukiwarkę" : "Close search"}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+            aria-label={pl ? "Zamknij paletę poleceń" : "Close command palette"}
+            className="rounded-lg p-1.5 text-[#626C7A] hover:bg-[#EFEBE3] hover:text-[#20252B] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <ul className="max-h-[55vh] overflow-y-auto divide-y divide-slate-100 dark:divide-white/[0.06] p-2">
+        <div
+          id="command-palette-listbox"
+          role="listbox"
+          aria-label={pl ? "Wyniki wyszukiwania" : "Search results"}
+          className="max-h-[56vh] overflow-y-auto p-2.5 space-y-3"
+        >
           {results.length === 0 ? (
-            <li className="px-4 py-10 text-center text-sm text-slate-500 dark:text-[#9CA6B8]">
+            <div className="px-4 py-10 text-center text-sm text-[#626C7A]">
               {pl
-                ? `Brak wyników dla „${query}”. Spróbuj np. nowa faktura, tryb ciemny, CMR, płytki lub KSeF.`
-                : `No results for “${query}”. Try new invoice, dark mode, CMR, tiles, or KSeF.`}
-            </li>
+                ? `Brak wyników dla „${query}”. Spróbuj np. nowa faktura, CMR, płytki, wynagrodzenia 2027.`
+                : `No results for “${query}”. Try new invoice, CMR, tiles, or salary 2027.`}
+            </div>
           ) : (
-            results.map((item, idx) => {
-              const active = idx === activeIdx;
-              const groupLabel =
-                item.group === "action"
-                  ? pl
-                    ? "Akcja"
-                    : "Action"
-                  : item.group === "desk"
-                    ? pl
-                      ? "Biurko"
-                      : "Desk"
-                    : item.group === "contractor"
-                      ? pl
-                        ? "Firma"
-                        : "Client"
-                      : null;
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onMouseEnter={() => setActiveIdx(idx)}
-                    onClick={() => executeEntry(item)}
-                    className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-left transition-colors cursor-pointer ${
-                      active
-                        ? "bg-amber-50/90 dark:bg-[#DFA44C]/12 text-slate-950 dark:text-[#F4F5F7]"
-                        : "hover:bg-slate-50 dark:hover:bg-white/[0.04]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#161B26]">
-                        <GroupIcon group={item.group} actionType={item.actionType} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-bold text-slate-950 dark:text-[#F4F5F7]">
-                            {pl ? item.titlePl : item.titleEn}
-                          </span>
-                          {groupLabel && (
-                            <span className="shrink-0 rounded-md bg-slate-100 dark:bg-white/[0.07] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600 dark:text-[#E4AB52]">
-                              {groupLabel}
-                            </span>
-                          )}
+            grouped.map(({ group, items }) => (
+              <div key={group}>
+                <div className="px-3 pb-1 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#626C7A]">
+                  {pl ? COMMAND_GROUP_LABELS[group].pl : COMMAND_GROUP_LABELS[group].en}
+                </div>
+                <div className="space-y-0.5">
+                  {items.map(({ entry, flatIndex }) => {
+                    const active = flatIndex === activeIdx;
+                    return (
+                      <button
+                        key={entry.id}
+                        id={`cmd-opt-${entry.id}`}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onMouseEnter={() => setActiveIdx(flatIndex)}
+                        onClick={() => executeEntry(entry)}
+                        className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#FDF1E5] text-[#20252B]"
+                            : "hover:bg-white/90 text-[#20252B]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                              active
+                                ? "border-[#E98636]/50 bg-white"
+                                : "border-[#20252B]/10 bg-white"
+                            }`}
+                          >
+                            <GroupIcon group={entry.group} actionType={entry.actionType} />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-bold text-[#20252B]">
+                              {pl ? entry.titlePl : entry.titleEn}
+                            </div>
+                            <div className="truncate text-xs text-[#626C7A]">
+                              {pl ? entry.subPl : entry.subEn}
+                            </div>
+                          </div>
                         </div>
-                        <div className="truncate text-xs text-slate-500 dark:text-[#9CA6B8]">
-                          {pl ? item.subPl : item.subEn}
-                        </div>
-                      </div>
-                    </div>
-                    <ArrowRight
-                      className={`h-4 w-4 shrink-0 transition-transform ${
-                        active
-                          ? "text-amber-700 dark:text-[#E4AB52] translate-x-0.5"
-                          : "text-slate-300 dark:text-white/20"
-                      }`}
-                    />
-                  </button>
-                </li>
-              );
-            })
+                        <ArrowRight
+                          className={`h-4 w-4 shrink-0 transition-transform ${
+                            active ? "text-[#A94D0E] translate-x-0.5" : "text-[#20252B]/25"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
           )}
-        </ul>
+        </div>
 
-        <div className="flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] bg-slate-50/80 dark:bg-[#0C0F15] px-5 py-2.5 text-[11px] text-slate-500 dark:text-[#8E98A8]">
+        <div className="flex items-center justify-between border-t border-[#20252B]/10 bg-white px-5 py-2.5 text-[11px] text-[#626C7A]">
           <span className="inline-flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
+            <Sparkles className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
             {pl
-              ? "↑↓ wybierz · Enter uruchom · Esc zamknij"
-              : "↑↓ select · Enter run · Esc close"}
+              ? "↑↓ wybierz · Enter uruchom · Esc zamknij · wyszukiwanie 100% lokalne"
+              : "↑↓ select · Enter open · Esc close · 100% local search"}
           </span>
           <span className="font-mono tabular-nums">
-            {results.length} {pl ? "wyników" : "results"}
+            {results.length}{" "}
+            {pl
+              ? results.length === 1
+                ? "wynik"
+                : results.length >= 2 && results.length <= 4
+                  ? "wyniki"
+                  : "wyników"
+              : results.length === 1
+                ? "result"
+                : "results"}
           </span>
         </div>
       </div>

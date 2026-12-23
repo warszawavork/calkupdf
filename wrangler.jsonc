@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "calkupdf",
-  "main": ".open-next/worker.js",
+  "main": "custom-worker.ts",
   "compatibility_date": "2026-04-01",
   "compatibility_flags": [
     "nodejs_compat",
@@ -15,6 +15,22 @@
     {
       "binding": "WORKER_SELF_REFERENCE",
       "service": "calkupdf"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "TELEGRAM_IDEMPOTENCY",
+        "class_name": "TelegramIdempotencyDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-telegram-idempotency-sqlite",
+      "new_sqlite_classes": [
+        "TelegramIdempotencyDO"
+      ]
     }
   ],
   "observability": {

@@ -1,5 +1,8 @@
 import { BLOG_ARTICLES } from "@/data/blogArticles";
+import { methodNotAllowedResponse } from "@/lib/apiSecurity";
 import { SITE_URL } from "@/lib/siteConfig";
+
+const ALLOWED_METHODS = ["GET", "HEAD"] as const;
 
 function escapeRss(text: string): string {
   return text
@@ -42,7 +45,24 @@ ${items}
     status: 200,
     headers: {
       "Content-Type": "application/rss+xml; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
       "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
     },
   });
+}
+
+export function POST() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function PUT() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function PATCH() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function DELETE() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
 }

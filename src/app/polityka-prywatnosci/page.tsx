@@ -68,7 +68,7 @@ export default function PrivacyPolicyPage() {
 
           <section className="space-y-2.5">
             <h2 className="text-base font-bold text-slate-950">
-              2. Tryb Gościa (Local-First), serwerowy PDF (/api/pdf) oraz Konto Firmowe (Chmura Google)
+              2. Tryb Gościa (Local-First) oraz Konto Firmowe (Chmura Google)
             </h2>
             <p>
               W domyślnym <strong className="text-slate-950">Trybie Gościa</strong> (bez logowania)
@@ -82,12 +82,10 @@ export default function PrivacyPolicyPage() {
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-slate-700">
               <li>
-                <strong>Wektorowy eksport PDF (<code className="font-mono text-xs">/api/pdf</code>):</strong>{" "}
-                przy pobieraniu wektorowego pliku PDF A4 dane wyświetlane na dokumencie (wystawca,
-                nabywca, pozycje, kwoty, opcjonalny IBAN/uwagi) są przetwarzane wyłącznie w pamięci
-                operacyjnej serwera Cloudflare Workers w celu natychmiastowego zwrócenia pliku PDF i
-                nie są zapisywane w bazie danych (art. 6 ust. 1 lit. b RODO). W przypadku błędu sieci
-                PDF powstaje awaryjnie w samej przeglądarce.
+                <strong>Lokalny eksport PDF i JPG (100% Local-First):</strong>{" "}
+                wszystkie pliki PDF i JPG są generowane bezpośrednio w Twojej przeglądarce — treść
+                dokumentów nie jest wysyłana na serwer (dawny endpoint{" "}
+                <code className="font-mono text-xs">/api/pdf</code> został wycofany ze statusem 410 Gone).
               </li>
               <li>
                 <strong>Rejestry urzędowe i kursy:</strong> zapytania do Białej Listy VAT MF (
@@ -163,9 +161,9 @@ export default function PrivacyPolicyPage() {
                 <tbody className="divide-y divide-slate-100 text-slate-600">
                   <tr>
                     <td className="px-3.5 py-2 font-semibold text-slate-900">Cloudflare, Inc.</td>
-                    <td className="px-3.5 py-2">Hosting, CDN, WAF, /api/pdf (RAM)</td>
+                    <td className="px-3.5 py-2">Hosting, CDN, WAF</td>
                     <td className="px-3.5 py-2">Globalna sieć / USA (EU-US DPF, SCC)</td>
-                    <td className="px-3.5 py-2">Logi tech. do 30 dni; PDF nietrwały</td>
+                    <td className="px-3.5 py-2">Logi tech. do 30 dni</td>
                   </tr>
                   <tr>
                     <td className="px-3.5 py-2 font-semibold text-slate-900">Google Firebase (Auth / Firestore)</td>

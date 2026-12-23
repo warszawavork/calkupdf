@@ -29,43 +29,45 @@ export function MobileGeneratorBar({
   return (
     <div
       data-testid="mobile-generator-bar"
-      className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-white/10 obsidian-2k27 px-2.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden shadow-[0_-10px_28px_-12px_rgba(2,6,23,0.45)]"
+      className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-[#20252B]/12 bg-white/95 px-2.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden shadow-[0_-10px_28px_-14px_rgba(32,37,43,0.18)]"
     >
       <div className="mx-auto flex max-w-md items-center gap-1.5">
         <button
           type="button"
           onClick={onSelectForm}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-colors whitespace-nowrap touch-manipulation cursor-pointer ${
+          aria-pressed={activeMode === "form"}
+          className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-colors duration-150 whitespace-nowrap touch-manipulation cursor-pointer ${
             activeMode === "form"
-              ? "bg-white text-slate-950 shadow-xs"
-              : "bg-white/10 text-slate-200 hover:bg-white/15"
+              ? "bg-[#20252B] text-white"
+              : "bg-[#F6F3EE] text-[#4E5866] hover:bg-[#EFEBE3] hover:text-[#20252B]"
           }`}
         >
-          <FileEdit className="h-3.5 w-3.5 shrink-0" />
+          <FileEdit className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{pl ? "Formularz" : "Form"}</span>
         </button>
 
         <button
           type="button"
           onClick={onSelectPreview}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-colors whitespace-nowrap touch-manipulation cursor-pointer ${
+          aria-pressed={activeMode === "preview"}
+          className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-colors duration-150 whitespace-nowrap touch-manipulation cursor-pointer ${
             activeMode === "preview"
-              ? "bg-white text-slate-950 shadow-xs"
-              : "bg-white/10 text-slate-200 hover:bg-white/15"
+              ? "bg-[#20252B] text-white"
+              : "bg-[#F6F3EE] text-[#4E5866] hover:bg-[#EFEBE3] hover:text-[#20252B]"
           }`}
         >
-          <Eye className="h-3.5 w-3.5 shrink-0" />
-          <span>{pl ? "Podgląd A4" : "A4 Preview"}</span>
+          <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{pl ? "Podgląd" : "Preview"}</span>
         </button>
 
         <button
           type="button"
           disabled={downloading}
           onClick={onDownloadPdf}
-          className="flex flex-[1.2] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-2.5 text-xs font-extrabold text-white shadow-[0_6px_16px_-4px_rgba(245,158,11,0.55)] whitespace-nowrap touch-manipulation active:scale-[0.98] cursor-pointer"
+          className="flex min-h-[44px] flex-[1.25] items-center justify-center gap-1.5 rounded-xl bg-[#E98636] px-3 text-xs font-extrabold text-[#20252B] shadow-[0_8px_18px_-8px_rgba(233,134,54,0.65)] transition-transform duration-150 active:scale-[0.98] disabled:opacity-55 whitespace-nowrap touch-manipulation cursor-pointer"
         >
-          <Download className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">
+          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate tabular-nums">
             {downloading ? "PDF..." : totalLabel ? `PDF · ${totalLabel}` : "PDF A4"}
           </span>
         </button>

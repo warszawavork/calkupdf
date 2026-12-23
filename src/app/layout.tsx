@@ -32,14 +32,14 @@ export const metadata: Metadata = {
   other: { "google-adsense-account": ADSENSE_CLIENT },
   icons: {
     icon: [
-      { url: "/icon.svg?v=10", type: "image/svg+xml" },
-      { url: "/icon-48.png?v=10", type: "image/png", sizes: "48x48" },
-      { url: "/icon-96.png?v=10", type: "image/png", sizes: "96x96" },
-      { url: "/icon-192.png?v=10", type: "image/png", sizes: "192x192" },
-      { url: "/favicon.ico?v=10", sizes: "any" },
+      { url: "/icon-96.png?v=11", type: "image/png", sizes: "96x96" },
+      { url: "/icon-48.png?v=11", type: "image/png", sizes: "48x48" },
+      { url: "/icon-192.png?v=11", type: "image/png", sizes: "192x192" },
+      { url: "/favicon.ico?v=11", sizes: "any" },
+      { url: "/icon.svg?v=11", type: "image/svg+xml" },
     ],
-    shortcut: "/favicon.ico?v=10",
-    apple: "/apple-icon.png?v=10",
+    shortcut: "/favicon.ico?v=11",
+    apple: "/apple-icon.png?v=11",
   },
   alternates: {
     canonical: "/",
@@ -121,7 +121,7 @@ const faqJsonLd = {
       name: "Czy generator ofert i faktur CalcuPDF jest bezpieczny dla moich danych?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Tak. W trybie gościa szkice dokumentów zapisują się wyłącznie lokalnie w Twojej przeglądarce (localStorage) bez przymusowego zakładania konta; dobrowolne funkcje sieciowe to m.in. Konto Firmowe Google (Firebase Firestore eur3), generowanie wektorowego PDF (/api/pdf), czat Lisek AI (/api/ai), sprawdzanie MF/NBP oraz formularze Tally B2B.",
+        text: "Tak. W trybie gościa szkice dokumentów oraz eksport PDF i JPG działają wyłącznie lokalnie w Twojej przeglądarce (localStorage) bez przymusowego zakładania konta; dobrowolne funkcje sieciowe to m.in. Konto Firmowe Google (Firebase Firestore eur3), czat Lisek AI (/api/ai), sprawdzanie MF/NBP oraz formularze Tally B2B.",
       },
     },
     {
@@ -166,7 +166,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-white text-slate-900 font-sans">
+      <body className="min-h-full flex flex-col bg-[#F6F3EE] text-[#20252B] font-sans">
         <Script
           id="google-adsense-script"
           strategy="afterInteractive"

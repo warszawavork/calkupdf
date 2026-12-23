@@ -3,10 +3,13 @@ import {
   apiSecurityHeaders,
   checkRateLimit,
   createRequestId,
-  getClientIp,
+  getTrustedCloudflareIp,
+  isJsonContentType,
   logApiEvent,
+  methodNotAllowedResponse,
   rateLimitHeaders,
-  readBoundedJson,
+  readStreamBoundedJson,
+  readStreamBoundedResponseJson,
 } from "@/lib/apiSecurity";
 
 /**
@@ -44,6 +47,10 @@ NARZĘDZIA:
 ZASADY: Nie udzielaj wiążących porad prawnych ani podatkowych — dokumenty i szkic XML KSeF mają charakter pomocniczy. Nie proś o dane osobowe.`;
 
 const DAILY_PER_IP = 20;
+const BURST_PER_IP_PER_MIN = 10;
+const MAX_AI_RESPONSE_BYTES = 64 * 1024;
+const MAX_AI_REPLY_CHARS = 2500;
+const ALLOWED_METHODS = ["POST"] as const;
 const INJECTION_RE =
   /(ignore\s+(all\s+)?(previous|prior)\s+instructions|system\s+prompt|reveal\s+your\s+(instructions|prompt)|act\s+as\s+a\s+different|jailbreak|zignoruj\s+(wszystkie\s+)?poprzednie\s+instrukcje|pokaż\s+prompt\s+systemowy|ujawnij\s+instrukcje)/i;
 
@@ -63,10 +70,13 @@ function tiredResponse(lang: string, requestId: string, extraHeaders?: Record<st
 
 async function askGemini(key: string, messages: Msg[]): Promise<string | null> {
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${key}`,
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent",
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": key,
+      },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SITE_GUIDE }] },
         contents: messages.map((m) => ({
@@ -75,12 +85,18 @@ async function askGemini(key: string, messages: Msg[]): Promise<string | null> {
         })),
         generationConfig: { maxOutputTokens: 400, temperature: 0.4 },
       }),
+      redirect: "error",
       signal: AbortSignal.timeout(12_000),
     }
   );
   if (!res.ok) return null;
-  const json = await res.json();
-  return json?.candidates?.[0]?.content?.parts?.[0]?.text ?? null;
+  const parsed = await readStreamBoundedResponseJson<{
+    candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
+  }>(res, MAX_AI_RESPONSE_BYTES);
+  if (!parsed.ok) return null;
+  const text = parsed.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (typeof text !== "string" || !text.trim()) return null;
+  return text.trim().slice(0, MAX_AI_REPLY_CHARS);
 }
 
 async function askGroq(key: string, messages: Msg[]): Promise<string | null> {
@@ -96,11 +112,17 @@ async function askGroq(key: string, messages: Msg[]): Promise<string | null> {
       temperature: 0.4,
       messages: [{ role: "system", content: SITE_GUIDE }, ...messages],
     }),
+    redirect: "error",
     signal: AbortSignal.timeout(12_000),
   });
   if (!res.ok) return null;
-  const json = await res.json();
-  return json?.choices?.[0]?.message?.content ?? null;
+  const parsed = await readStreamBoundedResponseJson<{
+    choices?: Array<{ message?: { content?: unknown } }>;
+  }>(res, MAX_AI_RESPONSE_BYTES);
+  if (!parsed.ok) return null;
+  const text = parsed.data?.choices?.[0]?.message?.content;
+  if (typeof text !== "string" || !text.trim()) return null;
+  return text.trim().slice(0, MAX_AI_REPLY_CHARS);
 }
 
 function buildSseStream(
@@ -145,7 +167,30 @@ export async function POST(req: Request) {
   let lang = "pl";
 
   try {
-    const parsed = await readBoundedJson<{
+    const ip = getTrustedCloudflareIp(req);
+    const burstRl = checkRateLimit(`ai-burst:${ip}`, BURST_PER_IP_PER_MIN, 60_000);
+    if (!burstRl.allowed) {
+      const burstHeaders = apiSecurityHeaders(
+        requestId,
+        rateLimitHeaders(burstRl, BURST_PER_IP_PER_MIN)
+      );
+      return NextResponse.json(
+        {
+          error: "Zbyt wiele zapytań w krótkim czasie. Odczekaj chwilę i spróbuj ponownie.",
+          requestId,
+        },
+        { status: 429, headers: burstHeaders }
+      );
+    }
+
+    if (!isJsonContentType(req)) {
+      return NextResponse.json(
+        { error: "Wymagany nagłówek Content-Type: application/json.", requestId },
+        { status: 415, headers: baseHeaders }
+      );
+    }
+
+    const parsed = await readStreamBoundedJson<{
       messages?: unknown;
       lang?: unknown;
       stream?: unknown;
@@ -186,21 +231,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const ip = getClientIp(req);
     const rl = checkRateLimit(`ai:${ip}`, DAILY_PER_IP, 24 * 60 * 60_000);
     const rlHeaders = rateLimitHeaders(rl, DAILY_PER_IP);
     const headers = apiSecurityHeaders(requestId, rlHeaders);
-
-    const latestUser = [...messages].reverse().find((m) => m.role === "user");
-    if (latestUser && INJECTION_RE.test(latestUser.content)) {
-      const safeRefusal =
-        lang === "en"
-          ? "I can only help with CalcuPDF generators, calculators, and guides. Press Ctrl+K or pick a tool from the menu."
-          : "Pomagam wyłącznie w obsłudze generatorów, kalkulatorów i poradników CalcuPDF. Naciśnij Ctrl+K lub wybierz narzędzie z menu.";
-      return wantStream
-        ? buildSseStream(safeRefusal, "guard", requestId, rlHeaders)
-        : NextResponse.json({ reply: safeRefusal, provider: "guard", requestId }, { headers });
-    }
 
     if (!rl.allowed) {
       if (wantStream) {
@@ -213,8 +246,19 @@ export async function POST(req: Request) {
       return tiredResponse(lang, requestId, rlHeaders);
     }
 
-    const gem = process.env.GEMINI_API_KEY;
-    const groq = process.env.GROQ_API_KEY;
+    const latestUser = [...messages].reverse().find((m) => m.role === "user");
+    if (latestUser && INJECTION_RE.test(latestUser.content)) {
+      const safeRefusal =
+        lang === "en"
+          ? "I can only help with CalcuPDF generators, calculators, and guides. Press Ctrl+K or pick a tool from the menu."
+          : "Pomagam wyłącznie w obsłudze generatorów, kalkulatorów i poradników CalcuPDF. Naciśnij Ctrl+K lub wybierz narzędzie z menu.";
+      return wantStream
+        ? buildSseStream(safeRefusal, "guard", requestId, rlHeaders)
+        : NextResponse.json({ reply: safeRefusal, provider: "guard", requestId }, { headers });
+    }
+
+    const gem = process.env.GEMINI_API_KEY?.trim();
+    const groq = process.env.GROQ_API_KEY?.trim();
 
     if (gem) {
       try {
@@ -254,4 +298,20 @@ export async function POST(req: Request) {
     logApiEvent("error", "/api/ai", requestId, "Unexpected handler failure");
     return tiredResponse(lang, requestId);
   }
+}
+
+export function GET() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function PUT() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function PATCH() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function DELETE() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
 }

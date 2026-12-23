@@ -130,3 +130,15 @@ export async function deleteCurrentAuthAccount(): Promise<void> {
   const { deleteUser } = await import("firebase/auth");
   await deleteUser(auth.currentUser);
 }
+
+/**
+ * Returns a fresh Firebase ID Token for the currently authenticated user,
+ * suitable for `Authorization: Bearer <token>` requests to protected server routes.
+ */
+export async function getCurrentFirebaseIdToken(
+  forceRefresh = false
+): Promise<string | null> {
+  const auth = await getFirebaseAuth();
+  if (!auth?.currentUser) return null;
+  return auth.currentUser.getIdToken(forceRefresh);
+}

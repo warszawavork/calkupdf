@@ -13,6 +13,7 @@ import {
   reconcileCompanyOnSignIn,
   subscribeCompanyCloudRealtime,
 } from "@/lib/cloudSync";
+import { runLegacySecretScrubMigration } from "@/lib/backupSecurity";
 
 const PUSH_DEBOUNCE_MS = 800;
 const PUSH_MAX_WAIT_MS = 6_000;
@@ -41,7 +42,10 @@ export function AutoCloudSyncBridge() {
   const unsubRealtimeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    if (!isFirebaseConfigured() || typeof window === "undefined") return;
+    if (typeof window === "undefined") return;
+    // Idempotent P0-04 startup cleanup: scrub any historical localTestKey from localStorage & IndexedDB
+    void runLegacySecretScrubMigration();
+    if (!isFirebaseConfigured()) return;
 
     let active = true;
     let unsubAuth: (() => void) | null = null;

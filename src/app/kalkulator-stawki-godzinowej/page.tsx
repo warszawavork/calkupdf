@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ToolGuide } from "@/components/ToolGuide";
 import { AdSlot } from "@/components/AdSlot";
+import { LegalDisclaimerBanner } from "@/components/LegalDisclaimerBanner";
 import { FreelanceCalcClient } from "./FreelanceCalcClient";
 
 export const metadata: Metadata = {
@@ -19,10 +20,11 @@ export default function KalkulatorStawkiGodzinowejPage() {
 
       <main className="flex-1">
         <FreelanceCalcClient />
+        <LegalDisclaimerBanner kind="calculators" className="!max-w-5xl" />
         <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-8">
           <AdSlot variant="leaderboard" slotId="freelance-mid-leaderboard" />
         </div>
-              <ToolGuide slug="kalkulator-stawki-godzinowej" />
+        <ToolGuide slug="kalkulator-stawki-godzinowej" />
       </main>
 
       <SiteFooter />

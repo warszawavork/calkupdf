@@ -3,19 +3,41 @@
 @custom-variant dark (&:where(.calcupdf-dark-disabled, .calcupdf-dark-disabled *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #0f172a;
-  --surface-canvas: #ffffff;
-  --surface-card: #ffffff;
-  --surface-inset: #f8f9fb;
-  --border-hairline: rgba(15, 23, 42, 0.08);
-  --accent-gold: #c97f1d;
+  /* CalcuPDF Studio Semantic Design System */
+  --studio-canvas: #F6F3EE;
+  --studio-surface: #FFFFFF;
+  --studio-surface-soft: #FAF8F4;
+  --studio-surface-muted: #EFEBE3;
+  --studio-ink: #20252B;
+  --studio-ink-secondary: #4E5866;
+  --studio-ink-muted: #626C7A;
+  --studio-amber: #E98636;
+  --studio-amber-ink: #A94D0E; /* WCAG AA >= 5.1:1 on white/warm canvas */
+  --studio-amber-soft: #FDF1E5;
+  --studio-sage: #DCE8E6;
+  --studio-sage-ink: #1F4E4A; /* WCAG AA >= 7.2:1 on Soft Sage */
+  --studio-border: rgba(32, 37, 43, 0.09);
+  --studio-border-strong: rgba(32, 37, 43, 0.16);
+  --studio-radius-sm: 0.625rem;
+  --studio-radius-md: 0.875rem;
+  --studio-radius-lg: 1.25rem;
+  --studio-shadow-soft: 0 1px 2px rgba(32, 37, 43, 0.04), 0 12px 28px -20px rgba(32, 37, 43, 0.12);
+  --studio-shadow-lift: 0 4px 10px -4px rgba(32, 37, 43, 0.08), 0 22px 42px -22px rgba(32, 37, 43, 0.18);
+  --studio-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --background: var(--studio-canvas);
+  --foreground: var(--studio-ink);
+  --surface-canvas: var(--studio-canvas);
+  --surface-card: var(--studio-surface);
+  --surface-inset: var(--studio-surface-soft);
+  --border-hairline: var(--studio-border);
+  --accent-gold: var(--studio-amber-ink);
   color-scheme: light;
-  scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
+  scrollbar-color: rgba(32, 37, 43, 0.22) transparent;
   scrollbar-width: thin;
 }
 
-/* Global 90% executive density across desktop screens (rem-scaled so Canvas/PDF/3D stay pixel-exact) */
+/* Global 92% executive density across desktop screens (rem-scaled so Canvas/PDF/3D stay pixel-exact) */
 @media (min-width: 1024px) {
   html {
     font-size: 92%;
@@ -36,8 +58,8 @@ body.has-editor-dock [data-fox-widget] {
 }
 
 ::selection {
-  background-color: rgba(217, 119, 6, 0.18);
-  color: #0f172a;
+  background-color: rgba(233, 134, 54, 0.22);
+  color: #20252B;
 }
 
 .dark ::selection {
@@ -55,14 +77,14 @@ body.has-editor-dock [data-fox-widget] {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(15, 23, 42, 0.18);
+  background-color: rgba(32, 37, 43, 0.18);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(180, 83, 9, 0.45);
+  background-color: rgba(169, 77, 14, 0.48);
 }
 
 .dark ::-webkit-scrollbar-thumb {
@@ -80,13 +102,13 @@ body.has-editor-dock [data-fox-widget] {
   --font-mono: var(--font-geist-mono);
 }
 
-/* Clean Unified Studio Canvas: luminous porcelain white melting into refined cool-alabaster depth */
+/* CalcuPDF Studio Warm Canvas: quiet, paper-like editorial workspace (#F6F3EE) */
 .bg-luxury-mesh {
-  background-color: #ffffff;
+  background-color: #F6F3EE;
   background-image:
-    radial-gradient(58% 32% at 50% 0%, rgba(217, 119, 6, 0.055) 0%, rgba(255, 255, 255, 0) 68%),
-    radial-gradient(36% 24% at 84% 6%, rgba(15, 23, 42, 0.03) 0%, rgba(255, 255, 255, 0) 70%),
-    linear-gradient(180deg, #ffffff 0%, #fcfcfd 34%, #f7f8fa 72%, #f2f4f8 100%);
+    radial-gradient(60% 34% at 18% 0%, rgba(233, 134, 54, 0.08) 0%, rgba(246, 243, 238, 0) 70%),
+    radial-gradient(48% 30% at 86% 4%, rgba(220, 232, 230, 0.45) 0%, rgba(246, 243, 238, 0) 72%),
+    linear-gradient(180deg, #FBF9F6 0%, #F6F3EE 36%, #F1ECE4 100%);
 }
 
 /* Luxury Obsidian & Brushed Champagne Zenith Canvas (Dark Mode) */
@@ -742,7 +764,46 @@ body.has-editor-dock [data-fox-widget] {
 }
 
 .animate-fade-in {
-  animation: fadeInUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: fadeInUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* CalcuPDF Studio Phase 09: subtle compositor-only transitions for document editors */
+@keyframes studioPanelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.studio-panel-reveal {
+  animation: studioPanelReveal 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes studioItemEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.studio-item-enter {
+  animation: studioItemEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-panel-reveal,
+  .studio-item-enter {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Smooth scrolling, crisp text rendering & tabular numerals */
@@ -908,6 +969,22 @@ summary:focus-visible,
     break-inside: avoid;
     page-break-inside: avoid;
   }
+  .print-a4-only {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    pointer-events: auto !important;
+    z-index: auto !important;
+    display: block !important;
+  }
+}
+
+.print-a4-only {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  pointer-events: none;
+  z-index: -1;
 }
 
 /* Global CalcuPDF Form Readability & Focus Standard (applies across all generators & calculators) */

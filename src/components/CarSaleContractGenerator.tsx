@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { DEMO_PERSON_BUYER, DEMO_PERSON_SELLER } from "@/lib/demoData";
+import { getWarsawTodayIso } from "@/lib/warsawDate";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -54,29 +56,21 @@ export function CarSaleContractGenerator({
   const [contractLang, setContractLang] = useState<ContractLang>("pl");
   const [activeDocTab, setActiveDocTab] = useState<ActiveDocTab>("contract");
   const [city, setCity] = useState("Warszawa");
-  const [date, setDate] = useState("2026-12-19");
+  const [date, setDate] = useState(() => getWarsawTodayIso());
   const [handoverTime, setHandoverTime] = useState("");
   const [leaveTimeBlank, setLeaveTimeBlank] = useState(true);
   const [leavePriceBlank, setLeavePriceBlank] = useState(false);
   const [hasCoOwner, setHasCoOwner] = useState(false);
 
-  const [sellerName, setSellerName] = useState("Jan Kowalski");
-  const [sellerAddress, setSellerAddress] = useState(
-    "ul. Przykładowa 10, 00-001 Warszawa"
-  );
-  const [sellerPesel, setSellerPesel] = useState("85010112345");
-  const [sellerIdCard, setSellerIdCard] = useState(
-    "ABC 123456 (wyd. Prezydent m.st. Warszawy)"
-  );
+  const [sellerName, setSellerName] = useState<string>(DEMO_PERSON_SELLER.fullName);
+  const [sellerAddress, setSellerAddress] = useState<string>(DEMO_PERSON_SELLER.address);
+  const [sellerPesel, setSellerPesel] = useState<string>(DEMO_PERSON_SELLER.peselSyntheticInvalid);
+  const [sellerIdCard, setSellerIdCard] = useState<string>(DEMO_PERSON_SELLER.idCardPlaceholder);
 
-  const [buyerName, setBuyerName] = useState("Anna Nowak");
-  const [buyerAddress, setBuyerAddress] = useState(
-    "ul. Słoneczna 5, 30-001 Kraków"
-  );
-  const [buyerPesel, setBuyerPesel] = useState("90020254321");
-  const [buyerIdCard, setBuyerIdCard] = useState(
-    "DEF 654321 (wyd. Prezydent Miasta Krakowa)"
-  );
+  const [buyerName, setBuyerName] = useState<string>(DEMO_PERSON_BUYER.fullName);
+  const [buyerAddress, setBuyerAddress] = useState<string>(DEMO_PERSON_BUYER.address);
+  const [buyerPesel, setBuyerPesel] = useState<string>(DEMO_PERSON_BUYER.peselSyntheticInvalid);
+  const [buyerIdCard, setBuyerIdCard] = useState<string>(DEMO_PERSON_BUYER.idCardPlaceholder);
 
   const [carBrandModel, setCarBrandModel] = useState(
     "Toyota Corolla 1.8 Hybrid"
@@ -125,7 +119,7 @@ export function CarSaleContractGenerator({
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setDate(new Date().toISOString().slice(0, 10));
+      setDate(getWarsawTodayIso());
       let loadedSig = currentCarSig;
       try {
         const saved = localStorage.getItem("calcupdf_my_car_v1");

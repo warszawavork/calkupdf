@@ -313,22 +313,49 @@ async function BlogArticleContent({ params }: BlogArticlePageProps) {
             ))}
           </div>
 
-          {/* Related Interactive Tool CTA */}
-          <div className="mt-10 rounded-2xl border border-slate-200/90 bg-slate-950 p-6 text-white">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
-                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-300">
-                  Zastosuj w praktyce · Bez rejestracji
+          {/* Related Interactive Tool Announcement Banner */}
+          <div className="relative mt-10 overflow-hidden rounded-3xl border border-amber-500/30 bg-[#0B0F17] p-6 sm:p-7 text-white shadow-[0_24px_48px_-28px_rgba(15,23,42,0.75)]">
+            <div
+              aria-hidden="true"
+              className="h-[2px] absolute inset-x-0 top-0 bg-gradient-to-r from-transparent via-amber-400 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full bg-amber-500/15 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-[0.12] bg-[radial-gradient(#f59e0b_1px,transparent_1px)] [background-size:20px_20px]"
+            />
+
+            <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-4">
+                <div className="hidden sm:flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-amber-400/40 bg-slate-900 shadow-sm">
+                  <Image
+                    src="/icon-96.png"
+                    alt="CalcuPDF"
+                    width={48}
+                    height={48}
+                    unoptimized
+                    className="h-full w-full object-cover"
+                  />
                 </div>
-                <h2 className="text-lg font-extrabold">{article.relatedTool.labelPl}</h2>
-                <p className="text-xs sm:text-[13px] text-slate-300 max-w-xl leading-relaxed">
-                  {article.relatedTool.descPl}
-                </p>
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-300">
+                    Zastosuj w praktyce · Eksport A4 PDF i JPG
+                  </div>
+                  <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                    {article.relatedTool.labelPl}
+                  </h2>
+                  <p className="text-xs sm:text-[13.5px] text-slate-300 max-w-xl leading-relaxed">
+                    {article.relatedTool.descPl}
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-col items-start sm:items-end gap-2 shrink-0">
+              <div className="flex flex-col items-start sm:items-end gap-2.5 shrink-0">
                 <Link
                   href={article.relatedTool.href}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition-colors whitespace-nowrap"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-2.5 text-xs font-extrabold text-slate-950 shadow-sm hover:from-amber-300 hover:to-amber-400 transition-all whitespace-nowrap"
                 >
                   Otwórz narzędzie
                   <ArrowRight className="h-4 w-4" />
@@ -336,7 +363,7 @@ async function BlogArticleContent({ params }: BlogArticlePageProps) {
                 {article.secondaryTool && (
                   <Link
                     href={article.secondaryTool.href}
-                    className="text-[11px] font-semibold text-amber-200 underline decoration-amber-200/40 underline-offset-2 hover:text-white"
+                    className="text-[11px] font-semibold text-amber-200/90 underline decoration-amber-200/40 underline-offset-2 hover:text-white"
                   >
                     Zobacz też: {article.secondaryTool.labelPl}
                   </Link>

@@ -8,6 +8,7 @@ import {
   Download,
   Image as ImageIcon,
   PaintBucket,
+  Printer,
   Save,
 } from "lucide-react";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
@@ -140,6 +141,15 @@ export function PaintCalculator({
                 Zapisz w Biurku
               </>
             )}
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            title="Drukuj kalkulację przez przeglądarkę"
+            className="no-print inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50 cursor-pointer"
+          >
+            <Printer className="h-4 w-4" />
+            Drukuj
           </button>
           <button
             type="button"

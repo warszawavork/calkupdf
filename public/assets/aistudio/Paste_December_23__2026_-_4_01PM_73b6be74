@@ -1,0 +1,1322 @@
+# CALCUPDF.COM – MASTER PHASE 08
+# TECHNICAL BACKLOG CLOSURE + PREMIUM FRONTEND TRANSFORMATION
+## Domknięcie zaległych prac technicznych i rozpoczęcie przebudowy UX/UI całego CalcuPDF
+
+ROLA
+
+Działasz jako interdyscyplinarny zespół:
+
+- Principal Software Architect;
+- Senior Full-Stack Engineer;
+- Senior Application Security Engineer;
+- Senior Cloudflare Engineer;
+- Senior Product Designer;
+- Senior UX/UI Designer;
+- Senior Interaction Designer;
+- Senior 3D Web Developer;
+- Accessibility Specialist;
+- Performance Engineer;
+- QA Automation Engineer.
+
+PROJEKT: CalcuPDF.com
+
+NASZ CEL:
+
+Przygotować CalcuPDF do profesjonalnej wersji produkcyjnej i równolegle rozpocząć transformację wizualną całego produktu.
+
+Nie tworzymy nowego projektu.
+
+Nie usuwamy istniejących funkcji.
+
+Nie robimy generycznego szablonu SaaS.
+
+Rozwijamy istniejącą markę CalcuPDF, wykorzystując Liska, dokumenty A4, kalkulatory, konfiguratory, Moje Biurko i istniejące funkcje.
+
+Pracujemy na istniejącej architekturze Next.js 16, React 19, TypeScript, Tailwind CSS 4 i Cloudflare Workers.
+
+==================================================
+CZĘŚĆ 0 – HISTORIA I ZASADY BEZPIECZEŃSTWA
+==================================================
+
+Dotychczasowe prace:
+
+P0-01 – bezpieczeństwo administratora.
+P0-02 – bezpieczeństwo Telegram Webhook.
+P0-03 – zamknięcie publicznego zapisu Firestore.
+P0-04 – bezpieczeństwo backupów i danych lokalnych.
+P0-05 – SQLite Durable Objects i trwała idempotencja Telegram.
+P0-06 – kompleksowe zabezpieczenie API.
+
+Ostatnie wyniki zgłoszone przez Neona:
+- 231/231 testów PASS;
+- TypeScript bez błędów;
+- ESLint bez błędów, jedno wcześniejsze ostrzeżenie;
+- build Next.js PASS.
+
+Nierozstrzygnięte kwestie:
+
+1. Emulator Firestore P0-03 wymaga testu na środowisku Java 21+.
+2. Placeholder REPLACE_WITH_TALLY_WEBHOOK_UID nadal wymaga ręcznej konfiguracji.
+3. Niepodpisany przycisk testowy Tally wymaga naprawy.
+4. P0-05 wymaga testowania rzeczywistego workerd i pełnego build:cf.
+5. Cloudflare WAF Rate Limiting nie został skonfigurowany.
+6. Limity wydatków Gemini i Groq wymagają konfiguracji właściciela.
+7. Email Worker wymaga ograniczenia wielkości przetwarzanych wiadomości.
+8. Cloud Sync wymaga rozwiązania problemu IndexedDB przy QuotaExceededError.
+9. Endpoint /api/pdf wymaga ostatecznej decyzji.
+10. Testy mobilne Safari/iOS pozostają do wykonania.
+11. Publiczne zrzuty AI Studio wymagają audytu.
+12. Automatyczna aktualizacja parametrów wynagrodzeń 2027 wymaga wdrożenia.
+
+Nie cofaj żadnej wcześniejszej poprawki bezpieczeństwa.
+
+Nie wdrażaj produkcji.
+
+Nie zmieniaj prawdziwych danych użytkowników.
+
+Nie ujawniaj sekretów.
+
+==================================================
+CZĘŚĆ 1 – PEŁNY AUDYT PO P0-06
+==================================================
+
+Najpierw ponownie sprawdź rzeczywisty kod.
+
+Przeanalizuj cały projekt:
+- src/app;
+- src/components;
+- src/lib;
+- src/data;
+- src/durable-objects;
+- public;
+- scripts;
+- konfigurację Cloudflare;
+- konfigurację Firebase;
+- wszystkie testy.
+
+Nie polegaj wyłącznie na raportach z poprzednich rozmów.
+
+Zidentyfikuj, co zostało rzeczywiście wdrożone w kodzie, a co jedynie opisano w raportach.
+
+Przygotuj rejestr:
+
+- POTWIERDZONE I DZIAŁAJĄCE;
+- POPRAWIONE, ALE NIEPRZETESTOWANE W RUNTIME;
+- WYMAGA KONFIGURACJI WŁAŚCICIELA;
+- WYMAGA NAPRAWY;
+- WYMAGA ODDZIELNEJ DECYZJI.
+
+Najpierw nie wykonuj niekontrolowanych zmian.
+
+==================================================
+CZĘŚĆ 2 – EMAIL WORKER P0-07
+==================================================
+
+Przeprowadź pełny audyt:
+
+cloudflare-email-worker/email-to-telegram.js
+
+Poprzedni audyt wykrył:
+- brak ograniczenia rozmiaru surowej wiadomości;
+- potencjalne nadmierne zużycie pamięci przy new Response(message.raw).text();
+- ostrzeżenie ESLint dotyczące anonimowego export default.
+
+Napraw to.
+
+Wymagania:
+
+1. Nie buforuj nieograniczonej wiadomości e-mail.
+2. Odczytuj strumień z rzeczywistym limitem bajtów.
+3. Dobierz limit do rzeczywistych zastosowań serwisu.
+4. Obsłuż duże wiadomości i załączniki.
+5. Nie pobieraj załączników, jeżeli nie są potrzebne.
+6. Poprawnie odrzucaj nadmiernie duże wiadomości.
+7. Nie pozwól na blokowanie Workera przez wielkie MIME lub nieprawidłowe dane.
+8. Zabezpiecz wiadomość przekazywaną do Telegrama przed HTML/Markdown injection.
+9. Ogranicz długość wiadomości do limitów Telegram Bot API.
+10. Jeżeli treść jest dłuższa, bezpiecznie ją skróć i oznacz jako skróconą.
+11. Nie ujawniaj tokenów, sekretów, prywatnych danych środowiska ani surowych błędów.
+12. Zachowaj prawidłowe przekazywanie wiadomości na grupę Telegram administratora.
+13. Nie zmieniaj sekretów Telegram.
+14. Sprawdź prawidłowe adresowanie wiadomości do kontakt@calcupdf.com.
+
+Przeanalizuj również:
+- nieprawidłowe nagłówki e-mail;
+- fałszywe adresy nadawców;
+- nieprawidłowe kodowanie;
+- MIME;
+- próby przesłania ogromnych wiadomości;
+- próby wstrzyknięcia formatowania Telegram.
+
+Napraw ostrzeżenie ESLint bez zmiany semantyki eksportu Workera.
+
+Dodaj testy z mockami Cloudflare EmailMessage i Telegram API.
+
+Nie wysyłaj prawdziwych wiadomości.
+
+==================================================
+CZĘŚĆ 3 – NAPRAWA PRZYCISKU TESTOWEGO TALLY
+==================================================
+
+Audyt wykazał:
+
+src/components/AdminTallySubmissionsTab.tsx
+
+funkcja:
+handleSendTestWebhook()
+
+wysyła niepodpisane żądanie do:
+
+/api/tally-webhook
+
+To zachowanie musi zostać poprawione.
+
+Nie wolno:
+- wyłączać weryfikacji HMAC;
+- przywracać anonimowego zapisu;
+- dodawać wyjątku publicznego;
+- osłabiać Firestore Security Rules.
+
+Zaprojektuj bezpieczne testowanie webhooka.
+
+Preferowany mechanizm:
+
+Osobny endpoint administratora wymagający istniejącej autoryzacji Firebase z P0-01.
+
+Może to być:
+POST /api/admin/test-tally
+
+Endpoint może:
+- sprawdzić konfigurację TALLY_WEBHOOK_SECRET;
+- wykonać samodzielny test HMAC na syntetycznych danych;
+- sprawdzić konfigurację konta technicznego;
+- zweryfikować schemat testowego zgłoszenia;
+- wykonać bezpieczną kontrolę niezbędnych połączeń.
+
+Nie zapisuj testowych zgłoszeń do produkcyjnej kolekcji bez wyraźnego uzasadnienia i zatwierdzonego projektu.
+
+Nie udawaj, że test syntetyczny potwierdza dostarczenie webhooka z Tally.
+
+Rzeczywisty test odbioru webhooka powinien nadal pochodzić z Tally.so i zawierać prawidłowy podpis.
+
+Jeżeli najlepszym rozwiązaniem jest zmiana nazwy przycisku na „Sprawdź konfigurację”, zrób to.
+
+Zachowaj wygodną diagnostykę administratora.
+
+==================================================
+CZĘŚĆ 4 – ZAMKNIĘCIE TESTÓW P0-03 I P0-05
+==================================================
+
+Sprawdź dostępność:
+
+Java 21+;
+Firebase CLI;
+Firestore Emulator;
+Miniflare;
+Wrangler;
+workerd.
+
+Dla Firestore:
+
+Uruchom:
+firebase emulators:exec --only firestore --project calcupdf-rules-test "node scripts/test-firestore-rules.mjs"
+
+Dla Telegram Durable Objects:
+
+Uruchom:
+node scripts/test-telegram-do-miniflare.mjs
+
+Następnie:
+npm run build:cf
+
+Jeżeli środowisko pozwala, wykonaj wszystkie testy na rzeczywistym runtime.
+
+Nie deklaruj PASS dla:
+- SQLite mock;
+- statycznego sprawdzenia tekstu reguł;
+- bundlingu bez uruchomienia Workera;
+
+jako odpowiednika testu Firestore Emulator lub rzeczywistego Durable Object.
+
+Jeżeli środowisko jest niekompatybilne:
+- nie instaluj ryzykownych binariów;
+- nie zmieniaj konfiguracji produkcyjnej;
+- przygotuj dokładną instrukcję dla właściciela lub CI;
+- oznacz test jako niewykonany.
+
+Placeholder TALLY_WEBHOOK_UID pozostaw bez zmian.
+
+Nie wymyślaj UID.
+
+Nie twórz konta Firebase.
+
+Nie wykonuj produkcyjnego deployu.
+
+==================================================
+CZĘŚĆ 5 – GLOBALNA OCHRONA CLOUDFLARE WAF
+==================================================
+
+Przeanalizuj raport P0-06.
+
+Przygotuj profesjonalny dokument:
+
+docs/SECURITY-PRODUCTION-CHECKLIST.md
+
+Dokument musi zawierać:
+
+1. Wszystkie zalecane reguły WAF.
+2. Ścieżki API.
+3. Metody HTTP.
+4. Progi limitów.
+5. Okna czasowe.
+6. Proponowane działania.
+7. Uwagi dotyczące użytkowników za NAT/LTE.
+8. Ryzyko przypadkowego blokowania Tally i Telegrama.
+9. Bezpieczne wyjątki.
+10. Instrukcję testowania przed włączeniem blokowania.
+
+Sprawdź, czy Managed Challenge nie zepsuje wywołań formularza kontaktowego wykonywanego przez fetch().
+
+Jeżeli tak, przedstaw lepsze rozwiązanie.
+
+Nie wykonuj zmian na koncie Cloudflare.
+
+Nie twierdź, że WAF został uruchomiony.
+
+Dodatkowo przygotuj checklistę konfiguracji hard spending caps:
+- Gemini;
+- Groq;
+- Resend.
+
+Wskaż, co można ustawić w panelach dostawców, a czego nie można kontrolować w kodzie aplikacji.
+
+==================================================
+CZĘŚĆ 6 – CONTACT_FROM_EMAIL
+==================================================
+
+Sprawdź:
+
+src/app/api/contact/route.ts
+
+Poprzedni raport wykazał fallback:
+
+onboarding@resend.dev
+
+Nie chcemy przypadkowego korzystania z domyślnego nadawcy w produkcji.
+
+Wprowadź bezpieczną politykę:
+
+- produkcja wymaga jawnego CONTACT_FROM_EMAIL;
+- adres musi pochodzić z konfiguracji serwera;
+- brak konfiguracji oznacza bezpieczny błąd;
+- brak wysyłania z przypadkowej domeny;
+- nie ujawniaj wartości zmiennych;
+- środowisko deweloperskie może posiadać osobny, jasno opisany wariant testowy.
+
+Nie zmieniaj właściwych adresów klientów ani działania formularza.
+
+Zachowaj istniejący mechanizm walidacji.
+
+Dodaj testy.
+
+==================================================
+CZĘŚĆ 7 – DECYZJA DOTYCZĄCA /api/pdf
+==================================================
+
+Przeanalizuj:
+
+src/app/api/pdf/route.ts
+src/lib/serverPdf.ts
+src/lib/exportDocument.ts
+
+Poprzednie ustalenia:
+- endpoint istnieje;
+- nie jest obecnie używany bezpośrednio przez komponenty;
+- serwerowy PDF usuwa polskie znaki;
+- publiczne opisy wspominają o wektorowym PDF;
+- klient-side PDF nadal jest dostępny.
+
+Zbadaj wszystkie rzeczywiste wywołania i zależności.
+
+Preferowany kierunek produktu to maksymalna ochrona prywatności i Local-First.
+
+Jeżeli endpoint rzeczywiście jest martwy i nie jest potrzebny:
+- usuń nieaktywną ścieżkę z frontendowego wrappera;
+- rozważ bezpieczne wycofanie endpointu HTTP;
+- usuń nieprawdziwe komunikaty o serwerowym generowaniu PDF;
+- zachowaj działający lokalny eksport PDF/JPG;
+- nie usuwaj funkcji, z których użytkownicy rzeczywiście korzystają.
+
+Jeżeli endpoint jest nadal potrzebny:
+- sprawdź możliwość użycia lokalnego, prawidłowo licencjonowanego fontu TTF z polskimi znakami;
+- nie pobieraj fontów z niezaufanych źródeł podczas działania aplikacji;
+- zoptymalizuj rozmiar bundla;
+- zachowaj bezpieczne limity;
+- wyraźnie oznacz, kiedy dane dokumentu są wysyłane do serwera.
+
+Nie podejmuj decyzji tylko na podstawie poprzedniego raportu.
+
+==================================================
+CZĘŚĆ 8 – CLOU D SYNC I INDEXEDDB
+==================================================
+
+Przeanalizuj:
+
+src/lib/idbMirror.ts
+src/lib/cloudSync.ts
+src/lib/cloudSyncLogic.ts
+src/components/AutoCloudSyncBridge.tsx
+
+Poprzedni problem:
+
+Przy QuotaExceededError zapis może pozostać w IndexedDB, podczas gdy Cloud Sync odczytuje snapshot wyłącznie z localStorage.
+
+To może prowadzić do niepełnej kopii chmurowej.
+
+Zaprojektuj bezpieczny sposób korzystania z obu magazynów.
+
+Wymagania:
+
+1. localStorage i IndexedDB nie mogą wzajemnie nadpisywać nowszych danych starszymi.
+2. Rozwiązanie musi uwzględniać timestampy lub wersje wpisów.
+3. Musi istnieć jasna reguła rozwiązywania konfliktów.
+4. Nie synchronizuj sekretów i kluczy administracyjnych.
+5. Zachowaj zasadę Local-First.
+6. Nie synchronizuj zgód cookies jako danych firmowych.
+7. Zachowaj istniejące mechanizmy opt-in cloud sync.
+8. Nie wysyłaj dokumentów na chmurę bez wyraźnej zgody użytkownika.
+9. Nie twórz fałszywej informacji o pełnej synchronizacji.
+10. Błąd synchronizacji musi być widoczny użytkownikowi w bezpieczny sposób.
+
+Wprowadź osobną, jawną klasyfikację kluczy dopuszczonych do Cloud Sync.
+
+Nie zakładaj, że BACKUP_ALLOWED_KEYS jest automatycznie identyczna z listą Cloud Sync.
+
+Zastosuj odpowiednie testy:
+- quota exceeded;
+- zapis tylko IndexedDB;
+- odświeżenie przeglądarki;
+- konflikt wersji;
+- odzyskiwanie synchronizacji;
+- brak chmury;
+- wylogowanie;
+- ponowne logowanie.
+
+Nie przebudowuj całej architektury Firebase.
+
+==================================================
+CZĘŚĆ 9 – PUBLICZNE ZASOBY I HIGIENA REPOZYTORIUM
+==================================================
+
+Przeanalizuj:
+
+public/assets/aistudio/
+src/assets/images/
+public/
+
+Poprzedni audyt wykrył:
+- trzy nieużywane zrzuty PNG z AI Studio w public/assets/aistudio;
+- około 15 MB nieużywanych obrazów wariantów lisa;
+- domyślne pliki SVG Next.js.
+
+Zadania:
+
+1. Sprawdź wszystkie referencje w kodzie.
+2. Sprawdź czy pliki są wykorzystywane dynamicznie.
+3. Jeżeli obrazy AI Studio nie są potrzebne, usuń je z publicznego katalogu.
+4. Przeanalizuj ich zawartość pod kątem informacji poufnych.
+5. Nie wypisuj znalezionych sekretów w raporcie.
+6. Zgłoś potencjalne wcześniejsze ujawnienie.
+7. Jeżeli istnieją dowody, że sekret został ujawniony, poinformuj o potrzebie rotacji.
+8. Usuń nieużywane szablony Next.js, jeżeli nie ma odwołań.
+9. Optymalizuj istniejące obrazy używane przez frontend, nie usuwając wariantów potrzebnych produktowi.
+10. Zachowaj identyfikację wizualną Liska.
+
+Nie usuwaj zasobów tylko dlatego, że mają zero statycznych referencji, jeżeli mogą być ładowane dynamicznie.
+
+==================================================
+CZĘŚĆ 10 – DYNAMICZNE DATY DOKUMENTÓW
+==================================================
+
+Wprowadź jednolitą obsługę daty domyślnej przy tworzeniu nowych dokumentów.
+
+Strefa czasowa:
+
+Europe/Warsaw.
+
+Wymagania:
+
+- nowy dokument otrzymuje aktualną datę lokalną;
+- dokument utworzony 1 stycznia 2027 otrzymuje 2027-01-01;
+- istniejący dokument nie zmienia daty po odświeżeniu;
+- zapisany szkic nie zmienia swojej pierwotnej daty;
+- import backupu nie zmienia dat;
+- użytkownik może ręcznie ustawić datę, jeżeli generator na to pozwala.
+
+Nie używaj prostego new Date().toISOString().slice(0, 10), jeżeli prowadzi to do błędnej daty ze względu na UTC.
+
+Wprowadź wspólny helper i testy granic północy oraz zmiany roku.
+
+Nie aktualizuj istniejących faktur i umów automatycznie.
+
+==================================================
+CZĘŚĆ 11 – WYNAGRODZENIA 2027 I AKTUALIZACJE
+==================================================
+
+Przeanalizuj:
+
+- kalkulator wynagrodzeń;
+- kalkulator stawki godzinowej;
+- logikę kosztu pracodawcy;
+- dane ZUS;
+- PIT;
+- PPK;
+- ulgi;
+- artykuły opisujące wynagrodzenia 2026.
+
+Oficjalnie ustalone wartości na 2027 rok:
+
+- płaca minimalna: 4 950 zł brutto miesięcznie;
+- minimalna stawka godzinowa: 32,30 zł brutto;
+- wejście w życie: 1 stycznia 2027 r.;
+- podstawa prawna: Dz.U. 2026 poz. 1213.
+
+Źródło:
+https://www.dziennikustaw.gov.pl/DU/2026/1213
+
+Nie zmieniaj pozostałych parametrów podatkowych ani ZUS bez oficjalnego potwierdzenia.
+
+Zastosuj wersjonowane zestawy parametrów:
+
+2026:
+effectiveFrom: 2026-01-01
+
+2027:
+effectiveFrom: 2027-01-01
+
+Mechanizm powinien automatycznie wybierać zestaw obowiązujący w dacie kalkulacji.
+
+Nie nadpisuj danych historycznych.
+
+Wprowadź:
+- jawne źródła;
+- daty obowiązywania;
+- daty weryfikacji;
+- komentarze przy nieopublikowanych parametrach;
+- testy wartości dla obu lat.
+
+Dodatkowo przeanalizuj architekturę codziennego monitorowania oficjalnych danych.
+
+Jeżeli da się to bezpiecznie wykonać z wykorzystaniem Cloudflare Cron:
+- zaprojektuj kontrolę oficjalnych źródeł;
+- sprawdzaj zmiany parametrów;
+- zapisuj wykryte zmiany jako oczekujące;
+- nie publikuj automatycznie danych, których nie można jednoznacznie zweryfikować;
+- nie zmieniaj istniejących obliczeń bez testów i źródła.
+
+Automatyczna aktywacja wersji 2027 ma nastąpić zgodnie z effectiveFrom.
+
+Nie wymyślaj wartości pozostałych składek i podatków.
+
+==================================================
+CZĘŚĆ 12 – DANE DEMONSTRACYJNE
+==================================================
+
+Ujednolić wszystkie dane demonstracyjne w generatorach i podglądach.
+
+Wykorzystuj:
+- Jan Kowalski;
+- syntetyczny PESEL 11111111111, wyłącznie w przykładowych podglądach;
+- fikcyjne adresy;
+- niedziałające numery telefonów;
+- adresy e-mail w zarezerwowanej domenie .invalid;
+- nieprawidłowe demonstracyjne numery NIP i rachunków.
+
+Wyraźnie oznacz wszystkie przykłady:
+
+DANE PRZYKŁADOWE – NIE SĄ DANYMI PRAWDZIWEJ OSOBY.
+
+Nie stosuj tych wartości jako poprawnych danych wejściowych w rzeczywistych walidatorach.
+
+PESEL 11111111111 ma pozostać niepoprawny w realnej walidacji.
+
+Wprowadź poprawki we wszystkich generatorach, przykładach, podglądach A4 i materiałach demonstracyjnych.
+
+Nie zmieniaj prawdziwych danych zapisanych przez użytkownika.
+
+==================================================
+CZĘŚĆ 13 – JEDNOLITE FORMATOWANIE POLSKIE
+==================================================
+
+Wprowadź jeden wspólny system formatowania:
+
+- PLN;
+- EUR;
+- USD;
+- GBP;
+- procentów;
+- liczb;
+- dat;
+- godzin;
+- jednostek miary.
+
+Wykorzystaj Intl.NumberFormat i Intl.DateTimeFormat.
+
+Przykładowy format PLN:
+
+8 500,00 zł
+
+Zastosuj go:
+- w kalkulatorach;
+- w podsumowaniach;
+- w dokumentach;
+- w PDF i JPG;
+- w historii;
+- w Moim Biurku;
+- w panelu administratora, jeżeli dotyczy kwot.
+
+Nie zmieniaj obliczeń matematycznych.
+
+Rozdziel formatowanie od logiki obliczeń.
+
+Każdy wynik musi mieć identyczny format w UI i eksporcie.
+
+==================================================
+CZĘŚĆ 14 – SPÓJNOŚĆ FORMATÓW LOGO
+==================================================
+
+W generatorze ofert występuje rozbieżność między instrukcją PNG/JPG a FAQ wymieniającym również SVG/WebP.
+
+Przeanalizuj faktyczną implementację.
+
+Ustal obsługiwane formaty:
+- PNG;
+- JPEG;
+- WebP;
+- SVG.
+
+W przypadku SVG sprawdź bezpieczeństwo sanitizacji i możliwość XSS.
+
+Nie deklaruj obsługi formatu, który jest odrzucany przez kod.
+
+Ujednolić:
+- input accept;
+- walidator;
+- komunikaty;
+- FAQ;
+- instrukcje;
+- eksport PDF/JPG.
+
+Zachowaj jakość obrazu.
+
+==================================================
+CZĘŚĆ 15 – ROZPOCZĘCIE PREMIUM FRONTEND TRANSFORMATION
+==================================================
+
+To najważniejszy nowy etap produktu.
+
+Chcemy zmienić CalcuPDF wizualnie i funkcjonalnie.
+
+Nie chodzi o dodanie kilku cieni i zaokrąglonych przycisków.
+
+Chcemy zbudować spójne, profesjonalne środowisko pracy.
+
+Przeanalizuj wszystkie trasy UI oraz wszystkie komponenty.
+
+Poprzedni audyt wskazał:
+- 24 strony UI;
+- 74 komponenty React;
+- duże komponenty generatorów;
+- hybrydową nawigację SPA/App Router;
+- osobne narzędzia kalkulatorów i dokumentów.
+
+Ustal aktualną liczbę i strukturę.
+
+Dla każdej strony oceń:
+1. Hierarchię informacji.
+2. Nawigację.
+3. Czytelność.
+4. Responsywność.
+5. Obciążenie formularzami.
+6. Spójność wizualną.
+7. Dostępność.
+8. Wydajność.
+9. Animacje i interakcje.
+10. Jakość pustych stanów.
+11. Czytelność głównych CTA.
+12. Jakość na telefonie.
+
+Nie ograniczaj audytu do strony głównej.
+
+Uwzględnij:
+- Start;
+- Moje Biurko;
+- Dokumenty;
+- Generator Ofert;
+- Generator Faktur;
+- CMR;
+- Protokół;
+- wszystkie generatory wzorów;
+- wszystkie kalkulatory;
+- konfiguratory 3D;
+- ustawienia firmy;
+- blog;
+- kontakt;
+- strony prawne;
+- wersję angielską;
+- panel administratora.
+
+Nie zmieniaj jeszcze każdego monolitycznego komponentu tylko po to, aby rozdzielić kod.
+
+==================================================
+CZĘŚĆ 16 – NOWY SYSTEM DESIGNU CALCUPDF
+==================================================
+
+Zaprojektuj i wprowadź spójny system designu oparty na istniejącej marce.
+
+Proponowany kierunek:
+
+CALCUPDF STUDIO
+Premium Business Workspace.
+
+Charakter:
+- elegancki;
+- profesjonalny;
+- ciepły;
+- nowoczesny;
+- zrozumiały;
+- przyjazny;
+- lekko technologiczny;
+- posiadający własną osobowość.
+
+Paleta kierunkowa:
+
+Warm Canvas:
+#F6F3EE
+
+Graphite:
+#20252B
+
+Fox Amber:
+#E98636
+
+Soft Sage:
+#DCE8E6
+
+Ostateczne wartości dobierz do istniejącej marki i sprawdź kontrast WCAG.
+
+Nie stosuj pomarańczowego jako tła każdego elementu.
+
+Pomarańczowy ma wyróżniać akcje i elementy marki.
+
+Przygotuj centralne tokeny:
+
+- kolory;
+- typografia;
+- spacing;
+- radius;
+- shadows;
+- border;
+- surfaces;
+- transitions;
+- focus states;
+- breakpoints.
+
+Ujednolić komponenty:
+
+- button;
+- input;
+- select;
+- checkbox;
+- tabs;
+- cards;
+- tool cards;
+- stepper;
+- modal;
+- dropdown;
+- toast;
+- tooltip;
+- skeleton;
+- empty state;
+- loading;
+- navigation;
+- page header;
+- action bar.
+
+Wykorzystaj istniejące technologie.
+
+Nie dodawaj nowego dużego frameworka UI bez uzasadnienia.
+
+Zachowaj czytelność polskich znaków i istniejące fonty, chyba że jest uzasadniona poprawa.
+
+==================================================
+CZĘŚĆ 17 – NOWA NAWIGACJA I INTELIGENTNE WYSZUKIWANIE
+==================================================
+
+Przeprojektuj system nawigacji.
+
+Obecnie użytkownik ma dostęp do:
+- Start;
+- Biurko;
+- Dokumenty;
+- Kalkulatory;
+- Konfiguratory 3D;
+- Blog.
+
+Zachowaj najważniejsze sekcje, ale popraw hierarchię.
+
+Desktop:
+- wyraźny aktywny element;
+- czytelne menu;
+- stały dostęp do wyszukiwania;
+- odpowiednia przestrzeń na logo;
+- wygodne menu użytkownika.
+
+Mobile:
+- bardzo wygodna nawigacja;
+- odpowiednio duże przyciski;
+- dostęp do najważniejszych funkcji jedną ręką;
+- rozsądna liczba elementów;
+- menu dodatkowych funkcji.
+
+Rozwiń obecną wyszukiwarkę Ctrl+K do inteligentnej Command Palette.
+
+Powinna umożliwiać wyszukiwanie:
+- dokumentów;
+- faktur;
+- kalkulatorów;
+- generatorów;
+- konfiguratorów;
+- ostatnio używanych narzędzi;
+- dostępnych szybkich działań.
+
+Dodaj kategorie wyników.
+
+Zadbaj o:
+- strzałki klawiatury;
+- Enter;
+- Escape;
+- focus management;
+- dostępność czytników ekranu.
+
+Nie wykonuj wyszukiwania wrażliwych danych na zewnętrznym serwerze.
+
+Wyszukiwanie lokalnych dokumentów pozostaje lokalne.
+
+==================================================
+CZĘŚĆ 18 – NOWY PULPIT GŁÓWNY I MOJE BIURKO
+==================================================
+
+To jest strategiczny kierunek produktu.
+
+Główny pulpit ma być miejscem, w którym użytkownik od razu wie, co może zrobić.
+
+Nie chcemy pustej strony z dużą ilością przypadkowych kart.
+
+Zaprojektuj:
+
+A. SEKCJĘ STARTOWĄ
+
+Przyjazny nagłówek:
+„Dzień dobry! Co dziś przygotujemy?”
+
+Dopasowany do marki CalcuPDF.
+
+B. SZYBKIE DZIAŁANIA
+
+Duże, piękne kafle:
+- Nowa oferta;
+- Nowa faktura;
+- Dokument;
+- Kalkulator;
+- CMR;
+- Protokół.
+
+C. OSTATNIA PRACA
+
+Ostatnio używane dokumenty i kalkulacje.
+
+D. ULUBIONE
+
+Możliwość przypięcia najczęściej używanych narzędzi.
+
+E. POLECANE NARZĘDZIA
+
+Na podstawie wyłącznie lokalnej historii używania, jeśli użytkownik wyrazi na to zgodę.
+
+Nie stosuj profilowania zewnętrznego.
+
+F. MOJE BIURKO
+
+Wizualnie lepsza organizacja:
+- foldery;
+- dokumenty;
+- skróty;
+- kosz;
+- statusy zapisu;
+- sortowanie;
+- wyszukiwanie.
+
+G. LISek
+
+Nadaj Liskowi rolę przewodnika po narzędziach.
+
+Może wyświetlać:
+- krótkie wskazówki;
+- wyjaśnienia funkcji;
+- pomoc kontekstową;
+- odpowiednie szybkie przejścia.
+
+Nie pokazuj automatycznie dużego czatu AI zasłaniającego interfejs.
+
+H. PUSTY STAN
+
+Nowy użytkownik musi otrzymać piękny, przyjazny ekran z jasnym rozpoczęciem pracy.
+
+Nie wyświetlaj wyłącznie:
+„0 dokumentów / 0 folderów”.
+
+Zaprojektuj onboarding bez wymuszania rejestracji.
+
+I. ORGANIZACJA
+
+Preferuj:
+- czytelną siatkę;
+- wizualną hierarchię;
+- różne typy kart;
+- delikatną głębię;
+- naturalne odstępy.
+
+Zachowaj wszystkie dotychczasowe mechanizmy localStorage i backupów.
+
+Nowe ustawienia pulpitu powinny być jawnie sklasyfikowane w bezpiecznym systemie przechowywania.
+
+Nie zapisuj danych autoryzacyjnych ani sekretów.
+
+==================================================
+CZĘŚĆ 19 – PREMIUM ANIMACJE I INTERAKCJE
+==================================================
+
+Chcemy przyjemnego, płynnego produktu.
+
+Nie chcemy ciężkich i agresywnych animacji.
+
+Zaprojektuj:
+
+1. Przejścia pomiędzy stronami.
+2. Płynne przełączanie paneli.
+3. Animowane rozwijanie sekcji.
+4. Eleganckie animacje steppera.
+5. Subtelne animacje pojawiania się kart.
+6. Przyjemne reakcje hover.
+7. Mikrointerakcje przy zapisywaniu dokumentów.
+8. Delikatny feedback po pobraniu PDF.
+9. Płynne otwieranie modali.
+10. Subtelne interakcje Liska.
+
+Parametry kierunkowe:
+- zwykłe przejścia 160–240 ms;
+- reakcje hover 120–180 ms;
+- animacje etapów 180–260 ms.
+
+Wykorzystuj przede wszystkim transform i opacity.
+
+Unikaj kosztownego animowania układu strony.
+
+3D:
+- subtelna perspektywa kart przy hover;
+- delikatna głębia elementów;
+- wykorzystanie istniejących modeli 3D;
+- animacje modelu Liska, jeśli istnieją odpowiednie zasoby;
+- interaktywne wizualizacje w wybranych kalkulatorach.
+
+Nie dodawaj ciężkich modeli 3D do każdego elementu.
+
+Nie utrudniaj pracy na słabszych telefonach.
+
+Nie stosuj automatycznych animacji powodujących ruch przez cały czas.
+
+Wymagania:
+- prefers-reduced-motion;
+- wyłączenie efektów 3D na urządzeniach, na których powodują problemy;
+- dostępność klawiatury;
+- brak migotania;
+- brak layout shift;
+- brak scroll hijacking.
+
+Nie dodawaj biblioteki animacji, jeżeli istniejące rozwiązania CSS lub dostępne komponenty wystarczą.
+
+==================================================
+CZĘŚĆ 20 – REDESIGN GENERATORÓW
+==================================================
+
+Zacznij przygotowywać jednolity system UX dla wszystkich generatorów.
+
+Nie zmieniaj jeszcze logiki obliczeń.
+
+Generator ofert:
+- pięć czytelnych etapów;
+- bardziej kompaktowe formularze;
+- dobre grupowanie pól;
+- postęp;
+- podgląd A4;
+- czytelna nawigacja;
+- wygodne akcje;
+- obsługa wersji mobilnej.
+
+Generator faktur:
+- rodzaj dokumentu jako czytelny wybór;
+- pięcioetapowy workflow;
+- wyraźne sekcje;
+- podgląd A4;
+- wyeksponowane podsumowanie kwot;
+- wygodny eksport.
+
+Pozostałe dokumenty:
+- zachowaj specyfikę każdego formularza;
+- ujednolić kontrolki i nagłówki;
+- nie kopiuj jednego szablonu bez uwzględnienia różnic.
+
+Podgląd dokumentu:
+- desktop: obok formularza lub w odpowiednim panelu;
+- mobile: osobny przełącznik Formularz / Podgląd;
+- nie zmniejszaj podglądu do nieczytelnej miniatury.
+
+Zachowaj możliwość:
+- zapisu;
+- pobrania;
+- drukowania;
+- zmiany dokumentu;
+- przywrócenia szkicu.
+
+==================================================
+CZĘŚĆ 21 – REDESIGN KALKULATORÓW I 3D
+==================================================
+
+Wprowadź wspólne standardy UX.
+
+Każdy kalkulator powinien zawierać:
+
+- prosty nagłówek;
+- jasne objaśnienie danych;
+- odpowiednie pola;
+- wyraźny wynik;
+- objaśnienie wyniku;
+- kolejne sensowne działanie;
+- zapis;
+- PDF/JPG.
+
+Wynik powinien być natychmiast czytelny.
+
+Nie ukrywaj ważnych założeń obliczeniowych.
+
+Wizualizacje powinny pokazywać, co użytkownik rzeczywiście oblicza.
+
+3D:
+- ładowane na żądanie;
+- lazy loading;
+- placeholder;
+- możliwość użycia bez 3D;
+- poprawny fallback mobilny;
+- poprawne działanie reduced motion.
+
+Szczególną uwagę zwróć na:
+- płytki;
+- budowę domu;
+- farbę;
+- panele;
+- marżę;
+- wynagrodzenia;
+- stawkę godzinową;
+- transport.
+
+Nie zmieniaj formuł obliczeniowych w ramach redesignu bez oddzielnych testów i uzasadnienia.
+
+==================================================
+CZĘŚĆ 22 – SEO, TREŚCI I KOMUNIKATY
+==================================================
+
+Zachowaj istniejące SEO.
+
+Przeanalizuj wszystkie publiczne komunikaty dotyczące:
+- Local-First;
+- RODO;
+- generowania PDF;
+- Firebase;
+- AI;
+- danych demonstracyjnych;
+- eksportu;
+- KSeF;
+- wynagrodzeń;
+- cookies.
+
+Usuń sprzeczności pomiędzy stronami.
+
+Nie obiecuj:
+- pełnej prywatności, jeśli istnieją wyjątki;
+- potwierdzonej walidacji KSeF, jeśli to tylko walidacja lokalna;
+- oszczędności czasu bez danych;
+- aktualnych stawek, jeśli nie zostały potwierdzone.
+
+Zachowaj:
+- polską wersję językową;
+- angielską wersję językową;
+- prawidłowe hreflang;
+- metadane;
+- canonical;
+- sitemap;
+- robots;
+- dane strukturalne.
+
+Popraw język i czytelność bez niepotrzebnego skracania wartościowych poradników.
+
+==================================================
+CZĘŚĆ 23 – DOSTĘPNOŚĆ I RESPONSYWNOŚĆ
+==================================================
+
+Wymagany poziom docelowy:
+
+WCAG 2.2 AA.
+
+Sprawdź:
+- kontrast;
+- focus;
+- obsługę klawiatury;
+- czytniki ekranu;
+- aria-label;
+- semantykę HTML;
+- formularze;
+- komunikaty błędów;
+- target size;
+- stany disabled;
+- animacje.
+
+Przetestuj co najmniej:
+
+360 px;
+390 px;
+430 px;
+768 px;
+1024 px;
+1280 px;
+1440 px.
+
+W szczególności sprawdź:
+- generator ofert;
+- generator faktur;
+- kalkulator płytek 3D;
+- Moje Biurko;
+- nawigację;
+- modale;
+- menu wyszukiwania.
+
+Nie używaj samego zmniejszania desktopu jako rozwiązania mobilnego.
+
+==================================================
+CZĘŚĆ 24 – WYDAJNOŚĆ
+==================================================
+
+Nie dopuść, aby redesign zepsuł szybkość aplikacji.
+
+Zbadaj:
+- LCP;
+- CLS;
+- INP;
+- wielkość JavaScript;
+- lazy loading;
+- dynamic import;
+- koszt Three.js;
+- ładowanie fontów;
+- renderowanie dużych list dokumentów;
+- liczbę rerenderów;
+- animacje.
+
+Nie ładuj ciężkich bibliotek 3D na wszystkich stronach.
+
+Nie dodawaj ciężkich assetów do głównego hero.
+
+Zachowaj istniejący mechanizm Next.js dynamic imports, jeśli jest poprawny.
+
+==================================================
+CZĘŚĆ 25 – ZASADY IMPLEMENTACJI FRONTENDU
+==================================================
+
+Pracuj w następującej kolejności:
+
+ETAP A:
+Audyt istniejącej aplikacji i pełna mapa wszystkich stron.
+
+ETAP B:
+Domknięcie najważniejszych zaległości technicznych z części 2–14.
+
+ETAP C:
+Wprowadzenie centralnego systemu designu.
+
+ETAP D:
+Nowa nawigacja i globalny command palette.
+
+ETAP E:
+Redesign strony głównej i Moje Biurko.
+
+ETAP F:
+Przygotowanie wspólnych komponentów generatorów i kalkulatorów.
+
+ETAP G:
+Kontrola wszystkich pozostałych stron i przygotowanie szczegółowego harmonogramu redesignu.
+
+Nie wykonuj całej przebudowy 24 stron w jednym niekontrolowanym refaktorze.
+
+Najpierw zapewnij spójny system wizualny i wdroż go do głównych elementów aplikacji.
+
+Następnie przygotuj podział pozostałych generatorów i kalkulatorów na osobne grupy implementacyjne.
+
+W ramach tego zadania masz jednak wykonać realne zmiany w głównym pulpicie, nawigacji i wspólnym systemie designu, a nie zakończyć jedynie na makiecie lub raporcie.
+
+==================================================
+CZĘŚĆ 26 – TESTY
+==================================================
+
+Po pracach technicznych i frontendowych uruchom:
+
+npx tsc --noEmit;
+npm run lint;
+npm test;
+npm run build.
+
+Jeżeli dostępne:
+npm run build:cf.
+
+Dodaj testy:
+
+- głównej nawigacji;
+- command palette;
+- szybkich działań;
+- responsywnego pulpitu;
+- zapisu ulubionych;
+- historii ostatnio używanych;
+- dat Europe/Warsaw;
+- danych wynagrodzeń 2027;
+- formattera PLN;
+- bezpiecznych danych demonstracyjnych;
+- obsługi reduced motion;
+- backupów;
+- Cloud Sync;
+- Email Worker;
+- Tally test admina.
+
+Nie oznaczaj testów E2E jako PASS, jeżeli wykonano tylko testy jednostkowe.
+
+Nie usuwaj istniejących testów.
+
+Nie osłabiaj zabezpieczeń dla uzyskania PASS.
+
+==================================================
+CZĘŚĆ 27 – ZAKAZY
+==================================================
+
+Nie wykonuj:
+- wrangler deploy;
+- deploy:cf;
+- firebase deploy;
+- publikacji Firestore Rules;
+- zmian w produkcyjnym Cloudflare;
+- zmian w produkcyjnym Firebase;
+- zmian prawdziwych sekretów;
+- modyfikacji danych użytkowników;
+- wysyłania prawdziwych e-maili klientów.
+
+Nie usuwaj istniejących dokumentów.
+
+Nie zmieniaj logiki finansowej bez oddzielnych testów.
+
+Nie zmieniaj prawidłowych obliczeń wyłącznie dla wyglądu.
+
+Nie przenoś danych użytkowników do serwera dla animacji lub wygody UI.
+
+Nie stosuj przypadkowych bibliotek.
+
+Nie przebudowuj całej aplikacji od zera.
+
+==================================================
+CZĘŚĆ 28 – RAPORT KOŃCOWY
+==================================================
+
+Przygotuj obszerny raport po polsku:
+
+A. Stan rzeczywistej architektury po P0-06.
+
+B. Wszystkie zamknięte zaległe problemy techniczne.
+
+C. Problemy, których nie można było rozwiązać bez działań właściciela.
+
+D. Wyniki testów Firestore Emulator i Durable Objects.
+
+E. Stan Email Worker.
+
+F. Stan endpointu testowego Tally.
+
+G. Stan Cloud Sync i IndexedDB.
+
+H. Decyzja dotycząca /api/pdf.
+
+I. Stan publicznych zasobów i czyszczenia repozytorium.
+
+J. Stan danych demonstracyjnych.
+
+K. Stan aktualizacji wynagrodzeń 2027.
+
+L. Pełna mapa wszystkich stron frontendowych.
+
+M. Nowy system designu.
+
+N. Nowa nawigacja.
+
+O. Funkcjonalności nowego pulpitu.
+
+P. Wprowadzone animacje i interakcje 3D.
+
+Q. Lista zmienionych i nowych plików.
+
+R. Wyniki TypeScript, ESLint, testów i build.
+
+S. Testy responsywności i dostępności.
+
+T. Pozostałe problemy frontendowe.
+
+U. Zadania przygotowane do kolejnego redesignu.
+
+V. Dokładna lista czynności ręcznych właściciela.
+
+W. Ocena gotowości do wdrożenia.
+
+X. Potwierdzenie, że nie wykonano deployu.
+
+==================================================
+OSTATECZNY CEL
+==================================================
+
+CALCUPDF MA STAĆ SIĘ PROFESJONALNYM, PREMIUM NARZĘDZIEM DO PRACY.
+
+Ma być:
+- piękny;
+- szybki;
+- łatwy;
+- bezpieczny;
+- funkcjonalny;
+- przyjazny;
+- dobrze działający na telefonach;
+- wyróżniający się charakterem marki.
+
+Użytkownik powinien czuć, że pracuje w nowoczesnym studio dokumentów i kalkulacji, a nie w przypadkowym zbiorze formularzy.
+
+Nie poświęcaj bezpieczeństwa na rzecz efektów wizualnych.
+
+Nie poświęcaj wydajności na rzecz animacji.
+
+Nie zmieniaj działających funkcji bez potrzeby.
+
+Zrealizuj wszystkie możliwe części zakresu etapami.
+
+Nie wdrażaj produkcji.
+
+Zakończ raportem i nie rozpoczynaj następnego zakresu bez analizy wyników.

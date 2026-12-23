@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { apiSecurityHeaders, createRequestId } from "@/lib/apiSecurity";
+import {
+  apiSecurityHeaders,
+  createRequestId,
+  methodNotAllowedResponse,
+} from "@/lib/apiSecurity";
+
+const ALLOWED_METHODS = ["GET", "HEAD"] as const;
 
 /**
  * Lightweight readiness probe.
@@ -16,4 +22,20 @@ export async function GET() {
     },
     { status: 200, headers: apiSecurityHeaders(requestId) }
   );
+}
+
+export function POST() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function PUT() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function PATCH() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function DELETE() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
 }

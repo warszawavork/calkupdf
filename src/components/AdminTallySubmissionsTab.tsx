@@ -190,39 +190,41 @@ export function AdminTallySubmissionsTab({
   const handleSendTestWebhook = async () => {
     setSendingTest(true);
     try {
-      const testId = `test-${Date.now()}`;
-      const res = await fetch("/api/tally-webhook", {
+      const { getCurrentFirebaseIdToken } = await import("@/lib/firebase");
+      const token = await getCurrentFirebaseIdToken();
+      if (!token) {
+        throw new Error("Zaloguj się ponownie jako administrator, aby sprawdzić konfigurację.");
+      }
+      const res = await fetch("/api/admin/test-tally", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          eventId: testId,
-          eventType: "FORM_RESPONSE",
-          createdAt: new Date().toISOString(),
-          data: {
-            responseId: testId,
-            formId: "test-demo",
-            formName: "Testowy Konfigurator Domu (CalcuPDF)",
-            createdAt: new Date().toISOString(),
-            fields: [
-              { key: "h1", label: "user_email", type: "HIDDEN_FIELDS", value: "klient.testowy@gmail.com" },
-              { key: "h2", label: "company", type: "HIDDEN_FIELDS", value: "Firma Testowa Sp. z o.o." },
-              { key: "h3", label: "cfg_slug", type: "HIDDEN_FIELDS", value: "test-demo" },
-              { key: "q1", label: "Powierzchnia zabudowy", type: "INPUT_TEXT", value: "70 m² (dom modułowy)" },
-              { key: "q2", label: "Standard wykończenia", type: "MULTIPLE_CHOICE", value: ["opt1"], options: [{ id: "opt1", text: "Stan deweloperski Plus" }] },
-              { key: "q3", label: "Lokalizacja inwestycji", type: "INPUT_TEXT", value: "Warszawa / Mazowieckie" },
-            ],
-          },
-        }),
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({}),
       });
-      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        ready?: boolean;
+        message?: string;
+        error?: string;
+      };
       if (!res.ok || !json.ok) {
-        throw new Error(
-          json.error || `HTTP ${res.status} — upewnij się, że opublikowałeś firestore.rules.`
+        throw new Error(json.error || `HTTP ${res.status} — brak dostępu do diagnostyki Tally.`);
+      }
+      if (json.ready) {
+        onNotice(
+          json.message ||
+            "Konfiguracja webhooka Tally jest kompletna (test HMAC-SHA256 i schematu OK, bez zapisu do bazy)."
+        );
+      } else {
+        onError(
+          json.message ||
+            "Konfiguracja Tally jest niepełna — uzupełnij brakujące zmienne środowiskowe."
         );
       }
-      onNotice("Wysłano testowe zgłoszenie! Powinno natychmiast pojawić się na liście poniżej.");
     } catch (err) {
-      onError(err instanceof Error ? err.message : "Nie udało się wysłać testowego zgłoszenia.");
+      onError(err instanceof Error ? err.message : "Nie udało się sprawdzić konfiguracji Tally.");
     } finally {
       setSendingTest(false);
     }
@@ -265,7 +267,7 @@ export function AdminTallySubmissionsTab({
               ) : (
                 <Send className="h-3.5 w-3.5 text-amber-600" />
               )}
-              Wyślij testowe zgłoszenie
+              Sprawdź konfigurację
             </button>
             <button
               type="button"

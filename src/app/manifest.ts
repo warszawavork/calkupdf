@@ -17,33 +17,33 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["business", "productivity", "finance"],
     icons: [
       {
-        src: "/icon.svg?v=10",
-        sizes: "any",
-        type: "image/svg+xml",
-        purpose: "any",
-      },
-      {
-        src: "/icon-48.png?v=10",
+        src: "/icon-48.png?v=11",
         sizes: "48x48",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icon-96.png?v=10",
+        src: "/icon-96.png?v=11",
         sizes: "96x96",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icon-192.png?v=10",
+        src: "/icon-192.png?v=11",
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icon-512.png?v=10",
+        src: "/icon-512.png?v=11",
         sizes: "512x512",
         type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/icon.svg?v=11",
+        sizes: "any",
+        type: "image/svg+xml",
         purpose: "any",
       },
     ],

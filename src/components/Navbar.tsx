@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Globe, Search } from "lucide-react";
+import { Globe, Lock, Search } from "lucide-react";
 import { HeaderAccountMenu } from "./HeaderAccountMenu";
 import { FoxLogo } from "./FoxLogo";
 import { GlobalSearchModal } from "./GlobalSearchModal";
@@ -98,26 +98,26 @@ export function Navbar({
   const navLinkClass = (active: boolean) =>
     `relative py-2 px-1 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
       active
-        ? "text-slate-950 dark:text-[#F5E6C8] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-amber-600 dark:after:bg-[#DFA44C]"
-        : "text-slate-500 hover:text-slate-950 dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7] after:absolute after:inset-x-1 after:bottom-0 after:h-[1.5px] after:origin-center after:scale-x-0 after:rounded-full after:bg-slate-900/30 dark:after:bg-[#DFA44C]/55 after:transition-transform after:duration-200 hover:after:scale-x-100"
+        ? "text-[#20252B] dark:text-[#F5E6C8] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[#A94D0E] dark:after:bg-[#DFA44C]"
+        : "text-[#20252B]/65 hover:text-[#20252B] dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7] after:absolute after:inset-x-1 after:bottom-0 after:h-[1.5px] after:origin-center after:scale-x-0 after:rounded-full after:bg-[#A94D0E]/45 dark:after:bg-[#DFA44C]/55 after:transition-transform after:duration-200 hover:after:scale-x-100 motion-reduce:after:transition-none"
     }`;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/88 shadow-[0_1px_0_rgba(15,23,42,0.03),0_12px_28px_-24px_rgba(15,23,42,0.22)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#0B0E14]/86 dark:shadow-[0_1px_0_rgba(255,255,255,0.03),0_18px_36px_-22px_rgba(0,0,0,0.85)]">
+    <header className="sticky top-0 z-30 border-b border-[#20252B]/10 bg-[#F6F3EE]/92 shadow-[0_1px_0_rgba(32,37,43,0.03),0_12px_28px_-24px_rgba(32,37,43,0.18)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#0B0E14]/88">
       <div
         aria-hidden="true"
-        className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-amber-500/40 to-transparent dark:via-[#DFA44C]/45"
+        className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-[#E98636]/45 to-transparent dark:via-[#DFA44C]/45"
       />
-      <div className="mx-auto flex h-16 sm:h-[72px] max-w-[1440px] items-center justify-between gap-3 lg:gap-5 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 sm:h-[72px] max-w-[1440px] items-center justify-between gap-1.5 sm:gap-3 lg:gap-5 px-2.5 sm:px-6 lg:px-8">
         {/* Zone 1: Brand Lockup */}
         <button
           type="button"
           onClick={goHomeTop}
-          className="flex items-center gap-2.5 text-left group shrink-0 cursor-pointer"
+          className="flex items-center gap-1.5 sm:gap-2.5 text-left group shrink-0 cursor-pointer"
         >
-          <FoxLogo className="h-9 w-9 sm:h-10 sm:w-10 transition-transform duration-200 group-hover:scale-[1.03]" />
-          <span className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-950 whitespace-nowrap shrink-0">
-            Calcu<span className="text-amber-600">PDF</span>
+          <FoxLogo className="h-8 w-8 sm:h-10 sm:w-10 transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none" />
+          <span className="text-base sm:text-xl font-extrabold tracking-tight text-[#20252B] whitespace-nowrap shrink-0">
+            Calcu<span className="text-[#A94D0E]">PDF</span>
           </span>
         </button>
 
@@ -158,9 +158,15 @@ export function Navbar({
           <button
             type="button"
             onClick={() => scrollToHomeAnchor("konfiguratory")}
-            className={navLinkClass(false)}
+            title={
+              lang === "pl"
+                ? "Strefa prywatna B2B — wymaga logowania"
+                : "Private B2B zone — login required"
+            }
+            className={`${navLinkClass(false)} inline-flex items-center gap-1`}
           >
-            {t.navConfigurators}
+            <Lock className="h-3.5 w-3.5 text-[#A94D0E] shrink-0" aria-hidden="true" />
+            <span>{t.navConfigurators}</span>
           </button>
 
           <Link href="/blog" className={navLinkClass(false)}>
@@ -169,29 +175,32 @@ export function Navbar({
         </nav>
 
         {/* Zone 3: Clean Search Trigger + Minimalist PL / EN Switcher */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("calcupdf-open-search"))}
             aria-label={lang === "pl" ? "Szukaj narzędzia" : "Search tools"}
             title={lang === "pl" ? "Szukaj narzędzia (Ctrl+K)" : "Search tools (Ctrl+K)"}
-            className="group inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-3 text-slate-700 transition-all duration-150 hover:border-amber-400 hover:bg-white hover:text-slate-950 hover:shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+            className="group inline-flex h-9 sm:h-10 items-center justify-center gap-2 rounded-xl border border-[#20252B]/12 bg-white px-2 sm:px-3 text-[#20252B] transition-all duration-150 hover:border-[#E98636] hover:bg-[#FAF8F4] hover:shadow-xs cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Search className="h-4 w-4 shrink-0 text-slate-600 transition-colors group-hover:text-amber-600" />
-            <span className="hidden sm:inline text-xs font-semibold text-slate-700 group-hover:text-slate-950">
+            <Search className="h-4 w-4 shrink-0 text-[#20252B]/70 transition-colors group-hover:text-[#A94D0E]" />
+            <span className="hidden sm:inline text-xs font-semibold text-[#20252B]">
               {lang === "pl" ? "Szukaj" : "Search"}
             </span>
+            <kbd className="hidden lg:inline-flex items-center rounded border border-[#20252B]/12 bg-[#FAF8F4] px-1.5 py-0.5 text-[10px] font-semibold text-[#20252B]/65">
+              Ctrl+K
+            </kbd>
           </button>
           <HeaderAccountMenu lang={lang} />
-          <div className="inline-flex items-center rounded-xl border border-slate-200/90 bg-slate-50/80 p-0.5 dark:border-white/12 dark:bg-[#141923]">
-            <Globe className="ml-2 mr-1 h-3.5 w-3.5 text-slate-400 dark:text-[#8E98A8]" />
+          <div className="inline-flex items-center rounded-xl border border-[#20252B]/12 bg-white/90 p-0.5 dark:border-white/12 dark:bg-[#141923]">
+            <Globe className="hidden sm:block ml-2 mr-1 h-3.5 w-3.5 text-[#20252B]/45 dark:text-[#8E98A8]" />
             <button
               type="button"
               onClick={() => onLangChange("pl")}
-              className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+              className={`rounded-lg px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${
                 lang === "pl"
-                  ? "bg-slate-950 text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
-                  : "text-slate-600 hover:text-slate-950 dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7]"
+                  ? "bg-[#20252B] text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
+                  : "text-[#20252B]/65 hover:text-[#20252B] dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7]"
               }`}
             >
               PL
@@ -199,10 +208,10 @@ export function Navbar({
             <button
               type="button"
               onClick={() => onLangChange("en")}
-              className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+              className={`rounded-lg px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${
                 lang === "en"
-                  ? "bg-slate-950 text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
-                  : "text-slate-600 hover:text-slate-950 dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7]"
+                  ? "bg-[#20252B] text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
+                  : "text-[#20252B]/65 hover:text-[#20252B] dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7]"
               }`}
             >
               EN
@@ -212,14 +221,14 @@ export function Navbar({
       </div>
 
       {/* Clean Mobile Navigation Bar */}
-      <div className="flex md:hidden border-t border-slate-100 bg-white/95 dark:border-white/[0.06] dark:bg-[#0B0E14]/95 px-1.5 py-1.5 justify-between gap-0.5">
+      <div className="flex md:hidden border-t border-[#20252B]/8 bg-[#FAF8F4]/95 dark:border-white/[0.06] dark:bg-[#0B0E14]/95 px-1.5 py-1.5 items-center gap-0.5 overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => onNavigate("home")}
-          className={`flex-1 rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold whitespace-nowrap ${
-            activeSection === "home"
-              ? "bg-slate-950 text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
-              : "text-slate-600 dark:text-[#A7B1C2]"
+          className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
+            isHomeOnly
+              ? "bg-[#20252B] text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
+              : "text-[#20252B]/75 hover:bg-white dark:text-[#A7B1C2]"
           }`}
         >
           {lang === "pl" ? "Start" : "Home"}
@@ -227,17 +236,21 @@ export function Navbar({
         <button
           type="button"
           onClick={() => scrollToHomeAnchor("moje-biurko")}
-          className="flex-1 rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold text-slate-600 hover:text-slate-950 dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7] whitespace-nowrap"
+          className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
+            isDesk
+              ? "bg-[#20252B] text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
+              : "text-[#20252B]/75 hover:bg-white dark:text-[#A7B1C2]"
+          }`}
         >
           {lang === "pl" ? "Biurko" : "Desk"}
         </button>
         <button
           type="button"
           onClick={() => scrollToHomeAnchor("generatory-dokumentow")}
-          className={`flex-1 text-center rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold whitespace-nowrap ${
+          className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isOffers
-              ? "bg-slate-950 text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
-              : "text-slate-600 dark:text-[#A7B1C2]"
+              ? "bg-[#20252B] text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
+              : "text-[#20252B]/75 hover:bg-white dark:text-[#A7B1C2]"
           }`}
         >
           {t.navGenerators}
@@ -245,10 +258,10 @@ export function Navbar({
         <button
           type="button"
           onClick={() => scrollToHomeAnchor("kalkulatory-sekcja")}
-          className={`flex-1 text-center rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold whitespace-nowrap ${
+          className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isCalcs
-              ? "bg-slate-950 text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
-              : "text-slate-600 dark:text-[#A7B1C2]"
+              ? "bg-[#20252B] text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
+              : "text-[#20252B]/75 hover:bg-white dark:text-[#A7B1C2]"
           }`}
         >
           {t.navCalculators}
@@ -256,13 +269,19 @@ export function Navbar({
         <button
           type="button"
           onClick={() => scrollToHomeAnchor("konfiguratory")}
-          className="flex-1 text-center rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold text-slate-600 hover:text-slate-950 dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7] whitespace-nowrap"
+          title={
+            lang === "pl"
+              ? "Konfiguratory 3D — wymaga logowania"
+              : "3D Configurators — login required"
+          }
+          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-0.5 rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold text-[#20252B]/75 hover:bg-white hover:text-[#20252B] dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7] whitespace-nowrap shrink-0 touch-manipulation"
         >
-          3D
+          <Lock className="h-3 w-3 text-[#A94D0E] shrink-0" aria-hidden="true" />
+          <span>3D</span>
         </button>
         <Link
           href="/blog"
-          className="flex-1 text-center rounded-lg px-1 py-1.5 text-[9.5px] tracking-tight font-semibold text-slate-600 hover:text-slate-950 dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7] whitespace-nowrap"
+          className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold text-[#20252B]/75 hover:bg-white hover:text-[#20252B] dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7] whitespace-nowrap shrink-0 touch-manipulation"
         >
           Blog
         </Link>

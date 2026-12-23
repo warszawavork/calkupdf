@@ -3,9 +3,11 @@ import {
   apiSecurityHeaders,
   checkRateLimit,
   createRequestId,
-  getClientIp,
+  getTrustedCloudflareIp,
   logApiEvent,
+  methodNotAllowedResponse,
   rateLimitHeaders,
+  readStreamBoundedResponseJson,
 } from "@/lib/apiSecurity";
 import { normalizeNbpDate } from "@/lib/nbp";
 import { identifyPolishBank } from "@/lib/polishBanks";
@@ -18,6 +20,8 @@ import {
 
 const VAT_RATE_LIMIT = 25;
 const VAT_CACHE_TTL_MS = 15 * 60_000; // 15 minutes per (nip, account, date)
+const MAX_MF_RESPONSE_BYTES = 128 * 1024;
+const ALLOWED_METHODS = ["GET", "HEAD"] as const;
 
 /**
  * Verifies Polish VAT taxpayer status and optional bank account (NRB) against
@@ -26,7 +30,7 @@ const VAT_CACHE_TTL_MS = 15 * 60_000; // 15 minutes per (nip, account, date)
  */
 export async function GET(req: Request) {
   const requestId = createRequestId();
-  const ip = getClientIp(req);
+  const ip = getTrustedCloudflareIp(req);
   const rl = checkRateLimit(`vat:${ip}`, VAT_RATE_LIMIT, 60_000);
   const headers = apiSecurityHeaders(requestId, rateLimitHeaders(rl, VAT_RATE_LIMIT));
 
@@ -38,8 +42,8 @@ export async function GET(req: Request) {
   }
 
   const { searchParams } = new URL(req.url);
-  const rawNip = searchParams.get("nip") || "";
-  const rawAccount = searchParams.get("account") || "";
+  const rawNip = (searchParams.get("nip") || "").slice(0, 64);
+  const rawAccount = (searchParams.get("account") || "").slice(0, 64);
   const rawDate = searchParams.get("date");
 
   const parsedDate = normalizeNbpDate(rawDate);
@@ -84,10 +88,12 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(url, {
       headers: { Accept: "application/json" },
+      redirect: "error",
       signal: AbortSignal.timeout(8000),
     });
 
     if (res.status === 404 || res.status === 400) {
+      await res.body?.cancel().catch(() => {});
       return NextResponse.json(
         {
           ok: false,
@@ -100,6 +106,7 @@ export async function GET(req: Request) {
     }
 
     if (!res.ok) {
+      await res.body?.cancel().catch(() => {});
       logApiEvent("warn", "/api/vat-check", requestId, "MF API non-OK", { status: res.status });
       return NextResponse.json(
         { error: "Wykaz Podatników VAT (MF) jest chwilowo niedostępny.", requestId },
@@ -107,7 +114,15 @@ export async function GET(req: Request) {
       );
     }
 
-    const json = await res.json();
+    const bounded = await readStreamBoundedResponseJson(res, MAX_MF_RESPONSE_BYTES);
+    if (!bounded.ok) {
+      logApiEvent("warn", "/api/vat-check", requestId, "MF API response rejected");
+      return NextResponse.json(
+        { error: "Wykaz Podatników VAT (MF) zwrócił nieprawidłową odpowiedź.", requestId },
+        { status: 502, headers }
+      );
+    }
+    const json = bounded.data;
     const bankInfo = account ? identifyPolishBank(account) : null;
 
     if (nip && account) {
@@ -180,4 +195,20 @@ export async function GET(req: Request) {
       { status: 504, headers }
     );
   }
+}
+
+export function POST() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function PUT() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function PATCH() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
+}
+
+export function DELETE() {
+  return methodNotAllowedResponse(ALLOWED_METHODS);
 }

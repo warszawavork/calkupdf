@@ -1,0 +1,828 @@
+# CALCUPDF.COM – SECURITY PATCH P0-04
+# MASTER BACKUP SECURITY & DATA PROTECTION
+## Kompleksowe zabezpieczenie kopii zapasowych, localStorage, IndexedDB i kluczy API
+
+ROLA:
+
+Pracujesz jako:
+- Senior Application Security Engineer;
+- Senior Cryptography Engineer;
+- Senior Full-Stack Developer;
+- Firebase Security Engineer;
+- Data Protection Engineer;
+- QA Automation Engineer.
+
+PROJEKT:
+CalcuPDF.com
+
+TECHNOLOGIE:
+Next.js 16, React 19, TypeScript strict, Cloudflare Workers, Firebase Authentication, Firestore, Web Crypto API, localStorage, IndexedDB.
+
+KONTEKST DOTYCHCZASOWYCH PRAC:
+
+W projekcie wykonano już:
+- P0-01: zabezpieczenie panelu administratora i endpointu testowania kluczy AI;
+- P0-02: zabezpieczenie Telegram Webhook;
+- P0-03: zamknięcie publicznego zapisu do Firestore przez dedykowane konto Tally.
+
+Nie wolno cofnąć żadnej z tych poprawek.
+
+Wcześniejszy audyt wykrył problem w mechanizmie backupów:
+
+1. src/lib/workspaceBackup.ts zawiera collectAllCalcupdfLocalStorage().
+2. Funkcja zbierała wszystkie klucze zaczynające się od calcupdf_*.
+3. W localStorage istniał klucz calcupdf_admin_ai_slots_v1.
+4. Obiekt ten zawierał pole localTestKey przechowujące testowe klucze API w postaci jawnej.
+5. Klucze mogły być eksportowane do plików .calcupdf.
+6. Istniała możliwość, że starsze backupy zawierają dane wrażliwe.
+7. Dotychczasowy format backupu to v2, limit około 5 MB i 64 klucze.
+8. Dotychczasowe szyfrowanie wykorzystywało AES-256-GCM i PBKDF2-SHA256 z 120 000 iteracji.
+
+Poprzednie poprawki usunęły mechanizm zapisywania testowych kluczy w localStorage, ale nie zakładaj, że wszystkie starsze dane zostały automatycznie usunięte.
+
+CEL:
+
+Przygotować bezpieczny, niezawodny i kompatybilny system kopii zapasowych, który chroni dane użytkownika oraz nie eksportuje sekretów technicznych.
+
+Ochrona ma obejmować zarówno nowe backupy, jak i stare pliki importowane przez użytkownika.
+
+==================================================
+CZĘŚĆ 0 – ZASADY BEZWZGLĘDNE
+==================================================
+
+1. Nie usuwaj istniejących dokumentów użytkownika.
+2. Nie kasuj historii faktur, ofert ani umów.
+3. Nie usuwaj konfiguracji firmy, katalogu usług i kontrahentów.
+4. Nie wyłączaj funkcji backupu.
+5. Nie łam kompatybilności z dotychczasowym formatem .calcupdf.
+6. Nie usuwaj możliwości odczytu starych backupów, jeśli można zachować ich zgodność.
+7. Nie eksportuj żadnych kluczy API ani sekretów operacyjnych.
+8. Nie umieszczaj sekretów w localStorage.
+9. Nie zapisuj haseł do szyfrowania backupów.
+10. Nie wysyłaj backupów na zewnętrzne serwery.
+11. Nie dodawaj telemetryki zawierającej dane backupu.
+12. Nie zapisuj danych dokumentów ani zawartości backupów w logach.
+13. Nie ujawniaj sekretów w odpowiedziach HTTP, komunikatach błędów ani konsoli.
+14. Nie wykonuj deployu.
+15. Nie modyfikuj danych produkcyjnych.
+
+Nie stosuj ogólnego czyszczenia wszystkich kluczy localStorage.
+
+Każde usuwanie lub filtrowanie musi być oparte na faktycznej analizie struktury danych.
+
+==================================================
+CZĘŚĆ 1 – PEŁNA INWENTARYZACJA DANYCH
+==================================================
+
+Zanim zmienisz kod, przeanalizuj dokładnie:
+
+- src/lib/workspaceBackup.ts;
+- src/lib/encryptedBackup.ts;
+- src/lib/workspaceStorage.ts, jeśli istnieje;
+- src/lib/idbMirror.ts;
+- src/lib/cloudSync.ts;
+- src/lib/cloudSyncLogic.ts;
+- src/components/CompanySettingsStudio.tsx;
+- src/components/AdminAiKeysTab.tsx;
+- src/components/MyWorkspaceBar.tsx;
+- wszystkie komponenty korzystające z backupów;
+- wszystkie miejsca odczytujące i zapisujące localStorage;
+- wszystkie miejsca korzystające z IndexedDB;
+- wszystkie funkcje importowania i przywracania backupu.
+
+Przeszukaj cały projekt pod kątem:
+
+localStorage.setItem
+localStorage.getItem
+localStorage.removeItem
+Object.keys(localStorage)
+calcupdf_
+localTestKey
+apiKey
+api_key
+accessToken
+refreshToken
+idToken
+token
+secret
+password
+encryptedBackup
+collectAllCalcupdfLocalStorage
+restoreWorkspaceBackup
+
+Zbuduj kompletną mapę:
+
+A. Dane użytkownika przechowywane lokalnie.
+
+B. Dane użytkownika synchronizowane z Firebase.
+
+C. Dane konfiguracyjne aplikacji.
+
+D. Dane administracyjne.
+
+E. Klucze testowe i sekrety.
+
+F. Dane sesji i uwierzytelniania.
+
+G. Dane techniczne i tymczasowe.
+
+H. Dane przechowywane wyłącznie w IndexedDB.
+
+Dla każdego klucza podaj:
+- dokładną nazwę;
+- plik odpowiedzialny za zapis;
+- plik odpowiedzialny za odczyt;
+- rzeczywistą zawartość logiczną;
+- czy należy do backupu;
+- uzasadnienie decyzji.
+
+Nie zgaduj zawartości kluczy na podstawie samej nazwy.
+
+==================================================
+CZĘŚĆ 2 – NOWA POLITYKA BACKUPÓW
+==================================================
+
+Najważniejsza decyzja architektoniczna:
+
+ZAKAZ EKSPORTU WSZYSTKICH KLUCZY NA PODSTAWIE SAMEGO PREFIXU.
+
+Usuń logikę, która automatycznie zbiera każdy klucz calcupdf_* bez dodatkowej kontroli.
+
+Zamiast tego stwórz jawny katalog BACKUP_ALLOWED_KEYS.
+
+Do backupu mogą trafiać wyłącznie dane, które:
+- rzeczywiście należą do użytkownika;
+- są potrzebne do odtworzenia jego pracy;
+- zostały świadomie zakwalifikowane jako dane użytkownika;
+- mają znaną strukturę;
+- mają zatwierdzony schemat walidacji.
+
+Przykładowe obszary, które mogą wymagać zachowania:
+- profil firmy;
+- ustawienia dokumentów;
+- zapisane oferty;
+- zapisane faktury;
+- historia dokumentów;
+- katalog usług i produktów;
+- kontrahenci;
+- szkice dokumentów;
+- notatki;
+- foldery;
+- kosz;
+- ustawienia personalizacji;
+- inne rzeczywiste dane użytkownika wykorzystywane przez Moje Biurko.
+
+Nie zakładaj, że każdy z tych elementów ma osobny klucz. Odkryj faktyczny model danych.
+
+ABSOLUTNIE WYKLUCZ:
+
+- calcupdf_admin_ai_slots_v1;
+- localTestKey;
+- wszystkie klucze API;
+- wszystkie hasła;
+- wszystkie tokeny;
+- Firebase ID Token;
+- Firebase refreshToken;
+- tokeny sesyjne;
+- sekrety Telegram;
+- sekrety webhooków;
+- sekrety Resend;
+- konfigurację Cloudflare zawierającą tajemnice;
+- prywatne zmienne środowiskowe;
+- dane uwierzytelniające administratora;
+- tymczasowe dane uwierzytelniające;
+- dane diagnostyczne zawierające sekrety;
+- wewnętrzne znaczniki bezpieczeństwa i autoryzacji;
+- prywatne dane techniczne, które nie są potrzebne do odtworzenia środowiska użytkownika.
+
+Nie wystarczy sprawdzenie nazw kluczy.
+
+Przeprowadź także kontrolę struktury obiektów.
+
+Jeśli w dozwolonym kluczu znajdują się zagnieżdżone pola zawierające sekrety, muszą zostać usunięte lub cały niebezpieczny rekord musi zostać wykluczony.
+
+Nie usuwaj przy tym poprawnych danych użytkownika.
+
+Każda transformacja musi posiadać test.
+
+==================================================
+CZĘŚĆ 3 – CENTRALNY MECHANIZM KLASYFIKACJI
+==================================================
+
+Wprowadź centralną funkcję odpowiedzialną za przygotowanie bezpiecznego snapshotu.
+
+Powinna ona:
+
+1. Pobierać wyłącznie klucze z jawnej allowlisty.
+2. Sprawdzać format każdego klucza.
+3. Weryfikować schemat danych.
+4. Odrzucać niepoprawne obiekty.
+5. Usuwać pola, których nie wolno eksportować.
+6. Odrzucać rekordy, których nie da się bezpiecznie oczyścić bez utraty integralności.
+7. Nie włączać nieznanych kluczy.
+8. Nie kopiować danych sesyjnych Firebase.
+9. Nie kopiować danych administracyjnych.
+10. Nie kopiować tokenów.
+11. Nie kopiować lokalnych kluczy testowych AI.
+12. Nie umieszczać sekretów w metadanych backupu.
+
+Preferuj jawne schematy TypeScript i walidację struktury.
+
+Nie stosuj wyłącznie heurystyk opartych na nazwach pól, np. contains("key"), ponieważ mogłoby to usunąć prawidłowe dane użytkownika.
+
+Najpierw jawna allowlista, a dopiero później dodatkowe reguły bezpieczeństwa.
+
+Przygotowany snapshot musi być niemutującą kopią danych.
+
+Eksport backupu nie może modyfikować oryginalnych dokumentów i konfiguracji użytkownika.
+
+==================================================
+CZĘŚĆ 4 – USUNIĘCIE STARYCH KLUCZY TESTOWYCH
+==================================================
+
+Przeprowadź migrację istniejących danych po P0-01.
+
+Sprawdź:
+
+calcupdf_admin_ai_slots_v1
+
+i rzeczywistą strukturę historycznego pola:
+
+localTestKey
+
+Wymagania:
+
+1. Usuń wszystkie historyczne wartości testowych kluczy API z localStorage.
+2. Nie eksportuj całego administracyjnego klucza.
+3. Nie pozostawiaj starej wartości w IndexedDB mirror.
+4. Sprawdź, czy stare dane nie są automatycznie odtwarzane przez cloud sync.
+5. Sprawdź, czy backup nie przywraca usuniętych sekretów.
+6. Sprawdź, czy usunięcie starego klucza jest odporne na ponowną inicjalizację aplikacji.
+7. Nie usuwaj pozostałych niesekretnych ustawień bez uzasadnienia.
+8. Migracja musi być idempotentna.
+
+Czyli wielokrotne uruchomienie migracji nie może powodować utraty kolejnych danych użytkownika.
+
+Wykonaj migrację w kontrolowanym momencie inicjalizacji aplikacji, przed uruchomieniem mechanizmów eksportu i synchronizacji.
+
+Nie umieszczaj starej wartości klucza w żadnym logu.
+
+Jeżeli użytkownik posiada starą wartość localTestKey:
+- usuń ją;
+- zachowaj niesekretne ustawienia, jeżeli są rozdzielne;
+- pokaż jednorazową, neutralną informację, że zapisane wcześniej klucze testowe zostały usunięte ze względów bezpieczeństwa.
+
+Nie wyświetlaj użytkownikowi usuniętej wartości.
+
+Nie odtwarzaj testowych kluczy z chmury ani starszego backupu.
+
+==================================================
+CZĘŚĆ 5 – SZYFROWANIE BACKUPÓW
+==================================================
+
+Dokładnie przeanalizuj:
+
+src/lib/encryptedBackup.ts
+
+Obecna implementacja:
+- AES-256-GCM;
+- PBKDF2-SHA256;
+- 120 000 iteracji;
+- Web Crypto API.
+
+Zachowaj architekturę klient-side encryption, jeśli jest poprawna.
+
+Nie przesyłaj hasła ani klucza szyfrującego do serwera.
+
+Wymagania:
+
+A. Szyfrowanie:
+- AES-256-GCM;
+- klucz 256-bitowy;
+- uwierzytelnione szyfrowanie;
+- tag uwierzytelniający 128 bitów;
+- losowy, kryptograficzny salt;
+- unikalny losowy IV dla każdego szyfrowania.
+
+B. IV:
+- używaj kryptograficznie bezpiecznego generatora;
+- preferuj standardowy IV AES-GCM 96 bitów;
+- nigdy nie używaj ponownie IV z tym samym kluczem.
+
+C. Salt:
+- generuj nowy losowy salt dla każdej kopii;
+- nie wykorzystuj stałego salt.
+
+D. Wyprowadzanie klucza:
+- przeanalizuj PBKDF2-HMAC-SHA256;
+- sprawdź obecne 120 000 iteracji;
+- uwzględnij aktualne zalecenia OWASP;
+- przetestuj wydajność przy docelowych 600 000 iteracji;
+- sprawdź działanie na słabszych urządzeniach mobilnych.
+
+Jeżeli 600 000 iteracji powoduje nieakceptowalne problemy wydajnościowe, przedstaw uzasadniony wariant techniczny wraz z wynikami benchmarków.
+
+Nie zmniejszaj bezpieczeństwa bez powodu.
+
+Parametry kryptograficzne muszą być jawnie zapisane w metadanych nowego formatu backupu.
+
+E. Hasło użytkownika:
+- nie zapisuj go w localStorage;
+- nie zapisuj w IndexedDB;
+- nie wysyłaj do API;
+- nie zapisuj w logach;
+- nie przechowuj w plikach;
+- nie zapisuj w stanie trwałym React;
+- czyść referencje do danych wejściowych tak szybko, jak to możliwe.
+
+Wyjaśnij użytkownikowi, że utrata hasła do zaszyfrowanej kopii może oznaczać brak możliwości jej odzyskania.
+
+F. Dodatkowe zabezpieczenie:
+Rozważ wykorzystanie Additional Authenticated Data (AAD) do uwierzytelnienia nagłówka i parametrów formatu backupu.
+
+Format, algorytm, wersja i parametry KDF muszą być związane z zaszyfrowanymi danymi.
+
+Nie dopuszczaj do cichej zmiany algorytmu lub parametrów przez zmanipulowane metadane.
+
+Ważna dokumentacja techniczna:
+MDN Web Crypto AES-GCM:
+https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams
+
+OWASP Cryptographic Storage:
+https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html
+
+OWASP Password Storage:
+https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+
+==================================================
+CZĘŚĆ 6 – NOWA WERSJA FORMATU BACKUPU
+==================================================
+
+Przeanalizuj dotychczasowy format v2.
+
+Jeżeli jest to uzasadnione, przygotuj nowy wersjonowany format v3.
+
+Nowy format powinien zawierać tylko niezbędne metadane:
+- wersja formatu;
+- wersja aplikacji;
+- data utworzenia;
+- typ backupu;
+- algorytm szyfrowania;
+- parametry KDF;
+- salt;
+- IV;
+- zaszyfrowane dane;
+- niezbędny identyfikator schematu.
+
+Nie zapisuj w metadanych:
+- nazw użytkowników;
+- danych firmy;
+- adresów e-mail;
+- numerów telefonów;
+- kluczy API;
+- tokenów;
+- sekretów;
+- poufnych danych dokumentów.
+
+Nie używaj FNV-1a jako mechanizmu bezpieczeństwa kryptograficznego.
+
+Jeżeli checksum FNV-1a pozostaje dla kompatybilności v2, traktuj go wyłącznie jako kontrolę przypadkowego uszkodzenia danych, a nie ochronę przed celową modyfikacją.
+
+Dla nowego formatu:
+- AES-GCM musi zapewniać uwierzytelnienie zaszyfrowanej treści;
+- wszelkie dodatkowe checksumy mają mieć jasno określony cel;
+- nie twórz podwójnych mechanizmów, które dają tylko pozorne bezpieczeństwo.
+
+Dla plików nieszyfrowanych:
+- jasno oznacz format jako PLAINTEXT;
+- nie przedstawiaj go jako chronionego szyfrowaniem;
+- zastosuj SHA-256, jeżeli potrzebna jest kontrola przypadkowego uszkodzenia;
+- poinformuj, że zwykła suma kontrolna nie chroni przed celową modyfikacją.
+
+==================================================
+CZĘŚĆ 7 – KOMPATYBILNOŚĆ ZE STARYMI BACKUPAMI
+==================================================
+
+Bardzo ważne: nie niszcz istniejących kopii użytkowników.
+
+Sprawdź rzeczywiste wersje formatu i przygotuj kontrolowaną migrację.
+
+Wymagania:
+
+1. Stare backupy v2 muszą być nadal odczytywane, o ile są poprawne.
+2. Nie usuwaj istniejących funkcji importowania.
+3. Starsze szyfrowanie musi być obsługiwane wyłącznie w zakresie niezbędnym do odczytu historycznych kopii.
+4. Po udanym odczycie starszej kopii dane muszą przejść przez nową walidację.
+5. Stare sekrety i klucze API nie mogą wrócić do localStorage.
+6. Nieznane pola muszą być analizowane i bezpiecznie pomijane lub odrzucane.
+7. Po imporcie starszego backupu zaproponuj utworzenie nowej kopii w aktualnym formacie.
+8. Nie zmieniaj zawartości starego pliku na dysku użytkownika.
+
+Jeżeli stary backup zawiera:
+- localTestKey;
+- klucze API;
+- tokeny;
+- hasła;
+- dane administracyjne;
+
+nie przywracaj tych informacji.
+
+Zwróć czytelny komunikat, że niektóre techniczne ustawienia zostały pominięte ze względów bezpieczeństwa.
+
+Zachowaj wszystkie prawidłowe dokumenty użytkownika.
+
+Nie ujawniaj znalezionych wartości sekretów.
+
+==================================================
+CZĘŚĆ 8 – BEZPIECZEŃSTWO IMPORTU
+==================================================
+
+Import backupu traktuj jako wejście całkowicie niezaufane.
+
+Sprawdź i zabezpiecz:
+
+- maksymalny rozmiar pliku;
+- nieprawidłowy JSON;
+- nieprawidłową strukturę;
+- brak wymaganych pól;
+- nadmiarowe pola;
+- zbyt dużą liczbę rekordów;
+- zbyt długie wartości;
+- nadmierną głębokość obiektów;
+- nieprawidłowe typy danych;
+- nieprawidłową wersję formatu;
+- manipulację metadanymi kryptograficznymi;
+- nieprawidłowe salt i IV;
+- niepoprawne parametry KDF;
+- nadmiernie wysoką wartość iteracji PBKDF2;
+- złośliwe dane binarne;
+- prototype pollution;
+- pola __proto__, prototype i constructor;
+- błędy dekodowania UTF-8;
+- nieprawidłowe kodowanie Base64.
+
+Odrzucaj niebezpieczne wartości kryptograficznych parametrów przed wykonaniem kosztownego PBKDF2.
+
+Nie pozwalaj, aby spreparowany plik wymuszał miliony lub miliardy iteracji i blokował przeglądarkę.
+
+Stosuj ścisłe limity wersji i parametrów.
+
+Nie dopuszczaj do zmiany algorytmu na słabszy przez manipulację plikiem.
+
+Dla błędnego hasła i uszkodzonego zaszyfrowanego backupu możesz stosować jeden bezpieczny komunikat, bez ujawniania szczegółów kryptograficznych.
+
+==================================================
+CZĘŚĆ 9 – BEZPIECZNE PRZYWRACANIE DANYCH
+==================================================
+
+Zabezpiecz cały mechanizm restore.
+
+Przywracanie danych musi być kontrolowanym procesem.
+
+Wymagania:
+
+1. Najpierw odczytaj plik.
+2. Zweryfikuj rozmiar.
+3. Zweryfikuj format.
+4. Jeżeli jest zaszyfrowany, odszyfruj go.
+5. Zweryfikuj integralność.
+6. Zweryfikuj schemat wszystkich danych.
+7. Zastosuj filtr bezpieczeństwa.
+8. Wyklucz sekrety.
+9. Zweryfikuj kompletność dokumentów.
+10. Przygotuj dane w pamięci jako staging.
+11. Pokaż użytkownikowi podsumowanie przywracania.
+12. Dopiero po zatwierdzeniu zastosuj zmiany.
+
+Nie rozpoczynaj zapisu, dopóki cały backup nie przejdzie walidacji.
+
+Przywracanie musi być możliwie atomowe.
+
+Jeżeli przywrócenie wymaga modyfikacji wielu kluczy localStorage:
+- zachowaj aktualny snapshot przed zmianą;
+- przygotuj rollback;
+- wykonuj zapis kontrolowanie;
+- jeśli etap zapisu zakończy się błędem, przywróć poprzedni stan;
+- nie pozostawiaj częściowo przywróconych danych.
+
+Nie nadpisuj bez pytania bieżących dokumentów użytkownika.
+
+Rozróżnij:
+- przywrócenie przez zastąpienie danych;
+- scalanie danych, jeżeli istnieje i jest bezpiecznie obsługiwane.
+
+Nie pozwól, aby import nadpisywał:
+- aktualne dane autoryzacyjne;
+- klucze administracyjne;
+- tokeny;
+- konfigurację bezpieczeństwa;
+- ustawienia uprawnień;
+- dane sesyjne.
+
+Po udanym przywróceniu sprawdź synchronizację IndexedDB i localStorage.
+
+Jeżeli localStorage nie ma miejsca:
+- nie zgłaszaj pełnego sukcesu;
+- nie gub danych;
+- zastosuj poprawną obsługę IndexedDB;
+- poinformuj o ograniczeniach synchronizacji chmurowej.
+
+==================================================
+CZĘŚĆ 10 – POWIĄZANIE Z INDEXEDDB I CLOUD SYNC
+==================================================
+
+Szczegółowo przeanalizuj:
+
+src/lib/idbMirror.ts
+src/lib/cloudSync.ts
+src/lib/cloudSyncLogic.ts
+
+Audyt wcześniejszy wykazał, że:
+- dane są kopiowane z localStorage do IndexedDB;
+- Cloud Sync może odczytywać wyłącznie localStorage;
+- przy QuotaExceededError dane mogą zostać w IndexedDB i nie trafić do cloud snapshot.
+
+Nie przebudowuj całej architektury Cloud Sync w tym zadaniu.
+
+Jednak upewnij się, że:
+
+1. Klucze sekretów nie są przywracane z IndexedDB.
+2. Stare localTestKey nie pozostają w mirrorrze.
+3. Migracja bezpieczeństwa nie synchronizuje ponownie usuniętych kluczy.
+4. Backup używa kontrolowanego snapshotu danych.
+5. Nie eksportuje wszystkich wartości z IndexedDB bez selekcji.
+6. Przywracanie nie zapisuje sekretów do cloud snapshot.
+7. Istniejące dokumenty użytkownika nie są tracone.
+
+Jeżeli znajdziesz szerszy problem z synchronizacją, wpisz go do osobnego backlogu, zamiast przebudowywać cały moduł.
+
+==================================================
+CZĘŚĆ 11 – INTERFEJS UŻYTKOWNIKA
+==================================================
+
+Popraw UI backupu tylko w zakresie niezbędnym do bezpieczeństwa.
+
+Zachowaj istniejący styl CalcuPDF.
+
+Użytkownik powinien rozumieć trzy rzeczy:
+
+A. Co jest eksportowane:
+dokumenty, dane firmy, ustawienia pracy i inne zatwierdzone dane użytkownika.
+
+B. Czego nie eksportujemy:
+kluczy API, haseł, tokenów i sekretów technicznych.
+
+C. Jak działa szyfrowanie:
+zaszyfrowana kopia jest zabezpieczona hasłem użytkownika i nie może zostać odzyskana bez prawidłowego hasła.
+
+Jeżeli dostępna jest opcja eksportu nieszyfrowanego:
+- musi być jednoznacznie oznaczona;
+- użytkownik musi widzieć ostrzeżenie o danych osobowych i firmowych;
+- zaszyfrowany backup powinien być preferowanym wyborem;
+- nie zmieniaj zachowania bez sprawdzenia istniejących ścieżek użytkownika.
+
+Dodaj komunikaty dotyczące:
+- prawidłowego eksportu;
+- błędnego hasła;
+- uszkodzonej kopii;
+- nieobsługiwanej wersji;
+- pominięcia starych danych technicznych;
+- niepełnego przywracania;
+- niepowodzenia z powodu limitu pamięci.
+
+Nie pokazuj nazw ani wartości wykrytych sekretów w komunikatach użytkownikowi.
+
+Nie przebudowuj całego wyglądu Moje Biurko.
+
+==================================================
+CZĘŚĆ 12 – TESTY JEDNOSTKOWE
+==================================================
+
+Dodaj kompleksowe testy.
+
+TESTY EKSPORTU:
+
+1. Poprawne dane firmy są eksportowane.
+2. Oferty są eksportowane.
+3. Faktury są eksportowane.
+4. Historia dokumentów pozostaje kompletna.
+5. Notatki i foldery pozostają zachowane.
+6. Do backupu trafiają tylko zatwierdzone klucze.
+7. Nieznany klucz calcupdf_* nie trafia do backupu.
+8. calcupdf_admin_ai_slots_v1 nie trafia do backupu.
+9. localTestKey nie trafia do backupu.
+10. apiKey nie trafia do backupu.
+11. accessToken nie trafia do backupu.
+12. refreshToken nie trafia do backupu.
+13. idToken nie trafia do backupu.
+14. hasła i sekrety nie trafiają do backupu.
+15. Sekrety w zagnieżdżonych obiektach są odrzucane lub bezpiecznie usuwane.
+16. Eksport nie modyfikuje źródłowych danych.
+
+TESTY CZYSZCZENIA DANYCH:
+
+17. Stary localTestKey jest usuwany.
+18. Niesekretne ustawienia są zachowane.
+19. Usunięty sekret nie wraca po ponownej inicjalizacji.
+20. Sekret nie pozostaje w IndexedDB.
+21. Migracja jest idempotentna.
+22. Migracja nie usuwa dokumentów użytkownika.
+
+TESTY SZYFROWANIA:
+
+23. Prawidłowe hasło pozwala odszyfrować plik.
+24. Nieprawidłowe hasło nie odszyfrowuje danych.
+25. Zmieniony ciphertext jest odrzucany.
+26. Zmienione metadane kryptograficzne są odrzucane.
+27. Nowe szyfrowanie generuje losowy salt.
+28. Nowe szyfrowanie generuje unikalny IV.
+29. IV ma prawidłowy rozmiar.
+30. Nie ma ponownego używania IV z tym samym kluczem.
+31. Nowy format używa aktualnych parametrów KDF.
+32. Hasło nie jest przechowywane.
+33. Szyfrowanie i deszyfrowanie odbywa się w przeglądarce.
+
+TESTY KOMPATYBILNOŚCI:
+
+34. Poprawny backup v2 jest odczytywany.
+35. Poprawny backup v3 jest odczytywany.
+36. Backup v2 z localTestKey nie przywraca klucza.
+37. Backup z nieznanymi polami jest bezpiecznie obsługiwany.
+38. Uszkodzony backup jest odrzucany.
+39. Backup powyżej limitu jest odrzucany.
+40. Nieobsługiwana wersja jest odrzucana.
+41. Stary backup nie nadpisuje danych bezpieczeństwa.
+42. Poprawne dokumenty z historycznej kopii są zachowane.
+
+TESTY IMPORTU:
+
+43. Prototype pollution jest blokowane.
+44. Nadmierna głębokość obiektów jest blokowana.
+45. Za duża liczba rekordów jest blokowana.
+46. Zbyt wysokie iteracje PBKDF2 są blokowane.
+47. Niewłaściwe typy pól są blokowane.
+48. Brak wymaganych pól jest obsługiwany.
+49. Niebezpieczne pola administracyjne są pomijane.
+50. Błąd przywracania uruchamia rollback.
+51. Niepełne przywracanie nie jest zgłaszane jako sukces.
+52. Import z zachowaniem historii dokumentów działa poprawnie.
+
+Testy muszą korzystać z bezpiecznych danych syntetycznych.
+
+Nie używaj prawdziwych kluczy API ani prawdziwych dokumentów klientów.
+
+==================================================
+CZĘŚĆ 13 – AUDYT KRYPTGRAFICZNY
+==================================================
+
+Nie ograniczaj się do testów funkcjonalnych.
+
+Przeanalizuj implementację kryptograficzną.
+
+Sprawdź:
+
+- wykorzystanie crypto.getRandomValues;
+- Web Crypto PBKDF2;
+- SHA-256;
+- AES-256-GCM;
+- prawidłową długość klucza;
+- prawidłowy IV;
+- prawidłowy salt;
+- obsługę tagu uwierzytelniającego;
+- prawidłowe dekodowanie bajtów;
+- Unicode w hasłach;
+- zachowanie przy złym haśle;
+- możliwość downgrade ataku;
+- możliwość manipulacji parametrami;
+- zachowanie przy bardzo dużych plikach;
+- obsługę Safari i iOS.
+
+Nie implementuj własnych algorytmów kryptograficznych, jeśli Web Crypto API zapewnia właściwą funkcję.
+
+Nie stosuj:
+- MD5;
+- SHA-1;
+- AES-CBC bez uwierzytelnienia;
+- AES-ECB;
+- stałych salt;
+- stałych IV;
+- niestandardowego generatora losowego;
+- szyfrowania XOR;
+- własnych algorytmów pseudo-szyfrujących.
+
+==================================================
+CZĘŚĆ 14 – KONTROLA REGRESJI
+==================================================
+
+Po wszystkich zmianach sprawdź:
+
+1. Moje Biurko nadal zapisuje dokumenty.
+2. Eksport backupu działa.
+3. Import backupu działa.
+4. Można przywrócić stare kopie.
+5. Można utworzyć nowy zaszyfrowany backup.
+6. Firebase login działa.
+7. Cloud Sync działa.
+8. IndexedDB mirror działa.
+9. Generator ofert nie utracił danych.
+10. Generator faktur nie utracił danych.
+11. Dokumenty użytkownika nie zmieniły zawartości.
+12. Panel administratora nadal działa.
+13. P0-01 jest zachowane.
+14. P0-02 jest zachowane.
+15. P0-03 jest zachowane.
+
+Nie wykonuj zmian w:
+- firestore.rules;
+- endpointach Telegram;
+- endpointach Tally;
+- generatorach PDF;
+- kalkulatorach;
+- logice faktur;
+- logice płacowej.
+
+Jeżeli konieczna jest zmiana współdzielonego modułu, dokładnie uzasadnij ją i przetestuj wszystkie miejsca użycia.
+
+==================================================
+CZĘŚĆ 15 – TESTY KOŃCOWE
+==================================================
+
+Uruchom:
+
+- npx tsc --noEmit;
+- npm run lint;
+- npm test;
+- wszystkie nowe testy bezpieczeństwa;
+- build produkcyjny.
+
+Podaj rzeczywiste wyniki.
+
+Nie oznaczaj testu jako wykonanego, jeśli go nie uruchomiłeś.
+
+Nie ukrywaj ostrzeżeń.
+
+Nie wyłączaj testów, aby uzyskać wynik PASS.
+
+Nie pomijaj trudnych przypadków.
+
+==================================================
+CZĘŚĆ 16 – RAPORT KOŃCOWY
+==================================================
+
+Przygotuj profesjonalny raport po polsku.
+
+A. Architektura backupów przed zmianą.
+
+B. Wykryte luki bezpieczeństwa.
+
+C. Pełny katalog kluczy zakwalifikowanych do backupu.
+
+D. Pełny katalog danych wykluczonych.
+
+E. Sposób usuwania starych localTestKey.
+
+F. Lista zmienionych plików.
+
+G. Opis nowego formatu backupu.
+
+H. Parametry kryptograficzne i uzasadnienie.
+
+I. Kompatybilność ze starszymi backupami.
+
+J. Wyniki wszystkich testów.
+
+K. Wyniki testów migracji.
+
+L. Potencjalne problemy na urządzeniach mobilnych.
+
+M. Pozostałe ryzyka.
+
+N. Informacja, czy wszystkie klucze techniczne są wykluczone z eksportu.
+
+O. Informacja, czy dane użytkownika zostały zachowane.
+
+P. Instrukcja ręcznych czynności właściciela.
+
+Q. Czy rozwiązanie jest gotowe do kontrolowanego wdrożenia.
+
+R. Lista dalszych zadań bezpieczeństwa.
+
+S. Potwierdzenie, że żadne istniejące dane produkcyjne nie zostały zmienione.
+
+==================================================
+ZAKOŃCZENIE
+==================================================
+
+To jest jeden zamknięty zakres prac.
+
+Nie rozpoczynaj innych napraw.
+Nie zmieniaj całej architektury.
+Nie wykonuj deployu.
+Nie modyfikuj Cloudflare produkcyjnego.
+Nie zmieniaj produkcyjnego Firebase.
+
+Najważniejszy cel:
+
+CALCUPDF MA TWORZYĆ KOPIE ZAPASOWE DANYCH UŻYTKOWNIKA, ALE NIGDY NIE MOŻE PRZYPADKOWO EKSPORTOWAĆ SEKRETÓW ADMINISTRACYJNYCH, KLUCZY API ANI TOKENÓW.
+
+Zakończ pracę raportem i poczekaj na następne polecenie właściciela projektu.

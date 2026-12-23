@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ToolGuide } from "@/components/ToolGuide";
 import { AdSlot } from "@/components/AdSlot";
+import { LegalDisclaimerBanner } from "@/components/LegalDisclaimerBanner";
 import { TransportCalcClient } from "./TransportCalcClient";
 
 export const metadata: Metadata = {
@@ -19,10 +20,11 @@ export default function KalkulatorTransportuPage() {
 
       <main className="flex-1">
         <TransportCalcClient />
+        <LegalDisclaimerBanner kind="calculators" className="!max-w-5xl" />
         <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-8">
           <AdSlot variant="leaderboard" slotId="transport-mid-leaderboard" />
         </div>
-              <ToolGuide slug="kalkulator-transportu" />
+        <ToolGuide slug="kalkulator-transportu" />
       </main>
 
       <SiteFooter />
