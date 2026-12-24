@@ -146,7 +146,7 @@ export function validateNip(raw: string): {
     return {
       valid: false,
       isForeignEuVat: true,
-      reason: `Nieznany prefiks VAT-UE („${parsed.countryCode}”) — np. DE, FR, NL, CZ, SK, GB, CH, US`,
+      reason: `Nieznany prefiks VAT-UE („${parsed.countryCode}”) - np. DE, FR, NL, CZ, SK, GB, CH, US`,
     };
   }
 
@@ -201,7 +201,7 @@ export function validatePolishIban(raw: string): {
     return {
       valid: false,
       isPlaceholder: true,
-      reason: "Numer szablonowy — uzupełnij własny rachunek",
+      reason: "Numer szablonowy - uzupełnij własny rachunek",
     };
   }
 
@@ -224,7 +224,7 @@ export function validatePolishIban(raw: string): {
 }
 
 /**
- * Validates any ISO 13616 IBAN (15–34 alphanumeric chars, mod-97 = 1).
+ * Validates any ISO 13616 IBAN (15-34 alphanumeric chars, mod-97 = 1).
  * Delegates Polish accounts (or bare 26-digit NRB) to validatePolishIban so existing PL messages remain exact.
  */
 export function validateAnyIban(raw: string): {
@@ -559,7 +559,7 @@ export function getInvoiceComplianceIssues(
     issues.push({
       level: "info",
       message:
-        "Wartość brutto przekracza 15 000 zł — jeśli faktura dotyczy towarów/usług z zał. nr 15 (art. 108a ust. 1a ustawy o VAT), zaznacz „Mechanizm podzielonej płatności”.",
+        "Wartość brutto przekracza 15 000 zł - jeśli faktura dotyczy towarów/usług z zał. nr 15 (art. 108a ust. 1a ustawy o VAT), zaznacz „Mechanizm podzielonej płatności”.",
     });
   }
 
@@ -591,7 +591,7 @@ export function getInvoiceComplianceIssues(
       issues.push({
         level: "warning",
         message:
-          "Dla usług B2B poza Polskę (Reverse charge — Art. 196 Dyrektywy) pozycje powinny mieć stawkę „np” (nie podlega VAT w Polsce).",
+          "Dla usług B2B poza Polskę (Reverse charge - Art. 196 Dyrektywy) pozycje powinny mieć stawkę „np” (nie podlega VAT w Polsce).",
       });
     }
   }

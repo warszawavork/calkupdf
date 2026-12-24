@@ -8,7 +8,7 @@ import { LegalDisclaimerBanner } from "@/components/LegalDisclaimerBanner";
 import { HouseCalcClient } from "./HouseCalcClient";
 
 export const metadata: Metadata = {
-  title: "Kalkulator Budowy Domu 2026 PDF — Działka, Media, Fundament, Wykończenie | CalcuPDF",
+  title: "Kalkulator Budowy Domu 2026 PDF - Działka, Media, Fundament, Wykończenie | CalcuPDF",
   description:
     "Policz pełny koszt budowy domu w 2026: działka, architekt, geodeta, prąd, woda/studnia, szambo/oczyszczalnia, fundament, stan surowy, instalacje, wykończenie i płot. Pobierz kosztorys A4 w PDF.",
   alternates: { canonical: "/kalkulator-budowy-domu" },
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function KalkulatorBudowyDomuPage() {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-[#20252B] flex flex-col">
       <SiteNavbar />
 
       <main className="flex-1">

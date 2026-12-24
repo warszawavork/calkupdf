@@ -14,7 +14,7 @@ export const UI_TEXT = {
     heroTitle1: "Twórz dokumenty i kalkulacje ",
     heroTitleAccent: "prosto do PDF i JPG",
     heroSubtitle:
-      "Wybierz narzędzie poniżej — bez przymusowego zakładania konta. Twoje logo, styl i dane zostają bezpiecznie w Twojej przeglądarce.",
+      "Wybierz narzędzie poniżej - bez przymusowego zakładania konta. Twoje logo, styl i dane zostają bezpiecznie w Twojej przeglądarce.",
     genSectionTitle: "Generatory Dokumentów",
     genSectionSub: "Gotowe dokumenty A4 do pobrania w PDF i JPG",
     calcSectionTitle: "Kalkulatory → PDF / JPG",
@@ -46,16 +46,16 @@ export const UI_TEXT = {
     floorDesc: "Metraż, zapas %, paczki, podkład i listwy → PDF/JPG lub oferta.",
     option3Title: "Opcja #3: Konfiguratory branżowe 3D",
     option3Desc:
-      "Interaktywne konfiguratory kuchni, okien, fotowoltaiki i wykończeń pod klucz w 3D — połączone z generatorem ofert PDF.",
+      "Interaktywne konfiguratory kuchni, okien, fotowoltaiki i wykończeń pod klucz w 3D - połączone z generatorem ofert PDF.",
     option3Badge: "Aktywne 3D",
     backHome: "Wróć na stronę główną",
     choiceTitle: "Jaką ofertę chcesz stworzyć?",
     choiceSub:
-      "Wybierz tryb pracy — w każdej chwili możesz przełączyć się między nimi.",
+      "Wybierz tryb pracy - w każdej chwili możesz przełączyć się między nimi.",
     quickBadge: "Opcja 1 · Błyskawiczna",
     quickTitle: "Szybka Oferta PDF",
     quickDesc:
-      "Czysta biała kartka A4 — tylko najważniejsze informacje: nazwa firmy, klient, tabela pozycji i kwota. Idealna w 60 sekund.",
+      "Czysta biała kartka A4 - tylko najważniejsze informacje: nazwa firmy, klient, tabela pozycji i kwota. Idealna w 60 sekund.",
     quickCta: "Otwórz Szybką Ofertę",
     customBadge: "Opcja 2 · Pełna personalizacja",
     customTitle: "Stwórz Indywidualny Design",
@@ -65,7 +65,7 @@ export const UI_TEXT = {
     invHubBadge: "Wspólny silnik A4 PDF/JPG · 9 typów + KSeF FA(3)",
     invHubHeading: "Jaką fakturę lub dokument chcesz wystawić?",
     invHubSub:
-      "Wybierz typ dokumentu sprzedażowego — wszystkie generują czysty plik A4 PDF i JPG w przeglądarce.",
+      "Wybierz typ dokumentu sprzedażowego - wszystkie generują czysty plik A4 PDF i JPG w przeglądarce.",
     openGenerator: "Otwórz generator",
   },
   en: {
@@ -79,7 +79,7 @@ export const UI_TEXT = {
     heroTitle1: "Create documents & calculations ",
     heroTitleAccent: "straight to PDF & JPG",
     heroSubtitle:
-      "Pick a tool below — no mandatory account required. Your company logo, stamps, encrypted backups, and saved Desk documents stay privately in your browser.",
+      "Pick a tool below - no mandatory account required. Your company logo, stamps, encrypted backups, and saved Desk documents stay privately in your browser.",
     genSectionTitle: "Document Generators",
     genSectionSub: "Ready-to-send A4 business documents in PDF, JPG & XML",
     calcSectionTitle: "Calculators → PDF / JPG",
@@ -111,15 +111,15 @@ export const UI_TEXT = {
     floorDesc: "Room area, waste %, packs, underlay & skirting → PDF/JPG or 1-click Quote transfer.",
     option3Title: "Option #3: 3D Industry Configurators",
     option3Desc:
-      "Interactive 3D configurators for kitchens, windows, solar PV, and turnkey fit-outs — transfer line items + 3D snapshot directly into your PDF quote.",
+      "Interactive 3D configurators for kitchens, windows, solar PV, and turnkey fit-outs - transfer line items + 3D snapshot directly into your PDF quote.",
     option3Badge: "Live 3D",
     backHome: "Back to Home",
     choiceTitle: "Which offer mode do you want?",
-    choiceSub: "Pick your workflow — you can switch between modes anytime.",
+    choiceSub: "Pick your workflow - you can switch between modes anytime.",
     quickBadge: "Option 1 · Instant",
     quickTitle: "Quick PDF Quote",
     quickDesc:
-      "Clean white A4 sheet — only the essentials: company, client, line items, and totals. Ready in 60 seconds.",
+      "Clean white A4 sheet - only the essentials: company, client, line items, and totals. Ready in 60 seconds.",
     quickCta: "Open Quick Quote",
     customBadge: "Option 2 · Full Branding",
     customTitle: "Create Custom Brand Design",
@@ -129,7 +129,7 @@ export const UI_TEXT = {
     invHubBadge: "Shared A4 PDF/JPG Engine · 9 Live Types + KSeF",
     invHubHeading: "Which invoice or sales document do you need?",
     invHubSub:
-      "Choose a document type — all generate crisp A4 PDF & JPG files with Local-First browser drafts.",
+      "Choose a document type - all generate crisp A4 PDF & JPG files with Local-First browser drafts.",
     openGenerator: "Open generator",
   },
 } as const;

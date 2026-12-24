@@ -49,7 +49,7 @@ export async function POST(req: Request) {
       acceptedByKsef: false,
       requestId,
       disclaimer:
-        "Walidacja pomocnicza składni i spójności KSeF FA(3) — nie zastępuje oficjalnej walidacji XSD Ministerstwa Finansów i nie oznacza przyjęcia faktury przez KSeF.",
+        "Walidacja pomocnicza składni i spójności KSeF FA(3) - nie zastępuje oficjalnej walidacji XSD Ministerstwa Finansów i nie oznacza przyjęcia faktury przez KSeF.",
     },
     { status: 200, headers }
   );

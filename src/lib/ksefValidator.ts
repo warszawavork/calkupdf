@@ -152,7 +152,7 @@ export function validateKsefFa3Xml(rawXml: string): KsefXmlValidationResult {
       field: "XML",
       messagePl: "Wykryto niedozwolone znaki sterujące w dokumencie XML.",
       messageEn: "Disallowed control characters detected in XML document.",
-      tipPl: "Usuń znaki kontrolne (ASCII 0x00–0x1F poza tab/CR/LF) i zakoduj plik jako UTF-8.",
+      tipPl: "Usuń znaki kontrolne (ASCII 0x00-0x1F poza tab/CR/LF) i zakoduj plik jako UTF-8.",
       tipEn: "Remove control characters and encode the file as UTF-8.",
     });
     return {

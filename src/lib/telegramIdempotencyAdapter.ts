@@ -2,7 +2,7 @@
  * Cloudflare Runtime adapter resolving the `TELEGRAM_IDEMPOTENCY` Durable Object binding
  * via the official `@opennextjs/cloudflare` `getCloudflareContext({ async: true })` API.
  *
- * Returns `null` when running outside Cloudflare Workers or when the binding is absent —
+ * Returns `null` when running outside Cloudflare Workers or when the binding is absent -
  * callers MUST fail closed (HTTP 503) for outbound email replies rather than falling back
  * to in-memory Maps.
  */

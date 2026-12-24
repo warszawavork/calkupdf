@@ -8,9 +8,9 @@
  *   (OWASP Password Storage Cheat Sheet recommendation; benchmarked at ~125 ms avg in Node).
  * - Additional Authenticated Data (AAD) in v2 cryptographically binds format, version,
  *   schemaId, algorithm, kdf, iterations, saltB64, ivB64, createdAt, and appVersion to
- *   the ciphertext — preventing silent algorithm/metadata tampering or downgrade attacks.
+ *   the ciphertext - preventing silent algorithm/metadata tampering or downgrade attacks.
  * - Strictly preserves read-only decryption for legacy v1 envelopes (without AAD,
- *   100,000–600,000 iterations) so users never lose older encrypted backups.
+ *   100,000-600,000 iterations) so users never lose older encrypted backups.
  * - Rejects malformed Base64, wrong salt/IV lengths, invalid UTF-8, oversized files,
  *   and excessive PBKDF2 iteration counts BEFORE calling Web Crypto PBKDF2.
  * - Never stores passwords in localStorage, IndexedDB, files, or logs.

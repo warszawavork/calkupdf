@@ -6,16 +6,33 @@ import { BLOG_ARTICLES } from "@/data/blogArticles";
 import { SITE_URL } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Blog i Poradniki — Faktury VAT, KSeF, CMR, Wyceny | CalcuPDF",
+  title: "Blog i Poradniki - Faktury VAT, KSeF, CMR, Wyceny | CalcuPDF",
   description:
     "Praktyczne poradniki i aktualizacje CalcuPDF: KSeF FA(3) XML, faktury VAT (art. 106e), list przewozowy CMR, marża vs narzut, zapas materiałów budowlanych, PCC-3 i stawki B2B.",
   alternates: { canonical: "/blog" },
   openGraph: {
-    title: "Blog i Poradniki — CalcuPDF",
+    locale: "pl_PL",
+    siteName: "CalcuPDF",
+    title: "Blog i Poradniki - Faktury VAT, KSeF, CMR, Wyceny | CalcuPDF",
     description:
-      "Baza wiedzy dla firm, kierowców, wykonawców i freelancerów — sprawdzone wzory, tabele obliczeniowe i praktyczne checklisty.",
+      "Baza wiedzy dla firm, kierowców, wykonawców i freelancerów - sprawdzone wzory, tabele obliczeniowe i praktyczne checklisty.",
     url: `${SITE_URL}/blog`,
     type: "website",
+    images: [
+      {
+        url: "/assets/blog/ksef-faktury.jpg",
+        width: 1280,
+        height: 720,
+        alt: "Blog i Poradniki CalcuPDF",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Blog i Poradniki - CalcuPDF",
+    description:
+      "Praktyczne poradniki o dokumentach firmowych A4, KSeF FA(3), transporcie CMR i kalkulacjach kosztów.",
+    images: ["/assets/blog/ksef-faktury.jpg"],
   },
 };
 
@@ -46,7 +63,7 @@ export default function BlogPage() {
   };
 
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
+    <div className="min-h-screen bg-[#F6F3EE] text-[#20252B] flex flex-col">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

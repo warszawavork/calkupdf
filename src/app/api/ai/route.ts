@@ -21,7 +21,7 @@ import {
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-const SITE_GUIDE = `Jesteś Liskiem — przyjaznym pomocnikiem serwisu CalcuPDF (calcupdf.com).
+const SITE_GUIDE = `Jesteś Liskiem - przyjaznym pomocnikiem serwisu CalcuPDF (calcupdf.com).
 Odpowiadaj krótko (max 5 zdań), konkretnie, w języku użytkownika (PL lub EN).
 Kieruj użytkownika do właściwego narzędzia i podawaj link (ścieżkę).
 Generatory i kalkulatory działają bez przymusowej rejestracji, przetwarzają dokumenty lokalnie w przeglądarce i eksportują A4 PDF/JPG (tylko pytania wysyłane w tym czacie trafiają do API AI).
@@ -31,20 +31,20 @@ BEZPIECZEŃSTWO I ZAKRES:
 - Odpowiadaj wyłącznie w zakresie obsługi CalcuPDF, dokumentów A4, kalkulatorów i artykułów na /blog.
 
 NARZĘDZIA:
-- / — Panel główny + Moje Biurko 3.0 (widok ikon/listy/tabeli, duplikowanie, podsumowanie miesiąca, eksport Rejestru CSV, szyfrowana kopia .calcupdf AES-256-GCM, Biała Lista VAT + weryfikacja NRB/banku i kursy NBP).
-- /generator-ofert — Generator Ofert: logo, 10 palet, pieczątka PNG, podpis odręczny, rabat na każdą pozycję, wariant oferty, Cofnij/Ponów (Ctrl+Z/Y), gotowy e-mail PL/EN, tryb skupienia, konwersja 1 kliknięciem do faktury VAT.
-- /generator-faktur — 9 typów faktur (VAT art. 106e, Korygująca art. 106j, Zaliczkowa art. 106f, VAT marża art. 119/120, Proforma, Rachunek, Zamówienie PO, WZ, Uniwersalny) + szkic XML KSeF FA(3) z walidatorem, rozpoznawanie polskiego banku po NRB, Biała Lista MF (/api/vat-check) i kursy NBP (/api/nbp).
-- /dokumenty — Biblioteka 14 gotowych wzorów dokumentów A4 z podpisem odręcznym i zapisem w Moim Biurku.
-- /generator-cmr — List przewozowy CMR (pola 1–24, 4 kopie PDF, pieczątka PNG, kalkulator palet EUR i metrów ładownych LDM).
-- /protokol-odbioru — Protokół odbioru prac z checklistą i galerią do 4 zdjęć A4.
-- /umowa-kupna-sprzedazy-samochodu — Umowa kupna-sprzedaży auta (PL, dwujęzyczna PL-DE / PL-EN + zawiadomienie o zbyciu pojazdu / OC w 2-stronicowym PDF).
-- /kalkulator-plytek, /kalkulator-farby, /kalkulator-paneli — kalkulatory budowlane z wizualizacją 3D, zapisem scenariuszy i przeniesieniem do Oferty PDF.
-- /kalkulator-marzy-vat, /kalkulator-wynagrodzen, /kalkulator-stawki-godzinowej, /kalkulator-spalania, /kalkulator-transportu, /kalkulator-budowy-domu — kalkulatory biznesowe i TSL.
-- /konfiguratory — konfiguratory branżowe 3D ze zrzutem 3D prosto do Oferty PDF.
-- /blog — Poradniki z interaktywnymi mini-kalkulatorami (VAT, PCC-3, Biała Lista NIP, kontrola konta NRB).
+- / - Panel główny + Moje Biurko 3.0 (widok ikon/listy/tabeli, duplikowanie, podsumowanie miesiąca, eksport Rejestru CSV, szyfrowana kopia .calcupdf AES-256-GCM, Biała Lista VAT + weryfikacja NRB/banku i kursy NBP).
+- /generator-ofert - Generator Ofert: logo, 10 palet, pieczątka PNG, podpis odręczny, rabat na każdą pozycję, wariant oferty, Cofnij/Ponów (Ctrl+Z/Y), gotowy e-mail PL/EN, tryb skupienia, konwersja 1 kliknięciem do faktury VAT.
+- /generator-faktur - 9 typów faktur (VAT art. 106e, Korygująca art. 106j, Zaliczkowa art. 106f, VAT marża art. 119/120, Proforma, Rachunek, Zamówienie PO, WZ, Uniwersalny) + szkic XML KSeF FA(3) z walidatorem, rozpoznawanie polskiego banku po NRB, Biała Lista MF (/api/vat-check) i kursy NBP (/api/nbp).
+- /dokumenty - Biblioteka 14 gotowych wzorów dokumentów A4 z podpisem odręcznym i zapisem w Moim Biurku.
+- /generator-cmr - List przewozowy CMR (pola 1-24, 4 kopie PDF, pieczątka PNG, kalkulator palet EUR i metrów ładownych LDM).
+- /protokol-odbioru - Protokół odbioru prac z checklistą i galerią do 4 zdjęć A4.
+- /umowa-kupna-sprzedazy-samochodu - Umowa kupna-sprzedaży auta (PL, dwujęzyczna PL-DE / PL-EN + zawiadomienie o zbyciu pojazdu / OC w 2-stronicowym PDF).
+- /kalkulator-plytek, /kalkulator-farby, /kalkulator-paneli - kalkulatory budowlane z wizualizacją 3D, zapisem scenariuszy i przeniesieniem do Oferty PDF.
+- /kalkulator-marzy-vat, /kalkulator-wynagrodzen, /kalkulator-stawki-godzinowej, /kalkulator-spalania, /kalkulator-transportu, /kalkulator-budowy-domu - kalkulatory biznesowe i TSL.
+- /konfiguratory - konfiguratory branżowe 3D ze zrzutem 3D prosto do Oferty PDF.
+- /blog - Poradniki z interaktywnymi mini-kalkulatorami (VAT, PCC-3, Biała Lista NIP, kontrola konta NRB).
 - Skróty klawiszowe: Ctrl+K (szybkie wyszukiwanie i akcje), ? (lista skrótów), Ctrl+S (zapisz), Ctrl+Z/Y (cofnij/ponów).
 
-ZASADY: Nie udzielaj wiążących porad prawnych ani podatkowych — dokumenty i szkic XML KSeF mają charakter pomocniczy. Nie proś o dane osobowe.`;
+ZASADY: Nie udzielaj wiążących porad prawnych ani podatkowych - dokumenty i szkic XML KSeF mają charakter pomocniczy. Nie proś o dane osobowe.`;
 
 const DAILY_PER_IP = 20;
 const BURST_PER_IP_PER_MIN = 10;
@@ -61,8 +61,8 @@ function tiredResponse(lang: string, requestId: string, extraHeaders?: Record<st
       requestId,
       reply:
         lang === "en"
-          ? "Our Fox assistant is resting for today and will be back tomorrow. Meanwhile, all tools work normally — pick one from the menu or press Ctrl+K to search."
-          : "Nasz pomocnik Lisek na dziś się zmęczył i wróci jutro. W międzyczasie wszystkie narzędzia działają normalnie — wybierz je z menu lub naciśnij Ctrl+K.",
+          ? "Our Fox assistant is resting for today and will be back tomorrow. Meanwhile, all tools work normally - pick one from the menu or press Ctrl+K to search."
+          : "Nasz pomocnik Lisek na dziś się zmęczył i wróci jutro. W międzyczasie wszystkie narzędzia działają normalnie - wybierz je z menu lub naciśnij Ctrl+K.",
     },
     { status: 200, headers: apiSecurityHeaders(requestId, extraHeaders) }
   );
@@ -239,8 +239,8 @@ export async function POST(req: Request) {
       if (wantStream) {
         const msg =
           lang === "en"
-            ? "Our Fox assistant is resting for today and will be back tomorrow. Meanwhile, all tools work normally — pick one from the menu or press Ctrl+K to search."
-            : "Nasz pomocnik Lisek na dziś się zmęczył i wróci jutro. W międzyczasie wszystkie narzędzia działają normalnie — wybierz je z menu lub naciśnij Ctrl+K.";
+            ? "Our Fox assistant is resting for today and will be back tomorrow. Meanwhile, all tools work normally - pick one from the menu or press Ctrl+K to search."
+            : "Nasz pomocnik Lisek na dziś się zmęczył i wróci jutro. W międzyczasie wszystkie narzędzia działają normalnie - wybierz je z menu lub naciśnij Ctrl+K.";
         return buildSseStream(msg, "limit", requestId, rlHeaders, true);
       }
       return tiredResponse(lang, requestId, rlHeaders);
@@ -289,8 +289,8 @@ export async function POST(req: Request) {
     if (wantStream) {
       const msg =
         lang === "en"
-          ? "Our Fox assistant is resting for today and will be back tomorrow. Meanwhile, all tools work normally — pick one from the menu or press Ctrl+K to search."
-          : "Nasz pomocnik Lisek na dziś się zmęczył i wróci jutro. W międzyczasie wszystkie narzędzia działają normalnie — wybierz je z menu lub naciśnij Ctrl+K.";
+          ? "Our Fox assistant is resting for today and will be back tomorrow. Meanwhile, all tools work normally - pick one from the menu or press Ctrl+K to search."
+          : "Nasz pomocnik Lisek na dziś się zmęczył i wróci jutro. W międzyczasie wszystkie narzędzia działają normalnie - wybierz je z menu lub naciśnij Ctrl+K.";
       return buildSseStream(msg, "fallback", requestId, rlHeaders, true);
     }
     return tiredResponse(lang, requestId, rlHeaders);

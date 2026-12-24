@@ -168,7 +168,7 @@ async function deriveFingerprintHmacKey(webhookSecret: string): Promise<CryptoKe
 
 /**
  * Computes deterministic HMAC-SHA256 payload fingerprint for persistent idempotency checks.
- * Only this hex digest is stored in SQLite — never the email address or message body.
+ * Only this hex digest is stored in SQLite - never the email address or message body.
  */
 export async function computeResendPayloadFingerprint(
   webhookSecret: string,

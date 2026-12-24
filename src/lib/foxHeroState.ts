@@ -233,7 +233,7 @@ const GUARD_LINES_PL = [
   "Hej, łapki precz od mojego stosu A4! Kliknij i wygeneruj własne.",
   "Znowu zaglądasz w moje oferty? Twoje zrobisz w 3 minuty!",
   "To moje tajne wyceny! Stwórz własną ofertę albo fakturę poniżej.",
-  "Nic tu nie podpatrzysz — lepiej kliknij i złóż swój PDF A4!",
+  "Nic tu nie podpatrzysz - lepiej kliknij i złóż swój PDF A4!",
   "Pilnuję ich jak oka w głowie! Twoje dokumenty czekają jeden klik stąd.",
 ] as const;
 
@@ -242,7 +242,7 @@ const GUARD_LINES_EN = [
   "Hey, paws off my A4 stack! Click below to generate your own.",
   "Still peeking at my quotes? Yours will be ready in 3 minutes!",
   "Those are my secret estimates! Build your own quote or invoice below.",
-  "No peeking here — click below and craft your own A4 PDF!",
+  "No peeking here - click below and craft your own A4 PDF!",
   "Guarding these closely! Your own document is just one click away.",
 ] as const;
 
@@ -325,8 +325,8 @@ export function getFoxBubblePayload({
   if (mood === "laptop-focus") {
     return {
       text: pl
-        ? "Składam ofertę A4 na żywo — Twoja też powstanie w 3 minuty!"
-        : "Drafting an A4 quote live — yours takes just 3 minutes too!",
+        ? "Składam ofertę A4 na żywo - Twoja też powstanie w 3 minuty!"
+        : "Drafting an A4 quote live - yours takes just 3 minutes too!",
       tone: "default",
     };
   }
@@ -334,8 +334,8 @@ export function getFoxBubblePayload({
   if (mood === "looking") {
     return {
       text: pl
-        ? "Cześć! Spróbuj podejść do moich dokumentów obok — zobaczymy co będzie."
-        : "Hi! Try reaching for my documents on the desk — see what happens.",
+        ? "Cześć! Spróbuj podejść do moich dokumentów obok - zobaczymy co będzie."
+        : "Hi! Try reaching for my documents on the desk - see what happens.",
       tone: "default",
     };
   }

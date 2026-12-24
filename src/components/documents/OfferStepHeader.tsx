@@ -79,7 +79,7 @@ export function OfferStepHeader({
         />
       </div>
 
-      {/* Stepper items — horizontally scrollable on narrow phones, grid on desktop */}
+      {/* Stepper items - horizontally scrollable on narrow phones, grid on desktop */}
       <ol
         className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:grid sm:gap-2 sm:overflow-visible ${
           steps.length === 3

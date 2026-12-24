@@ -236,7 +236,7 @@ export const INVOICE_SUBTYPE_META: Record<
     defaultWatermark: "MARŻA",
     defaultDueDays: 14,
     legalSubtitle:
-      "Procedura marży — kwota podatku VAT jest zawarta w cenie i nie podlega odrębnemu wykazaniu na fakturze.",
+      "Procedura marży - kwota podatku VAT jest zawarta w cenie i nie podlega odrębnemu wykazaniu na fakturze.",
   },
   proforma: {
     title: "Generator Faktury Proforma",
@@ -250,7 +250,7 @@ export const INVOICE_SUBTYPE_META: Record<
     defaultWatermark: "PROFORMA",
     defaultDueDays: 7,
     legalSubtitle:
-      "Dokument proforma — nie stanowi faktury VAT w rozumieniu art. 106e ustawy o VAT i nie jest podstawą do odliczenia podatku.",
+      "Dokument proforma - nie stanowi faktury VAT w rozumieniu art. 106e ustawy o VAT i nie jest podstawą do odliczenia podatku.",
   },
   receipt: {
     title: "Generator Rachunku / Potwierdzenia",
@@ -305,8 +305,8 @@ export const INVOICE_SUBTYPE_META: Record<
 };
 
 export const MARGIN_SCHEME_LABELS: Record<MarginSchemeType, string> = {
-  "used-goods": "Procedura marży — towary używane (art. 120 ust. 4)",
-  art: "Procedura marży — dzieła sztuki (art. 120 ust. 4)",
-  antiques: "Procedura marży — przedmioty kolekcjonerskie i antyki (art. 120 ust. 4)",
+  "used-goods": "Procedura marży - towary używane (art. 120 ust. 4)",
+  art: "Procedura marży - dzieła sztuki (art. 120 ust. 4)",
+  antiques: "Procedura marży - przedmioty kolekcjonerskie i antyki (art. 120 ust. 4)",
   tourism: "Procedura marży dla biur podróży (art. 119)",
 };

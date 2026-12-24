@@ -384,7 +384,7 @@ export function collectWorkspaceShortcuts(
       id: "doc-my-car",
       category: "document",
       sourceKind: "car",
-      label: car.carBrandModel || (pl ? "Moje auto — umowa" : "Car sale draft"),
+      label: car.carBrandModel || (pl ? "Moje auto - umowa" : "Car sale draft"),
       meta: metaParts.join(" · "),
       href: "/umowa-kupna-sprzedazy-samochodu",
       removable: true,

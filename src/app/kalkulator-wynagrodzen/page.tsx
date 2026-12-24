@@ -8,7 +8,7 @@ import { LegalDisclaimerBanner } from "@/components/LegalDisclaimerBanner";
 import { SalaryCalcClient } from "./SalaryCalcClient";
 
 export const metadata: Metadata = {
-  title: "Kalkulator Wynagrodzeń 2026 Brutto Netto (UoP, Zlecenie, Dzieło) PDF — CalcuPDF",
+  title: "Kalkulator Wynagrodzeń 2026 Brutto Netto (UoP, Zlecenie, Dzieło) PDF - CalcuPDF",
   description:
     "Policz wynagrodzenie na rękę w 2026 roku zgodnie z polskim prawem: Umowa o pracę, Zlecenie, Dzieło, ZUS, składka zdrowotna 9%, PIT-2, ulga dla młodych do 26 lat i koszt pracodawcy.",
   alternates: { canonical: "/kalkulator-wynagrodzen" },
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function KalkulatorWynagrodzenPage() {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-[#20252B] flex flex-col">
       <SiteNavbar />
 
       <main className="flex-1">

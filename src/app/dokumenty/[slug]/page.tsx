@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const tpl = getPolishDocTemplate(slug);
   if (!tpl) {
     return {
-      title: "Dokument nie znaleziony — CalcuPDF",
+      title: "Dokument nie znaleziony - CalcuPDF",
     };
   }
   return {
@@ -49,12 +49,12 @@ async function DocumentGeneratorShell({
 
 export default function PolishDocumentDetailPage({ params }: PageProps) {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-[#20252B] flex flex-col">
       <SiteNavbar />
       <main className="flex-1">
         <Suspense
           fallback={
-            <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 text-sm text-slate-500">
+            <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 text-sm text-[#5A626C]">
               Ładowanie generatora dokumentu A4...
             </div>
           }

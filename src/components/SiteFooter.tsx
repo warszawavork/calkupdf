@@ -2,13 +2,16 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { FoxLogo } from "@/components/FoxLogo";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
+import { getLocalizedRouteSet } from "@/lib/localeRouting";
 
 export function SiteFooter() {
-  const [lang, setLang] = useState<Lang>("pl");
+  const pathname = usePathname() || "/";
+  const [lang, setLang] = useState<Lang>(() => (pathname.startsWith("/en") ? "en" : "pl"));
   const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
@@ -30,12 +33,16 @@ export function SiteFooter() {
   useEffect(() => {
     const sync = () => {
       try {
-        if (window.location.pathname.startsWith("/en")) {
+        if (pathname.startsWith("/en") || window.location.pathname.startsWith("/en")) {
           setLang("en");
           return;
         }
         const saved = localStorage.getItem(LANG_STORAGE_KEY);
-        if (saved === "en" || saved === "pl") setLang(saved);
+        if (saved === "en" || saved === "pl") {
+          setLang(saved);
+        } else {
+          setLang("pl");
+        }
       } catch {
         /* ignore */
       }
@@ -48,36 +55,37 @@ export function SiteFooter() {
       window.removeEventListener("calcupdf-lang-change", sync);
       window.removeEventListener("storage", sync);
     };
-  }, []);
+  }, [pathname]);
 
   const pl = lang === "pl";
+  const routes = getLocalizedRouteSet(lang);
 
   const linkClass =
-    "text-xs sm:text-[13px] text-slate-600 dark:text-[#9CA6B8] hover:text-slate-950 dark:hover:text-[#F5DCAB] transition-colors";
+    "text-xs sm:text-[13px] text-[#4E5866] hover:text-[#20252B] hover:underline hover:decoration-[#E98636]/55 underline-offset-2 transition-colors";
 
   return (
-    <footer className="mt-auto border-t border-slate-200/85 dark:border-white/[0.08] bg-white/95 dark:bg-[#0A0D12]/96 backdrop-blur-md">
+    <footer className="mt-auto border-t border-[#20252B]/10 bg-white">
       <div
         aria-hidden="true"
-        className="h-px w-full bg-gradient-to-r from-transparent via-amber-500/35 to-transparent dark:via-[#DFA44C]/35"
+        className="h-px w-full bg-gradient-to-r from-transparent via-[#E98636]/45 to-transparent"
       />
       <div className="mx-auto max-w-[1440px] px-4 pt-10 pb-22 sm:px-8 sm:pt-12 sm:pb-14 lg:pb-10">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-12">
           {/* Column 1: Brand & Local-First Promise */}
           <div className="lg:col-span-4 space-y-3.5">
-            <Link href="/" className="inline-flex items-center gap-2.5">
+            <Link href={routes.home} className="inline-flex items-center gap-2.5">
               <FoxLogo className="h-9 w-9" />
-              <span className="text-lg font-extrabold tracking-tight text-slate-950 dark:text-[#F4F5F7]">
-                Calcu<span className="text-amber-600 dark:text-[#E4AB52]">PDF</span>
+              <span className="text-lg font-extrabold tracking-tight text-[#20252B]">
+                Calcu<span className="text-[#A94D0E]">PDF</span>
               </span>
             </Link>
-            <p className="max-w-sm text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-[#9CA6B8]">
+            <p className="max-w-sm text-xs sm:text-[13px] leading-relaxed text-[#4E5866]">
               {pl
                 ? "Generatory dokumentów A4, faktur VAT (KSeF FA(3) XML) oraz kalkulatory budowlane i biznesowe w modelu Local-First (z dobrowolną chmurą Google i funkcjami API)."
                 : "A4 document generators, VAT invoices (KSeF FA(3) XML), and business or construction calculators built Local-First (with optional Google cloud & API tools)."}
             </p>
-            <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-800 dark:text-emerald-300/90">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <div className="inline-flex items-center gap-2 rounded-xl bg-[#DCE8E6]/65 px-3 py-1.5 text-xs font-semibold text-[#1F4E4A]">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#1F4E4A]" />
               <span>
                 {pl
                   ? "Prywatność Local-First · Bez rejestracji"
@@ -88,7 +96,7 @@ export function SiteFooter() {
 
           {/* Column 2: Dokumenty A4 */}
           <nav aria-label={pl ? "Dokumenty A4" : "A4 Documents"} className="lg:col-span-3 space-y-2.5">
-            <h3 className="text-xs font-bold text-slate-950 dark:text-[#F5DCAB]">
+            <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-[#20252B]">
               {pl ? "Dokumenty A4" : "A4 Documents"}
             </h3>
             <ul className="space-y-2">
@@ -120,10 +128,10 @@ export function SiteFooter() {
             </ul>
           </nav>
 
-          {/* Column 3: Kalkulatory & 3D */}
-          <nav aria-label={pl ? "Kalkulatory i 3D" : "Calculators & 3D"} className="lg:col-span-3 space-y-2.5">
-            <h3 className="text-xs font-bold text-slate-950 dark:text-[#F5DCAB]">
-              {pl ? "Kalkulatory i 3D" : "Calculators & 3D"}
+          {/* Column 3: Kalkulatory & Blog */}
+          <nav aria-label={pl ? "Kalkulatory i Poradniki" : "Calculators & Guides"} className="lg:col-span-3 space-y-2.5">
+            <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-[#20252B]">
+              {pl ? "Kalkulatory i Poradniki" : "Calculators & Guides"}
             </h3>
             <ul className="space-y-2">
               <li>
@@ -151,7 +159,7 @@ export function SiteFooter() {
               <li>
                 <Link
                   href="/blog"
-                  className="text-xs sm:text-[13px] font-semibold text-amber-800 dark:text-[#E4AB52] hover:text-amber-600 dark:hover:text-[#F5DCAB] transition-colors"
+                  className="text-xs sm:text-[13px] font-semibold text-[#A94D0E] hover:text-[#20252B] transition-colors"
                 >
                   {pl ? "Blog i Poradniki" : "Blog & Guides"}
                 </Link>
@@ -161,22 +169,22 @@ export function SiteFooter() {
 
           {/* Column 4: Informacje i Prywatność */}
           <nav aria-label={pl ? "Informacje prawne" : "Legal & Info"} className="lg:col-span-2 space-y-2.5">
-            <h3 className="text-xs font-bold text-slate-950 dark:text-[#F5DCAB]">
+            <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-[#20252B]">
               {pl ? "Informacje" : "Information"}
             </h3>
             <ul className="space-y-2">
               <li>
-                <Link href={pl ? "/polityka-prywatnosci" : "/en/privacy"} className={linkClass}>
+                <Link href={routes.privacy} className={linkClass}>
                   {pl ? "Polityka Prywatności" : "Privacy Policy"}
                 </Link>
               </li>
               <li>
-                <Link href={pl ? "/regulamin" : "/en/terms"} className={linkClass}>
+                <Link href={routes.terms} className={linkClass}>
                   {pl ? "Regulamin" : "Terms of Use"}
                 </Link>
               </li>
               <li>
-                <Link href={pl ? "/kontakt" : "/en/contact"} className={linkClass}>
+                <Link href={routes.contact} className={linkClass}>
                   {pl ? "Kontakt" : "Contact"}
                 </Link>
               </li>
@@ -193,7 +201,7 @@ export function SiteFooter() {
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new Event("calcupdf-open-consent"))}
-                  className={`${linkClass} underline decoration-slate-300 dark:decoration-white/20 underline-offset-2 cursor-pointer`}
+                  className={`${linkClass} underline decoration-[#20252B]/25 underline-offset-2 cursor-pointer`}
                 >
                   {pl ? "Ustawienia Cookies" : "Privacy & Cookie Choices"}
                 </button>
@@ -202,9 +210,17 @@ export function SiteFooter() {
           </nav>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/75 dark:border-white/[0.07] pt-5 text-xs text-slate-500 dark:text-[#7E899B] lg:pr-40">
-          <span>© 2026 CalcuPDF · {pl ? "Dokumenty A4 i kalkulatory w przeglądarce" : "Browser-native A4 documents & calculators"}</span>
-          <span className="tabular-nums">kontakt@calcupdf.com</span>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#20252B]/10 pt-5 text-xs text-[#6B7482] lg:pr-40">
+          <span>
+            © 2026 CalcuPDF ·{" "}
+            {pl ? "Dokumenty A4 i kalkulatory w przeglądarce" : "Browser-native A4 documents & calculators"}
+          </span>
+          <a
+            href="mailto:kontakt@calcupdf.com"
+            className="tabular-nums font-medium text-[#20252B] hover:text-[#A94D0E] transition-colors"
+          >
+            kontakt@calcupdf.com
+          </a>
         </div>
       </div>
     </footer>

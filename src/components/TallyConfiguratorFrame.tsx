@@ -195,7 +195,7 @@ export function TallyConfiguratorFrame({
         {pl ? (
           <>
             Formularz obsługiwany przez <strong>Tally BV (Belgia / UE)</strong>. Twój e-mail Google
-            i odpowiedzi są przekazywane wyłącznie w celu obsługi zapytania/wyceny — szczegóły w{" "}
+            i odpowiedzi są przekazywane wyłącznie w celu obsługi zapytania/wyceny - szczegóły w{" "}
             <a href="/polityka-prywatnosci" className="font-semibold text-slate-700 underline">
               Polityce Prywatności
             </a>
@@ -204,7 +204,7 @@ export function TallyConfiguratorFrame({
         ) : (
           <>
             Powered by <strong>Tally BV (Belgium / EU)</strong>. Your Google email and responses
-            are transmitted solely to process your quote request — see our{" "}
+            are transmitted solely to process your quote request - see our{" "}
             <a href="/en/privacy" className="font-semibold text-slate-700 underline">
               Privacy Policy
             </a>

@@ -90,8 +90,8 @@ export function ConfiguratorsSection({
       id="konfiguratory"
       className="mt-6 scroll-mt-32 sm:scroll-mt-24"
     >
-      <div className="rounded-3xl border border-slate-200/90 dark:border-white/[0.09] bg-white dark:bg-[#10141B] card-3d overflow-hidden">
-        {/* Compact collapsible header bar matching 04. Biała Lista VAT */}
+      <div className="rounded-3xl border border-[#20252B]/10 bg-white shadow-[0_14px_34px_-24px_rgba(32,37,43,0.12)] overflow-hidden">
+        {/* Compact collapsible header bar */}
         <div
           role="button"
           tabIndex={0}
@@ -103,10 +103,10 @@ export function ConfiguratorsSection({
               setExpanded((prev) => !prev);
             }
           }}
-          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4 cursor-pointer select-none transition-colors hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
+          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4 cursor-pointer select-none transition-colors hover:bg-[#FAF8F4]/75"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-950 dark:bg-[#DFA44C]/14 dark:ring-1 dark:ring-[#DFA44C]/30 text-amber-400 dark:text-[#E4AB52]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
               {user ? (
                 <SlidersHorizontal className="h-4 w-4" />
               ) : (
@@ -115,13 +115,13 @@ export function ConfiguratorsSection({
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <span className="text-xs font-bold text-amber-700 dark:text-[#E4AB52] tabular-nums">
+                <span className="text-xs font-bold text-[#A94D0E] tabular-nums">
                   03.
                 </span>
-                <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
+                <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[#20252B]">
                   {pl ? "Konfiguratory Branżowe 3D → PDF" : "3D Industry Configurators → PDF"}
                 </h2>
-                <span className="text-xs font-medium text-slate-500 dark:text-[#9CA6B8]">
+                <span className="text-xs font-medium text-[#6B7482]">
                   ·{" "}
                   {user
                     ? pl
@@ -133,17 +133,17 @@ export function ConfiguratorsSection({
                 </span>
               </div>
               {!expanded && (
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-[#9CA6B8] truncate">
+                <p className="mt-0.5 text-xs text-[#4E5866] truncate">
                   {pl
-                    ? "Kuchnia i Meble · Okna i Rolety · Fotowoltaika i PC · Wykończenia Pod Klucz — opcja zamknięta (wymaga logowania)"
-                    : "Kitchen & Cabinets · Windows & Blinds · Solar PV & Heat Pumps · Turnkey Fit-Outs — closed option (login required)"}
+                    ? "Kuchnia i Meble · Okna i Rolety · Fotowoltaika i PC · Wykończenia Pod Klucz - opcja zamknięta (wymaga logowania)"
+                    : "Kitchen & Cabinets · Windows & Blinds · Solar PV & Heat Pumps · Turnkey Fit-Outs - closed option (login required)"}
                 </p>
               )}
             </div>
           </div>
 
-          <span className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-[#141923] px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-[#DCE2EC] whitespace-nowrap shrink-0">
-            <Lock className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
+          <span className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#20252B]/12 bg-[#FAF8F4] px-3 py-1.5 text-xs font-bold text-[#20252B] whitespace-nowrap shrink-0">
+            <Lock className="h-3.5 w-3.5 text-[#A94D0E]" />
             <span>
               {expanded
                 ? pl
@@ -154,7 +154,7 @@ export function ConfiguratorsSection({
                   : "Show configurators"}
             </span>
             <ChevronDown
-              className={`h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52] transition-transform duration-200 ${
+              className={`h-3.5 w-3.5 text-[#A94D0E] transition-transform duration-200 motion-reduce:transition-none ${
                 expanded ? "rotate-180" : ""
               }`}
             />
@@ -163,7 +163,7 @@ export function ConfiguratorsSection({
 
         {/* Expanded 4-module list + clear login / private B2B access CTA */}
         {expanded && (
-          <div className="border-t border-slate-100 dark:border-white/[0.07] bg-slate-50/45 dark:bg-[#0D1118] px-4 py-4 sm:px-6 sm:py-5 space-y-4 animate-fade-in">
+          <div className="border-t border-[#20252B]/8 bg-[#FAF8F4]/70 px-4 py-4 sm:px-6 sm:py-5 space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {CONFIGURATOR_MODULES.map((mod) => {
                 const Icon = mod.icon;
@@ -171,14 +171,14 @@ export function ConfiguratorsSection({
                   <Link
                     key={mod.id}
                     href="/konfiguratory"
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-4 transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-sm"
+                    className="group flex flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-white p-4 transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636] hover:shadow-sm motion-reduce:hover:translate-y-0"
                   >
                     <div>
                       <div className="mb-2.5 flex items-center justify-between gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/90 bg-slate-50 text-slate-800 transition-colors group-hover:border-amber-300 group-hover:bg-amber-50 group-hover:text-amber-700">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] text-[#20252B] transition-colors group-hover:border-[#E98636]/40 group-hover:bg-[#FDF1E5] group-hover:text-[#A94D0E]">
                           <Icon className="h-4 w-4" />
                         </div>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#A94D0E]">
                           {!user && <Lock className="h-3 w-3 shrink-0" />}
                           <span>
                             {user
@@ -191,10 +191,10 @@ export function ConfiguratorsSection({
                           </span>
                         </span>
                       </div>
-                      <h3 className="text-sm font-bold text-slate-950 dark:text-[#F6F5F2] group-hover:text-amber-800 transition-colors">
+                      <h3 className="text-sm font-bold text-[#20252B] group-hover:text-[#A94D0E] transition-colors">
                         {pl ? mod.titlePl : mod.titleEn}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-600 dark:text-[#9CA6B8] leading-relaxed">
+                      <p className="mt-1 text-xs text-[#4E5866] leading-relaxed">
                         {pl ? mod.descPl : mod.descEn}
                       </p>
                     </div>
@@ -203,14 +203,14 @@ export function ConfiguratorsSection({
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#141923] px-4 py-3">
-              <div className="flex items-center gap-2.5 text-xs text-slate-600 dark:text-[#9CA6B8]">
-                <Lock className="h-4 w-4 shrink-0 text-amber-600" />
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#20252B]/10 bg-white px-4 py-3">
+              <div className="flex items-center gap-2.5 text-xs text-[#4E5866]">
+                <Lock className="h-4 w-4 shrink-0 text-[#A94D0E]" />
                 <span>
                   {user
                     ? pl
-                      ? "Jesteś zalogowany — otwórz strefę konfiguratorów 3D lub przypisane formularze firmowe."
-                      : "You are signed in — open the 3D configurators zone or assigned company forms."
+                      ? "Jesteś zalogowany - otwórz strefę konfiguratorów 3D lub przypisane formularze firmowe."
+                      : "You are signed in - open the 3D configurators zone or assigned company forms."
                     : pl
                       ? "Konfiguratory branżowe 3D to zamknięta strefa B2B. Wymagane jest logowanie uprawnionym kontem Google."
                       : "3D industry configurators are a closed B2B zone. Sign in with an authorized Google account to unlock."}
@@ -218,9 +218,9 @@ export function ConfiguratorsSection({
               </div>
               <Link
                 href="/konfiguratory"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-slate-950 dark:bg-gradient-to-r dark:from-[#E9C37E] dark:to-[#C98930] px-4 py-2 text-xs font-bold text-white dark:text-[#090B0F] transition-colors hover:bg-amber-600 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#20252B] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#323A44] whitespace-nowrap shrink-0"
               >
-                {!user && <Lock className="h-3.5 w-3.5 text-amber-400" />}
+                {!user && <Lock className="h-3.5 w-3.5 text-[#E98636]" />}
                 <span>
                   {user
                     ? pl
@@ -230,7 +230,7 @@ export function ConfiguratorsSection({
                       ? "Przejdź do logowania"
                       : "Go to Sign In"}
                 </span>
-                <ArrowRight className="h-3.5 w-3.5 text-amber-400" />
+                <ArrowRight className="h-3.5 w-3.5 text-[#E98636]" />
               </Link>
             </div>
           </div>

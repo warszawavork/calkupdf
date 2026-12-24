@@ -509,7 +509,7 @@ export function buildCloudSnapshotFromStorage(
     }
   }
 
-  // Stage 3: Final safety valve — drop largest remaining workspaceDocuments keys
+  // Stage 3: Final safety valve - drop largest remaining workspaceDocuments keys
   if (payload.approxBytes > maxBytes) {
     const bySize = Object.entries(workspaceDocuments).sort(
       (a, b) => b[1].length - a[1].length

@@ -136,7 +136,7 @@ export async function POST(req: Request) {
   if (tgConfigured && tgToken && tgChatId) {
     try {
       const tgText = [
-        `📩 CalcuPDF — Nowa wiadomość (${topic})`,
+        `📩 CalcuPDF - Nowa wiadomość (${topic})`,
         `👤 Od: ${name}`,
         `📧 E-mail: ${email}`,
         `🆔 ID: ${requestId}`,
@@ -176,7 +176,7 @@ export async function POST(req: Request) {
       "error",
       "/api/contact",
       requestId,
-      "CONTACT_FROM_EMAIL missing or invalid in production — Resend send blocked (fail-closed)"
+      "CONTACT_FROM_EMAIL missing or invalid in production - Resend send blocked (fail-closed)"
     );
   }
 

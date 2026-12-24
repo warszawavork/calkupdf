@@ -14,7 +14,7 @@ const ALLOWED_METHODS = ["GET", "HEAD"] as const;
 
 /**
  * Pure server-side Polish NRB/IBAN checksum & bank directory lookup.
- * Zero external network calls — instant MOD-97 verification and KNR bank identification.
+ * Zero external network calls - instant MOD-97 verification and KNR bank identification.
  */
 export async function GET(req: Request) {
   const requestId = createRequestId();
@@ -54,7 +54,7 @@ export async function GET(req: Request) {
       status,
       scope: "PL_NRB_MOD97_ONLY",
       disclaimer:
-        "Lokalna kontrola matematyczna (MOD-97) sprawdza wyłącznie format i sumę kontrolną polskiego NRB/IBAN — nie potwierdza istnienia rachunku ani jego właściciela.",
+        "Lokalna kontrola matematyczna (MOD-97) sprawdza wyłącznie format i sumę kontrolną polskiego NRB/IBAN - nie potwierdza istnienia rachunku ani jego właściciela.",
       requestId,
     },
     { status: 200, headers }

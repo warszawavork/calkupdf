@@ -437,7 +437,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
     [config.pinnedToolIds]
   );
 
-  // Filter out style presets from the main desktop grid — styles & advisor profiles
+  // Filter out style presets from the main desktop grid - styles & advisor profiles
   // are managed cleanly inside "Twoje konto" and "/ustawienia-firmy".
   const visibleShortcuts = useMemo(
     () =>
@@ -777,8 +777,8 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
     const defaultTitle =
       activeView === "folder" && activeFolder
         ? pl
-          ? `Notatka — ${activeFolder.name}`
-          : `Note — ${activeFolder.name}`
+          ? `Notatka - ${activeFolder.name}`
+          : `Note - ${activeFolder.name}`
         : pl
           ? "Nowa notatka"
           : "New note";
@@ -968,8 +968,8 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
             setEncryptedModalOpen(true);
             flash(
               pl
-                ? "Wykryto zaszyfrowany sejf .calcupdf — wpisz hasło w oknie Szyfrowana kopia."
-                : "Encrypted .calcupdf vault detected — enter your password in Encrypted Backup."
+                ? "Wykryto zaszyfrowany sejf .calcupdf - wpisz hasło w oknie Szyfrowana kopia."
+                : "Encrypted .calcupdf vault detected - enter your password in Encrypted Backup."
             );
             return;
           }
@@ -981,8 +981,8 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
         if (!shaOk) {
           setFormError(
             pl
-              ? "Suma kontrolna SHA-256 nie zgadza się — plik kopii może być uszkodzony."
-              : "SHA-256 checksum mismatch — backup file may be corrupted."
+              ? "Suma kontrolna SHA-256 nie zgadza się - plik kopii może być uszkodzony."
+              : "SHA-256 checksum mismatch - backup file may be corrupted."
           );
           return;
         }
@@ -1282,7 +1282,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
             </div>
           </div>
 
-          {/* Right Toolbar — wraps cleanly on 390px mobile with zero clipping */}
+          {/* Right Toolbar - wraps cleanly on 390px mobile with zero clipping */}
           <div className="flex w-full sm:w-auto flex-wrap items-center gap-1.5 sm:gap-2">
             {feedback && (
               <span className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-400/35 bg-emerald-50 dark:bg-emerald-500/12 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200 whitespace-nowrap">
@@ -1497,7 +1497,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                 className="rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-2 py-1 text-[11px] font-semibold text-slate-700 dark:text-[#DCE2EC] focus:border-amber-400 dark:focus:border-[#DFA44C] focus:outline-none"
               >
                 <option value="newest">{pl ? "Sortuj: Najnowsze" : "Sort: Newest"}</option>
-                <option value="name">{pl ? "Sortuj: Nazwa A–Z" : "Sort: Name A–Z"}</option>
+                <option value="name">{pl ? "Sortuj: Nazwa A-Z" : "Sort: Name A-Z"}</option>
                 <option value="type">{pl ? "Sortuj: Typ" : "Sort: Type"}</option>
               </select>
               {financeSummary?.hasData && (
@@ -1666,7 +1666,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                   </p>
                   <p className="mt-1 text-xs text-slate-500 dark:text-[#9CA6B8]">
                     {pl
-                      ? "Dokumenty i foldery usunięte z biurka trafiają tutaj — zawsze możesz je przywrócić."
+                      ? "Dokumenty i foldery usunięte z biurka trafiają tutaj - zawsze możesz je przywrócić."
                       : "Documents and folders removed from your Desktop appear here so you can restore them anytime."}
                   </p>
                 </div>
@@ -1744,8 +1744,8 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                 </p>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#20252B]/72 dark:text-[#A7B1C2]">
                   {pl
-                    ? "Zacznij od pierwszego dokumentu — każda zapisana oferta, faktura, list CMR lub kalkulacja automatycznie wyląduje na Twoim biurku. Wszystko zostaje prywatnie w przeglądarce lub w Twojej opcjonalnej kopii w chmurze."
-                    : "Start with your first document — every saved quote, invoice, CMR note, or calculation appears right on your desk. Everything stays private in your browser or optional cloud backup."}
+                    ? "Zacznij od pierwszego dokumentu - każda zapisana oferta, faktura, list CMR lub kalkulacja automatycznie wyląduje na Twoim biurku. Wszystko zostaje prywatnie w przeglądarce lub w Twojej opcjonalnej kopii w chmurze."
+                    : "Start with your first document - every saved quote, invoice, CMR note, or calculation appears right on your desk. Everything stays private in your browser or optional cloud backup."}
                 </p>
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   <Link
@@ -2286,7 +2286,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                     className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/80 bg-amber-50/90 px-3 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100/80 whitespace-nowrap cursor-pointer"
                   >
                     <Lock className="h-3.5 w-3.5" />
-                    {pl ? "Szyfrowany sejf (.calcupdf) — zalecane" : "Encrypted vault (.calcupdf) — recommended"}
+                    {pl ? "Szyfrowany sejf (.calcupdf) - zalecane" : "Encrypted vault (.calcupdf) - recommended"}
                   </button>
 
                   <button
@@ -2355,16 +2355,16 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
 
                   <p className="text-[11px] leading-relaxed text-slate-600">
                     {pl
-                      ? "Kopia eksportuje wyłącznie dane pracy (dokumenty, oferty, faktury, kontrahentów, katalog, dane firmy i układ Biurka). Klucze API, hasła, tokeny i dane techniczne są zawsze wykluczane. Kopia JSON (nieszyfrowana) zawiera dane firmowe/osobowe jawnym tekstem — do przenoszenia między urządzeniami zalecamy szyfrowany sejf (.calcupdf)."
-                      : "Backups export only workspace data (documents, quotes, invoices, contractors, catalog, company profile, and Desk layout). API keys, passwords, tokens, and technical settings are always excluded. Plaintext JSON backups contain readable business/personal data — for transfers we recommend the encrypted .calcupdf vault."}
+                      ? "Kopia eksportuje wyłącznie dane pracy (dokumenty, oferty, faktury, kontrahentów, katalog, dane firmy i układ Biurka). Klucze API, hasła, tokeny i dane techniczne są zawsze wykluczane. Kopia JSON (nieszyfrowana) zawiera dane firmowe/osobowe jawnym tekstem - do przenoszenia między urządzeniami zalecamy szyfrowany sejf (.calcupdf)."
+                      : "Backups export only workspace data (documents, quotes, invoices, contractors, catalog, company profile, and Desk layout). API keys, passwords, tokens, and technical settings are always excluded. Plaintext JSON backups contain readable business/personal data - for transfers we recommend the encrypted .calcupdf vault."}
                   </p>
 
                   {stagedPlainRestore && (
                     <div className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-xs text-emerald-950">
                       <p className="font-bold">
                         {pl
-                          ? `Kopia v${stagedPlainRestore.schemaVersion ?? 1} zweryfikowana — gotowa do przywrócenia`
-                          : `Backup v${stagedPlainRestore.schemaVersion ?? 1} verified — ready to restore`}
+                          ? `Kopia v${stagedPlainRestore.schemaVersion ?? 1} zweryfikowana - gotowa do przywrócenia`
+                          : `Backup v${stagedPlainRestore.schemaVersion ?? 1} verified - ready to restore`}
                       </p>
                       <p className="text-[11px] text-emerald-900">
                         {pl
@@ -2382,8 +2382,8 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                       {stagedPlainRestore.isLegacyFormat && (
                         <p className="text-[11px] text-slate-700">
                           {pl
-                            ? "Wykryto starszy format kopii — po przywróceniu zalecamy utworzenie nowej kopii v3 lub szyfrowanego sejfu .calcupdf."
-                            : "Older backup format detected — we recommend saving a new v3 or encrypted .calcupdf backup after restoring."}
+                            ? "Wykryto starszy format kopii - po przywróceniu zalecamy utworzenie nowej kopii v3 lub szyfrowanego sejfu .calcupdf."
+                            : "Older backup format detected - we recommend saving a new v3 or encrypted .calcupdf backup after restoring."}
                         </p>
                       )}
                       <div className="flex flex-wrap items-center gap-2 pt-1">

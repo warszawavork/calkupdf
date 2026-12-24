@@ -19,7 +19,7 @@ interface AdSlotProps {
 /**
  * CLS-safe, GDPR & Google AdSense policy-compliant ad container.
  * - Clearly labeled REKLAMA / ADVERTISEMENT in active language.
- * - Refined editorial architectural frame with warm obsidian-amber accent.
+ * - Harmonized with CalcuPDF Studio Warm Canvas architectural frame.
  * - Reflects live consent state from calcupdf_consent_v2 + Consent Mode v2 + GPC.
  * - Hidden on print via `no-print`.
  */
@@ -87,32 +87,32 @@ export function AdSlot({
       className={`no-print w-full py-2 ${className}`}
     >
       {/* Editorial Section Label */}
-      <div className="mb-2 flex items-center justify-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400 dark:text-[#7E899B]">
+      <div className="mb-2 flex items-center justify-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.22em] text-[#646C76]">
         <span
-          className="h-px w-8 bg-gradient-to-r from-transparent to-slate-300 dark:to-white/15"
+          className="h-px w-8 bg-gradient-to-r from-transparent to-[#D8D1C6]"
           aria-hidden="true"
         />
         <span>{pl ? "Reklama · Przestrzeń partnerska" : "Advertisement · Partner Space"}</span>
         <span
-          className="h-px w-8 bg-gradient-to-l from-transparent to-slate-300 dark:to-white/15"
+          className="h-px w-8 bg-gradient-to-l from-transparent to-[#D8D1C6]"
           aria-hidden="true"
         />
       </div>
 
       {/* Architectural Editorial Frame */}
       <div
-        className={`relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-white/[0.09] bg-[linear-gradient(135deg,#ffffff_0%,#faf8f4_55%,#f6f1e7_100%)] dark:bg-[linear-gradient(135deg,#121720_0%,#0f131b_60%,#161822_100%)] shadow-[0_10px_28px_-22px_rgba(15,23,42,0.28)] ${heightClass}`}
+        className={`relative overflow-hidden rounded-2xl border border-[#D8D1C6] bg-[#FAF8F4] shadow-[0_10px_28px_-22px_rgba(32,37,43,0.18)] ${heightClass}`}
       >
-        {/* Subtle top hairline gold accent */}
+        {/* Subtle top hairline accent */}
         <div
           aria-hidden="true"
-          className="h-[2px] w-full bg-gradient-to-r from-transparent via-amber-500/70 to-transparent"
+          className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#E98636]/75 to-transparent"
         />
 
         {/* Subtle geometric studio grid watermark */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.35] dark:opacity-[0.14] bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:18px_18px]"
+          className="pointer-events-none absolute inset-0 opacity-[0.28] bg-[radial-gradient(#D8D1C6_1px,transparent_1px)] [background-size:18px_18px]"
         />
 
         <div
@@ -126,11 +126,11 @@ export function AdSlot({
           <div
             className={`flex ${
               isLeaderboard
-                ? "items-start sm:items-center gap-3.5 text-left"
+                ? "items-start gap-3.5 text-left sm:items-center"
                 : "flex-col items-center gap-3 text-center"
             }`}
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-300/60 dark:border-[#DFA44C]/35 bg-slate-950 shadow-xs">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E98636]/55 bg-[#20252B] shadow-xs">
               <Image
                 src="/icon-96.png"
                 alt="CalcuPDF"
@@ -142,23 +142,23 @@ export function AdSlot({
             </div>
 
             <div className="max-w-xl space-y-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-extrabold tracking-tight text-slate-900 dark:text-[#F4F5F7]">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-extrabold tracking-tight text-[#20252B]">
                 <span>
                   {pl
                     ? "Przestrzeń reklamowa wspierająca rozwój CalcuPDF"
                     : "Partner ad placement supporting CalcuPDF"}
                 </span>
-                <span className="text-[11px] font-semibold text-amber-700 dark:text-[#E4AB52]">
+                <span className="text-[11px] font-semibold text-[#A94D0E]">
                   · Google AdSense
                 </span>
               </div>
-              <p className="flex items-start gap-1.5 text-[11.5px] leading-relaxed text-slate-600 dark:text-[#9CA6B8]">
-                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <p className="flex items-start gap-1.5 text-[11.5px] leading-relaxed text-[#5A626C]">
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F4E4A]" />
                 <span>
                   {consent === "all"
                     ? pl
-                      ? "Zgoda reklamowa aktywna (Consent Mode v2) — responsywna jednostka pojawi się tutaj po weryfikacji konta."
-                      : "Advertising consent active (Consent Mode v2) — responsive unit displays here once account verification completes."
+                      ? "Zgoda reklamowa aktywna (Consent Mode v2) - responsywna jednostka pojawi się tutaj po weryfikacji konta."
+                      : "Advertising consent active (Consent Mode v2) - responsive unit displays here once account verification completes."
                     : pl
                       ? "Cookies reklamowe są domyślnie wstrzymane (RODO / Consent Mode v2) do czasu Twojej decyzji."
                       : "Advertising cookies remain paused by default (GDPR / Consent Mode v2) until you choose to enable them."}
@@ -172,9 +172,9 @@ export function AdSlot({
             <button
               type="button"
               onClick={openPrivacySettings}
-              className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/90 dark:bg-[#141923] px-3 py-1.5 text-[11px] font-bold text-slate-700 dark:text-[#DCE2EC] shadow-xs transition-colors hover:border-amber-400 hover:text-slate-950 dark:hover:border-[#E4AB52] dark:hover:text-white cursor-pointer"
+              className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#D8D1C6] bg-white px-3.5 py-1.5 text-[11.5px] font-bold text-[#20252B] shadow-xs transition-colors hover:border-[#A94D0E] hover:bg-[#FDF2E7]/60 cursor-pointer"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#A94D0E]" />
               {pl ? "Ustawienia prywatności" : "Privacy preferences"}
             </button>
           </div>

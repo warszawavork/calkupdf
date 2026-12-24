@@ -513,7 +513,7 @@ function parseCompanyDoc(uid: string, d: Record<string, unknown>): CloudCompanyS
   return {
     uid,
     companyName: String(comp.companyName || "Bez nazwy"),
-    companyNip: String(comp.companyNip || "—"),
+    companyNip: String(comp.companyNip || "-"),
     contactEmail: String(comp.contactEmail || ""),
     contactPhone: String(comp.contactPhone || ""),
     contactAddress: String(comp.contactAddress || ""),

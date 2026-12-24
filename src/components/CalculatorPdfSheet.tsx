@@ -44,7 +44,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
       summaryTitle,
       summaryLeft,
       summaryRight,
-      footnote = "Wygenerowano lokalnie w CalcuPDF.com. Wynik ma charakter szacunkowy i informacyjny — nie stanowi porady podatkowej, prawnej ani kosztorysu wiążącego.",
+      footnote = "Wygenerowano lokalnie w CalcuPDF.com. Wynik ma charakter szacunkowy i informacyjny - nie stanowi porady podatkowej, prawnej ani kosztorysu wiążącego.",
     },
     ref
   ) {
@@ -65,7 +65,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
           width: "794px",
           minHeight: "1123px",
           backgroundColor: "#FFFFFF",
-          color: "#0F172A",
+          color: "#20252B",
           fontFamily:
             'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
           display: "flex",
@@ -76,7 +76,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
       >
         <div>
           {/* Top Accent Bar */}
-          <div style={{ height: "7px", backgroundColor: "#D97706" }} />
+          <div style={{ height: "7px", backgroundColor: "#E98636" }} />
 
           <div style={{ padding: "40px 48px" }}>
             {/* Header */}
@@ -85,7 +85,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "flex-start",
-                borderBottom: "2px solid #0F172A",
+                borderBottom: "2px solid #20252B",
                 paddingBottom: "16px",
                 marginBottom: "22px",
               }}
@@ -96,7 +96,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
                     fontSize: "10px",
                     fontWeight: 800,
                     letterSpacing: "0.08em",
-                    color: "#B45309",
+                    color: "#A94D0E",
                     textTransform: "uppercase",
                   }}
                 >
@@ -107,7 +107,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
                     margin: "5px 0 0 0",
                     fontSize: "23px",
                     fontWeight: 800,
-                    color: "#0F172A",
+                    color: "#20252B",
                     lineHeight: 1.2,
                   }}
                 >
@@ -118,7 +118,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
                     style={{
                       margin: "6px 0 0 0",
                       fontSize: "12px",
-                      color: "#475569",
+                      color: "#4E5866",
                       lineHeight: 1.45,
                     }}
                   >
@@ -130,7 +130,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
               <div style={{ textAlign: "right" }}>
                 <div
                   style={{
-                    backgroundColor: "#0F172A",
+                    backgroundColor: "#20252B",
                     color: "#FFFFFF",
                     fontSize: "11px",
                     fontWeight: 800,
@@ -141,7 +141,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
                 >
                   CalcuPDF.com
                 </div>
-                <div style={{ marginTop: "6px", fontSize: "10.5px", color: "#475569" }}>
+                <div style={{ marginTop: "6px", fontSize: "10.5px", color: "#4E5866" }}>
                   Data: <strong>{displayDate}</strong>
                 </div>
               </div>
@@ -162,9 +162,9 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
                   style={{
                     borderRadius: "8px",
                     padding: "14px 16px",
-                    backgroundColor: m.highlight ? "#0F172A" : "#FAF9F7",
-                    color: m.highlight ? "#FFFFFF" : "#0F172A",
-                    border: m.highlight ? "1px solid #0F172A" : "1px solid #E2E8F0",
+                    backgroundColor: m.highlight ? "#20252B" : "#F6F3EE",
+                    color: m.highlight ? "#FFFFFF" : "#20252B",
+                    border: m.highlight ? "1px solid #20252B" : "1px solid #E5E0D8",
                   }}
                 >
                   <div
@@ -173,7 +173,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
                       fontWeight: 700,
                       textTransform: "uppercase",
                       letterSpacing: "0.05em",
-                      color: m.highlight ? "#FBBF24" : "#64748B",
+                      color: m.highlight ? "#F4B179" : "#4E5866",
                     }}
                   >
                     {m.label}
@@ -206,21 +206,21 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
             {/* Detailed Table */}
             <div
               style={{
-                border: "1px solid #CBD5E1",
+                border: "1px solid #D8D2C8",
                 borderRadius: "8px",
                 overflow: "hidden",
               }}
             >
               <div
                 style={{
-                  backgroundColor: "#F8FAFC",
-                  borderBottom: "1px solid #CBD5E1",
+                  backgroundColor: "#F6F3EE",
+                  borderBottom: "1px solid #D8D2C8",
                   padding: "10px 14px",
                   fontSize: "10.5px",
                   fontWeight: 800,
                   textTransform: "uppercase",
                   letterSpacing: "0.05em",
-                  color: "#334155",
+                  color: "#20252B",
                 }}
               >
                 Szczegółowe zestawienie parametrów i kosztów
@@ -232,20 +232,20 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
                       key={idx}
                       style={{
                         borderBottom:
-                          idx < rows.length - 1 ? "1px solid #E2E8F0" : "none",
-                        backgroundColor: row.strong ? "#FFFBEB" : "#FFFFFF",
+                          idx < rows.length - 1 ? "1px solid #E5E0D8" : "none",
+                        backgroundColor: row.strong ? "#DCE8E6" : "#FFFFFF",
                       }}
                     >
                       <td
                         style={{
                           padding: "10px 14px",
-                          color: "#0F172A",
+                          color: "#20252B",
                           fontWeight: row.strong ? 800 : 600,
                         }}
                       >
                         <div>{row.label}</div>
                         {row.detail && (
-                          <div style={{ fontSize: "10px", color: "#64748B", fontWeight: 400, marginTop: "2px" }}>
+                          <div style={{ fontSize: "10px", color: "#4E5866", fontWeight: 400, marginTop: "2px" }}>
                             {row.detail}
                           </div>
                         )}
@@ -255,7 +255,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
                           padding: "10px 14px",
                           textAlign: "right",
                           fontWeight: row.strong ? 800 : 700,
-                          color: row.strong ? "#B45309" : "#0F172A",
+                          color: row.strong ? "#1F4E4A" : "#20252B",
                           fontVariantNumeric: "tabular-nums",
                           whiteSpace: "nowrap",
                         }}
@@ -274,8 +274,8 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
                 style={{
                   marginTop: "20px",
                   borderRadius: "8px",
-                  border: "1px solid #FDE68A",
-                  backgroundColor: "#FFFBEB",
+                  border: "1px solid #F1C9A3",
+                  backgroundColor: "#FDF1E5",
                   padding: "14px 18px",
                   display: "flex",
                   justifyContent: "space-between",
@@ -285,12 +285,12 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
               >
                 <div>
                   {summaryTitle && (
-                    <div style={{ fontSize: "11px", fontWeight: 800, color: "#92400E" }}>
+                    <div style={{ fontSize: "11px", fontWeight: 800, color: "#A94D0E" }}>
                       {summaryTitle}
                     </div>
                   )}
                   {summaryLeft && (
-                    <div style={{ marginTop: "3px", fontSize: "11px", color: "#78350F" }}>
+                    <div style={{ marginTop: "3px", fontSize: "11px", color: "#4E5866" }}>
                       {summaryLeft}
                     </div>
                   )}
@@ -300,7 +300,7 @@ export const CalculatorPdfSheet = React.forwardRef<HTMLDivElement, CalculatorPdf
                     style={{
                       fontSize: "18px",
                       fontWeight: 800,
-                      color: "#0F172A",
+                      color: "#20252B",
                       whiteSpace: "nowrap",
                       fontVariantNumeric: "tabular-nums",
                     }}

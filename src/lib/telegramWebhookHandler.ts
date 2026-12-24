@@ -5,7 +5,7 @@
  * - Mandatory FAIL-CLOSED verification of `TELEGRAM_WEBHOOK_SECRET` (HTTP 503 if missing/invalid).
  * - Mandatory constant-time verification of `X-Telegram-Bot-Api-Secret-Token` (HTTP 401 before body read).
  * - POST-only (HTTP 405 for other methods), `Content-Type: application/json` (HTTP 415).
- * - Stream-bounded request body limit (64 KB, HTTP 413) — never trusts `Content-Length` alone.
+ * - Stream-bounded request body limit (64 KB, HTTP 413) - never trusts `Content-Length` alone.
  * - Strict `TELEGRAM_CHAT_ID` check + sender (`from.id`) check with mandatory `TELEGRAM_ALLOWED_USER_IDS`
  *   in group/supergroup chats (FAIL CLOSED) and bot-sender rejection.
  * - Outbound emails via Resend allowed ONLY when replying to an authentic notification sent by our bot
@@ -414,7 +414,7 @@ export async function handleTelegramWebhookPost(
       fetchImpl,
       tgToken,
       allowedChatId,
-      "⚠️ Trwały rejestr ochrony przed duplikatami jest chwilowo niedostępny. Wiadomość nie została wysłana — Telegram ponowi próbę automatycznie.",
+      "⚠️ Trwały rejestr ochrony przed duplikatami jest chwilowo niedostępny. Wiadomość nie została wysłana - Telegram ponowi próbę automatycznie.",
       msg.message_id
     );
     return NextResponse.json(

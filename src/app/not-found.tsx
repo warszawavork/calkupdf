@@ -1,26 +1,43 @@
+"use client";
+
 import Link from "next/link";
 import { FoxLogo } from "@/components/FoxLogo";
+import { useSiteLang } from "@/lib/useSiteLang";
+import { getLocalizedRouteSet } from "@/lib/localeRouting";
 
 export default function NotFound() {
+  const lang = useSiteLang();
+  const pl = lang === "pl";
+  const routes = getLocalizedRouteSet(lang);
+
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col items-center justify-center px-6 text-center">
+    <div className="min-h-screen bg-[#F6F3EE] text-[#20252B] flex flex-col items-center justify-center px-6 text-center">
       <FoxLogo className="h-16 w-16 mb-5" />
-      <span className="text-xs font-bold tracking-[0.2em] text-amber-700 dark:text-[#E4AB52] mb-2">
+      <span className="text-xs font-bold tracking-[0.2em] text-[#A94D0E] mb-2">
         404
       </span>
-      <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-[#F6F5F2]">
-        Nie znaleziono tej strony
+      <h1 className="text-2xl sm:text-3xl font-extrabold text-[#20252B]">
+        {pl ? "Nie znaleziono tej strony" : "Page not found"}
       </h1>
-      <p className="mt-2 max-w-md text-sm text-slate-500 dark:text-[#A7B1C2]">
-        Adres mógł się zmienić. Wróć na stronę główną CalcuPDF, gdzie czeka pełen zestaw
-        generatorów A4 PDF, JPG i KSeF XML.
+      <p className="mt-2 max-w-md text-sm text-[#4E5866] leading-relaxed">
+        {pl
+          ? "Adres mógł się zmienić. Wróć na stronę główną CalcuPDF, gdzie czeka pełen zestaw generatorów A4 PDF, JPG i KSeF XML."
+          : "This URL may have moved. Return to CalcuPDF Home for browser-native A4 PDF, JPG, and KSeF XML generators."}
       </p>
-      <Link
-        href="/"
-        className="premium-cta mt-6 rounded-xl bg-slate-950 dark:bg-gradient-to-r dark:from-[#E9C37E] dark:to-[#C98930] px-5 py-2.5 text-sm font-bold text-white dark:text-[#090B0F] hover:bg-slate-800 dark:hover:brightness-105"
-      >
-        ← Wróć na stronę główną
-      </Link>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <Link
+          href={routes.home}
+          className="inline-flex min-h-[42px] items-center rounded-xl bg-[#20252B] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#323A44]"
+        >
+          {pl ? "← Wróć na stronę główną" : "← Back to Home"}
+        </Link>
+        <Link
+          href="/blog"
+          className="inline-flex min-h-[42px] items-center rounded-xl border border-[#20252B]/15 bg-white px-5 py-2.5 text-sm font-semibold text-[#20252B] transition-colors hover:border-[#E98636]"
+        >
+          {pl ? "Blog i poradniki" : "Blog & guides"}
+        </Link>
+      </div>
     </div>
   );
 }

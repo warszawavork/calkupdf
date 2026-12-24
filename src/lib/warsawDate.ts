@@ -3,7 +3,7 @@
  * Avoids UTC midnight drift from `new Date().toISOString().slice(0, 10)` so
  * Polish year boundaries (e.g. 2026-12-31 23:30 UTC = 2027-01-01 00:30 CET) are exact.
  *
- * NOTE: Use only for new document defaults / current-day checks — never mutate
+ * NOTE: Use only for new document defaults / current-day checks - never mutate
  * already saved user drafts or imported documents.
  */
 

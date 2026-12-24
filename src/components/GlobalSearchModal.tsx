@@ -111,8 +111,8 @@ const STATIC_ENTRIES: CommandEntry[] = [
     group: "generator",
     titlePl: "List Przewozowy CMR (4 kopie PDF)",
     titleEn: "CMR Consignment Note (4-copy PDF)",
-    subPl: "Pełne pola 1–24 zgodne z Konwencją Genewską + LDM",
-    subEn: "Full boxes 1–24, Geneva Convention + LDM",
+    subPl: "Pełne pola 1-24 zgodne z Konwencją Genewską + LDM",
+    subEn: "Full boxes 1-24, Geneva Convention + LDM",
     href: "/generator-cmr",
     keywords: "cmr transport list przewozowy tsl palety ldm",
   },
@@ -372,6 +372,9 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
   const [activeIdx, setActiveIdx] = useState(0);
   const [userEntries, setUserEntries] = useState<CommandEntry[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
+  const skipRestoreFocusRef = useRef(false);
   const pl = lang === "pl";
   const [signedIn, setSignedIn] = useState(false);
 
@@ -420,6 +423,14 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
 
   useEffect(() => {
     if (open) {
+      if (!wasOpenRef.current) {
+        previousFocusRef.current =
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+        skipRestoreFocusRef.current = false;
+      }
+      wasOpenRef.current = true;
       const t = window.setTimeout(() => {
         setUserEntries(buildDynamicUserEntries(lang));
         inputRef.current?.focus();
@@ -430,7 +441,19 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
         document.body.style.overflow = "";
       };
     }
+
     document.body.style.overflow = "";
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const target = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (!skipRestoreFocusRef.current && target && target.isConnected) {
+        window.requestAnimationFrame(() => {
+          if (target.isConnected) target.focus();
+        });
+      }
+      skipRestoreFocusRef.current = false;
+    }
     return () => {
       document.body.style.overflow = "";
     };
@@ -455,6 +478,7 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
   const grouped = useMemo(() => groupCommandEntries(results), [results]);
 
   const executeEntry = (entry: CommandEntry) => {
+    skipRestoreFocusRef.current = true;
     setOpen(false);
     setQuery("");
     setActiveIdx(0);

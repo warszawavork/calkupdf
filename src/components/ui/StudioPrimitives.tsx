@@ -5,12 +5,21 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 /**
- * CalcuPDF Studio — Reusable Editorial UI Primitives
+ * CalcuPDF Studio - Reusable Editorial UI Primitives
  * Palette: Warm Canvas (#F6F3EE), Graphite (#20252B), Fox Amber (#E98636 / #A94D0E text), Soft Sage (#DCE8E6).
  * Enforces WCAG AA contrast, zero-pill metadata discipline, and compositor-only subtle motion.
  */
 
-export type StudioButtonVariant = "primary" | "secondary" | "accent" | "ghost";
+export type StudioButtonVariant = "primary" | "secondary" | "accent" | "ghost" | "danger";
+
+export const STUDIO_INPUT_CLS =
+  "w-full rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-3.5 py-2.5 text-sm font-medium text-[#20252B] placeholder:text-[#626C7A] transition-colors focus:border-[#A94D0E] focus:bg-white focus:outline-none";
+
+export const STUDIO_LABEL_CLS =
+  "mb-1.5 block text-xs font-bold tracking-tight text-[#20252B]";
+
+export const STUDIO_FIELD_ERROR_CLS =
+  "mt-1 text-xs font-semibold text-[#9A2C22]";
 
 const BUTTON_VARIANTS: Record<StudioButtonVariant, string> = {
   primary:
@@ -20,6 +29,8 @@ const BUTTON_VARIANTS: Record<StudioButtonVariant, string> = {
   accent:
     "bg-[#E98636] text-[#20252B] hover:bg-[#DF7928] shadow-[0_12px_24px_-14px_rgba(233,134,54,0.6)]",
   ghost: "text-[#4E5866] hover:bg-[#EFEBE3] hover:text-[#20252B]",
+  danger:
+    "border border-[#9A2C22]/25 bg-[#FEF2F1] text-[#9A2C22] hover:bg-[#FDE2DF]",
 };
 
 export interface StudioButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -43,7 +54,7 @@ export function StudioButton({
   return (
     <button
       {...props}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-bold whitespace-nowrap shrink-0 transition-transform duration-150 ease-out hover:-translate-y-px cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${sizeCls} ${BUTTON_VARIANTS[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl font-bold whitespace-nowrap shrink-0 transition-transform duration-150 ease-out hover:-translate-y-px motion-reduce:hover:translate-y-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${sizeCls} ${BUTTON_VARIANTS[variant]} ${className}`}
     >
       {children}
     </button>

@@ -25,9 +25,9 @@ Ten dokument jest listą wdrożeniową dla właściciela projektu (NIE był uruc
 | `/api/pdf` | POST | Wycofany (`410 Gone`) | — | PDF generowany 100% lokalnie w przeglądarce |
 
 ### Kolejność wdrażania reguł WAF
-1. Utwórz reguły w trybie **Log / Simulate** na 48–72 godziny.
+1. Na planie **Enterprise** utwórz reguły w trybie **Log / Simulate** na 48-72 godziny; na planach **Free / Pro / Business** (gdzie akcja `Log` w Rate Limiting nie jest dostępna) zacznij od akcji `Block` z konserwatywnym progiem początkowym i monitoruj **Security Events** przez 48-72 godziny.
 2. Sprawdź w Cloudflare Security Events, czy ruch NAT/LTE oraz webhooki Telegram/Tally nie generują false-positive.
-3. Przełącz kolejno na `Block` (HTTP 429) z odpowiedzią JSON lub standardowym kodem 429.
+3. Po weryfikacji dostosuj docelowe progi dla akcji `Block` (HTTP 429).
 
 ---
 
@@ -59,10 +59,10 @@ W bieżącym kontenerze:
 - **Java** nie jest zainstalowana → Firestore Emulator nie uruchomił się.
 - **`workerd-linux-64`** (Miniflare) zatrzymuje się błędem CPU `signal #4: Illegal instruction`.
 
-Uruchom te dwa zestawy w CI (GitHub Actions ubuntu-latest z Java 17+) lub lokalnie przed produkcyjnym deployem:
+Uruchom te dwa zestawy w CI (GitHub Actions ubuntu-latest z Java 21+) lub lokalnie przed produkcyjnym deployem:
 
 ```bash
-# P0-03 — Firestore Security Rules (wymaga Java 17+ oraz firebase-tools)
+# P0-03 - Firestore Security Rules (wymaga Java 21+ oraz firebase-tools)
 npx firebase emulators:exec --only firestore --project calcupdf-rules-test "node scripts/test-firestore-rules.mjs"
 
 # P0-05 — Durable Object Idempotency (wymaga kompatybilnego CPU dla workerd)

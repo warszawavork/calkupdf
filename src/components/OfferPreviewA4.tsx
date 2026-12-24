@@ -371,7 +371,7 @@ export const OfferPreviewA4 = memo(
                       marginBottom: "10px",
                     }}
                   >
-                    {data.clientName || "—"}
+                    {data.clientName || "-"}
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "11px" }}>
                     {data.clientNip && data.clientNip.trim() !== "" && (
@@ -382,15 +382,15 @@ export const OfferPreviewA4 = memo(
                     )}
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
                       <span style={{ color: "#64748B" }}>Telefon kontaktowy:</span>
-                      <strong style={{ color: "#0F172A" }}>{data.clientPhone || "—"}</strong>
+                      <strong style={{ color: "#0F172A" }}>{data.clientPhone || "-"}</strong>
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
                       <span style={{ color: "#64748B" }}>Adres e-mail:</span>
-                      <strong style={{ color: "#0F172A" }}>{data.clientEmail || "—"}</strong>
+                      <strong style={{ color: "#0F172A" }}>{data.clientEmail || "-"}</strong>
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
                       <span style={{ color: "#64748B" }}>Lokalizacja:</span>
-                      <strong style={{ color: "#0F172A" }}>{data.clientLocation || "—"}</strong>
+                      <strong style={{ color: "#0F172A" }}>{data.clientLocation || "-"}</strong>
                     </div>
                   </div>
                 </div>
@@ -425,7 +425,7 @@ export const OfferPreviewA4 = memo(
                       marginBottom: "10px",
                     }}
                   >
-                    {data.paramsHighlight || "—"}
+                    {data.paramsHighlight || "-"}
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "11px" }}>
                     {data.params.map((p) => (
@@ -555,7 +555,7 @@ export const OfferPreviewA4 = memo(
                         fontSize: "11px",
                       }}
                     >
-                      Brak pozycji w ofercie — dodaj co najmniej jedną pozycję w edytorze.
+                      Brak pozycji w ofercie - dodaj co najmniej jedną pozycję w edytorze.
                     </td>
                   </tr>
                 ) : (
@@ -818,7 +818,7 @@ export const OfferPreviewA4 = memo(
                     fontStyle: "italic",
                   }}
                 >
-                  Informacja handlowa / kalkulacja wstępna (art. 71 KC) — niniejszy dokument nie stanowi oferty w rozumieniu art. 66 § 1 Kodeksu cywilnego.
+                  Informacja handlowa / kalkulacja wstępna (art. 71 KC) - niniejszy dokument nie stanowi oferty w rozumieniu art. 66 § 1 Kodeksu cywilnego.
                 </div>
               )}
             </div>

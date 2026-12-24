@@ -9,7 +9,7 @@ const ALLOWED_METHODS = ["GET", "HEAD"] as const;
 
 /**
  * Lightweight readiness probe.
- * Exposes minimal status only — never leaks internal env flags or cache counts.
+ * Exposes minimal status only - never leaks internal env flags or cache counts.
  */
 export async function GET() {
   const requestId = createRequestId();

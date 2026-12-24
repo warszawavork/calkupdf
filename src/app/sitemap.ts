@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/siteConfig";
 import { POLISH_DOC_TEMPLATES } from "@/data/polishDocuments";
 import { BLOG_ARTICLES } from "@/data/blogArticles";
 
-const LAST_MODIFIED = new Date("2026-12-21T00:00:00Z");
+const LAST_MODIFIED = new Date("2026-12-24T00:00:00Z");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = SITE_URL;
@@ -19,6 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         languages: {
           pl: baseUrl,
           en: `${baseUrl}/en`,
+          "x-default": `${baseUrl}/en`,
         },
       },
     },
@@ -31,6 +32,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         languages: {
           pl: baseUrl,
           en: `${baseUrl}/en`,
+          "x-default": `${baseUrl}/en`,
         },
       },
     },
@@ -57,12 +59,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.95,
-    },
-    {
-      url: `${baseUrl}/ustawienia-firmy`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.75,
     },
     {
       url: `${baseUrl}/kalkulator-plytek`,
@@ -159,36 +155,78 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.4,
+      alternates: {
+        languages: {
+          pl: `${baseUrl}/polityka-prywatnosci`,
+          en: `${baseUrl}/en/privacy`,
+          "x-default": `${baseUrl}/en/privacy`,
+        },
+      },
     },
     {
       url: `${baseUrl}/en/privacy`,
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.4,
+      alternates: {
+        languages: {
+          pl: `${baseUrl}/polityka-prywatnosci`,
+          en: `${baseUrl}/en/privacy`,
+          "x-default": `${baseUrl}/en/privacy`,
+        },
+      },
     },
     {
       url: `${baseUrl}/regulamin`,
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.4,
+      alternates: {
+        languages: {
+          pl: `${baseUrl}/regulamin`,
+          en: `${baseUrl}/en/terms`,
+          "x-default": `${baseUrl}/en/terms`,
+        },
+      },
     },
     {
       url: `${baseUrl}/en/terms`,
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.4,
+      alternates: {
+        languages: {
+          pl: `${baseUrl}/regulamin`,
+          en: `${baseUrl}/en/terms`,
+          "x-default": `${baseUrl}/en/terms`,
+        },
+      },
     },
     {
       url: `${baseUrl}/kontakt`,
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.5,
+      alternates: {
+        languages: {
+          pl: `${baseUrl}/kontakt`,
+          en: `${baseUrl}/en/contact`,
+          "x-default": `${baseUrl}/en/contact`,
+        },
+      },
     },
     {
       url: `${baseUrl}/en/contact`,
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.5,
+      alternates: {
+        languages: {
+          pl: `${baseUrl}/kontakt`,
+          en: `${baseUrl}/en/contact`,
+          "x-default": `${baseUrl}/en/contact`,
+        },
+      },
     },
   ];
 }

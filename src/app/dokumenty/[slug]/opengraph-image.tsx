@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getPolishDocTemplate } from "@/data/polishDocuments";
 
-export const alt = "Wzór dokumentu A4 — CalcuPDF";
+export const alt = "Wzór dokumentu A4 - CalcuPDF";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

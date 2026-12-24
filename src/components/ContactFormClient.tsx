@@ -1,9 +1,15 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
-import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
+import { Lang } from "@/lib/i18n";
+import { useSiteLang } from "@/lib/useSiteLang";
+import {
+  type ContactFieldErrors,
+  getLocalizedRouteSet,
+  validateContactFormInput,
+} from "@/lib/localeRouting";
 
 const TOPICS = [
   { id: "editorial", labelPl: "Poprawka merytoryczna / Blog", labelEn: "Editorial correction / Blog" },
@@ -14,37 +20,39 @@ const TOPICS = [
   { id: "other", labelPl: "Inny temat", labelEn: "Other topic" },
 ];
 
-export function ContactFormClient() {
-  const [lang, setLang] = useState<Lang>("pl");
+export function ContactFormClient({ initialLang = "pl" }: { initialLang?: Lang }) {
+  const lang = useSiteLang(initialLang);
+  const routes = getLocalizedRouteSet(lang);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [topic, setTopic] = useState("editorial");
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
   const [busy, setBusy] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-
-  useEffect(() => {
-    const sync = () => {
-      try {
-        const s = localStorage.getItem(LANG_STORAGE_KEY);
-        if (s === "en" || s === "pl") setLang(s);
-      } catch {
-        /* ignore */
-      }
-    };
-    sync();
-    window.addEventListener("calcupdf-lang-change", sync);
-    return () => window.removeEventListener("calcupdf-lang-change", sync);
-  }, []);
 
   const pl = lang === "pl";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setError(null);
     setSuccess(null);
+
+    const validation = validateContactFormInput({ name, email, message }, lang);
+    if (!validation.isValid) {
+      setFieldErrors(validation.fieldErrors);
+      setError(
+        pl
+          ? "Sprawdź oznaczone pola formularza i uzupełnij brakujące dane."
+          : "Please check the highlighted form fields before sending."
+      );
+      return;
+    }
+
+    setFieldErrors({});
     setBusy(true);
     try {
       const res = await fetch("/api/contact", {
@@ -62,7 +70,7 @@ export function ContactFormClient() {
         setSuccess(
           json.delivered
             ? pl
-              ? "Dziękujemy! Twoja wiadomość została wysłana do redakcji CalcuPDF."
+              ? "Dziękujemy! Twoja wiadomość została wysłana do zespołu CalcuPDF."
               : "Thank you! Your message has been delivered to the CalcuPDF team."
             : json.note ||
                 (pl
@@ -86,14 +94,15 @@ export function ContactFormClient() {
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#10141B] p-5 sm:p-6 space-y-4"
+      className="rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-5 sm:p-6 space-y-4"
     >
       <div>
-        <h2 className="text-base font-bold text-slate-950 dark:text-[#F4F5F7]">
+        <h2 className="text-base font-extrabold text-[#20252B]">
           {pl ? "Formularz kontaktowy" : "Contact form"}
         </h2>
-        <p className="mt-0.5 text-xs text-slate-500 dark:text-[#9CA6B8]">
+        <p className="mt-0.5 text-xs text-[#4E5866]">
           {pl
             ? "Zgłoś sugestię, błąd w kalkulatorze lub temat nowego poradnika na blogu."
             : "Report an issue, suggest a template, or propose a new guide topic."}
@@ -115,7 +124,7 @@ export function ContactFormClient() {
         <div className="space-y-1">
           <label
             htmlFor="contact-name"
-            className="text-xs font-semibold text-slate-800 dark:text-[#D1D7E2]"
+            className="text-xs font-bold text-[#20252B]"
           >
             {pl ? "Imię lub firma" : "Name or company"}
           </label>
@@ -126,16 +135,32 @@ export function ContactFormClient() {
             minLength={2}
             maxLength={80}
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Jan Kowalski"
-            className="min-h-[42px] w-full rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3.5 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#6F7B8E]"
+            aria-invalid={Boolean(fieldErrors.name)}
+            aria-describedby={fieldErrors.name ? "contact-name-error" : undefined}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (fieldErrors.name) {
+                setFieldErrors((prev) => ({ ...prev, name: undefined }));
+              }
+            }}
+            placeholder={pl ? "Jan Kowalski" : "Alex Morgan"}
+            className={`min-h-[42px] w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-[#20252B] placeholder:text-[#7B8491] focus:outline-none focus:ring-2 ${
+              fieldErrors.name
+                ? "border-rose-500 focus:border-rose-600 focus:ring-rose-200"
+                : "border-[#20252B]/14 focus:border-[#E98636] focus:ring-[#E98636]/20"
+            }`}
           />
+          {fieldErrors.name && (
+            <p id="contact-name-error" className="text-[11px] font-semibold text-rose-700">
+              {fieldErrors.name}
+            </p>
+          )}
         </div>
 
         <div className="space-y-1">
           <label
             htmlFor="contact-email"
-            className="text-xs font-semibold text-slate-800 dark:text-[#D1D7E2]"
+            className="text-xs font-bold text-[#20252B]"
           >
             {pl ? "Adres e-mail" : "Email address"}
           </label>
@@ -145,17 +170,33 @@ export function ContactFormClient() {
             required
             maxLength={160}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="jan@firma.pl"
-            className="min-h-[42px] w-full rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3.5 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#6F7B8E]"
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? "contact-email-error" : undefined}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (fieldErrors.email) {
+                setFieldErrors((prev) => ({ ...prev, email: undefined }));
+              }
+            }}
+            placeholder={pl ? "jan@firma.pl" : "alex@company.com"}
+            className={`min-h-[42px] w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-[#20252B] placeholder:text-[#7B8491] focus:outline-none focus:ring-2 ${
+              fieldErrors.email
+                ? "border-rose-500 focus:border-rose-600 focus:ring-rose-200"
+                : "border-[#20252B]/14 focus:border-[#E98636] focus:ring-[#E98636]/20"
+            }`}
           />
+          {fieldErrors.email && (
+            <p id="contact-email-error" className="text-[11px] font-semibold text-rose-700">
+              {fieldErrors.email}
+            </p>
+          )}
         </div>
       </div>
 
       <div className="space-y-1">
         <label
           htmlFor="contact-topic"
-          className="text-xs font-semibold text-slate-800 dark:text-[#D1D7E2]"
+          className="text-xs font-bold text-[#20252B]"
         >
           {pl ? "Temat wiadomości" : "Topic"}
         </label>
@@ -163,7 +204,7 @@ export function ContactFormClient() {
           id="contact-topic"
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
-          className="min-h-[42px] w-full rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3.5 py-2 text-sm text-slate-900 dark:text-[#F4F5F7]"
+          className="min-h-[42px] w-full rounded-xl border border-[#20252B]/14 bg-white px-3.5 py-2 text-sm font-medium text-[#20252B] focus:border-[#E98636] focus:outline-none focus:ring-2 focus:ring-[#E98636]/20 cursor-pointer"
         >
           {TOPICS.map((t) => (
             <option key={t.id} value={t.id}>
@@ -177,11 +218,11 @@ export function ContactFormClient() {
         <div className="flex items-center justify-between gap-2">
           <label
             htmlFor="contact-message"
-            className="text-xs font-semibold text-slate-800 dark:text-[#D1D7E2]"
+            className="text-xs font-bold text-[#20252B]"
           >
             {pl ? "Treść wiadomości" : "Message"}
           </label>
-          <span className="text-[11px] font-mono tabular-nums text-slate-400 dark:text-[#7E899B]">
+          <span className="text-[11px] font-mono tabular-nums text-[#626C7A]">
             {message.length} / 3000
           </span>
         </div>
@@ -192,26 +233,49 @@ export function ContactFormClient() {
           maxLength={3000}
           rows={4}
           value={message}
-          onChange={(e) => setMessage(e.target.value)}
+          aria-invalid={Boolean(fieldErrors.message)}
+          aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
+          onChange={(e) => {
+            setMessage(e.target.value);
+            if (fieldErrors.message) {
+              setFieldErrors((prev) => ({ ...prev, message: undefined }));
+            }
+          }}
           placeholder={
             pl
-              ? "Opisz krótko sprawę (nie wpisuj wrażliwych danych osobowych ani numerów PESEL)."
-              : "Briefly describe your request (do not include sensitive personal data)."
+              ? "Opisz krótko sprawę (min. 15 znaków - nie wpisuj wrażliwych danych osobowych ani numerów PESEL)."
+              : "Briefly describe your request (at least 15 characters - do not include sensitive personal data)."
           }
-          className="w-full rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] px-3.5 py-2.5 text-sm text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#6F7B8E]"
+          className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[#20252B] placeholder:text-[#7B8491] focus:outline-none focus:ring-2 ${
+            fieldErrors.message
+              ? "border-rose-500 focus:border-rose-600 focus:ring-rose-200"
+              : "border-[#20252B]/14 focus:border-[#E98636] focus:ring-[#E98636]/20"
+          }`}
         />
+        {fieldErrors.message && (
+          <p id="contact-message-error" className="text-[11px] font-semibold text-rose-700">
+            {fieldErrors.message}
+          </p>
+        )}
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs font-medium text-rose-800 dark:text-rose-200">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-800"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
       {success && (
-        <div className="flex items-start gap-2 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 p-3 text-xs font-medium text-emerald-900 dark:text-emerald-200">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-start gap-2 rounded-xl border border-[#1F4E4A]/25 bg-[#DCE8E6]/60 p-3 text-xs font-semibold text-[#1F4E4A]"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{success}</span>
         </div>
       )}
@@ -219,12 +283,12 @@ export function ContactFormClient() {
       <button
         type="submit"
         disabled={busy}
-        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-slate-950 dark:bg-gradient-to-r dark:from-[#E5BC74] dark:to-[#C8882F] px-6 py-2.5 text-xs font-bold text-white dark:text-[#0B0E14] transition-colors hover:bg-slate-800 dark:hover:brightness-105 disabled:opacity-50 cursor-pointer"
+        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#20252B] px-6 py-2.5 text-xs font-extrabold text-white transition-colors hover:bg-[#2E353E] disabled:opacity-50 cursor-pointer"
       >
         {busy ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         ) : (
-          <Send className="h-4 w-4 text-amber-400 dark:text-[#0B0E14]" />
+          <Send className="h-4 w-4 text-[#E98636]" aria-hidden="true" />
         )}
         <span>
           {busy
@@ -237,15 +301,15 @@ export function ContactFormClient() {
         </span>
       </button>
 
-      <p className="text-[11px] leading-relaxed text-slate-500">
+      <p className="text-[11px] leading-relaxed text-[#626C7A]">
         {pl ? (
           <>
             Dane z formularza (imię/firma, e-mail, treść wiadomości) przetwarzamy wyłącznie w celu
             udzielenia odpowiedzi oraz obsługi zgłoszeń RODO/DSA (art. 6 ust. 1 lit. b i f RODO).
             Szczegóły w{" "}
             <Link
-              href="/polityka-prywatnosci"
-              className="font-semibold text-slate-800 underline underline-offset-2 hover:text-amber-700"
+              href={routes.privacy}
+              className="font-bold text-[#20252B] underline underline-offset-2 hover:text-[#A94D0E]"
             >
               Polityce Prywatności
             </Link>
@@ -256,8 +320,8 @@ export function ContactFormClient() {
             We process form details (name, email, message) solely to answer your inquiry and handle
             GDPR/DSA requests (Art. 6(1)(b)/(f) GDPR). See our{" "}
             <Link
-              href="/en/privacy"
-              className="font-semibold text-slate-800 underline underline-offset-2 hover:text-amber-700"
+              href={routes.privacy}
+              className="font-bold text-[#20252B] underline underline-offset-2 hover:text-[#A94D0E]"
             >
               Privacy Policy
             </Link>

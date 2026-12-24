@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Check, Link2, List } from "lucide-react";
+import { useSiteLang } from "@/lib/useSiteLang";
 
 interface TocItem {
   id: string;
@@ -12,9 +13,11 @@ interface TocItem {
  * Enhances blog articles with:
  * - Discreet top reading progress hairline
  * - Auto-generated jump navigation (Table of Contents) with active heading tracking
- * - One-click copy-link button
+ * - One-click copy-link button with PL/EN labels
  */
 export function BlogArticleEnhancements() {
+  const lang = useSiteLang();
+  const pl = lang === "pl";
   const [progress, setProgress] = useState(0);
   const [toc, setToc] = useState<TocItem[]>([]);
   const [activeId, setActiveId] = useState<string>("");
@@ -22,7 +25,7 @@ export function BlogArticleEnhancements() {
 
   useEffect(() => {
     const headings = Array.from(
-      document.querySelectorAll<HTMLHeadingElement>("article h2")
+      document.querySelectorAll<HTMLHeadingElement>("article h2[data-toc-section='true'], article .prose-sections h2")
     );
     const items: TocItem[] = headings.map((h, idx) => {
       if (!h.id) {
@@ -82,7 +85,7 @@ export function BlogArticleEnhancements() {
         className="fixed inset-x-0 top-0 z-50 h-[3px] bg-transparent pointer-events-none"
       >
         <div
-          className="h-full bg-amber-600 dark:bg-[#E4AB52] transition-[width] duration-150 ease-out"
+          className="h-full bg-[#E98636] transition-[width] duration-150 ease-out motion-reduce:transition-none"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -90,28 +93,28 @@ export function BlogArticleEnhancements() {
       {/* Compact inline TOC + Copy Link bar */}
       {toc.length > 0 && (
         <nav
-          aria-label="Spis treści artykułu"
-          className="mb-6 rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] px-5 py-4"
+          aria-label={pl ? "Spis treści artykułu" : "Article table of contents"}
+          className="mb-6 rounded-2xl border border-[#20252B]/10 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(32,37,43,0.03)]"
         >
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-[#F4F5F7]">
-              <List className="h-3.5 w-3.5 text-amber-700 dark:text-[#E4AB52]" />
-              W tym poradniku
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#20252B]">
+              <List className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
+              {pl ? "W tym poradniku" : "In this guide"}
             </span>
             <button
               type="button"
               onClick={copyLink}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-[#C5CCD8] hover:border-amber-400 dark:hover:border-[#E4AB52]/60 hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer"
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#20252B]/12 bg-[#FAF8F4] px-2.5 py-1 text-[11px] font-bold text-[#20252B] hover:border-[#E98636] hover:bg-[#FDF1E5] transition-colors cursor-pointer"
             >
               {copied ? (
                 <>
-                  <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                  Skopiowano link
+                  <Check className="h-3 w-3 text-[#1F4E4A]" aria-hidden="true" />
+                  <span>{pl ? "Skopiowano link" : "Link copied"}</span>
                 </>
               ) : (
                 <>
-                  <Link2 className="h-3 w-3" />
-                  Kopiuj link
+                  <Link2 className="h-3 w-3 text-[#A94D0E]" aria-hidden="true" />
+                  <span>{pl ? "Kopiuj link" : "Copy link"}</span>
                 </>
               )}
             </button>
@@ -121,10 +124,10 @@ export function BlogArticleEnhancements() {
               <li key={item.id}>
                 <a
                   href={`#${item.id}`}
-                  className={`transition-colors hover:text-amber-800 dark:hover:text-[#F5DCAB] ${
+                  className={`transition-colors hover:text-[#A94D0E] ${
                     activeId === item.id
-                      ? "font-bold text-amber-800 dark:text-[#E4AB52] underline underline-offset-4"
-                      : "text-slate-600 dark:text-[#9CA6B8]"
+                      ? "font-extrabold text-[#A94D0E] underline underline-offset-4"
+                      : "text-[#4E5866]"
                   }`}
                 >
                   {item.text}

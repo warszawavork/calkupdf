@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -20,9 +20,11 @@ import {
   getBlogArticleCover,
   getCategoryMeta,
 } from "@/data/blogArticles";
-import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
+import { Lang } from "@/lib/i18n";
+import { useSiteLang } from "@/lib/useSiteLang";
+import { getLocalizedRouteSet } from "@/lib/localeRouting";
 
-function formatPolishDate(iso: string, lang: Lang): string {
+function formatArticleDate(iso: string, lang: Lang): string {
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return iso;
   const dt = new Date(Date.UTC(y, m - 1, d));
@@ -34,28 +36,10 @@ function formatPolishDate(iso: string, lang: Lang): string {
 }
 
 export function BlogIndexView() {
-  const [lang, setLang] = useState<Lang>("pl");
+  const lang = useSiteLang();
+  const routes = getLocalizedRouteSet(lang);
   const [activeCategory, setActiveCategory] = useState<BlogCategory | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
-
-  useEffect(() => {
-    const sync = () => {
-      try {
-        const saved = localStorage.getItem(LANG_STORAGE_KEY);
-        if (saved === "en" || saved === "pl") setLang(saved);
-      } catch {
-        /* ignore */
-      }
-    };
-    const t = window.setTimeout(sync, 0);
-    window.addEventListener("calcupdf-lang-change", sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.clearTimeout(t);
-      window.removeEventListener("calcupdf-lang-change", sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
 
   const pl = lang === "pl";
   const q = searchQuery.trim().toLowerCase();
@@ -77,47 +61,49 @@ export function BlogIndexView() {
   const gridArticles = showHero ? filtered.slice(1) : filtered;
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-10 sm:px-8 sm:py-14">
-      {/* Editorial Header */}
-      <div className="rounded-3xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#10141B] p-6 sm:p-10 card-3d">
+    <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-8 sm:py-12 space-y-8">
+      {/* Studio Editorial Header */}
+      <header className="rounded-3xl border border-[#20252B]/10 bg-white p-6 sm:p-10 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.12)]">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
-            <p className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-700 dark:text-[#E4AB52]">
-              <BookOpen className="h-3.5 w-3.5" />
-              {pl
-                ? "Blog · Poradniki i Aktualizacje 2026"
-                : "Blog · 2026 Guides & Updates"}
+            <p className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {pl
+                  ? "Blog · Poradniki i Aktualizacje 2026"
+                  : "Blog · 2026 Practical Guides"}
+              </span>
             </p>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2] leading-[1.1]">
+            <h1 className="text-balance text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-[#20252B] leading-[1.12]">
               {pl
                 ? "Praktyczna baza wiedzy o dokumentach A4, podatkach i wycenach"
                 : "Practical Guides on A4 Documents, Taxes & Business Pricing"}
             </h1>
-            <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+            <p className="mt-3 text-sm sm:text-base text-[#4E5866] leading-relaxed">
               {pl
-                ? "Rzetelne poradniki, zestawienia prawne i przykłady obliczeń opracowane przez zespół CalcuPDF — od faktur VAT i KSeF FA(3), przez międzynarodowy list CMR, po kalkulacje materiałów i stawek B2B."
-                : "Original guides, checklists, and worked examples prepared by the CalcuPDF editorial team — covering Polish VAT & KSeF FA(3), CMR freight notes, material waste factors, and B2B pricing."}
+                ? "Opracowania, checklisty i przykłady obliczeń CalcuPDF - od faktur VAT i KSeF FA(3), przez międzynarodowy list CMR, po kalkulacje materiałów i stawek B2B."
+                : "Original reference guides, checklists, and worked examples by CalcuPDF - covering Polish VAT & KSeF FA(3), CMR freight notes, material waste factors, and B2B pricing."}
             </p>
           </div>
 
-          <div className="shrink-0 text-xs text-slate-500 dark:text-[#9CA6B8] space-y-1">
-            <div className="font-bold text-slate-900 dark:text-[#F4F5F7] tabular-nums">
+          <div className="shrink-0 space-y-1 border-t border-[#20252B]/10 pt-3 lg:border-t-0 lg:border-l lg:pl-6 lg:pt-0 text-xs text-[#626C7A]">
+            <div className="font-extrabold text-[#20252B] tabular-nums">
               {pl
                 ? `${BLOG_ARTICLES.length} opracowanych poradników`
-                : `${BLOG_ARTICLES.length} detailed guides`}
+                : `${BLOG_ARTICLES.length} practical guides`}
             </div>
             <div>
               {pl
-                ? "Stan prawny: 2026 · Aktualizacje na bieżąco"
-                : "Legal baseline: 2026 · Regularly updated"}
+                ? "Stan prawny: 2026 · Materiały edukacyjne"
+                : "2026 reference baseline · Educational guides"}
             </div>
           </div>
         </div>
 
         {/* Clean Category Filter + Search Row */}
-        <div className="mt-7 flex flex-col gap-4 border-t border-slate-100 dark:border-white/[0.08] pt-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mt-7 flex flex-col gap-4 border-t border-[#20252B]/10 pt-5 xl:flex-row xl:items-center xl:justify-between">
           <div
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-wrap items-center gap-1.5"
             role="tablist"
             aria-label={pl ? "Filtr kategorii" : "Category filter"}
           >
@@ -126,10 +112,10 @@ export function BlogIndexView() {
               role="tab"
               aria-selected={activeCategory === "all"}
               onClick={() => setActiveCategory("all")}
-              className={`min-h-[36px] rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[40px] rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                 activeCategory === "all"
-                  ? "border-slate-950 bg-slate-950 text-white dark:border-[#E4AB52] dark:bg-[#E4AB52] dark:text-slate-950"
-                  : "border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-[#141923] text-slate-700 dark:text-[#C5CCD8] hover:border-slate-400 dark:hover:border-white/25"
+                  ? "bg-[#20252B] text-white"
+                  : "border border-[#20252B]/12 bg-[#FAF8F4] text-[#4E5866] hover:border-[#E98636] hover:text-[#20252B]"
               }`}
             >
               {pl ? `Wszystkie (${BLOG_ARTICLES.length})` : `All (${BLOG_ARTICLES.length})`}
@@ -145,10 +131,10 @@ export function BlogIndexView() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`min-h-[36px] rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`min-h-[40px] rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? "border-slate-950 bg-slate-950 text-white dark:border-[#E4AB52] dark:bg-[#E4AB52] dark:text-slate-950"
-                      : "border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] text-slate-700 dark:text-[#C5CCD8] hover:border-slate-400 dark:hover:border-white/25 hover:bg-slate-50"
+                      ? "bg-[#20252B] text-white"
+                      : "border border-[#20252B]/12 bg-white text-[#4E5866] hover:border-[#E98636] hover:bg-[#FAF8F4] hover:text-[#20252B]"
                   }`}
                 >
                   {pl ? cat.labelPl : cat.labelEn} ({count})
@@ -157,8 +143,11 @@ export function BlogIndexView() {
             })}
           </div>
 
-          <div className="relative w-full lg:w-72 shrink-0">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <div className="relative w-full xl:w-72 shrink-0">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#626C7A]"
+              aria-hidden="true"
+            />
             <input
               type="search"
               value={searchQuery}
@@ -169,48 +158,53 @@ export function BlogIndexView() {
                   : "Search guides (e.g. KSeF, CMR, margin)…"
               }
               aria-label={pl ? "Szukaj na blogu" : "Search blog articles"}
-              className="min-h-[40px] w-full rounded-xl border border-slate-200 dark:border-white/12 bg-slate-50/70 dark:bg-[#141923] pl-9 pr-8 text-xs text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#7E899B] focus:border-amber-400 focus:bg-white dark:focus:bg-[#181E2A]"
+              className="min-h-[42px] w-full rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] pl-9 pr-9 text-xs font-medium text-[#20252B] placeholder:text-[#7B8491] focus:border-[#E98636] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E98636]/20"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
                 aria-label={pl ? "Wyczyść wyszukiwanie" : "Clear search"}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-[#4E5866] hover:bg-[#EFEBE3] hover:text-[#20252B] cursor-pointer"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
         </div>
-      </div>
+      </header>
 
       {/* Featured Editorial Lead Story */}
       {heroArticle && (() => {
         const heroMeta = getCategoryMeta(heroArticle.category);
         const heroCover = getBlogArticleCover(heroArticle.slug, heroArticle.category);
+        const takeaways =
+          !pl && heroArticle.keyTakeawaysEn && heroArticle.keyTakeawaysEn.length > 0
+            ? heroArticle.keyTakeawaysEn
+            : heroArticle.keyTakeaways;
+
         return (
           <Link
             href={`/blog/${heroArticle.slug}`}
-            className="group mt-8 grid grid-cols-1 overflow-hidden rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#10141B] shadow-[0_18px_45px_-30px_rgba(15,23,42,0.22)] transition-all duration-300 hover:border-amber-400/80 dark:hover:border-[#DFA44C]/55 lg:grid-cols-12"
+            className="group grid grid-cols-1 overflow-hidden rounded-3xl border border-[#20252B]/10 bg-white shadow-[0_14px_34px_-24px_rgba(32,37,43,0.16)] transition-all duration-200 hover:border-[#E98636] motion-reduce:transition-none lg:grid-cols-12"
           >
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900 lg:col-span-6 lg:aspect-auto lg:min-h-[340px]">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#20252B] lg:col-span-6 lg:aspect-auto lg:min-h-[340px]">
               <Image
                 src={heroCover.src}
                 alt={pl ? heroCover.altPl : heroCover.altEn}
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+                className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-950/10 to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#20252B]/70 via-[#20252B]/10 to-transparent"
               />
-              <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.14em] text-amber-200">
+              <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.12em] text-[#FAD6B3]">
                 <span>{pl ? "Temat numeru · Wyróżniony" : "Featured Lead Guide"}</span>
-                <span className="inline-flex items-center gap-1 text-white/90 tabular-nums">
-                  <Clock className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-1 text-white/95 tabular-nums">
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                   {heroArticle.readMinutes} min
                 </span>
               </div>
@@ -218,29 +212,32 @@ export function BlogIndexView() {
 
             <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-6">
               <div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                  <span className={`font-bold ${heroMeta.accentText} dark:text-[#E4AB52]`}>
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                  <span className={`font-bold ${heroMeta.accentText}`}>
                     {pl ? heroMeta.labelPl : heroMeta.labelEn}
                   </span>
-                  <span aria-hidden="true" className="text-slate-300 dark:text-white/20">·</span>
-                  <span className="inline-flex items-center gap-1 text-slate-500 dark:text-[#9CA6B8] tabular-nums">
-                    <Calendar className="h-3.5 w-3.5" />
-                    {formatPolishDate(heroArticle.updatedAt, lang)}
+                  <span aria-hidden="true" className="text-[#20252B]/25">·</span>
+                  <span className="inline-flex items-center gap-1 text-[#626C7A] tabular-nums">
+                    <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                    {formatArticleDate(heroArticle.updatedAt, lang)}
                   </span>
                 </div>
 
-                <h2 className="mt-3 text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2] leading-[1.18] group-hover:text-amber-800 dark:group-hover:text-[#F5DCAB] transition-colors">
+                <h2 className="mt-3 text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#20252B] leading-[1.18] group-hover:text-[#A94D0E] transition-colors">
                   {pl ? heroArticle.titlePl : heroArticle.titleEn}
                 </h2>
-                <p className="mt-3 text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+                <p className="mt-3 text-sm text-[#4E5866] leading-relaxed">
                   {pl ? heroArticle.excerptPl : heroArticle.excerptEn}
                 </p>
 
-                {heroArticle.keyTakeaways.length > 0 && (
-                  <ul className="mt-5 space-y-1.5 border-t border-slate-100 dark:border-white/[0.08] pt-4 text-xs text-slate-700 dark:text-[#C5CCD8]">
-                    {heroArticle.keyTakeaways.slice(0, 2).map((point) => (
+                {takeaways.length > 0 && (
+                  <ul className="mt-5 space-y-1.5 border-t border-[#20252B]/8 pt-4 text-xs text-[#4E5866]">
+                    {takeaways.slice(0, 2).map((point) => (
                       <li key={point} className="flex items-start gap-2">
-                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-[#E4AB52]" />
+                        <CheckCircle2
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A94D0E]"
+                          aria-hidden="true"
+                        />
                         <span className="line-clamp-2">{point}</span>
                       </li>
                     ))}
@@ -248,13 +245,16 @@ export function BlogIndexView() {
                 )}
               </div>
 
-              <div className="mt-6 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.08] pt-4">
-                <span className="text-xs font-semibold text-slate-500 dark:text-[#9CA6B8]">
-                  {heroArticle.author}
+              <div className="mt-6 flex items-center justify-between border-t border-[#20252B]/8 pt-4">
+                <span className="text-xs font-semibold text-[#626C7A]">
+                  {pl ? heroArticle.author : "CalcuPDF Editorial"}
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-950 dark:text-[#F5DCAB] group-hover:text-amber-800">
-                  {pl ? "Przeczytaj cały poradnik" : "Read full guide"}
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#20252B] group-hover:text-[#A94D0E]">
+                  <span>{pl ? "Przeczytaj cały poradnik" : "Read full guide"}</span>
+                  <ArrowRight
+                    className="h-4 w-4 text-[#A94D0E] transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+                    aria-hidden="true"
+                  />
                 </span>
               </div>
             </div>
@@ -264,7 +264,7 @@ export function BlogIndexView() {
 
       {/* Articles Visual Grid */}
       {gridArticles.length > 0 ? (
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {gridArticles.map((article) => {
             const meta = getCategoryMeta(article.category);
             const cover = getBlogArticleCover(article.slug, article.category);
@@ -272,26 +272,24 @@ export function BlogIndexView() {
               <Link
                 key={article.slug}
                 href={`/blog/${article.slug}`}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#10141B] transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-400/80 dark:hover:border-[#DFA44C]/55 hover:shadow-[0_16px_34px_-22px_rgba(15,23,42,0.22)]"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-[#20252B]/10 bg-white shadow-[0_1px_2px_rgba(32,37,43,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636] hover:shadow-[0_14px_28px_-18px_rgba(32,37,43,0.18)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#20252B]">
                   <Image
                     src={cover.src}
                     alt={pl ? cover.altPl : cover.altEn}
                     fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#20252B]/65 via-transparent to-transparent"
                   />
                   <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between text-[11px] font-bold text-white/95">
-                    <span className="truncate drop-shadow-sm">
-                      {pl ? meta.labelPl : meta.labelEn}
-                    </span>
-                    <span className="inline-flex items-center gap-1 shrink-0 tabular-nums text-amber-200 drop-shadow-sm">
-                      <Clock className="h-3 w-3" />
+                    <span className="truncate">{pl ? meta.labelPl : meta.labelEn}</span>
+                    <span className="inline-flex items-center gap-1 shrink-0 tabular-nums text-[#FAD6B3]">
+                      <Clock className="h-3 w-3" aria-hidden="true" />
                       {article.readMinutes} min
                     </span>
                   </div>
@@ -299,22 +297,25 @@ export function BlogIndexView() {
 
                 <div className="flex flex-1 flex-col justify-between p-5">
                   <div>
-                    <h2 className="text-[17px] font-extrabold tracking-tight text-slate-950 dark:text-[#F4F5F7] leading-snug group-hover:text-amber-800 dark:group-hover:text-[#F5DCAB] transition-colors">
+                    <h2 className="text-[17px] font-extrabold tracking-tight text-[#20252B] leading-snug group-hover:text-[#A94D0E] transition-colors">
                       {pl ? article.titlePl : article.titleEn}
                     </h2>
-                    <p className="mt-2 text-xs sm:text-[13px] text-slate-600 dark:text-[#A7B1C2] leading-relaxed line-clamp-3">
+                    <p className="mt-2 text-xs sm:text-[13px] text-[#4E5866] leading-relaxed line-clamp-3">
                       {pl ? article.excerptPl : article.excerptEn}
                     </p>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 dark:border-white/[0.07] pt-3.5 text-xs">
-                    <span className="inline-flex items-center gap-1.5 text-slate-400 dark:text-[#7E899B] tabular-nums">
-                      <Calendar className="h-3.5 w-3.5" />
-                      {formatPolishDate(article.updatedAt, lang)}
+                  <div className="mt-5 flex items-center justify-between border-t border-[#20252B]/8 pt-3.5 text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-[#626C7A] tabular-nums">
+                      <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                      {formatArticleDate(article.updatedAt, lang)}
                     </span>
-                    <span className="inline-flex items-center gap-1 font-bold text-slate-900 dark:text-[#E8ECF2] group-hover:text-amber-800 dark:group-hover:text-[#F5DCAB]">
-                      {pl ? "Czytaj poradnik" : "Read guide"}
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                    <span className="inline-flex items-center gap-1 font-bold text-[#20252B] group-hover:text-[#A94D0E]">
+                      <span>{pl ? "Czytaj poradnik" : "Read guide"}</span>
+                      <ArrowRight
+                        className="h-3.5 w-3.5 text-[#A94D0E] transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                        aria-hidden="true"
+                      />
                     </span>
                   </div>
                 </div>
@@ -323,11 +324,16 @@ export function BlogIndexView() {
           })}
         </div>
       ) : (
-        <div className="mt-8 rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#10141B] p-10 text-center">
-          <p className="text-sm font-bold text-slate-900 dark:text-[#F4F5F7]">
+        <div className="rounded-3xl border border-dashed border-[#20252B]/20 bg-[#FAF8F4] p-10 text-center">
+          <p className="text-sm font-extrabold text-[#20252B]">
             {pl
               ? "Nie znaleziono poradników dla tego zapytania."
               : "No guides matched your filter."}
+          </p>
+          <p className="mt-1 text-xs text-[#4E5866]">
+            {pl
+              ? "Spróbuj użyć krótszej frazy lub wróć do pełnej listy poradników."
+              : "Try a shorter search term or reset the category filter."}
           </p>
           <button
             type="button"
@@ -335,7 +341,7 @@ export function BlogIndexView() {
               setActiveCategory("all");
               setSearchQuery("");
             }}
-            className="mt-4 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-slate-950 dark:bg-[#E4AB52] px-4 py-2 text-xs font-bold text-white dark:text-slate-950 cursor-pointer"
+            className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#20252B] px-5 py-2 text-xs font-bold text-white hover:bg-[#2E353E] cursor-pointer"
           >
             {pl ? "Pokaż wszystkie poradniki" : "Show all guides"}
           </button>
@@ -343,33 +349,35 @@ export function BlogIndexView() {
       )}
 
       {/* Editorial Standards & Legal Transparency Card */}
-      <section className="mt-10 rounded-3xl border border-emerald-200/70 dark:border-emerald-500/20 bg-gradient-to-b from-emerald-50/40 to-white dark:from-emerald-950/20 dark:to-[#10141B] p-6 sm:p-8">
+      <section className="rounded-3xl border border-[#1F4E4A]/20 bg-[#DCE8E6]/45 p-6 sm:p-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="max-w-3xl space-y-2">
-            <div className="inline-flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-400">
-              <ShieldCheck className="h-4 w-4" />
-              {pl
-                ? "Zasady redakcyjne i aktualizacja treści"
-                : "Editorial Standards & Content Updates"}
+            <div className="inline-flex items-center gap-2 text-xs font-bold text-[#1F4E4A]">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {pl
+                  ? "Zasady redakcyjne i aktualizacja treści"
+                  : "Editorial Standards & Content Updates"}
+              </span>
             </div>
-            <h2 className="text-lg font-extrabold text-slate-950 dark:text-[#F6F5F2]">
+            <h2 className="text-lg font-extrabold text-[#20252B]">
               {pl
                 ? "Jak powstają poradniki i narzędzia CalcuPDF?"
                 : "How CalcuPDF guides and tools are maintained"}
             </h2>
-            <p className="text-xs sm:text-[13px] text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+            <p className="text-xs sm:text-[13px] text-[#4E5866] leading-relaxed">
               {pl
-                ? "Artykuły na blogu CalcuPDF opierają się na powszechnie obowiązujących przepisach (m.in. ustawa o VAT, Konwencja CMR z 1956 r., Kodeks cywilny, obwieszczenia ZUS i MF na 2026 r.) oraz praktycznych wzorach stosowanych przez firmy. Treści mają charakter edukacyjny i pomocniczy — nie zastępują indywidualnej porady prawnej ani podatkowej. Jeśli zauważysz błąd lub chcesz zaproponować temat kolejnego artykułu, napisz do nas."
-                : "CalcuPDF guides reference current legislation (Polish VAT Act, 1956 Geneva CMR Convention, Civil Code, 2026 ZUS/MF announcements) and real business workflows. Content is strictly educational and does not constitute formal legal or tax advice. Report updates or suggest new topics anytime."}
+                ? "Artykuły na blogu CalcuPDF opierają się na powszechnie obowiązujących przepisach (m.in. ustawa o VAT, Konwencja CMR z 1956 r., Kodeks cywilny, obwieszczenia ZUS i MF na 2026 r.) oraz praktycznych wzorach stosowanych przez firmy. Treści mają charakter edukacyjny i pomocniczy - nie zastępują indywidualnej porady prawnej ani podatkowej. Jeśli zauważysz błąd lub chcesz zaproponować temat kolejnego artykułu, napisz do nas."
+                : "CalcuPDF guides reference current legislation (Polish VAT Act, 1956 Geneva CMR Convention, Civil Code, 2026 ZUS/MF announcements) and practical business workflows. Content is strictly educational and does not constitute formal legal or tax advice. Report updates or suggest new topics anytime."}
             </p>
           </div>
 
           <Link
-            href="/kontakt"
-            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-emerald-300 dark:border-emerald-500/35 bg-white dark:bg-[#141923] px-4 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors whitespace-nowrap"
+            href={routes.contact}
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border border-[#1F4E4A]/25 bg-white px-4 py-2 text-xs font-bold text-[#1F4E4A] hover:border-[#1F4E4A] hover:bg-[#FAF8F4] transition-colors whitespace-nowrap"
           >
-            {pl ? "Kontakt z redakcją" : "Contact editorial team"}
-            <ArrowRight className="h-3.5 w-3.5" />
+            <span>{pl ? "Kontakt z redakcją" : "Contact editorial team"}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
       </section>

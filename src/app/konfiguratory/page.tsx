@@ -5,7 +5,7 @@ import { AdSlot } from "@/components/AdSlot";
 import { KonfiguratoryHubView } from "@/components/KonfiguratoryHubView";
 
 export const metadata: Metadata = {
-  title: "Prywatne Konfiguratory Firmowe — CalcuPDF",
+  title: "Prywatne Konfiguratory Firmowe - CalcuPDF",
   description:
     "Zamknięta strefa dedykowanych konfiguratorów 3D dla firm. Zaloguj się uprawnionym kontem Google, aby otworzyć swój konfigurator.",
   robots: {
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function KonfiguratoryHubPage() {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-[#20252B] flex flex-col">
       <SiteNavbar />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-8 space-y-8">

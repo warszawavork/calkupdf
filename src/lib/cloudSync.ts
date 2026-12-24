@@ -354,7 +354,7 @@ async function executePushToCloud(
   const { snapshot, idbOnlyKeys } = await collectLocalCompanySnapshotAsync();
   const storageQuotaNotice =
     idbOnlyKeys.length > 0
-      ? "Limit localStorage — część nowszych danych pobrano bezpośrednio z bezpiecznego bufora IndexedDB."
+      ? "Limit localStorage - część nowszych danych pobrano bezpośrednio z bezpiecznego bufora IndexedDB."
       : null;
   const contentHash = snapshot.syncMeta?.contentHash || computePayloadContentHash(snapshot);
   const docCount = snapshot.workspaceDocuments
@@ -429,7 +429,7 @@ async function executePushToCloud(
     const rawMsg = err instanceof Error ? err.message : "";
     const isPerm = rawMsg.toLowerCase().includes("permission");
     const message = isPerm
-      ? "Brak uprawnień zapisu Firestore — opublikuj aktualne reguły firestore.rules."
+      ? "Brak uprawnień zapisu Firestore - opublikuj aktualne reguły firestore.rules."
       : rawMsg || "Błąd synchronizacji z chmurą Google.";
     updateCloudStatus({
       state: offline ? "offline" : "error",
@@ -594,7 +594,7 @@ async function executeReconcileCompanyOnSignIn(
     return "pulled";
   }
 
-  // Already identical — record baseline hash cleanly
+  // Already identical - record baseline hash cleanly
   try {
     applyingCloudSnapshot = true;
     if (cloudData.updatedAt) localStorage.setItem(CLOUD_LAST_SYNC_AT_KEY, cloudData.updatedAt);
@@ -640,7 +640,7 @@ export async function reconcileCompanyOnSignIn(
 
 /**
  * Performs an immediate HTTPS reconciliation AND attaches a live Firestore `onSnapshot`
- * listener to `companies/{uid}` so changes propagate between laptop & phone in ~1–2s
+ * listener to `companies/{uid}` so changes propagate between laptop & phone in ~1-2s
  * while staying resilient to mobile WebChannel sleep/reconnects.
  */
 export async function subscribeCompanyCloudRealtime(

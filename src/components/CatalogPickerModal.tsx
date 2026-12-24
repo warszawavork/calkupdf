@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { BookOpen, Plus, Search, Trash2, X } from "lucide-react";
 import {
   CatalogItem,
@@ -8,6 +8,7 @@ import {
   saveCatalogItems,
   upsertCatalogItem,
 } from "@/lib/catalog";
+import { STUDIO_INPUT_CLS } from "@/components/ui/StudioPrimitives";
 
 interface CatalogPickerModalProps {
   open: boolean;
@@ -32,8 +33,32 @@ export function CatalogPickerModal({
   const [newUnit, setNewUnit] = useState("szt.");
   const [newPrice, setNewPrice] = useState("");
   const [newVat, setNewVat] = useState<string>("23");
+  const titleId = useId();
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
 
   const filtered = useMemo(() => filterCatalogItems(items, query), [items, query]);
+
+  useEffect(() => {
+    if (!open) return;
+    lastFocusedRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    const focusTimer = window.setTimeout(() => closeBtnRef.current?.focus(), 0);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener("keydown", onKey);
+      if (lastFocusedRef.current && document.contains(lastFocusedRef.current)) {
+        lastFocusedRef.current.focus();
+      }
+    };
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -64,7 +89,7 @@ export function CatalogPickerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#20252B]/60 p-4 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -72,39 +97,40 @@ export function CatalogPickerModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Katalog produktów i usług"
-        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#10141B] shadow-2xl"
+        aria-labelledby={titleId}
+        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#D8D1C6] bg-[#FAF8F4] shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-[#E5E0D8] bg-white px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 dark:bg-[#DFB36B]/15 text-amber-800 dark:text-[#F5DCAB]">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FDF2E7] text-[#A94D0E]">
               <BookOpen className="h-4 w-4" />
             </span>
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-[#F6F5F2]">
+              <h3 id={titleId} className="text-sm font-bold text-[#20252B]">
                 Katalog produktów i usług
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-[#9CA6B8]">
-                Zapisywany lokalnie w przeglądarce — wstawiaj pozycje jednym kliknięciem
+              <p className="text-[11.5px] text-[#5A626C]">
+                Zapisywany lokalnie w przeglądarce - wstawiaj pozycje jednym kliknięciem
               </p>
             </div>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Zamknij katalog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#5A626C] transition-colors hover:bg-[#F3EFE8] hover:text-[#20252B] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="space-y-4 p-5">
           <form
             onSubmit={handleAdd}
-            className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#141923] p-3.5 space-y-2.5"
+            className="space-y-2.5 rounded-xl border border-[#E5E0D8] bg-white p-3.5"
           >
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#DFB36B]">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#A94D0E]">
               Dodaj pozycję do katalogu
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
@@ -112,28 +138,31 @@ export function CatalogPickerModal({
                 type="text"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
+                aria-label="Nazwa towaru lub usługi"
                 placeholder="Nazwa towaru / usługi"
-                className="sm:col-span-5 rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0C1016] px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 focus:border-amber-500 focus:outline-none"
+                className={`${STUDIO_INPUT_CLS} sm:col-span-5`}
               />
               <input
                 type="text"
                 value={newUnit}
                 onChange={(e) => setNewUnit(e.target.value)}
+                aria-label="Jednostka miary"
                 placeholder="j.m."
-                className="sm:col-span-2 rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0C1016] px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
+                className={`${STUDIO_INPUT_CLS} sm:col-span-2`}
               />
               <input
                 type="text"
                 value={newPrice}
                 onChange={(e) => setNewPrice(e.target.value)}
+                aria-label={`Cena netto (${currency})`}
                 placeholder={`Netto (${currency})`}
-                className="sm:col-span-3 rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0C1016] px-2.5 py-1.5 text-xs tabular-nums text-slate-900 dark:text-[#F4F5F7] focus:border-amber-500 focus:outline-none"
+                className={`${STUDIO_INPUT_CLS} tabular-nums sm:col-span-3`}
               />
               <select
                 value={newVat}
                 onChange={(e) => setNewVat(e.target.value)}
                 aria-label="Stawka VAT pozycji katalogowej"
-                className="sm:col-span-2 rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0C1016] px-2 py-1.5 text-xs text-slate-900 dark:text-[#F4F5F7]"
+                className={`${STUDIO_INPUT_CLS} sm:col-span-2`}
               >
                 <option value="23">23%</option>
                 <option value="8">8%</option>
@@ -147,33 +176,35 @@ export function CatalogPickerModal({
                 type="text"
                 value={newDesc}
                 onChange={(e) => setNewDesc(e.target.value)}
+                aria-label="Krótki opis (opcjonalnie)"
                 placeholder="Krótki opis (opcjonalnie)"
-                className="flex-1 min-w-[200px] rounded-lg border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0C1016] px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 focus:border-amber-500 focus:outline-none"
+                className={`${STUDIO_INPUT_CLS} min-w-[200px] flex-1`}
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 dark:bg-[#DFA44C] px-3 py-1.5 text-xs font-bold text-white dark:text-[#0B0D11] hover:bg-amber-600 dark:hover:bg-[#EBB661] cursor-pointer"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#20252B] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#313840] cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5 text-[#E98636]" />
                 Zapisz w katalogu
               </button>
             </div>
           </form>
 
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#646C76]" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label="Szukaj w katalogu"
               placeholder="Szukaj w katalogu..."
-              className="w-full rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#141923] pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 focus:border-amber-500 focus:outline-none"
+              className={`${STUDIO_INPUT_CLS} pl-9`}
             />
           </div>
 
-          <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+          <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
             {filtered.length === 0 ? (
-              <p className="py-6 text-center text-xs text-slate-500 dark:text-[#9CA6B8]">
+              <p className="py-6 text-center text-xs font-medium text-[#5A626C]">
                 {items.length === 0
                   ? "Katalog jest pusty. Dodaj pierwszą usługę lub produkt powyżej."
                   : "Brak pozycji pasujących do wyszukiwania."}
@@ -182,13 +213,13 @@ export function CatalogPickerModal({
               filtered.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E0D8] bg-white px-3.5 py-2.5 transition-colors hover:border-[#D8D1C6]"
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-xs font-bold text-slate-900 dark:text-[#F4F5F7]">
+                    <div className="truncate text-xs font-bold text-[#20252B]">
                       {item.name}
                     </div>
-                    <div className="truncate text-[11px] text-slate-500 dark:text-[#9CA6B8] tabular-nums">
+                    <div className="truncate text-[11px] text-[#5A626C] tabular-nums">
                       {item.netPrice.toLocaleString("pl-PL", {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
@@ -204,7 +235,7 @@ export function CatalogPickerModal({
                         onInsert(item);
                         onClose();
                       }}
-                      className="rounded-lg bg-slate-900 dark:bg-[#DFA44C] px-2.5 py-1.5 text-[11px] font-bold text-white dark:text-[#0B0D11] hover:bg-amber-600 dark:hover:bg-[#EBB661] cursor-pointer"
+                      className="min-h-[34px] rounded-xl bg-[#E98636] px-3 py-1.5 text-[11.5px] font-bold text-[#20252B] transition-colors hover:bg-[#DC7524] cursor-pointer"
                     >
                       Wstaw
                     </button>
@@ -212,7 +243,7 @@ export function CatalogPickerModal({
                       type="button"
                       onClick={() => handleDelete(item.id)}
                       aria-label={`Usuń pozycję ${item.name}`}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 dark:hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-300 cursor-pointer"
+                      className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-xl text-[#646C76] transition-colors hover:bg-[#FBEAE8] hover:text-[#9A2C22] cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

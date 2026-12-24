@@ -340,7 +340,7 @@ export function estimateTurnkey(cfg: TurnkeyConfig): ConfiguratorEstimate {
   const items: OfferItem[] = [
     {
       id: "turn-base",
-      title: `Wykończenie pod klucz — pakiet ${tierRate.labelPl}`,
+      title: `Wykończenie pod klucz - pakiet ${tierRate.labelPl}`,
       description: "Gładzie, malowanie dwukrotne, podłogi z listwami, biały montaż elektryczny",
       quantity: area,
       unit: "m²",

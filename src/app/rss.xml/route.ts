@@ -32,7 +32,7 @@ export async function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>CalcuPDF — Blog, Poradniki i Aktualizacje</title>
+    <title>CalcuPDF - Blog, Poradniki i Aktualizacje</title>
     <link>${escapeRss(SITE_URL)}/blog</link>
     <description>Praktyczne poradniki o fakturach VAT, KSeF FA(3), listach CMR, wycenach budowlanych i podatkach dla firm.</description>
     <language>pl</language>

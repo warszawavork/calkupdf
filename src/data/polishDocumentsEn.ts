@@ -32,7 +32,7 @@ export const POLISH_DOC_EN: Record<PolishDocSlug, PolishDocEnTranslation> = {
       "Complete apartment or room rental agreement: monthly rent, utilities, refundable security deposit, notice terms, and amounts in words.",
     docHeaderTitle: "RESIDENTIAL LEASE AGREEMENT",
     legalBasis:
-      "Prepared under the Polish Civil Code (Art. 659–692) and the Polish Tenants' Rights Protection Act.",
+      "Prepared under the Polish Civil Code (Art. 659-692) and the Polish Tenants' Rights Protection Act.",
     partyATitle: "LANDLORD (Owner)",
     partyBTitle: "TENANT",
     signatureALabel: "Landlord's legible signature",
@@ -72,7 +72,7 @@ export const POLISH_DOC_EN: Record<PolishDocSlug, PolishDocEnTranslation> = {
       "Polish occasional residential lease agreement with fallback residence designation and owner's consent statement (notarial deed required).",
     docHeaderTitle: "OCCASIONAL RESIDENTIAL LEASE AGREEMENT",
     legalBasis:
-      "Prepared under Art. 19a–19e of the Polish Tenants' Rights Protection Act of June 21, 2001.",
+      "Prepared under Art. 19a-19e of the Polish Tenants' Rights Protection Act of June 21, 2001.",
     partyATitle: "LANDLORD (Private Owner)",
     partyBTitle: "TENANT",
     signatureALabel: "Landlord's legible signature",
@@ -117,7 +117,7 @@ export const POLISH_DOC_EN: Record<PolishDocSlug, PolishDocEnTranslation> = {
     groupLabels: { amounts: "Meter Readings" },
     groupShortLabels: { amounts: "Meters" },
     legalTip:
-      "Tip (Art. 6c): Before handing over a rented apartment, parties are statutorily required to prepare a protocol recording technical condition and utility meters — it serves as the settlement baseline upon return. Also take dated photos of all meters on handover day.",
+      "Tip (Art. 6c): Before handing over a rented apartment, parties are statutorily required to prepare a protocol recording technical condition and utility meters - it serves as the settlement baseline upon return. Also take dated photos of all meters on handover day.",
     presets: {
       "wydanie-najem": "Move-in handover to Tenant",
       "zwrot-lokalu": "Move-out return to Landlord",
@@ -154,7 +154,7 @@ export const POLISH_DOC_EN: Record<PolishDocSlug, PolishDocEnTranslation> = {
     signatureALabel: "Terminating party signature",
     signatureBLabel: "Receipt acknowledgment (date & signature)",
     legalTip:
-      "Tip: Under Polish Labor Code Art. 30 § 2¹, notice periods in months end on the last day of the month and in weeks on Saturday (employment contracts only). Civil contracts follow Civil Code Art. 112 or contract clauses. When an employer terminates an employment contract, they must state the reason and include a 21-day Labor Court appeal notice (Art. 30 § 4–5).",
+      "Tip: Under Polish Labor Code Art. 30 § 2¹, notice periods in months end on the last day of the month and in weeks on Saturday (employment contracts only). Civil contracts follow Civil Code Art. 112 or contract clauses. When an employer terminates an employment contract, they must state the reason and include a 21-day Labor Court appeal notice (Art. 30 § 4-5).",
     presets: {
       "uop-wypowiedzenie": "Employment contract (notice period)",
       "porozumienie-stron": "Mutual agreement termination",
@@ -188,7 +188,7 @@ export const POLISH_DOC_EN: Record<PolishDocSlug, PolishDocEnTranslation> = {
     signatureALabel: "Client / Principal signature",
     signatureBLabel: "Contractor signature",
     legalTip:
-      "Tip: Mandate Contracts are subject to the Polish statutory minimum hourly rate (2026: 31.40 PLN gross/h) and hour-confirmation records (Art. 8a–8b). Report new Specific Work Contracts to ZUS via form RUD within 7 days (unless with your own employer). Copyright transfer requires written form and explicit fields of exploitation (Art. 41 & 53 Polish Copyright Act).",
+      "Tip: Mandate Contracts are subject to the Polish statutory minimum hourly rate (2026: 31.40 PLN gross/h) and hour-confirmation records (Art. 8a-8b). Report new Specific Work Contracts to ZUS via form RUD within 7 days (unless with your own employer). Copyright transfer requires written form and explicit fields of exploitation (Art. 41 & 53 Polish Copyright Act).",
     presets: {
       zlecenie: "Mandate Contract (Art. 734 KC)",
       dzielo: "Specific Work Contract + IP transfer",
@@ -217,7 +217,7 @@ export const POLISH_DOC_EN: Record<PolishDocSlug, PolishDocEnTranslation> = {
       "Universal authorization letter for vehicle registration (DMV/WK), post office pickup, banks, or administrative offices with ID numbers.",
     docHeaderTitle: "POWER OF ATTORNEY / AUTHORIZATION",
     legalBasis:
-      "Granted under Art. 98+ of the Polish Civil Code and Art. 32–33 of the Code of Administrative Procedure.",
+      "Granted under Art. 98+ of the Polish Civil Code and Art. 32-33 of the Code of Administrative Procedure.",
     partyATitle: "PRINCIPAL (Grantor)",
     partyBTitle: "ATTORNEY-IN-FACT (Authorized Person)",
     signatureALabel: "Principal's legible signature",
@@ -277,7 +277,7 @@ export const POLISH_DOC_EN: Record<PolishDocSlug, PolishDocEnTranslation> = {
     shortTitle: "Cash Receipt KW",
     hubTag: "Safe Cash Proof",
     hubDesc:
-      "Essential receipt when handing over cash for a car, renovation, or reservation — clearly distinguishing Earnest Money (Art. 394 KC) vs. Advance.",
+      "Essential receipt when handing over cash for a car, renovation, or reservation - clearly distinguishing Earnest Money (Art. 394 KC) vs. Advance.",
     docHeaderTitle: "CASH PAYMENT RECEIPT (EARNEST MONEY / ADVANCE)",
     legalBasis:
       "Receipt confirming handover of funds pursuant to Art. 462 of the Polish Civil Code.",
@@ -288,7 +288,7 @@ export const POLISH_DOC_EN: Record<PolishDocSlug, PolishDocEnTranslation> = {
     legalTip:
       "Tip: Under Polish Civil Code Art. 394, earnest money (zadatek) is forfeited or returned double if one party culpably fails to perform; on mutual cancellation or no-fault termination (Art. 394 § 3), it is refunded at face value like an advance. B2B notice: cash payments between Polish businesses are capped at 15,000 PLN gross (Art. 19 Entrepreneurs' Law).",
     presets: {
-      zadatek: "Earnest money — Zadatek (Art. 394 KC)",
+      zadatek: "Earnest money - Zadatek (Art. 394 KC)",
       zaliczka: "Refundable advance (Zaliczka)",
     },
     fields: {
@@ -470,7 +470,7 @@ export function buildEnglishDocument(
             heading: "§ 2. Rent, Fees & Security Deposit (max. 6× rent)",
             paragraphs: [
               `Monthly base rent is ${formatPlnEn(values.rentPln)}, plus estimated administrative fees and utilities of ${formatPlnEn(values.adminFeePln)}/month, payable ${valOrDots(values, "payDay", false)} to IBAN: ${valOrDots(values, "bankAccount", false)}.`,
-              `The Tenant pays a security deposit of ${formatPlnEn(values.depositPln)}, refundable within 30 days after vacating and settlement (Art. 19a(4)–(5)).`,
+              `The Tenant pays a security deposit of ${formatPlnEn(values.depositPln)}, refundable within 30 days after vacating and settlement (Art. 19a(4)-(5)).`,
             ],
           },
           {

@@ -78,17 +78,17 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
     return (
       <div
         aria-hidden="true"
-        className="mt-5 w-full max-w-[492px] mx-auto lg:mx-0 overflow-hidden rounded-2xl border border-slate-200/85 bg-white"
+        className="mt-5 w-full max-w-[492px] mx-auto lg:mx-0 overflow-hidden rounded-2xl border border-[#20252B]/10 bg-white"
       >
-        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-3.5 py-2">
-          <span className="h-3.5 w-36 rounded bg-slate-200/80 animate-pulse" />
-          <span className="h-3 w-24 rounded bg-slate-200/60 animate-pulse" />
+        <div className="flex items-center justify-between border-b border-[#20252B]/8 bg-[#FAF8F4] px-3.5 py-2">
+          <span className="h-3.5 w-36 rounded bg-[#EFEBE3] animate-pulse motion-reduce:animate-none" />
+          <span className="h-3 w-24 rounded bg-[#EFEBE3]/80 animate-pulse motion-reduce:animate-none" />
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-slate-100">
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-[#20252B]/8">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="px-3 py-2.5 space-y-1.5">
-              <span className="block h-3 w-8 rounded bg-slate-200/70 animate-pulse" />
-              <span className="block h-4 w-16 rounded bg-slate-200/90 animate-pulse" />
+              <span className="block h-3 w-8 rounded bg-[#EFEBE3] animate-pulse motion-reduce:animate-none" />
+              <span className="block h-4 w-16 rounded bg-[#EFEBE3] animate-pulse motion-reduce:animate-none" />
             </div>
           ))}
         </div>
@@ -101,24 +101,26 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
   return (
     <div
       aria-label={pl ? "Aktualne średnie kursy walut NBP" : "Live NBP reference exchange rates"}
-      className="mt-5 w-full max-w-[492px] mx-auto lg:mx-0 overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-left shadow-[0_1px_2px_rgba(15,23,42,0.03),0_10px_24px_-20px_rgba(15,23,42,0.16)]"
+      className="mt-5 w-full max-w-[492px] mx-auto lg:mx-0 overflow-hidden rounded-2xl border border-[#20252B]/10 bg-white text-left shadow-[0_1px_2px_rgba(32,37,43,0.03),0_10px_24px_-20px_rgba(32,37,43,0.16)]"
     >
       {/* Quiet hairline metadata header */}
-      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/75 px-3.5 py-2">
-        <div className="flex items-center gap-1.5 min-w-0 text-[11px] font-semibold text-slate-700">
-          <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-          <span className="font-bold text-slate-900 whitespace-nowrap">
+      <div className="flex items-center justify-between gap-2 border-b border-[#20252B]/8 bg-[#FAF8F4] px-3.5 py-2">
+        <div className="flex items-center gap-1.5 min-w-0 text-[11px] font-semibold text-[#4E5866]">
+          <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 text-[#A94D0E]" aria-hidden="true" />
+          <span className="font-bold text-[#20252B] whitespace-nowrap">
             {pl ? "Kursy NBP" : "NBP Table A"}
           </span>
-          <span className="text-slate-300" aria-hidden="true">·</span>
-          <span className="font-mono text-[11px] text-slate-500 tabular-nums truncate">
+          <span className="text-[#20252B]/25" aria-hidden="true">·</span>
+          <span className="font-mono text-[11px] text-[#626C7A] tabular-nums truncate">
             {rates[0].effectiveDate}
           </span>
         </div>
 
         <span
+          role="status"
+          aria-live="polite"
           className={`text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
-            copiedCode ? "text-emerald-700 font-semibold" : "text-slate-400"
+            copiedCode ? "text-[#1F4E4A] font-bold" : "text-[#626C7A]"
           }`}
         >
           {copiedCode
@@ -132,7 +134,7 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
       </div>
 
       {/* Aligned 4-column tabular FX grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-slate-100">
+      <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-[#20252B]/8">
         {rates.map((r) => {
           const isCopied = copiedCode === r.currency;
           return (
@@ -147,19 +149,19 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
               }
               className={`group flex flex-col justify-center px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
                 isCopied
-                  ? "bg-emerald-50/80"
-                  : "bg-white hover:bg-amber-50/60"
+                  ? "bg-[#DCE8E6]/65"
+                  : "bg-white hover:bg-[#FAF8F4]"
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[10.5px] font-bold tracking-wider text-amber-700">
+                <span className="text-[10.5px] font-bold tracking-wider text-[#A94D0E]">
                   1 {r.currency}
                 </span>
-                {isCopied && <Check className="h-3 w-3 text-emerald-600 shrink-0" />}
+                {isCopied && <Check className="h-3 w-3 text-[#1F4E4A] shrink-0" aria-hidden="true" />}
               </div>
-              <span className="mt-0.5 font-mono text-[13px] font-bold tracking-tight text-slate-950 tabular-nums whitespace-nowrap">
+              <span className="mt-0.5 font-mono text-[13px] font-bold tracking-tight text-[#20252B] tabular-nums whitespace-nowrap">
                 {r.rate.toFixed(4).replace(".", pl ? "," : ".")}{" "}
-                <span className="font-sans text-[11px] font-semibold text-slate-500">
+                <span className="font-sans text-[11px] font-semibold text-[#626C7A]">
                   zł
                 </span>
               </span>

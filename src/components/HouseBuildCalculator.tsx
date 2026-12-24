@@ -2,16 +2,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Download,
-  Home as HomeIcon,
-  Image as ImageIcon,
-  Printer,
-  Save,
-} from "lucide-react";
+import { ArrowRight, Home as HomeIcon } from "lucide-react";
+import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
+import { computeHouseBudget } from "@/lib/constructionMath";
+import { formatCurrency } from "@/lib/formatters";
 import { saveCalcToDesk, stageOfferItemsForNavigation } from "@/lib/calcStorage";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import { OfferItem } from "@/types/offer";
@@ -63,6 +57,9 @@ const DEFAULT_ITEMS: BudgetItem[] = [
   { id: "paving", stage: "6. Ogrodzenie i otoczenie", name: "Kostka brukowa (podjazd, taras, opaska) + ogród", enabled: true, cost: 38000 },
 ];
 
+const fmtIntPln = (value: number) =>
+  formatCurrency("PLN", Math.round(value), { alwaysTwoDecimals: false });
+
 export function HouseBuildCalculator({
   onBack,
   onTransferToOffer,
@@ -94,20 +91,22 @@ export function HouseBuildCalculator({
     return () => window.clearTimeout(timer);
   }, []);
 
+  const stages = Array.from(new Set(items.map((i) => i.stage)));
+  const activeItems = items.filter((i) => i.enabled);
+  const { baseTotal, reservePctClamped, reserveAmount, grandTotal, costPerM2 } =
+    computeHouseBudget(items, houseAreaM2, reservePct);
+
   const saveBudget = () => {
     try {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({ projectName, houseAreaM2, reservePct, items })
       );
-      const act = items.filter((i) => i.enabled);
-      const sum = act.reduce((s, i) => s + (Number(i.cost) || 0), 0);
-      const grand = sum * (1 + reservePct / 100);
       saveCalcToDesk({
         id: "calc-house",
         toolSlug: "house",
         title: `Budowa domu · ${projectName}`,
-        meta: `${houseAreaM2} m² · Razem ${Math.round(grand).toLocaleString("pl-PL")} zł`,
+        meta: `${houseAreaM2} m² · Razem ${fmtIntPln(grandTotal)}`,
         href: "/kalkulator-budowy-domu",
       });
       setSavedNotice(true);
@@ -122,13 +121,6 @@ export function HouseBuildCalculator({
       prev.map((i) => (i.id === id ? { ...i, ...patch } : i))
     );
   };
-
-  const stages = Array.from(new Set(items.map((i) => i.stage)));
-  const activeItems = items.filter((i) => i.enabled);
-  const baseTotal = activeItems.reduce((s, i) => s + (Number(i.cost) || 0), 0);
-  const reserveAmount = (baseTotal * reservePct) / 100;
-  const grandTotal = baseTotal + reserveAmount;
-  const costPerM2 = houseAreaM2 > 0 ? grandTotal / houseAreaM2 : 0;
 
   const handleExportPDF = async () => {
     if (!exportRef.current) return;
@@ -155,12 +147,12 @@ export function HouseBuildCalculator({
       .map((st) => {
         const stageSum = items
           .filter((i) => i.stage === st && i.enabled)
-          .reduce((a, b) => a + (Number(b.cost) || 0), 0);
+          .reduce((a, b) => a + Math.max(0, Number(b.cost) || 0), 0);
         if (stageSum <= 0) return null;
         return {
           id: `house-${st}`,
           title: `${st} (${projectName})`,
-          description: `Szacunek etapowy dla domu ${houseAreaM2} m² (+ rezerwa ${reservePct}% w kosztorysie)`,
+          description: `Szacunek etapowy dla domu ${houseAreaM2} m² (+ rezerwa ${reservePctClamped}% w kosztorysie)`,
           quantity: 1,
           unit: "etap",
           netPrice: Math.round(stageSum),
@@ -179,115 +171,70 @@ export function HouseBuildCalculator({
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 pb-28 sm:px-8 lg:pb-12">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            className="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] shadow-xs hover:bg-slate-50"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
-              Kosztorys Inwestorski · 6 Etapów
-            </div>
-            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
-              Kalkulator Budowy Domu (Kompletny Kosztorys A4)
-            </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-[#9CA6B8]">
-              Działka, papierologia, media, fundament, stan surowy, wykończenie i płot — pobierz budżet PDF/JPG lub wyeksportuj do oferty.
-            </p>
-          </div>
-        </div>
+      <CalculatorHeader
+        eyebrow="Kosztorys Inwestorski · 6 Etapów"
+        title="Kalkulator Budowy Domu (Kompletny Kosztorys A4)"
+        description="Działka, papierologia, media, fundament, stan surowy, wykończenie i płot - pobierz budżet PDF/JPG lub wyeksportuj etapy do oferty."
+        onBack={onBack}
+        onSave={saveBudget}
+        saved={savedNotice}
+        onExportJPG={handleExportJPG}
+        onExportPDF={handleExportPDF}
+        pdfLabel="Pobierz Budżet PDF"
+        exporting={exporting}
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={saveBudget}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-slate-950 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
-          >
-            {savedNotice ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-                Zapisano w Moim Biurku
-              </>
-            ) : (
-              <>
-                <Save className="h-3.5 w-3.5 text-amber-400" />
-                Zapisz w Biurku
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            title="Drukuj kosztorys przez przeglądarkę"
-            className="no-print inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50 cursor-pointer"
-          >
-            <Printer className="h-4 w-4" />
-            Drukuj
-          </button>
-          <button
-            type="button"
-            onClick={handleExportJPG}
-            disabled={exporting !== null}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50"
-          >
-            <ImageIcon className="h-4 w-4" />
-            JPG
-          </button>
-          <button
-            type="button"
-            onClick={handleExportPDF}
-            disabled={exporting !== null}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-amber-600 to-orange-500 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:from-amber-700 hover:to-orange-600"
-          >
-            <Download className="h-4 w-4" />
-            Pobierz Budżet PDF
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         {/* LEFT: 6 Stages */}
-        <div className="space-y-5">
+        <div className="space-y-5 min-w-0">
           {/* Basic Params */}
-          <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-5 shadow-xs grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <section className="rounded-3xl border border-[#20252B]/10 bg-white p-5 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.12)] grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
+              <label
+                htmlFor="house-project-name"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-[0.06em] text-[#4E5866]"
+              >
                 Nazwa inwestycji
               </label>
               <input
+                id="house-project-name"
                 type="text"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-3 py-2 text-sm"
+                className="min-h-[44px] w-full rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3.5 py-2 text-sm text-[#20252B] focus:border-[#E98636] focus:bg-white focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
-                Powierzchnia użytkowa domu (m²)
+              <label
+                htmlFor="house-area-m2"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-[0.06em] text-[#4E5866]"
+              >
+                Powierzchnia użytkowa (m²)
               </label>
               <input
+                id="house-area-m2"
                 type="number"
                 min={20}
                 value={houseAreaM2}
-                onChange={(e) => setHouseAreaM2(parseFloat(e.target.value) || 1)}
-                className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-3 py-2 text-sm"
+                onChange={(e) => setHouseAreaM2(Math.max(1, parseFloat(e.target.value) || 1))}
+                className="min-h-[44px] w-full rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3.5 py-2 text-sm font-extrabold text-[#20252B] tabular-nums focus:border-[#E98636] focus:bg-white focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
+              <label
+                htmlFor="house-reserve-pct"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-[0.06em] text-[#4E5866]"
+              >
                 Rezerwa na nieprzewidziane (%)
               </label>
               <input
+                id="house-reserve-pct"
                 type="number"
                 min={0}
                 max={30}
                 value={reservePct}
-                onChange={(e) => setReservePct(parseFloat(e.target.value) || 0)}
-                className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-3 py-2 text-sm"
+                onChange={(e) => setReservePct(Math.max(0, Math.min(30, parseFloat(e.target.value) || 0)))}
+                className="min-h-[44px] w-full rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3.5 py-2 text-sm font-extrabold text-[#20252B] tabular-nums focus:border-[#E98636] focus:bg-white focus:outline-none"
               />
             </div>
           </section>
@@ -296,43 +243,51 @@ export function HouseBuildCalculator({
             const stageItems = items.filter((i) => i.stage === stage);
             const stageSum = stageItems
               .filter((i) => i.enabled)
-              .reduce((s, i) => s + (Number(i.cost) || 0), 0);
+              .reduce((s, i) => s + Math.max(0, Number(i.cost) || 0), 0);
             return (
               <section
                 key={stage}
-                className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-5 shadow-xs"
+                className="rounded-3xl border border-[#20252B]/10 bg-white p-5 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.12)]"
               >
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-[#E6E9EF]">
+                <div className="mb-3.5 flex items-center justify-between gap-2 border-b border-[#20252B]/8 pb-2.5">
+                  <h2 className="text-sm font-extrabold tracking-tight text-[#20252B]">
                     {stage}
                   </h2>
-                  <span className="text-xs font-extrabold text-amber-700 dark:text-[#E4AB52]">
-                    {stageSum.toLocaleString("pl-PL")} zł
+                  <span className="text-xs font-extrabold text-[#A94D0E] tabular-nums">
+                    {fmtIntPln(stageSum)}
                   </span>
                 </div>
                 <div className="space-y-2">
                   {stageItems.map((item) => (
                     <div
                       key={item.id}
-                      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${
+                      className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 transition-colors ${
                         item.enabled
-                          ? "border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#141923]"
-                          : "border-slate-100 dark:border-white/[0.05] bg-slate-50/30 dark:bg-[#0F131B]/60 opacity-55"
+                          ? "border-[#20252B]/10 bg-[#FAF8F4]"
+                          : "border-[#20252B]/6 bg-[#FAF8F4]/40 opacity-60"
                       }`}
                     >
-                      <label className="flex flex-1 cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800 dark:text-[#E6E9EF]">
+                      <label
+                        htmlFor={`house-item-check-${item.id}`}
+                        className="flex flex-1 min-w-[200px] cursor-pointer items-center gap-2.5 text-sm font-medium text-[#20252B]"
+                      >
                         <input
+                          id={`house-item-check-${item.id}`}
                           type="checkbox"
                           checked={item.enabled}
                           onChange={(e) =>
                             updateItem(item.id, { enabled: e.target.checked })
                           }
-                          className="rounded border-slate-300 dark:border-white/15"
+                          className="h-4 w-4 rounded accent-[#20252B]"
                         />
                         <span>{item.name}</span>
                       </label>
                       <div className="flex items-center gap-1.5">
+                        <label htmlFor={`house-item-cost-${item.id}`} className="sr-only">
+                          Koszt dla {item.name} (zł)
+                        </label>
                         <input
+                          id={`house-item-cost-${item.id}`}
                           type="number"
                           min={0}
                           step="500"
@@ -340,12 +295,12 @@ export function HouseBuildCalculator({
                           value={item.cost}
                           onChange={(e) =>
                             updateItem(item.id, {
-                              cost: parseFloat(e.target.value) || 0,
+                              cost: Math.max(0, parseFloat(e.target.value) || 0),
                             })
                           }
-                          className="w-28 rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-2.5 py-1 text-right text-sm font-bold text-slate-900 dark:text-[#F4F5F7] disabled:bg-slate-100"
+                          className="min-h-[40px] w-32 rounded-xl border border-[#20252B]/16 bg-white px-3 py-1.5 text-right text-sm font-extrabold text-[#20252B] tabular-nums disabled:bg-[#EFEBE3] focus:border-[#E98636] focus:outline-none"
                         />
-                        <span className="text-xs text-slate-500 dark:text-[#9CA6B8]">zł</span>
+                        <span className="text-xs font-semibold text-[#4E5866]">zł</span>
                       </div>
                     </div>
                   ))}
@@ -356,57 +311,51 @@ export function HouseBuildCalculator({
         </div>
 
         {/* RIGHT: Sticky Investment Summary */}
-        <aside className="lg:sticky lg:top-24 lg:self-start space-y-4">
-          <div className="rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 p-6 text-white shadow-xl ring-1 ring-inset ring-white/10">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300 mb-3">
+        <aside className="lg:sticky lg:top-24 space-y-4">
+          <div className="rounded-3xl bg-[#20252B] p-6 text-white shadow-[0_18px_40px_-24px_rgba(32,37,43,0.45)]">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-[#F4B179] mb-3">
               <HomeIcon className="h-4 w-4" />
               Podsumowanie inwestycji
             </div>
-            <div className="text-3xl font-extrabold tracking-tight text-white">
-              {Math.round(grandTotal).toLocaleString("pl-PL")} zł
+            <div className="text-3xl font-extrabold tracking-tight text-white tabular-nums">
+              {fmtIntPln(grandTotal)}
             </div>
-            <div className="mt-1 text-xs text-slate-300">
+            <div className="mt-1.5 text-xs text-white/80 tabular-nums">
               Średnio:{" "}
-              <strong className="text-amber-300">
-                {Math.round(costPerM2).toLocaleString("pl-PL")} zł / m²
-              </strong>{" "}
+              <strong className="text-[#F4B179]">{fmtIntPln(costPerM2)} / m²</strong>{" "}
               (dla {houseAreaM2} m²)
             </div>
 
-            <div className="mt-5 space-y-2 border-t border-white/10 pt-4 text-xs">
-              <div className="flex justify-between text-slate-300">
+            <div className="mt-5 space-y-2 border-t border-white/12 pt-4 text-xs tabular-nums">
+              <div className="flex justify-between text-white/80">
                 <span>Suma wybranych etapów ({activeItems.length}):</span>
-                <strong className="text-white">
-                  {Math.round(baseTotal).toLocaleString("pl-PL")} zł
-                </strong>
+                <strong className="text-white">{fmtIntPln(baseTotal)}</strong>
               </div>
-              <div className="flex justify-between text-slate-300">
-                <span>Rezerwa bezpieczeństwa ({reservePct}%):</span>
-                <strong className="text-amber-300">
-                  +{Math.round(reserveAmount).toLocaleString("pl-PL")} zł
-                </strong>
+              <div className="flex justify-between text-white/80">
+                <span>Rezerwa bezpieczeństwa ({reservePctClamped}%):</span>
+                <strong className="text-[#F4B179]">+{fmtIntPln(reserveAmount)}</strong>
               </div>
             </div>
 
             {/* Per-stage mini bars */}
-            <div className="mt-5 space-y-2 border-t border-white/10 pt-4">
+            <div className="mt-5 space-y-2.5 border-t border-white/12 pt-4">
               {stages.map((st) => {
                 const sum = items
                   .filter((i) => i.stage === st && i.enabled)
-                  .reduce((a, b) => a + b.cost, 0);
+                  .reduce((a, b) => a + Math.max(0, Number(b.cost) || 0), 0);
                 const pct = baseTotal > 0 ? (sum / baseTotal) * 100 : 0;
                 return (
                   <div key={st}>
-                    <div className="flex justify-between text-[10.5px] text-slate-300 mb-0.5">
+                    <div className="flex justify-between text-[11px] text-white/80 mb-1">
                       <span className="truncate pr-2">{st}</span>
-                      <span className="font-mono font-semibold text-white">
+                      <span className="font-bold text-white tabular-nums">
                         {pct.toFixed(0)}%
                       </span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/12">
                       <div
                         style={{ width: `${pct}%` }}
-                        className="h-full bg-amber-500 transition-all duration-300"
+                        className="h-full rounded-full bg-[#E98636] transition-all duration-300"
                       />
                     </div>
                   </div>
@@ -417,7 +366,7 @@ export function HouseBuildCalculator({
             <button
               type="button"
               onClick={handleTransfer}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-500 transition-colors"
+              className="mt-6 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#E98636] px-4 py-3 text-xs sm:text-sm font-bold text-[#20252B] transition-colors hover:bg-[#DF7928] cursor-pointer"
             >
               Przenieś wybrane etapy do Oferty A4
               <ArrowRight className="h-4 w-4" />
@@ -433,14 +382,14 @@ export function HouseBuildCalculator({
       >
         <div
           ref={exportRef}
-          style={{ width: "794px", minHeight: "1123px", backgroundColor: "#FFFFFF", color: "#0F172A", padding: "36px 44px", fontFamily: "sans-serif" }}
+          style={{ width: "794px", minHeight: "1123px", backgroundColor: "#FFFFFF", color: "#20252B", padding: "36px 44px", fontFamily: "sans-serif" }}
         >
-          <div style={{ fontSize: "20px", fontWeight: 800, borderBottom: "2px solid #D97706", paddingBottom: "10px" }}>
-            KOSZTORYS BUDOWY DOMU — {projectName} ({houseAreaM2} m²)
+          <div style={{ fontSize: "20px", fontWeight: 800, borderBottom: "3px solid #E98636", paddingBottom: "10px" }}>
+            KOSZTORYS BUDOWY DOMU - {projectName} ({houseAreaM2} m²)
           </div>
-          <table style={{ width: "100%", marginTop: "16px", borderCollapse: "collapse", fontSize: "10.5px", border: "1px solid #CBD5E1" }}>
+          <table style={{ width: "100%", marginTop: "16px", borderCollapse: "collapse", fontSize: "10.5px", border: "1px solid #D8D2C8" }}>
             <thead>
-              <tr style={{ backgroundColor: "#F8FAFC", borderBottom: "1px solid #CBD5E1" }}>
+              <tr style={{ backgroundColor: "#F6F3EE", borderBottom: "1px solid #D8D2C8" }}>
                 <th style={{ padding: "6px 8px", textAlign: "left" }}>Etap</th>
                 <th style={{ padding: "6px 8px", textAlign: "left" }}>Pozycja</th>
                 <th style={{ padding: "6px 8px", textAlign: "right" }}>Koszt (zł)</th>
@@ -448,20 +397,20 @@ export function HouseBuildCalculator({
             </thead>
             <tbody>
               {activeItems.map((i) => (
-                <tr key={i.id} style={{ borderBottom: "1px solid #E2E8F0" }}>
-                  <td style={{ padding: "5px 8px", color: "#64748B" }}>{i.stage}</td>
+                <tr key={i.id} style={{ borderBottom: "1px solid #E5E0D8" }}>
+                  <td style={{ padding: "5px 8px", color: "#4E5866" }}>{i.stage}</td>
                   <td style={{ padding: "5px 8px", fontWeight: 600 }}>{i.name}</td>
-                  <td style={{ padding: "5px 8px", textAlign: "right", fontWeight: 700 }}>
-                    {i.cost.toLocaleString("pl-PL")} zł
+                  <td style={{ padding: "5px 8px", textAlign: "right", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+                    {fmtIntPln(Math.max(0, Number(i.cost) || 0))}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div style={{ marginTop: "16px", padding: "12px 16px", border: "1.5px solid #0F172A", borderRadius: "6px", fontSize: "13px" }}>
-            <div>Suma etapów: <strong>{Math.round(baseTotal).toLocaleString("pl-PL")} zł</strong> · Rezerwa ({reservePct}%): <strong>{Math.round(reserveAmount).toLocaleString("pl-PL")} zł</strong></div>
-            <div style={{ fontSize: "18px", fontWeight: 800, color: "#D97706", marginTop: "6px" }}>
-              RAZEM INWESTYCJA: {Math.round(grandTotal).toLocaleString("pl-PL")} zł ({Math.round(costPerM2).toLocaleString("pl-PL")} zł / m²)
+          <div style={{ marginTop: "16px", padding: "14px 16px", border: "1.5px solid #20252B", backgroundColor: "#FAF8F4", borderRadius: "8px", fontSize: "13px" }}>
+            <div>Suma etapów: <strong>{fmtIntPln(baseTotal)}</strong> · Rezerwa ({reservePctClamped}%): <strong>{fmtIntPln(reserveAmount)}</strong></div>
+            <div style={{ fontSize: "18px", fontWeight: 800, color: "#A94D0E", marginTop: "6px" }}>
+              RAZEM INWESTYCJA: {fmtIntPln(grandTotal)} ({fmtIntPln(costPerM2)} / m²)
             </div>
           </div>
         </div>

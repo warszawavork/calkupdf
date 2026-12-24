@@ -8,7 +8,7 @@
  * Security invariants:
  * - Zero PII stored (no emails, names, phone numbers, message bodies, or secrets).
  * - All SQL queries are strictly parameterized (`?` bindings).
- * - Transactions only wrap short local SQLite state transitions — NEVER external HTTP calls.
+ * - Transactions only wrap short local SQLite state transitions - NEVER external HTTP calls.
  * - Uses `attempt_count` as a fencing token so a stale worker cannot overwrite a newer lease.
  * - Preserves `RESEND_ACCEPTED`, `MANUAL_REVIEW`, active `PROCESSING` leases, and active
  *   `RETRYABLE_UNCERTAIN` windows during retention cleanup.

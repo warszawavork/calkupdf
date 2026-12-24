@@ -15,7 +15,7 @@ const RETRY_INTERVAL_MS = 8000;
 
 /**
  * Verifies real internet connectivity against our lightweight /api/health endpoint.
- * Never trusts navigator.onLine alone — mobile browsers frequently report false
+ * Never trusts navigator.onLine alone - mobile browsers frequently report false
  * "offline" states on cellular (4G/5G) connections or during Wi-Fi → LTE handoffs.
  */
 async function probeServerConnection(): Promise<boolean> {
@@ -29,7 +29,6 @@ async function probeServerConnection(): Promise<boolean> {
       credentials: "same-origin",
       signal: controller.signal,
     });
-    // Any HTTP response from origin means network connectivity is alive.
     return res.status > 0;
   } catch {
     return false;
@@ -41,9 +40,9 @@ async function probeServerConnection(): Promise<boolean> {
 /**
  * Lightweight bilingual PWA manager:
  * - Registers /sw.js silently in production/secure contexts
- * - Verifies actual network reachability before showing a compact, dismissible offline pill
+ * - Verifies actual network reachability before showing a compact, dismissible offline notice
  * - Auto-recovers when cellular/Wi-Fi returns even if the browser never fires "online"
- * - Surfaces a subtle dismissible install banner when browser fires beforeinstallprompt
+ * - Surfaces a subtle dismissible install prompt when browser fires beforeinstallprompt
  */
 export function PwaManager() {
   const [lang, setLang] = useState<Lang>("pl");
@@ -67,7 +66,6 @@ export function PwaManager() {
 
     try {
       let reachable = await probeServerConnection();
-      // Give Wi-Fi -> LTE/5G handoffs a moment before declaring truly offline.
       if (!reachable && withRetryOnFail && mountedRef.current) {
         await new Promise((r) => window.setTimeout(r, 1500));
         if (mountedRef.current) {
@@ -117,7 +115,6 @@ export function PwaManager() {
     const langInitTimer = window.setTimeout(syncLang, 0);
     window.addEventListener("calcupdf-lang-change", syncLang);
 
-    // Only verify if the browser initially claims offline (avoids unnecessary requests on normal loads).
     const initialProbeTimer =
       typeof navigator !== "undefined" && !navigator.onLine
         ? window.setTimeout(() => {
@@ -126,7 +123,6 @@ export function PwaManager() {
         : null;
 
     const handleOfflineEvent = () => {
-      // Never blindly trust "offline" event — verify against /api/health first.
       void verifyConnection(true);
     };
 
@@ -222,7 +218,6 @@ export function PwaManager() {
     };
   }, [verifyConnection]);
 
-  // Periodically re-check while offline so the pill clears automatically on cellular recovery.
   useEffect(() => {
     if (!offline) return;
     const interval = window.setInterval(() => {
@@ -262,12 +257,12 @@ export function PwaManager() {
           aria-live="polite"
           title={
             pl
-              ? "Brak połączenia z serwerem — lokalne generatory PDF działają. Biała Lista VAT, kursy NBP i asystent AI wymagają sieci."
-              : "No server connection — local PDF generators work. VAT White List, NBP rates and AI assistant require network."
+              ? "Brak połączenia z serwerem - lokalne generatory PDF działają. Biała Lista VAT, kursy NBP i asystent AI wymagają sieci."
+              : "No server connection - local PDF generators work. VAT White List, NBP rates and AI assistant require network."
           }
-          className="fixed top-[72px] right-3 z-40 inline-flex max-w-[calc(100vw-24px)] items-center gap-2 rounded-full border border-amber-300/90 bg-white/95 px-3 py-1.5 text-[11px] font-bold text-amber-950 shadow-md backdrop-blur-md print:hidden"
+          className="fixed top-[72px] right-3 z-40 inline-flex max-w-[calc(100vw-24px)] items-center gap-2 rounded-2xl border border-[#E98636]/55 bg-[#FAF8F4]/95 px-3 py-1.5 text-[11.5px] font-bold text-[#20252B] shadow-md backdrop-blur-md print:hidden"
         >
-          <WifiOff className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+          <WifiOff className="h-3.5 w-3.5 shrink-0 text-[#A94D0E]" />
           <span className="truncate">
             {pl ? "Offline · generatory działają" : "Offline · generators work"}
           </span>
@@ -277,18 +272,18 @@ export function PwaManager() {
             disabled={checking}
             aria-label={pl ? "Sprawdź połączenie ponownie" : "Recheck connection"}
             title={pl ? "Sprawdź połączenie ponownie" : "Recheck connection"}
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800 hover:bg-amber-200 disabled:opacity-60 cursor-pointer"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FDF2E7] text-[#A94D0E] transition-colors hover:bg-[#F9E2CC] disabled:opacity-60 cursor-pointer"
           >
-            <RefreshCw className={`h-3 w-3 ${checking ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${checking ? "animate-spin motion-reduce:animate-none" : ""}`} />
           </button>
           <button
             type="button"
             onClick={() => setDismissedOffline(true)}
             aria-label={pl ? "Ukryj komunikat offline" : "Dismiss offline notice"}
             title={pl ? "Ukryj" : "Dismiss"}
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#5A626C] transition-colors hover:bg-[#EFEBE3] hover:text-[#20252B] cursor-pointer"
           >
-            <X className="h-3 w-3" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
@@ -297,10 +292,10 @@ export function PwaManager() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-[72px] right-3 z-40 inline-flex max-w-[calc(100vw-24px)] items-center gap-1.5 rounded-full border border-emerald-300 bg-white/95 px-3 py-1.5 text-[11px] font-bold text-emerald-900 shadow-md backdrop-blur-md print:hidden"
+          className="fixed top-[72px] right-3 z-40 inline-flex max-w-[calc(100vw-24px)] items-center gap-1.5 rounded-2xl border border-[#1F4E4A]/25 bg-[#DCE8E6] px-3.5 py-2 text-[11.5px] font-bold text-[#1F4E4A] shadow-md print:hidden"
         >
-          <Wifi className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-          <span>{pl ? "Online — połączono" : "Online — connected"}</span>
+          <Wifi className="h-3.5 w-3.5 shrink-0 text-[#1F4E4A]" />
+          <span>{pl ? "Online - połączono" : "Online - connected"}</span>
         </div>
       )}
 
@@ -308,16 +303,16 @@ export function PwaManager() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-[72px] right-3 z-40 inline-flex max-w-[calc(100vw-24px)] items-center gap-2 rounded-full border border-slate-900/15 bg-slate-950 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-lg print:hidden"
+          className="fixed top-[72px] right-3 z-40 inline-flex max-w-[calc(100vw-24px)] items-center gap-2 rounded-2xl border border-[#20252B]/20 bg-[#20252B] px-3.5 py-2 text-[11.5px] font-bold text-white shadow-lg print:hidden"
         >
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#E98636]" />
           <span className="truncate">
             {pl ? "Dostępna nowa wersja CalcuPDF" : "New CalcuPDF version available"}
           </span>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[10.5px] font-extrabold text-slate-950 hover:bg-amber-400 cursor-pointer shrink-0"
+            className="min-h-[28px] shrink-0 rounded-lg bg-[#E98636] px-2.5 py-1 text-[11px] font-extrabold text-[#20252B] transition-colors hover:bg-[#DC7524] cursor-pointer"
           >
             {pl ? "Odśwież" : "Refresh"}
           </button>
@@ -325,9 +320,9 @@ export function PwaManager() {
             type="button"
             onClick={() => setUpdateAvailable(false)}
             aria-label={pl ? "Ukryj powiadomienie o aktualizacji" : "Dismiss update notice"}
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#D2D6DC] transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
           >
-            <X className="h-3 w-3" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
@@ -336,24 +331,24 @@ export function PwaManager() {
         <div
           role="dialog"
           aria-label={pl ? "Zainstaluj CalcuPDF" : "Install CalcuPDF"}
-          className="fixed bottom-4 left-4 z-40 hidden sm:flex items-center gap-3 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-2.5 shadow-lg backdrop-blur-md print:hidden"
+          className="fixed bottom-4 left-4 z-40 hidden items-center gap-3 rounded-2xl border border-[#D8D1C6] bg-[#FAF8F4]/95 px-4 py-2.5 shadow-lg backdrop-blur-md print:hidden sm:flex"
         >
-          <span className="text-xs font-semibold text-slate-800">
+          <span className="text-xs font-semibold text-[#20252B]">
             {pl ? "Zainstaluj CalcuPDF jako aplikację" : "Install CalcuPDF as an app"}
           </span>
           <button
             type="button"
             onClick={handleInstall}
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-slate-950 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800 cursor-pointer"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-[#20252B] px-3 py-1.5 text-[11.5px] font-bold text-white transition-colors hover:bg-[#313840] cursor-pointer"
           >
-            <Download className="h-3 w-3 text-amber-400" />
+            <Download className="h-3.5 w-3.5 text-[#E98636]" />
             {pl ? "Zainstaluj" : "Install"}
           </button>
           <button
             type="button"
             aria-label={pl ? "Zamknij propozycję instalacji" : "Dismiss install prompt"}
             onClick={dismissInstall}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5A626C] transition-colors hover:bg-[#EFEBE3] hover:text-[#20252B] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>

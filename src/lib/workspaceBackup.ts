@@ -298,7 +298,7 @@ export function parseAndValidateBackupPayload(rawJson: string): BackupValidation
         count: 0,
         checksumValid: false,
         schemaVersion: rawVersion,
-        error: "Suma kontrolna pliku nie zgadza się — kopia może być uszkodzona.",
+        error: "Suma kontrolna pliku nie zgadza się - kopia może być uszkodzona.",
       };
     }
   }
@@ -529,8 +529,8 @@ export function applyCalcupdfBackupEntriesAtomic(
       quotaExceeded,
       rolledBack: true,
       error: quotaExceeded
-        ? "Brak wolnego miejsca w pamięci przeglądarki — zmiany zostały cofnięte, Twoje dotychczasowe dane są bezpieczne."
-        : "Błąd zapisu podczas przywracania — zmiany zostały cofnięte.",
+        ? "Brak wolnego miejsca w pamięci przeglądarki - zmiany zostały cofnięte, Twoje dotychczasowe dane są bezpieczne."
+        : "Błąd zapisu podczas przywracania - zmiany zostały cofnięte.",
     };
   }
 

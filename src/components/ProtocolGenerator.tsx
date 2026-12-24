@@ -287,7 +287,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
     }
     setSaveError(
       res.quotaExceeded
-        ? "Brak miejsca w przeglądarce — wyczyść stare szkice w Moim Biurku → Dostosuj."
+        ? "Brak miejsca w przeglądarce - wyczyść stare szkice w Moim Biurku → Dostosuj."
         : "Nie udało się zapisać protokołu w przeglądarce."
     );
     return false;
@@ -350,7 +350,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
           {
             id: `ph_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             dataUrl: compressed,
-            caption: `Zdjęcie ${prev.length + 1} — stan po wykonaniu prac`,
+            caption: `Zdjęcie ${prev.length + 1} - stan po wykonaniu prac`,
           },
         ]);
         setSaveError(null);
@@ -775,7 +775,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
                 <td style={{ padding: "7px 10px", fontWeight: 700, color: "#0F172A" }}>
                   {warrantyMonths} od daty podpisania protokołu{" "}
                   <span style={{ fontWeight: 500, color: "#475569" }}>
-                    (niezależnie od ustawowej rękojmi — art. 556 / 568 § 1 KC)
+                    (niezależnie od ustawowej rękojmi - art. 556 / 568 § 1 KC)
                   </span>
                 </td>
               </tr>
@@ -934,7 +934,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
             <strong>§ 4. Postanowienia końcowe:</strong> Protokół sporządzono w dwóch
             jednobrzmiących egzemplarzach, po jednym dla każdej ze stron. Podpisany protokół stanowi{" "}
             {typeMeta.legalBasis}. W sprawach nieuregulowanych zastosowanie mają przepisy Kodeksu
-            cywilnego (art. 627–658 oraz art. 556–581 KC).
+            cywilnego (art. 627-658 oraz art. 556-581 KC).
           </div>
         </div>
       </div>
@@ -1310,7 +1310,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
 
                 {checklist.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-[#20252B]/16 bg-white px-3 py-3 text-center text-[11px] text-[#626C7A]">
-                    Lista jest pusta — dodaj poniżej własne punkty kontroli technicznej.
+                    Lista jest pusta - dodaj poniżej własne punkty kontroli technicznej.
                   </p>
                 ) : (
                   <div className="space-y-1.5">
@@ -1472,7 +1472,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
             <p className="leading-relaxed">
               Podpisany protokół odbioru końcowego (art. 647 KC) stanowi podstawę do wystawienia
               faktury końcowej i wyznacza początek biegu dobrowolnej gwarancji wykonawcy
-              (niezależnej od ustawowej rękojmi — art. 556 / 568 § 1 / 638 KC: 2 lata dla
+              (niezależnej od ustawowej rękojmi - art. 556 / 568 § 1 / 638 KC: 2 lata dla
               dzieła/usługi, 5 lat dla wad nieruchomości).
             </p>
           </div>

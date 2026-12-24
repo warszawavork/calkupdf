@@ -8,7 +8,7 @@ import {
 const ALLOWED_METHODS = ["POST"] as const;
 
 /**
- * Retired server-side PDF endpoint (Phase 08 — Local-First Privacy Decision).
+ * Retired server-side PDF endpoint (Phase 08 - Local-First Privacy Decision).
  * All PDF and JPG exports in CalcuPDF are generated 100% client-side in the browser
  * (`exportElementToPdf` / `exportElementToJpg` / `exportElementsToMultiPagePdf`)
  * so document content never leaves the user's device.

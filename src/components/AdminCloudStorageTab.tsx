@@ -51,7 +51,7 @@ function formatBytes(bytes: number): string {
 }
 
 function formatDateTime(iso: string): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   return iso.slice(0, 19).replace("T", " ");
 }
 

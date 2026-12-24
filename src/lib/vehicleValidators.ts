@@ -17,7 +17,7 @@ export interface VinValidationResult {
 const PESEL_WEIGHTS = [1, 3, 7, 9, 1, 3, 7, 9, 1, 3];
 
 /**
- * Validates Polish PESEL number (11 digits, modulo-10 checksum, valid calendar date across 1800–2299).
+ * Validates Polish PESEL number (11 digits, modulo-10 checksum, valid calendar date across 1800-2299).
  */
 export function validatePesel(raw: string): PeselValidationResult {
   const digits = raw.trim().replace(/[\s-]/g, "");

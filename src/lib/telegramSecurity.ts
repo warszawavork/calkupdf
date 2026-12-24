@@ -229,7 +229,7 @@ export type ParsedReplyTargetResult =
 /**
  * Strictly extracts the reply target ONLY from authentic CalcuPDF bot notification messages:
  * 1. Contact form notifications (`/api/contact`):
- *      📩 CalcuPDF — Nowa wiadomość (...)
+ *      📩 CalcuPDF - Nowa wiadomość (...)
  *      👤 Od: ...
  *      📧 E-mail: <email>
  *      🆔 ID: <requestId>

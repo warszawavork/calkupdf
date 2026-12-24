@@ -2,13 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Globe, Lock, Search } from "lucide-react";
 import { HeaderAccountMenu } from "./HeaderAccountMenu";
 import { FoxLogo } from "./FoxLogo";
 import { GlobalSearchModal } from "./GlobalSearchModal";
 import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
 import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
+import { getLocalizedRouteSet, resolveLangSwitchHref } from "@/lib/localeRouting";
 
 /**
  * Unified global main navigation bar used across all subpages so the
@@ -16,7 +17,8 @@ import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
  */
 export function SiteNavbar() {
   const pathname = usePathname() || "/";
-  const [lang, setLang] = useState<Lang>("pl");
+  const router = useRouter();
+  const [lang, setLang] = useState<Lang>(() => (pathname.startsWith("/en") ? "en" : "pl"));
   const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
@@ -38,12 +40,16 @@ export function SiteNavbar() {
   useEffect(() => {
     const syncLang = () => {
       try {
-        if (window.location.pathname.startsWith("/en")) {
+        if (pathname.startsWith("/en") || window.location.pathname.startsWith("/en")) {
           setLang("en");
           return;
         }
         const saved = localStorage.getItem(LANG_STORAGE_KEY);
-        if (saved === "en" || saved === "pl") setLang(saved);
+        if (saved === "en" || saved === "pl") {
+          setLang(saved);
+        } else {
+          setLang("pl");
+        }
       } catch {
         /* ignore */
       }
@@ -56,7 +62,7 @@ export function SiteNavbar() {
       window.removeEventListener("calcupdf-lang-change", syncLang);
       window.removeEventListener("storage", syncLang);
     };
-  }, []);
+  }, [pathname]);
 
   const handleLangChange = (next: Lang) => {
     setLang(next);
@@ -66,9 +72,14 @@ export function SiteNavbar() {
     } catch {
       /* ignore */
     }
+    const targetHref = resolveLangSwitchHref(pathname, next);
+    if (targetHref && targetHref !== pathname) {
+      router.push(targetHref);
+    }
   };
 
   const t = UI_TEXT[lang];
+  const routes = getLocalizedRouteSet(lang);
   const isHome = pathname === "/" || pathname === "/en";
   const isDocs =
     pathname.startsWith("/dokumenty") ||
@@ -83,38 +94,41 @@ export function SiteNavbar() {
   const navLinkClass = (active: boolean) =>
     `relative py-2 px-1 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
       active
-        ? "text-[#20252B] dark:text-[#F5E6C8] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[#A94D0E] dark:after:bg-[#DFA44C]"
-        : "text-[#20252B]/65 hover:text-[#20252B] dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7] after:absolute after:inset-x-1 after:bottom-0 after:h-[1.5px] after:origin-center after:scale-x-0 after:rounded-full after:bg-[#A94D0E]/45 dark:after:bg-[#DFA44C]/55 after:transition-transform after:duration-200 hover:after:scale-x-100 motion-reduce:after:transition-none"
+        ? "text-[#20252B] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[#A94D0E]"
+        : "text-[#20252B]/65 hover:text-[#20252B] after:absolute after:inset-x-1 after:bottom-0 after:h-[1.5px] after:origin-center after:scale-x-0 after:rounded-full after:bg-[#A94D0E]/45 after:transition-transform after:duration-200 hover:after:scale-x-100 motion-reduce:after:transition-none"
     }`;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#20252B]/10 bg-[#F6F3EE]/92 shadow-[0_1px_0_rgba(32,37,43,0.03),0_12px_28px_-24px_rgba(32,37,43,0.18)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#0B0E14]/88">
+    <header className="sticky top-0 z-30 border-b border-[#20252B]/10 bg-[#F6F3EE]/94 shadow-[0_1px_0_rgba(32,37,43,0.03),0_12px_28px_-24px_rgba(32,37,43,0.18)] backdrop-blur-xl">
       <div
         aria-hidden="true"
-        className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-[#E98636]/45 to-transparent dark:via-[#DFA44C]/45"
+        className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-[#E98636]/45 to-transparent"
       />
       <div className="mx-auto flex h-14 sm:h-[72px] max-w-[1440px] items-center justify-between gap-1.5 sm:gap-3 lg:gap-5 px-2.5 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-1.5 sm:gap-2.5 text-left group shrink-0">
+        <Link href={routes.home} className="flex items-center gap-1.5 sm:gap-2.5 text-left group shrink-0">
           <FoxLogo className="h-8 w-8 sm:h-10 sm:w-10 transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none" />
           <span className="text-base sm:text-xl font-extrabold tracking-tight text-[#20252B] whitespace-nowrap shrink-0">
             Calcu<span className="text-[#A94D0E]">PDF</span>
           </span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-3.5 lg:gap-5 xl:gap-7" aria-label="Główna nawigacja">
-          <Link href="/" aria-current={isHome ? "page" : undefined} className={navLinkClass(isHome)}>
+        <nav
+          className="hidden md:flex items-center gap-3.5 lg:gap-5 xl:gap-7"
+          aria-label={lang === "pl" ? "Główna nawigacja" : "Main navigation"}
+        >
+          <Link href={routes.home} aria-current={isHome ? "page" : undefined} className={navLinkClass(isHome)}>
             {t.navHome}
           </Link>
 
-          <Link href="/#moje-biurko" className={navLinkClass(false)}>
+          <Link href={routes.deskAnchor} className={navLinkClass(false)}>
             {lang === "pl" ? "Moje Biurko" : "My Desk"}
           </Link>
 
-          <Link href="/#generatory-dokumentow" aria-current={isDocs ? "page" : undefined} className={navLinkClass(isDocs)}>
+          <Link href={routes.generatorsAnchor} aria-current={isDocs ? "page" : undefined} className={navLinkClass(isDocs)}>
             {t.navGenerators}
           </Link>
 
-          <Link href="/#kalkulatory-sekcja" aria-current={isCalcs ? "page" : undefined} className={navLinkClass(isCalcs)}>
+          <Link href={routes.calculatorsAnchor} aria-current={isCalcs ? "page" : undefined} className={navLinkClass(isCalcs)}>
             {t.navCalculators}
           </Link>
 
@@ -124,11 +138,11 @@ export function SiteNavbar() {
             title={
               signedIn
                 ? lang === "pl"
-                  ? "Strefa prywatna B2B — Konfiguratory 3D"
-                  : "Private B2B Zone — 3D Configurators"
+                  ? "Strefa prywatna B2B - Konfiguratory 3D"
+                  : "Private B2B Zone - 3D Configurators"
                 : lang === "pl"
-                  ? "Strefa prywatna B2B — wymaga logowania"
-                  : "Private B2B zone — login required"
+                  ? "Strefa prywatna B2B - wymaga logowania"
+                  : "Private B2B zone - login required"
             }
             className={`${navLinkClass(isConfigurators)} inline-flex items-center gap-1`}
           >
@@ -137,7 +151,7 @@ export function SiteNavbar() {
           </Link>
 
           <Link href="/blog" aria-current={isBlog ? "page" : undefined} className={navLinkClass(isBlog)}>
-            {lang === "pl" ? "Blog" : "Blog"}
+            Blog
           </Link>
         </nav>
 
@@ -158,15 +172,20 @@ export function SiteNavbar() {
             </kbd>
           </button>
           <HeaderAccountMenu lang={lang} />
-          <div className="inline-flex items-center rounded-xl border border-[#20252B]/12 bg-white/90 p-0.5 dark:border-white/12 dark:bg-[#141923]">
-            <Globe className="hidden sm:block ml-2 mr-1 h-3.5 w-3.5 text-[#20252B]/45 dark:text-[#8E98A8]" />
+          <div
+            role="group"
+            aria-label={lang === "pl" ? "Wybierz język" : "Select language"}
+            className="inline-flex items-center rounded-xl border border-[#20252B]/12 bg-white/95 p-0.5"
+          >
+            <Globe className="hidden sm:block ml-2 mr-1 h-3.5 w-3.5 text-[#20252B]/45" aria-hidden="true" />
             <button
               type="button"
               onClick={() => handleLangChange("pl")}
-              className={`rounded-lg px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${
+              aria-pressed={lang === "pl"}
+              className={`rounded-lg px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${
                 lang === "pl"
-                  ? "bg-[#20252B] text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
-                  : "text-[#20252B]/65 hover:text-[#20252B] dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7]"
+                  ? "bg-[#20252B] text-white"
+                  : "text-[#20252B]/65 hover:text-[#20252B]"
               }`}
             >
               PL
@@ -174,10 +193,11 @@ export function SiteNavbar() {
             <button
               type="button"
               onClick={() => handleLangChange("en")}
-              className={`rounded-lg px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${
+              aria-pressed={lang === "en"}
+              className={`rounded-lg px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${
                 lang === "en"
-                  ? "bg-[#20252B] text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
-                  : "text-[#20252B]/65 hover:text-[#20252B] dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7]"
+                  ? "bg-[#20252B] text-white"
+                  : "text-[#20252B]/65 hover:text-[#20252B]"
               }`}
             >
               EN
@@ -187,39 +207,39 @@ export function SiteNavbar() {
       </div>
 
       {/* Unified Mobile Navigation Bar */}
-      <div className="flex md:hidden border-t border-[#20252B]/8 bg-[#FAF8F4]/95 dark:border-white/[0.06] dark:bg-[#0B0E14]/95 px-1.5 py-1.5 items-center gap-0.5 overflow-x-auto no-scrollbar">
+      <div className="flex md:hidden border-t border-[#20252B]/8 bg-[#FAF8F4]/95 px-1.5 py-1.5 items-center gap-0.5 overflow-x-auto no-scrollbar">
         <Link
-          href="/"
+          href={routes.home}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isHome
-              ? "bg-[#20252B] text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
-              : "text-[#20252B]/75 hover:bg-white dark:text-[#A7B1C2]"
+              ? "bg-[#20252B] text-white"
+              : "text-[#20252B]/75 hover:bg-white"
           }`}
         >
           {lang === "pl" ? "Start" : "Home"}
         </Link>
         <Link
-          href="/#moje-biurko"
-          className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold text-[#20252B]/75 hover:bg-white hover:text-[#20252B] dark:text-[#A7B1C2] dark:hover:text-[#F4F5F7] whitespace-nowrap shrink-0 touch-manipulation"
+          href={routes.deskAnchor}
+          className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold text-[#20252B]/75 hover:bg-white hover:text-[#20252B] whitespace-nowrap shrink-0 touch-manipulation"
         >
           {lang === "pl" ? "Biurko" : "Desk"}
         </Link>
         <Link
-          href="/#generatory-dokumentow"
+          href={routes.generatorsAnchor}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isDocs
-              ? "bg-[#20252B] text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
-              : "text-[#20252B]/75 hover:bg-white dark:text-[#A7B1C2]"
+              ? "bg-[#20252B] text-white"
+              : "text-[#20252B]/75 hover:bg-white"
           }`}
         >
           {t.navGenerators}
         </Link>
         <Link
-          href="/#kalkulatory-sekcja"
+          href={routes.calculatorsAnchor}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isCalcs
-              ? "bg-[#20252B] text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
-              : "text-[#20252B]/75 hover:bg-white dark:text-[#A7B1C2]"
+              ? "bg-[#20252B] text-white"
+              : "text-[#20252B]/75 hover:bg-white"
           }`}
         >
           {t.navCalculators}
@@ -228,8 +248,8 @@ export function SiteNavbar() {
           href="/konfiguratory"
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-0.5 rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isConfigurators
-              ? "bg-[#20252B] text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
-              : "text-[#20252B]/75 hover:bg-white dark:text-[#A7B1C2]"
+              ? "bg-[#20252B] text-white"
+              : "text-[#20252B]/75 hover:bg-white"
           }`}
         >
           <Lock className="h-3 w-3 text-[#A94D0E] shrink-0" aria-hidden="true" />
@@ -239,8 +259,8 @@ export function SiteNavbar() {
           href="/blog"
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isBlog
-              ? "bg-[#20252B] text-white dark:bg-[#DFA44C] dark:text-[#0B0E14]"
-              : "text-[#20252B]/75 hover:bg-white dark:text-[#A7B1C2]"
+              ? "bg-[#20252B] text-white"
+              : "text-[#20252B]/75 hover:bg-white"
           }`}
         >
           Blog

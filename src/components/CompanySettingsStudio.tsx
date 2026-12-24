@@ -68,8 +68,8 @@ const SignaturePad = dynamic(
 );
 
 const INPUT_CLS =
-  "w-full rounded-xl border border-slate-300/90 bg-slate-50/75 px-3.5 py-2.5 text-[15px] font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:bg-white focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20";
-const LABEL_CLS = "mb-1.5 block text-[12.5px] font-bold tracking-tight text-slate-700";
+  "w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3.5 py-2.5 text-[15px] font-medium text-[#20252B] placeholder:text-[#646C76] transition-colors focus:border-[#A94D0E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E98636]/20";
+const LABEL_CLS = "mb-1.5 block text-[12.5px] font-bold tracking-tight text-[#20252B]";
 
 interface CompanyFormState {
   companyName: string;
@@ -264,7 +264,7 @@ export function CompanySettingsStudio() {
           "Dane z chmury usunięte. Aby usunąć samo konto logowania Google, wyloguj się, zaloguj ponownie i kliknij ponownie."
         );
       } else {
-        flashBanner("Nie udało się w pełni usunąć konta — spróbuj ponownie lub napisz na kontakt@calcupdf.com.");
+        flashBanner("Nie udało się w pełni usunąć konta - spróbuj ponownie lub napisz na kontakt@calcupdf.com.");
       }
     } finally {
       setCloudBusy(false);
@@ -384,7 +384,7 @@ export function CompanySettingsStudio() {
     } catch {
       // ignore
     }
-    flashBanner(`Aktywny profil: ${emp.fullName} (${emp.role}) — podpis i pieczątka zsynchronizowane!`);
+    flashBanner(`Aktywny profil: ${emp.fullName} (${emp.role}) - podpis i pieczątka zsynchronizowane!`);
   };
 
   const handleDeleteEmployee = (id: string) => {
@@ -541,8 +541,8 @@ export function CompanySettingsStudio() {
             </div>
             <p className="mt-0.5 text-xs sm:text-sm text-slate-600">
               {pl
-                ? "Skonfiguruj raz styl, logo, profile doradców i katalog usług — wszystko automatycznie działa w Ofertach i Fakturach."
-                : "Configure your brand style, logo, advisor profiles, and services catalog once — automatically synced across Quotes & Invoices."}
+                ? "Skonfiguruj raz styl, logo, profile doradców i katalog usług - wszystko automatycznie działa w Ofertach i Fakturach."
+                : "Configure your brand style, logo, advisor profiles, and services catalog once - automatically synced across Quotes & Invoices."}
             </p>
           </div>
         </div>
@@ -575,23 +575,23 @@ export function CompanySettingsStudio() {
         </div>
       )}
 
-      {/* ROW 1: STYL FIRMY I DANE REJESTROWE (INDIGO) */}
-      <section className="rounded-2xl border border-slate-200/90 border-l-4 border-l-indigo-600 bg-white p-5 sm:p-6 shadow-xs space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+      {/* ROW 1: STYL FIRMY I DANE REJESTROWE */}
+      <section className="space-y-5 rounded-2xl border border-[#D8D1C6] bg-white p-5 shadow-xs sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E0D8] pb-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-extrabold text-white">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#20252B] text-xs font-extrabold text-[#E98636]">
               1
             </span>
             <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-950">
+              <h2 className="text-base font-extrabold text-[#20252B] sm:text-lg">
                 {pl ? "Styl, Logo, Kolorystyka i Dane Rejestrowe" : "Brand Style, Logo, Colors & Company Details"}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#5A626C]">
                 {pl ? "Wspólny wygląd dokumentów PDF i JPG (Brand Kit)" : "Shared visual identity for all A4 PDF & JPG documents"}
               </p>
             </div>
           </div>
-          <Building2 className="h-5 w-5 text-indigo-500" />
+          <Building2 className="h-5 w-5 text-[#A94D0E]" />
         </div>
 
         {/* Company Data Grid */}
@@ -991,8 +991,8 @@ export function CompanySettingsStudio() {
             <div>
               <h3 className="text-xs sm:text-sm font-extrabold text-slate-950">
                 {pl
-                  ? "Domyślny styl, dane firmy i podpisy — gdzie stosować automatycznie?"
-                  : "Default style, company data & signatures — auto-apply targets"}
+                  ? "Domyślny styl, dane firmy i podpisy - gdzie stosować automatycznie?"
+                  : "Default style, company data & signatures - auto-apply targets"}
               </h3>
               <p className="text-[11px] text-slate-600">
                 {pl
@@ -1139,25 +1139,25 @@ export function CompanySettingsStudio() {
         </div>
       </section>
 
-      {/* ROW 2: ZESPÓŁ I PROFILE PRACOWNIKÓW (SKY) */}
-      <section className="rounded-2xl border border-slate-200/90 border-l-4 border-l-sky-600 bg-white p-5 sm:p-6 shadow-xs space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+      {/* ROW 2: ZESPÓŁ I PROFILE PRACOWNIKÓW */}
+      <section className="space-y-5 rounded-2xl border border-[#D8D1C6] bg-white p-5 shadow-xs sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E0D8] pb-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-sky-600 text-xs font-extrabold text-white">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#1F4E4A] text-xs font-extrabold text-white">
               2
             </span>
             <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-950">
+              <h2 className="text-base font-extrabold text-[#20252B] sm:text-lg">
                 {pl ? "Osoby pracujące w firmie (Profile Doradców i Handlowców)" : "Team & Advisor Profiles (Individual Signatures)"}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#5A626C]">
                 {pl
-                  ? "Każdy pracownik wybiera swój profil (np. Doradca Bogdan) — jego imię, kontakt i podpis automatycznie wskakują na ofertę."
-                  : "Each team member picks their profile — their name, contact details, and handwritten signature sync straight to Quotes & Invoices."}
+                  ? "Każdy pracownik wybiera swój profil (np. Doradca Bogdan) - jego imię, kontakt i podpis automatycznie wskakują na ofertę."
+                  : "Each team member picks their profile - their name, contact details, and handwritten signature sync straight to Quotes & Invoices."}
               </p>
             </div>
           </div>
-          <Users className="h-5 w-5 text-sky-600" />
+          <Users className="h-5 w-5 text-[#1F4E4A]" />
         </div>
 
         {/* Active Employees List */}
@@ -1291,21 +1291,21 @@ export function CompanySettingsStudio() {
         </form>
       </section>
 
-      {/* ROW 3: FIRMOWY KATALOG TOWARÓW I USŁUG (EMERALD) */}
-      <section className="rounded-2xl border border-slate-200/90 border-l-4 border-l-emerald-600 bg-white p-5 sm:p-6 shadow-xs space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+      {/* ROW 3: FIRMOWY KATALOG TOWARÓW I USŁUG */}
+      <section className="space-y-5 rounded-2xl border border-[#D8D1C6] bg-white p-5 shadow-xs sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E0D8] pb-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-xs font-extrabold text-white">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#A94D0E] text-xs font-extrabold text-white">
               3
             </span>
             <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-950">
+              <h2 className="text-base font-extrabold text-[#20252B] sm:text-lg">
                 {pl ? `Katalog Towarów i Usług (${catalog.length})` : `Services & Products Catalog (${catalog.length})`}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#5A626C]">
                 {pl
-                  ? "Zapisz tutaj swoje stałe usługi i cennik — w Generatorze Ofert i Faktur wstawisz je 1 kliknięciem („Z katalogu”)."
-                  : "Save your recurring services & prices here — insert them in 1 click inside Quote & Invoice Generators."}
+                  ? "Zapisz tutaj swoje stałe usługi i cennik - w Generatorze Ofert i Faktur wstawisz je 1 kliknięciem („Z katalogu”)."
+                  : "Save your recurring services & prices here - insert them in 1 click inside Quote & Invoice Generators."}
               </p>
             </div>
           </div>
@@ -1470,21 +1470,21 @@ export function CompanySettingsStudio() {
           b >= 1024 * 1024 ? `${(b / (1024 * 1024)).toFixed(2)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
 
         return (
-          <section className="rounded-2xl border border-amber-200/90 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-50/50 via-white to-slate-50/60 p-5 shadow-xs space-y-4">
+          <section className="space-y-4 rounded-2xl border border-[#D8D1C6] bg-[#FAF8F4] p-5 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2E7] text-[#A94D0E]">
                   <Cloud className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-extrabold text-slate-950 flex flex-wrap items-center gap-2">
+                  <h3 className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-[#20252B] sm:text-base">
                     Miejsce Twojej Firmy (Chmura Ustawień + Dokumenty Lokalne)
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                      <ShieldCheck className="h-3 w-3 text-emerald-600" /> Zgodne z RODO (UE)
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-[#1F4E4A]/20 bg-[#DCE8E6] px-2 py-0.5 text-[10.5px] font-bold text-[#1F4E4A]">
+                      <ShieldCheck className="h-3 w-3 text-[#1F4E4A]" /> Zgodne z RODO (UE)
                     </span>
                   </h3>
-                  <p className="mt-0.5 text-xs text-slate-600 max-w-2xl">
-                    Logo, pieczątki, podpisy pracowników i katalog usług synchronizowane są na życzenie w europejskiej bazie Google Cloud Firestore (region eur3 — EOG). W trybie gościa szkice PDF pozostają lokalnie w przeglądarce.
+                  <p className="mt-0.5 max-w-2xl text-xs text-[#5A626C]">
+                    Logo, pieczątki, podpisy pracowników i katalog usług synchronizowane są na życzenie w europejskiej bazie Google Cloud Firestore (region eur3 - EOG). W trybie gościa szkice PDF pozostają lokalnie w przeglądarce.
                   </p>
                 </div>
               </div>

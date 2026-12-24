@@ -41,15 +41,7 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico?v=11",
     apple: "/apple-icon.png?v=11",
   },
-  alternates: {
-    canonical: "/",
-    languages: {
-      pl: "/",
-      en: "/en",
-      "x-default": "/en",
-    },
-  },
-  title: "CalcuPDF — Generator Ofert PDF, Faktur VAT KSeF, Umów i Kalkulatory 2026",
+  title: "CalcuPDF - Generator Ofert PDF, Faktur VAT KSeF, Umów i Kalkulatory 2026",
   description:
     "Twórz profesjonalne oferty handlowe A4 (także bez VAT), faktury VAT KSeF FA(3), listy CMR, umowy kupna-sprzedaży samochodu i kosztorysy z eksportem do PDF i JPG. Własne logo, pieczątka, podpis i katalog usług.",
   keywords: [
@@ -69,7 +61,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "pl_PL",
     siteName: "CalcuPDF",
-    title: "CalcuPDF — Generator Ofert PDF/JPG, Faktur VAT KSeF i Kalkulatory",
+    title: "CalcuPDF - Generator Ofert PDF/JPG, Faktur VAT KSeF i Kalkulatory",
     description:
       "Profesjonalne narzędzia biznesowe dla firm i wykonawców: oferty A4 z własnym logo i pieczątką, faktury VAT KSeF, umowy, protokoły oraz 9 kalkulatorów z eksportem do PDF i JPG.",
     images: [
@@ -83,9 +75,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "CalcuPDF — Generator Ofert PDF/JPG i Kalkulatory",
+    title: "CalcuPDF - Generator Ofert PDF/JPG i Kalkulatory",
     description:
-      "Twórz oferty A4 z własnym logo i znakiem wodnym oraz kalkulacje prosto do PDF i JPG — bez rejestracji.",
+      "Twórz oferty A4 z własnym logo i znakiem wodnym oraz kalkulacje prosto do PDF i JPG - bez rejestracji.",
     images: ["/assets/fox-logo-3d.jpg"],
   },
   robots: {
@@ -129,7 +121,7 @@ const faqJsonLd = {
       name: "Czy oferta handlowa musi mieć NIP i jak przygotować ofertę dla klienta prywatnego?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Oferta handlowa nie musi zawierać NIP, jednak przy wycenie dla firmy warto go wpisać — ułatwia to późniejsze wystawienie faktury VAT. Dla klienta prywatnego wystarczy imię, nazwisko, adres, czytelna cena brutto, opis zakresu prac, termin realizacji i warunki płatności (pole NIP zostawiasz puste).",
+        text: "Oferta handlowa nie musi zawierać NIP, jednak przy wycenie dla firmy warto go wpisać - ułatwia to późniejsze wystawienie faktury VAT. Dla klienta prywatnego wystarczy imię, nazwisko, adres, czytelna cena brutto, opis zakresu prac, termin realizacji i warunki płatności (pole NIP zostawiasz puste).",
       },
     },
     {
@@ -137,7 +129,7 @@ const faqJsonLd = {
       name: "Czy podawać ceny netto czy brutto i co zrobić, jeśli jestem zwolniony z VAT?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Najlepiej pokazać obie wartości — generator CalcuPDF wylicza je automatycznie. Jeśli korzystasz ze zwolnienia z VAT, zaznacz opcję Zwolniony z VAT, a dokument wyświetli jedną cenę oraz stosowną adnotację prawną (np. art. 113 ust. 1 i 9 ustawy o VAT).",
+        text: "Najlepiej pokazać obie wartości - generator CalcuPDF wylicza je automatycznie. Jeśli korzystasz ze zwolnienia z VAT, zaznacz opcję Zwolniony z VAT, a dokument wyświetli jedną cenę oraz stosowną adnotację prawną (np. art. 113 ust. 1 i 9 ustawy o VAT).",
       },
     },
     {
@@ -145,7 +137,7 @@ const faqJsonLd = {
       name: "Jak długo powinna być ważna oferta i czy mogę dodać własne logo?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Najczęściej 7–30 dni — krótszy termin zachęca do decyzji i chroni przed zmianą cen materiałów. W trybie Indywidualny Design możesz wgrać własne logo (PNG, JPG, SVG, WebP), dopasować paletę kolorów, dodać pieczątkę, znak wodny i podpis oraz zapisać styl na kolejne oferty.",
+        text: "Najczęściej 7-30 dni - krótszy termin zachęca do decyzji i chroni przed zmianą cen materiałów. W trybie Indywidualny Design możesz wgrać własne logo (PNG, JPG, SVG, WebP), dopasować paletę kolorów, dodać pieczątkę, znak wodny i podpis oraz zapisać styl na kolejne oferty.",
       },
     },
   ],
@@ -183,7 +175,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-xl focus:bg-slate-950 focus:px-4 focus:py-2.5 focus:text-xs focus:font-bold focus:text-amber-300 focus:shadow-xl"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-xl focus:bg-[#20252B] focus:px-4 focus:py-2.5 focus:text-xs focus:font-bold focus:text-[#E98636] focus:shadow-xl"
         >
           Przejdź do treści głównej
         </a>

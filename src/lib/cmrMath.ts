@@ -167,7 +167,7 @@ export function getCmrComplianceIssues(input: CmrComplianceInput): CmrCompliance
   if (validCargo.length === 0) {
     issues.push({
       level: "warning",
-      box: "Pola 6–12",
+      box: "Pola 6-12",
       message: "Podaj przynajmniej jedną pozycję towaru z opisem rodzaju ładunku (art. 6 ust. 1 lit. f).",
     });
   }
@@ -193,14 +193,14 @@ export function getCmrComplianceIssues(input: CmrComplianceInput): CmrCompliance
     issues.push({
       level: "warning",
       box: "Pole 11",
-      message: `Masa ładunku (${metrics.totalWeightKg} kg) przekracza standardową ładowność 24 000 kg (Dyrektywa UE 96/53/WE — sprawdź naciski osi).`,
+      message: `Masa ładunku (${metrics.totalWeightKg} kg) przekracza standardową ładowność 24 000 kg (Dyrektywa UE 96/53/WE - sprawdź naciski osi).`,
     });
   }
 
   if (metrics.palletOverload) {
     issues.push({
       level: "warning",
-      box: "Pola 7–8",
+      box: "Pola 7-8",
       message: `Liczba palet / LDM (${metrics.ldm} LDM) przekracza standardową naczepę 13,6 m (33 EUR).`,
     });
   }

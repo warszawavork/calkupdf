@@ -498,8 +498,8 @@ export function PolishDocumentGenerator({ slug }: PolishDocumentGeneratorProps) 
         setSaveError(
           res.quotaExceeded
             ? pl
-              ? "Brak miejsca w przeglądarce — wyczyść stare szkice w Moim Biurku."
-              : "Browser storage is full — clear old drafts in My Desk."
+              ? "Brak miejsca w przeglądarce - wyczyść stare szkice w Moim Biurku."
+              : "Browser storage is full - clear old drafts in My Desk."
             : pl
               ? "Nie udało się zapisać dokumentu w przeglądarce."
               : "Failed to save document locally."
@@ -580,8 +580,8 @@ export function PolishDocumentGenerator({ slug }: PolishDocumentGeneratorProps) 
       setSaveError(
         res.quotaExceeded
           ? pl
-            ? "Brak miejsca w przeglądarce — wyczyść stare szkice w Moim Biurku."
-            : "Browser storage is full — clear old drafts in My Desk."
+            ? "Brak miejsca w przeglądarce - wyczyść stare szkice w Moim Biurku."
+            : "Browser storage is full - clear old drafts in My Desk."
           : pl
             ? "Nie udało się zapisać dokumentu w przeglądarce."
             : "Failed to save document locally."

@@ -171,7 +171,7 @@ export function CarSaleContractGenerator({
     } catch (err) {
       setSaveError(
         isQuotaExceededError(err)
-          ? "Brak miejsca w przeglądarce — wyczyść stare szkice w Moim Biurku → Dostosuj."
+          ? "Brak miejsca w przeglądarce - wyczyść stare szkice w Moim Biurku → Dostosuj."
           : "Nie udało się zapisać danych pojazdu w przeglądarce."
       );
     }
@@ -276,7 +276,7 @@ export function CarSaleContractGenerator({
   const pccTaxPln = numericPricePln > pccExemptThresholdPln ? Math.round(numericPricePln * 0.02) : 0;
   const addDaysLabel = (baseIso: string, days: number) => {
     const d = new Date(`${baseIso}T12:00:00Z`);
-    if (Number.isNaN(d.getTime())) return "—";
+    if (Number.isNaN(d.getTime())) return "-";
     d.setUTCDate(d.getUTCDate() + days);
     return d.toISOString().slice(0, 10);
   };
@@ -578,7 +578,7 @@ export function CarSaleContractGenerator({
         <div style={{ marginBottom: "8px" }}>
           <strong>{bi("§ 5. Koszty, podatki i obowiązki urzędowe", "§ 5. Kosten und Steuern", "§ 5. Costs, Taxes & Registration")}</strong>
           <div>
-            Koszty zawarcia umowy, w tym podatek PCC-3 (2% — termin 14 dni, gdy brak faktury VAT i wartość rynkowa przekracza {pccExemptThresholdPln.toLocaleString("pl-PL")} zł), obciążają Kupującego. Kupujący zobowiązany jest do złożenia wniosku o rejestrację pojazdu w terminie 30 dni (art. 73aa PoRD), a Sprzedający do zgłoszenia zbycia w ciągu 30 dni (gov.pl / mObywatel) i powiadomienia ubezpieczyciela OC w ciągu 14 dni.
+            Koszty zawarcia umowy, w tym podatek PCC-3 (2% - termin 14 dni, gdy brak faktury VAT i wartość rynkowa przekracza {pccExemptThresholdPln.toLocaleString("pl-PL")} zł), obciążają Kupującego. Kupujący zobowiązany jest do złożenia wniosku o rejestrację pojazdu w terminie 30 dni (art. 73aa PoRD), a Sprzedający do zgłoszenia zbycia w ciągu 30 dni (gov.pl / mObywatel) i powiadomienia ubezpieczyciela OC w ciągu 14 dni.
             {contractLang === "pl-de" && (
               <div style={{ marginTop: "2px", color: "#475569" }}>
                 Alle Vertragskosten einschl. Zivilrechtsverkehrssteuer (PCC-3 in Polen: 2%, Frist 14 Tage, bei Marktwert &gt; {pccExemptThresholdPln.toLocaleString("pl-PL")} PLN ohne MwSt.) trägt der Käufer. Zulassungsfrist: 30 Tage (Art. 73aa PoRD).
@@ -595,7 +595,7 @@ export function CarSaleContractGenerator({
         <div>
           <strong>{bi("§ 6. Postanowienia końcowe", "§ 6. Schlussbestimmungen", "§ 6. Final Provisions")}</strong>
           <div>
-            W sprawach nieuregulowanych niniejszą umową mają zastosowanie przepisy Kodeksu cywilnego (art. 535–556 i nast.). Umowę sporządzono w dwóch jednobrzmiących egzemplarzach, po jednym dla każdej ze stron.
+            W sprawach nieuregulowanych niniejszą umową mają zastosowanie przepisy Kodeksu cywilnego (art. 535-556 i nast.). Umowę sporządzono w dwóch jednobrzmiących egzemplarzach, po jednym dla każdej ze stron.
             {contractLang === "pl-de" && (
               <div style={{ marginTop: "2px", color: "#475569" }}>
                 In nicht geregelten Angelegenheiten gelten die Vorschriften des polnischen Zivilgesetzbuches (KC). Dieser Vertrag wurde in zwei gleichlautenden Ausfertigungen erstellt, je eine für jede Partei.
@@ -714,7 +714,7 @@ export function CarSaleContractGenerator({
         </div>
 
         <p style={{ marginBottom: "10px", textAlign: "justify" }}>
-          Wnoszę o odnotowanie faktu zbycia pojazdu w Centralnej Ewidencji Pojazdów (CEP) oraz — w przypadku złożenia niniejszego pisma do ubezpieczyciela — o zaktualizowanie danych posiadacza pojazdu w polisie OC zgodnie z art. 32 ustawy z dnia 22 maja 2003 r. o ubezpieczeniach obowiązkowych.
+          Wnoszę o odnotowanie faktu zbycia pojazdu w Centralnej Ewidencji Pojazdów (CEP) oraz - w przypadku złożenia niniejszego pisma do ubezpieczyciela - o zaktualizowanie danych posiadacza pojazdu w polisie OC zgodnie z art. 32 ustawy z dnia 22 maja 2003 r. o ubezpieczeniach obowiązkowych.
         </p>
         <p style={{ fontSize: "10.5px", color: "#475569" }}>
           <strong>Załącznik:</strong> Kopia umowy kupna-sprzedaży pojazdu z dnia {isCarBlank ? "....-....-20...." : date}.
@@ -749,7 +749,7 @@ export function CarSaleContractGenerator({
               Umowa Kupna-Sprzedaży Samochodu → PDF
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-[#9CA6B8]">
-              Zgodny z polskim prawem (KC, Wydział Komunikacji, US PCC-3) — z
+              Zgodny z polskim prawem (KC, Wydział Komunikacji, US PCC-3) - z
               trybem <strong>pustego miejsca na Kupującego</strong> i podglądem A4 na żywo.
             </p>
           </div>
@@ -844,8 +844,8 @@ export function CarSaleContractGenerator({
           {(
             [
               { id: "pl", label: "Polski (PL)" },
-              { id: "pl-de", label: "Dwujęzyczna PL–DE" },
-              { id: "pl-en", label: "Dwujęzyczna PL–EN" },
+              { id: "pl-de", label: "Dwujęzyczna PL-DE" },
+              { id: "pl-en", label: "Dwujęzyczna PL-EN" },
             ] as const
           ).map((opt) => (
             <button
@@ -931,7 +931,7 @@ export function CarSaleContractGenerator({
           <p
             className={`mt-1 text-[11px] ${fillMode === "full" ? "text-slate-300 dark:text-[#D5DCE6]" : "text-slate-600 dark:text-[#A7B1C2]"}`}
           >
-            Wpisujesz dane Sprzedającego, Kupującego i pojazdu — gotowy druk
+            Wpisujesz dane Sprzedającego, Kupującego i pojazdu - gotowy druk
             tylko do podpisu.
           </p>
         </button>
@@ -954,7 +954,7 @@ export function CarSaleContractGenerator({
           <p
             className={`mt-1 text-[11px] ${fillMode === "blank-all" ? "text-slate-300 dark:text-[#D5DCE6]" : "text-slate-600 dark:text-[#A7B1C2]"}`}
           >
-            Czysty wzór A4 z samymi wykropkowanymi liniami — do wydruku i
+            Czysty wzór A4 z samymi wykropkowanymi liniami - do wydruku i
             wypełnienia ręcznie.
           </p>
         </button>
@@ -968,7 +968,7 @@ export function CarSaleContractGenerator({
           }`}
         >
         {/* Date, City & Handover Time */}
-        <section className="card-3d rounded-2xl border border-slate-200/80 border-l-4 border-l-slate-900 bg-white/95 p-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <section className="rounded-2xl border border-[#D8D1C6] bg-white p-5 shadow-xs grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
               Miejscowość
@@ -1018,7 +1018,7 @@ export function CarSaleContractGenerator({
         </section>
 
         {/* Seller & Buyer */}
-        <section className="card-3d rounded-2xl border border-slate-200/80 border-l-4 border-l-sky-600 bg-white/95 p-5 grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <section className="rounded-2xl border border-[#D8D1C6] bg-white p-5 shadow-xs grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase text-amber-600 dark:text-[#E4AB52]">
@@ -1097,7 +1097,7 @@ export function CarSaleContractGenerator({
               <div className="rounded-xl border border-dashed border-amber-300 dark:border-[#E4AB52]/40 bg-amber-50/40 dark:bg-[#DFB36B]/12 p-4 text-xs text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
                 Na wydruku A4 sekcja <strong>Kupujący</strong> będzie miała
                 czyste, wykropkowane linie na: <em>Imię i nazwisko, Adres,
-                PESEL/NIP, Serię i nr dowodu + organ wydający</em> — idealne do
+                PESEL/NIP, Serię i nr dowodu + organ wydający</em> - idealne do
                 wypełnienia długopisem w momencie sprzedaży auta.
               </div>
             ) : (
@@ -1151,7 +1151,7 @@ export function CarSaleContractGenerator({
         </section>
 
         {/* Vehicle & Price */}
-        <section className="card-3d rounded-2xl border border-slate-200/80 border-l-4 border-l-emerald-600 bg-white/95 p-5 space-y-4">
+        <section className="rounded-2xl border border-[#D8D1C6] bg-white p-5 shadow-xs space-y-4">
           <div className="flex items-center gap-2 text-xs font-bold uppercase text-slate-700 dark:text-[#C5CDD9]">
             <Car className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
             Dane pojazdu, dokumenty i cena sprzedaży
@@ -1356,7 +1356,7 @@ export function CarSaleContractGenerator({
             <div className="mt-4 rounded-xl border border-amber-200 dark:border-[#E4AB52]/30 bg-amber-50/70 dark:bg-[#DFB36B]/10 p-3.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-amber-950 dark:text-[#F5DCAB]">
-                  Podatek PCC-3 (2% dla kupującego{pccTaxPln === 0 ? ` — zwolniony ≤ ${pccExemptThresholdPln.toLocaleString("pl-PL")} zł` : ""}):
+                  Podatek PCC-3 (2% dla kupującego{pccTaxPln === 0 ? ` - zwolniony ≤ ${pccExemptThresholdPln.toLocaleString("pl-PL")} zł` : ""}):
                 </span>
                 <span className="text-sm font-extrabold text-amber-800 dark:text-[#F5DCAB] tabular-nums">
                   {pccTaxPln.toLocaleString("pl-PL")} zł
@@ -1379,7 +1379,7 @@ export function CarSaleContractGenerator({
             <strong>30 dni</strong> na zgłoszenie zbycia (mObywatel / gov.pl) i{" "}
             <strong>14 dni</strong> na powiadomienie ubezpieczyciela OC (art. 32 ustawy o ubezpieczeniach obowiązkowych). Kupujący
             ma <strong>14 dni</strong> na złożenie deklaracji PCC-3 (2%, o ile nie było faktury VAT i <strong>wartość rynkowa</strong> &gt; {pccExemptThresholdPln.toLocaleString("pl-PL")} zł; próg podniesiony z 1 000 zł od 3.11.2026 r., Dz.U. 2026 poz. 1354) oraz{" "}
-            <strong>30 dni</strong> na obowiązkową <strong>rejestrację pojazdu</strong> (60 dni przy spadku, 90 dni dla przedsiębiorców handlujących pojazdami — art. 73aa PoRD).
+            <strong>30 dni</strong> na obowiązkową <strong>rejestrację pojazdu</strong> (60 dni przy spadku, 90 dni dla przedsiębiorców handlujących pojazdami - art. 73aa PoRD).
           </p>
         </div>
         </div>

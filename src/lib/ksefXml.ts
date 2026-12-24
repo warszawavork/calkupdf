@@ -163,7 +163,7 @@ export function getKsefReadinessIssues(
 
 /**
  * Generates a clean, readable KSeF FA(3) structured XML draft locally in the browser.
- * Note: Intended as a drafting / integration preview — verify against the official MF XSD schema & e-signature before sending.
+ * Note: Intended as a drafting / integration preview - verify against the official MF XSD schema & e-signature before sending.
  */
 export function buildKsefFa3Xml(
   data: InvoiceData,

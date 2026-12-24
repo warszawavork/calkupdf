@@ -99,7 +99,7 @@ export function DocumentsHubClient() {
               ? "Faktura VAT (art. 106e), Korygująca (106j), Zaliczkowa (106f), VAT Marża (119/120), Proforma, Rachunek, PO, WZ i szkic XML FA(3)."
               : "VAT Invoice, Correction, Advance, Margin Scheme, Proforma, Receipt, PO, WZ delivery note, and draft KSeF FA(3) XML.",
             tag: pl ? "9 typów + KSeF" : "9 types + XML",
-            legalRef: pl ? "Art. 106e–106j ustawy o VAT · FA(3)" : "Polish VAT Act Art. 106e–106j · FA(3)",
+            legalRef: pl ? "Art. 106e-106j ustawy o VAT · FA(3)" : "Polish VAT Act Art. 106e-106j · FA(3)",
           },
           ...plByCat.finanseB2B.map(mapTemplate),
         ],
@@ -149,8 +149,8 @@ export function DocumentsHubClient() {
             icon: Truck,
             title: pl ? "Generator CMR (List Przewozowy)" : "CMR International Consignment Note",
             desc: pl
-              ? "Międzynarodowy list przewozowy TSL (pola 1–24), 1-klik przełącznik języka PL/EN/DE/FR, 4 oficjalne kolory kopii i kalkulator LDM."
-              : "International road transport CMR (boxes 1–24), 1-click language switch (PL/EN/DE/FR), 4 official copy colors, and LDM calculator.",
+              ? "Międzynarodowy list przewozowy TSL (pola 1-24), 1-klik przełącznik języka PL/EN/DE/FR, 4 oficjalne kolory kopii i kalkulator LDM."
+              : "International road transport CMR (boxes 1-24), 1-click language switch (PL/EN/DE/FR), 4 official copy colors, and LDM calculator.",
             tag: pl ? "TSL · Konwencja CMR" : "TSL · CMR",
             legalRef: pl ? "Konwencja CMR · Art. 23(3) SDR" : "CMR Convention · Art. 23(3) SDR",
           },
@@ -212,8 +212,8 @@ export function DocumentsHubClient() {
           </h1>
           <p className="mt-2 text-sm text-[#4E5866] leading-relaxed max-w-2xl">
             {pl
-              ? "Wzory umów, protokołów, ofert i listów przewozowych. Dane wypełniasz bezpośrednio w przeglądarce — szkice przechowywane są lokalnie na Twoim urządzeniu."
-              : "Templates for contracts, handover protocols, quotes, and CMR consignment notes. Fill in your browser — drafts stay stored locally on your device."}
+              ? "Wzory umów, protokołów, ofert i listów przewozowych. Dane wypełniasz bezpośrednio w przeglądarce - szkice przechowywane są lokalnie na Twoim urządzeniu."
+              : "Templates for contracts, handover protocols, quotes, and CMR consignment notes. Fill in your browser - drafts stay stored locally on your device."}
           </p>
         </div>
 
@@ -288,8 +288,8 @@ export function DocumentsHubClient() {
             className="min-h-[40px] rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] pl-3 pr-9 text-xs font-semibold text-[#20252B] focus:border-[#E98636] focus:bg-white focus:outline-none cursor-pointer"
           >
             <option value="default">{pl ? "Kolejność domyślna" : "Default order"}</option>
-            <option value="az">{pl ? "Alfabetycznie A–Z" : "Alphabetical A–Z"}</option>
-            <option value="za">{pl ? "Alfabetycznie Z–A" : "Alphabetical Z–A"}</option>
+            <option value="az">{pl ? "Alfabetycznie A-Z" : "Alphabetical A-Z"}</option>
+            <option value="za">{pl ? "Alfabetycznie Z-A" : "Alphabetical Z-A"}</option>
           </select>
         </div>
       </div>

@@ -8,7 +8,7 @@ import { AdSlot } from "@/components/AdSlot";
 import { InvoicePageClient } from "./InvoicePageClient";
 
 export const metadata: Metadata = {
-  title: "Generator Faktur VAT, Korygujących, Zaliczkowych, Marża i KSeF FA(3) — CalcuPDF",
+  title: "Generator Faktur VAT, Korygujących, Zaliczkowych, Marża i KSeF FA(3) - CalcuPDF",
   description:
     "Wystaw fakturę VAT, korygującą (art. 106j), zaliczkową (art. 106f), VAT marża (art. 119/120), proformę, rachunek lub WZ zgodnie z polskim prawem. Szkic XML KSeF FA(3), walidacja NIP/NRB (mod-97), książka kontrahentów i eksport A4 PDF/JPG.",
   alternates: {
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function GeneratorFakturPage() {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F6F5F2] flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-[#20252B] flex flex-col">
       <SiteNavbar />
 
       <main className="flex-1">
@@ -28,13 +28,13 @@ export default function GeneratorFakturPage() {
           <AdSlot variant="leaderboard" slotId="invoice-mid-leaderboard" />
 
           {/* Polish Legal Guide (Art. 106e Ustawy o VAT & Rozporządzenie MF) */}
-          <section className="rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10141B] p-6 sm:p-8 shadow-xs">
-            <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-[#F6F5F2] mb-4">
+          <section className="rounded-2xl border border-[#D8D1C6] bg-white p-6 sm:p-8 shadow-xs">
+            <h2 className="mb-4 text-lg font-bold tracking-tight text-[#20252B]">
               Co musi zawierać poprawna Faktura w Polsce? (Art. 106e ustawy o VAT i Rozporządzenie MF)
             </h2>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3 text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+            <div className="grid grid-cols-1 gap-6 text-sm leading-relaxed text-[#4A525C] md:grid-cols-3">
               <div>
-                <h3 className="font-bold text-slate-900 dark:text-[#F6F5F2] mb-1.5">
+                <h3 className="mb-1.5 font-bold text-[#20252B]">
                   1. Dane stron, numery NIP i daty
                 </h3>
                 <p>
@@ -45,7 +45,7 @@ export default function GeneratorFakturPage() {
                 </p>
               </div>
               <div>
-                <h3 className="font-bold text-slate-900 dark:text-[#F6F5F2] mb-1.5">
+                <h3 className="mb-1.5 font-bold text-[#20252B]">
                   2. Stawki VAT, zwolnienie i waluty obce
                 </h3>
                 <p>
@@ -56,7 +56,7 @@ export default function GeneratorFakturPage() {
                 </p>
               </div>
               <div>
-                <h3 className="font-bold text-slate-900 dark:text-[#F6F5F2] mb-1.5">
+                <h3 className="mb-1.5 font-bold text-[#20252B]">
                   3. Adnotacje ustawowe, KSeF FA(3) i prywatność
                 </h3>
                 <p>
@@ -70,32 +70,32 @@ export default function GeneratorFakturPage() {
               </div>
             </div>
 
-            <div className="mt-6 border-t border-slate-200/80 pt-5">
-              <div className="mb-3 text-xs font-semibold text-slate-700">
+            <div className="mt-6 border-t border-[#E5E0D8] pt-5">
+              <div className="mb-3 text-xs font-semibold text-[#5A626C]">
                 Powiązane narzędzia do następnego kroku:
               </div>
               <div className="flex flex-wrap gap-2">
                 <Link
                   href="/generator-ofert"
-                  className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#D5DCE6] transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
+                  className="rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3.5 py-1.5 text-xs font-semibold text-[#20252B] transition-colors hover:border-[#A94D0E] hover:bg-[#FDF2E7] hover:text-[#A94D0E]"
                 >
                   Generator Ofert PDF
                 </Link>
                 <Link
                   href="/protokol-odbioru"
-                  className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#D5DCE6] transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
+                  className="rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3.5 py-1.5 text-xs font-semibold text-[#20252B] transition-colors hover:border-[#A94D0E] hover:bg-[#FDF2E7] hover:text-[#A94D0E]"
                 >
                   Protokół Odbioru Prac
                 </Link>
                 <Link
                   href="/kalkulator-marzy-vat"
-                  className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#D5DCE6] transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
+                  className="rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3.5 py-1.5 text-xs font-semibold text-[#20252B] transition-colors hover:border-[#A94D0E] hover:bg-[#FDF2E7] hover:text-[#A94D0E]"
                 >
                   Kalkulator Marży i VAT
                 </Link>
                 <Link
                   href="/dokumenty"
-                  className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#D5DCE6] transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
+                  className="rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3.5 py-1.5 text-xs font-semibold text-[#20252B] transition-colors hover:border-[#A94D0E] hover:bg-[#FDF2E7] hover:text-[#A94D0E]"
                 >
                   Wszystkie dokumenty A4 →
                 </Link>

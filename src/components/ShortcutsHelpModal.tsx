@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Keyboard, X } from "lucide-react";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 
@@ -70,6 +70,8 @@ function isEditableTarget(target: EventTarget | null): boolean {
 export function ShortcutsHelpModal() {
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<Lang>("pl");
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const syncLang = () => {
@@ -100,10 +102,16 @@ export function ShortcutsHelpModal() {
         !isEditableTarget(e.target)
       ) {
         e.preventDefault();
-        setOpen((v) => !v);
+        setOpen((v) => {
+          if (!v) lastFocusedRef.current = document.activeElement as HTMLElement | null;
+          return !v;
+        });
       }
     };
-    const onOpenEvt = () => setOpen(true);
+    const onOpenEvt = () => {
+      lastFocusedRef.current = document.activeElement as HTMLElement | null;
+      setOpen(true);
+    };
 
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("calcupdf-open-shortcuts", onOpenEvt);
@@ -114,31 +122,41 @@ export function ShortcutsHelpModal() {
     };
   }, []);
 
+  useEffect(() => {
+    if (open) {
+      window.setTimeout(() => closeBtnRef.current?.focus(), 0);
+    } else if (lastFocusedRef.current && typeof lastFocusedRef.current.focus === "function") {
+      const prev = lastFocusedRef.current;
+      lastFocusedRef.current = null;
+      window.setTimeout(() => prev.focus(), 0);
+    }
+  }, [open]);
+
   if (!open) return null;
 
   const pl = lang === "pl";
 
   const renderGroup = (title: string, rows: ShortcutRow[]) => (
     <div className="space-y-2">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#E4AB52]">
+      <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A94D0E]">
         {title}
       </h3>
-      <div className="divide-y divide-slate-100 dark:divide-white/[0.06] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#141923]">
+      <div className="divide-y divide-[#20252B]/8 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]">
         {rows.map((row, idx) => (
           <div
             key={idx}
             className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs"
           >
-            <span className="text-slate-700 dark:text-[#D1D7E2]">
+            <span className="text-[#4E5866]">
               {pl ? row.labelPl : row.labelEn}
             </span>
             <div className="flex items-center gap-1 shrink-0">
               {row.keys.map((k, kIdx) => (
                 <React.Fragment key={k}>
                   {kIdx > 0 && (
-                    <span className="text-slate-400 dark:text-[#6F7B8E]">+</span>
+                    <span className="text-[#626C7A]">+</span>
                   )}
-                  <kbd className="rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#0B0E14] px-2 py-0.5 font-mono text-[11px] font-bold text-slate-900 dark:text-[#F5DCAB] shadow-2xs">
+                  <kbd className="rounded-lg border border-[#20252B]/16 bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-[#20252B] shadow-2xs">
                     {k}
                   </kbd>
                 </React.Fragment>
@@ -154,24 +172,25 @@ export function ShortcutsHelpModal() {
     <div
       role="dialog"
       aria-modal="true"
+      aria-labelledby="shortcuts-help-title"
       aria-label={pl ? "Skróty klawiszowe CalcuPDF" : "CalcuPDF Keyboard Shortcuts"}
-      className="fixed inset-0 z-70 flex items-center justify-center bg-slate-950/60 dark:bg-black/75 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-70 flex items-center justify-center bg-[#20252B]/60 px-4 backdrop-blur-xs"
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-3xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#10141B] shadow-2xl"
+        className="studio-panel-reveal w-full max-w-lg overflow-hidden rounded-3xl border border-[#20252B]/12 bg-white shadow-[0_32px_72px_-20px_rgba(32,37,43,0.42)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.08] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#20252B]/8 bg-[#FAF8F4] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-200 dark:border-[#DFA44C]/35 bg-amber-50 dark:bg-[#DFA44C]/12 text-amber-700 dark:text-[#E4AB52]">
-              <Keyboard className="h-4 w-4" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
+              <Keyboard className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-slate-950 dark:text-[#F4F5F7]">
+              <h2 id="shortcuts-help-title" className="text-base font-extrabold text-[#20252B]">
                 {pl ? "Skróty klawiszowe" : "Keyboard shortcuts"}
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-[#9CA6B8]">
+              <p className="text-[11px] text-[#626C7A]">
                 {pl
                   ? "Na macOS użyj Cmd (⌘) zamiast Ctrl"
                   : "On macOS, use Cmd (⌘) instead of Ctrl"}
@@ -179,10 +198,11 @@ export function ShortcutsHelpModal() {
             </div>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={() => setOpen(false)}
             aria-label={pl ? "Zamknij okno skrótów" : "Close shortcuts dialog"}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-[#626C7A] hover:bg-[#EFEBE3] hover:text-[#20252B] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>

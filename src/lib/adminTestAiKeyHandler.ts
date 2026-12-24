@@ -37,7 +37,7 @@ import {
   isJsonContentType,
   logApiEvent,
   rateLimitHeaders,
-  readBoundedJson,
+  readStreamBoundedJson,
   sanitizeSingleLine,
 } from "./apiSecurity";
 import { isValidTelegramWebhookSecret } from "./telegramSecurity";
@@ -223,8 +223,8 @@ export async function handleAdminTestAiKeyPost(
     );
   }
 
-  // 5. Bounded JSON body parsing (4 KB limit)
-  const parsed = await readBoundedJson<Record<string, unknown>>(req, MAX_POST_BODY_BYTES);
+  // 5. Stream-bounded JSON body parsing (4 KB limit)
+  const parsed = await readStreamBoundedJson<Record<string, unknown>>(req, MAX_POST_BODY_BYTES);
   if (!parsed.ok) {
     return NextResponse.json(
       { ok: false, error: parsed.error, requestId },
@@ -296,7 +296,7 @@ export async function handleAdminTestAiKeyPost(
           provider,
           source,
           error:
-            "Brak poprawnego sekretu TELEGRAM_WEBHOOK_SECRET w zmiennych środowiskowych serwera (dozwolone: 1–256 znaków A-Z, a-z, 0-9, _ oraz -). Rejestracja webhooka bez secret_token jest zablokowana.",
+            "Brak poprawnego sekretu TELEGRAM_WEBHOOK_SECRET w zmiennych środowiskowych serwera (dozwolone: 1-256 znaków A-Z, a-z, 0-9, _ oraz -). Rejestracja webhooka bez secret_token jest zablokowana.",
           requestId,
         },
         { status: 503, headers }

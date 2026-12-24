@@ -106,7 +106,7 @@ export const DANGEROUS_PROTO_KEYS: ReadonlySet<string> = new Set<string>([
 
 /**
  * Exact normalized (lowercase, stripped of `_`/`-`) secret & credential property names.
- * We match exact property names — NEVER substring `includes("key")` — so normal fields
+ * We match exact property names - NEVER substring `includes("key")` - so normal fields
  * like `key`, `keyword`, `sortKey`, or `primaryKey` inside user records remain intact.
  */
 const EXACT_FORBIDDEN_SECRET_FIELDS_NORMALIZED: ReadonlySet<string> = new Set<string>([

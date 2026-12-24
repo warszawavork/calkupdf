@@ -7,15 +7,15 @@ import { AdSlot } from "@/components/AdSlot";
 import { CarContractClient } from "./CarContractClient";
 
 export const metadata: Metadata = {
-  title: "Generator Umowy Kupna-Sprzedaży Samochodu PDF (2026) — CalcuPDF",
+  title: "Generator Umowy Kupna-Sprzedaży Samochodu PDF (2026) - CalcuPDF",
   description:
-    "Wypełnij online i pobierz gotową umowę kupna-sprzedaży samochodu w formacie A4 PDF i JPG z numerem VIN, przebiegiem, ceną słownie i paragrafami KC/PoRD — bez przymusowej rejestracji.",
+    "Wypełnij online i pobierz gotową umowę kupna-sprzedaży samochodu w formacie A4 PDF i JPG z numerem VIN, przebiegiem, ceną słownie i paragrafami KC/PoRD - bez przymusowej rejestracji.",
   alternates: { canonical: "/umowa-kupna-sprzedazy-samochodu" },
 };
 
 export default function UmowaSamochoduPage() {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-[#20252B] flex flex-col">
       <SiteNavbar />
 
       <main className="flex-1">

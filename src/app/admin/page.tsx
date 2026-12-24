@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function AdminPage() {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-[#20252B] flex flex-col">
       <SiteNavbar />
       <main className="flex-1">
         <AdminDashboardClient />

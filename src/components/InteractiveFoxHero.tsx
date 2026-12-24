@@ -96,8 +96,8 @@ export function InteractiveFoxHero({
 
         <p className="mt-3 mx-auto lg:mx-0 max-w-xl text-sm sm:text-[15px] leading-relaxed text-[#4E5866]">
           {pl
-            ? "Przygotuj gotową ofertę, fakturę VAT, list CMR lub kosztorys w kilka minut — Twoje dane i pliki PDF powstają wyłącznie w przeglądarce."
-            : "Build polished quotes, VAT invoices, CMR notes, or estimates in minutes — your drafts and PDFs stay strictly inside your browser."}
+            ? "Przygotuj gotową ofertę, fakturę VAT, list CMR lub kosztorys w kilka minut - Twoje dane i pliki PDF powstają wyłącznie w przeglądarce."
+            : "Build polished quotes, VAT invoices, CMR notes, or estimates in minutes - your drafts and PDFs stay strictly inside your browser."}
         </p>
 
         {/* Primary CTA + Command Palette */}

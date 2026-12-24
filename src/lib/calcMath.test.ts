@@ -142,4 +142,43 @@ describe("computeFreelanceRate / computeMarginVat / computeTransportCost", () =>
       assert.ok(r.retentionPct > 40 && r.retentionPct <= 100);
     }
   });
+
+  it("handles zero, negative, and extreme inputs safely across financial engines", () => {
+    const zeroSalary = computePolishSalary({
+      contract: "uop",
+      grossSalary: -500,
+      under26: false,
+      pit2: true,
+      commutingKup: false,
+      ppkEnabled: true,
+      studentZlecenie: false,
+      dzieloKup50: false,
+    });
+    assert.equal(zeroSalary.gross, 0);
+    assert.equal(zeroSalary.netSalary, 0);
+    assert.equal(zeroSalary.totalEmployerCost, 0);
+
+    const zeroMargin = computeMarginVat(0, 0, 200, 0);
+    assert.equal(zeroMargin.marginPct, 0);
+    assert.equal(zeroMargin.markupPct, 0);
+    assert.equal(zeroMargin.vatAmount, 0);
+    assert.equal(zeroMargin.monthlyProfitNet, 0);
+
+    const extremeFreelance = computeFreelanceRate({
+      targetNetMonthly: -1000,
+      monthlyCosts: -500,
+      taxRatePct: 95,
+      billableHoursPerWeek: 0,
+      vacationWeeksPerYear: 60,
+    });
+    assert.equal(extremeFreelance.workingWeeksPerYear, 1);
+    assert.equal(extremeFreelance.annualBillableHours, 1);
+    assert.equal(extremeFreelance.hourlyNet, 0);
+
+    const zeroTransport = computeTransportCost(0, -10, -5, -100, -200, 99);
+    assert.equal(zeroTransport.ratePerKm, 0);
+    assert.equal(zeroTransport.totalCost, 0);
+    assert.equal(zeroTransport.suggestedFreightNet, 0);
+  });
 });
+

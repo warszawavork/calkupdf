@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Home from "@/app/page";
+import { HomeClient } from "@/components/HomeClient";
 import { LANG_STORAGE_KEY } from "@/lib/i18n";
 
 export function EnHomeClient() {
@@ -19,5 +19,5 @@ export function EnHomeClient() {
     };
   }, []);
 
-  return <Home />;
+  return <HomeClient initialLang="en" />;
 }

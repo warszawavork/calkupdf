@@ -2,19 +2,11 @@
 
 import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Download,
-  Image as ImageIcon,
-  Percent,
-  Printer,
-  Save,
-  TrendingUp,
-} from "lucide-react";
+import { ArrowRight, Percent, TrendingUp } from "lucide-react";
+import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
 import { computeMarginVat } from "@/lib/calcMath";
+import { formatCurrency } from "@/lib/formatters";
 import { buildCalcScenarioId, saveCalcToDesk, stageOfferItemsForNavigation } from "@/lib/calcStorage";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import { OfferItem } from "@/types/offer";
@@ -23,6 +15,8 @@ interface MarginVatCalculatorProps {
   onBack: () => void;
   onTransferToOffer?: (items: OfferItem[]) => void;
 }
+
+const fmtPln = (value: number) => formatCurrency("PLN", value);
 
 export function MarginVatCalculator({ onBack, onTransferToOffer }: MarginVatCalculatorProps) {
   const router = useRouter();
@@ -35,10 +29,11 @@ export function MarginVatCalculator({ onBack, onTransferToOffer }: MarginVatCalc
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
   const exportRef = useRef<HTMLDivElement>(null);
 
-  const res = computeMarginVat(costNet, sellNet, vatRate, monthlyUnits);
+  const safeUnits = Math.max(1, Number(monthlyUnits) || 1);
+  const res = computeMarginVat(costNet, sellNet, vatRate, safeUnits);
 
   const safeGross = res.sellGross > 0 ? res.sellGross : 1;
-  const costShare = Math.max(0, Math.min(100, (costNet / safeGross) * 100));
+  const costShare = Math.max(0, Math.min(100, (Math.max(0, costNet) / safeGross) * 100));
   const profitShare = Math.max(0, Math.min(100, (Math.max(0, res.profitNet) / safeGross) * 100));
   const vatShare = Math.max(0, Math.min(100, (res.vatAmount / safeGross) * 100));
 
@@ -52,7 +47,7 @@ export function MarginVatCalculator({ onBack, onTransferToOffer }: MarginVatCalc
       id: buildCalcScenarioId("margin", productName),
       toolSlug: "margin",
       title: `Marża i VAT · ${productName || "Produkt"}`,
-      meta: `Marża ${res.marginPct.toFixed(1)}% · Brutto ${res.sellGross.toFixed(2)} zł`,
+      meta: `Marża ${res.marginPct.toFixed(1)}% · Brutto ${fmtPln(res.sellGross)}`,
       href: "/kalkulator-marzy-vat",
     });
     setSavedNotice(true);
@@ -65,9 +60,9 @@ export function MarginVatCalculator({ onBack, onTransferToOffer }: MarginVatCalc
         id: `mrg-${Date.now()}`,
         title: productName || "Produkt / Usługa",
         description: `Cena skalkulowana (marża ${res.marginPct.toFixed(1)}%, narzut ${res.markupPct.toFixed(1)}%)`,
-        quantity: Math.max(1, monthlyUnits),
+        quantity: safeUnits,
         unit: "szt.",
-        netPrice: Number(sellNet.toFixed(2)),
+        netPrice: Number(Math.max(0, sellNet).toFixed(2)),
         vatRate,
       },
     ];
@@ -102,163 +97,119 @@ export function MarginVatCalculator({ onBack, onTransferToOffer }: MarginVatCalc
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 pb-28 sm:px-8 lg:pb-12">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            className="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] shadow-xs hover:bg-slate-50"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
-              Pricing B2B · Marża vs Narzut · VAT
-            </div>
-            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
-              Kalkulator Marży, Narzutu i VAT → PDF / JPG
-            </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-[#9CA6B8]">
-              Wizualna struktura ceny brutto, szybkie progi marży i prognoza miesięcznego zysku.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleSaveToDesk}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-slate-950 dark:bg-[#1B2230] px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 dark:hover:border-[#DFA44C]/50 cursor-pointer"
-          >
-            {savedNotice ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-                Zapisano w Moim Biurku
-              </>
-            ) : (
-              <>
-                <Save className="h-3.5 w-3.5 text-amber-400" />
-                Zapisz w Biurku
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            title="Drukuj kalkulację przez przeglądarkę"
-            className="no-print inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50 cursor-pointer"
-          >
-            <Printer className="h-4 w-4" />
-            Drukuj
-          </button>
-          <button
-            type="button"
-            onClick={handleExportJPG}
-            disabled={exporting !== null}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50"
-          >
-            <ImageIcon className="h-4 w-4" />
-            JPG
-          </button>
-          <button
-            type="button"
-            onClick={handleExportPDF}
-            disabled={exporting !== null}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-amber-600 to-orange-500 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:from-amber-700 hover:to-orange-600"
-          >
-            <Download className="h-4 w-4" />
-            Pobierz PDF A4
-          </button>
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-6 pb-28 sm:px-8 lg:pb-12">
+      <CalculatorHeader
+        eyebrow="Pricing B2B · Marża vs Narzut · VAT"
+        title="Kalkulator Marży, Narzutu i VAT → PDF / JPG"
+        description="Wizualna struktura ceny brutto, szybkie progi marży i prognoza miesięcznego zysku."
+        onBack={onBack}
+        onSave={handleSaveToDesk}
+        saved={savedNotice}
+        onExportJPG={handleExportJPG}
+        onExportPDF={handleExportPDF}
+        exporting={exporting}
+      />
 
       {/* Live Visual Breakdown Bar */}
-      <div className="mb-6 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 p-5 text-white shadow-lg">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-bold text-amber-300 uppercase tracking-wider">
-            Struktura ceny sprzedaży brutto ({res.sellGross.toFixed(2)} zł)
+      <div className="mb-6 rounded-3xl bg-[#20252B] p-5 sm:p-6 text-white shadow-[0_18px_40px_-24px_rgba(32,37,43,0.45)]">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-bold text-[#F4B179] uppercase tracking-[0.08em]">
+            Struktura ceny sprzedaży brutto ({fmtPln(res.sellGross)})
           </span>
-          <span className="text-slate-300 tabular-nums">
+          <span className="text-white/80 tabular-nums">
             Marża: <strong className="text-white">{res.marginPct.toFixed(1)}%</strong> · Narzut:{" "}
             <strong className="text-white">{res.markupPct.toFixed(1)}%</strong>
           </span>
         </div>
 
-        <div className="flex h-5 w-full overflow-hidden rounded-full bg-slate-800 ring-1 ring-white/10">
-          <div style={{ width: `${costShare}%` }} className="bg-slate-500 transition-all duration-300" />
-          <div style={{ width: `${profitShare}%` }} className="bg-emerald-500 transition-all duration-300" />
-          <div style={{ width: `${vatShare}%` }} className="bg-amber-500 transition-all duration-300" />
+        <div className="flex h-4 w-full overflow-hidden rounded-full bg-white/12">
+          <div style={{ width: `${costShare}%` }} className="bg-[#7D8FA3] transition-all duration-300" />
+          <div style={{ width: `${profitShare}%` }} className="bg-[#5BA49E] transition-all duration-300" />
+          <div style={{ width: `${vatShare}%` }} className="bg-[#E98636] transition-all duration-300" />
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-5 text-[11px] text-slate-300 tabular-nums">
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-white/80 tabular-nums">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-500" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#7D8FA3]" />
             Koszt ({costShare.toFixed(0)}%)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#5BA49E]" />
             Zysk netto ({profitShare.toFixed(0)}%)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#E98636]" />
             Podatek VAT ({vatShare.toFixed(0)}%)
           </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <section className="card-3d rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#141923] p-5 space-y-4">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+        <section className="rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.12)] space-y-5">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
+            <label
+              htmlFor="margin-product-name"
+              className="mb-1.5 block text-xs font-bold uppercase tracking-[0.06em] text-[#4E5866]"
+            >
               Nazwa produktu / usługi
             </label>
             <input
+              id="margin-product-name"
               type="text"
               value={productName}
               onChange={(e) => setProductName(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-white/14 bg-white dark:bg-[#0D1118] px-3 py-2 text-sm text-slate-950 dark:text-[#F4F5F7] focus:border-amber-500 dark:focus:border-[#E4AB52] focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3.5 py-2 text-sm text-[#20252B] focus:border-[#E98636] focus:bg-white focus:outline-none"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
+              <label
+                htmlFor="margin-cost-net"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-[0.06em] text-[#4E5866]"
+              >
                 Koszt zakupu netto (zł)
               </label>
               <input
+                id="margin-cost-net"
                 type="number"
                 min={0}
                 step="1"
                 value={costNet}
                 onChange={(e) => setCostNet(parseFloat(e.target.value) || 0)}
-                className="w-full rounded-xl border border-slate-300 dark:border-white/14 bg-white dark:bg-[#0D1118] px-3 py-2 text-sm font-bold text-slate-950 dark:text-[#F4F5F7] tabular-nums focus:border-amber-500 dark:focus:border-[#E4AB52] focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3.5 py-2 text-sm font-extrabold text-[#20252B] tabular-nums focus:border-[#E98636] focus:bg-white focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
+              <label
+                htmlFor="margin-sell-net"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-[0.06em] text-[#4E5866]"
+              >
                 Cena sprzedaży netto (zł)
               </label>
               <input
+                id="margin-sell-net"
                 type="number"
                 min={0}
                 step="1"
                 value={sellNet}
                 onChange={(e) => setSellNet(parseFloat(e.target.value) || 0)}
-                className="w-full rounded-xl border border-slate-300 dark:border-white/14 bg-white dark:bg-[#0D1118] px-3 py-2 text-sm font-bold text-slate-950 dark:text-[#F4F5F7] tabular-nums focus:border-amber-500 dark:focus:border-[#E4AB52] focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3.5 py-2 text-sm font-extrabold text-[#20252B] tabular-nums focus:border-[#E98636] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <span className="mb-1.5 block text-[11px] font-semibold text-slate-500 dark:text-[#9CA6B8]">
+            <span className="mb-2 block text-[11px] font-bold uppercase tracking-[0.06em] text-[#4E5866]">
               Ustaw docelową marżę 1 kliknięciem:
             </span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {[15, 25, 35, 50].map((pct) => (
                 <button
                   key={pct}
                   type="button"
                   onClick={() => applyTargetMargin(pct)}
-                  className="rounded-lg border border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-[#0E131B] px-3 py-1 text-xs font-semibold text-slate-700 dark:text-[#C5CDD9] hover:border-amber-500 dark:hover:border-[#DFA44C]/60 hover:bg-amber-50 dark:hover:bg-[#DFA44C]/12 hover:text-amber-800 dark:hover:text-[#F5DCAB] transition-colors cursor-pointer"
+                  className="min-h-[38px] rounded-xl border border-[#20252B]/12 bg-[#FAF8F4] px-3.5 py-1.5 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FDF1E5] hover:text-[#A94D0E] cursor-pointer"
                 >
                   Marża {pct}%
                 </button>
@@ -266,12 +217,16 @@ export function MarginVatCalculator({ onBack, onTransferToOffer }: MarginVatCalc
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
+              <label
+                htmlFor="margin-vat-rate"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-[0.06em] text-[#4E5866]"
+              >
                 Stawka VAT (%)
               </label>
               <input
+                id="margin-vat-rate"
                 type="number"
                 min={0}
                 max={100}
@@ -282,7 +237,7 @@ export function MarginVatCalculator({ onBack, onTransferToOffer }: MarginVatCalc
                   setVatRate(Math.max(0, Math.min(100, parseFloat(e.target.value) || 0)))
                 }
                 placeholder="np. 23"
-                className="w-full rounded-xl border border-slate-300 dark:border-white/14 bg-white dark:bg-[#0D1118] px-3 py-2 text-sm font-bold text-slate-950 dark:text-[#F4F5F7] tabular-nums focus:border-amber-500 dark:focus:border-[#E4AB52] focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3.5 py-2 text-sm font-extrabold text-[#20252B] tabular-nums focus:border-[#E98636] focus:bg-white focus:outline-none"
               />
               <datalist id="calcupdf-margin-vat-presets">
                 <option value="23">23% (PL)</option>
@@ -296,76 +251,87 @@ export function MarginVatCalculator({ onBack, onTransferToOffer }: MarginVatCalc
               </datalist>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-[#A7B1C2]">
-                Wolumen (szt. / mies.)
+              <label
+                htmlFor="margin-monthly-units"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-[0.06em] text-[#4E5866]"
+              >
+                Wolumen (szt. / mies., min. 1)
               </label>
               <input
+                id="margin-monthly-units"
                 type="number"
                 min={1}
                 value={monthlyUnits}
-                onChange={(e) => setMonthlyUnits(parseInt(e.target.value, 10) || 1)}
-                className="w-full rounded-xl border border-slate-300 dark:border-white/14 bg-white dark:bg-[#0D1118] px-3 py-2 text-sm font-bold text-slate-950 dark:text-[#F4F5F7] tabular-nums focus:border-amber-500 dark:focus:border-[#E4AB52] focus:outline-none"
+                onChange={(e) => setMonthlyUnits(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                className="min-h-[44px] w-full rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3.5 py-2 text-sm font-extrabold text-[#20252B] tabular-nums focus:border-[#E98636] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-[#9CA6B8] leading-relaxed">
+
+          <p className="text-[11px] text-[#4E5866] leading-relaxed border-t border-[#20252B]/8 pt-3.5">
             Stawki VAT w Polsce (art. 41 i 146ef ustawy o VAT): 23% podstawowa, 8% obniżona (m.in. budownictwo mieszkaniowe), 5% (podstawowa żywność, książki), 0% (WDT / eksport). Obliczenia mają charakter pomocniczy.
           </p>
         </section>
 
-        <section className="rounded-2xl border-2 border-slate-950 dark:border-[#E4AB52]/40 bg-white dark:bg-[#141923] p-6 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-950 dark:text-[#F6F5F2]">
-            <Percent className="h-4 w-4 text-amber-600" />
+        <section className="rounded-3xl border border-[#20252B]/10 bg-white p-6 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.14)] space-y-5">
+          <div className="flex items-center gap-2 text-sm font-extrabold text-[#20252B]">
+            <Percent className="h-4 w-4 text-[#A94D0E]" />
             Wynik kalkulacji
           </div>
+
           <div className="grid grid-cols-2 gap-3 tabular-nums">
-            <div className="rounded-xl bg-amber-50 dark:bg-[#DFB36B]/15 border border-amber-200 dark:border-[#E4AB52]/30 p-3.5 text-center">
-              <div className="text-[11px] font-bold text-amber-800 dark:text-[#F2D59B]">MARŻA</div>
-              <div className="text-2xl font-extrabold text-slate-950 dark:text-[#F6F5F2]">
+            <div className="rounded-2xl border border-[#F1C9A3] bg-[#FDF1E5] p-4 text-center">
+              <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#A94D0E]">
+                Marża
+              </div>
+              <div className="mt-1 text-2xl sm:text-3xl font-extrabold text-[#20252B]">
                 {res.marginPct.toFixed(1)}%
               </div>
             </div>
-            <div className="rounded-xl bg-slate-50 dark:bg-[#141923] border border-slate-200 dark:border-white/10 p-3.5 text-center">
-              <div className="text-[11px] font-bold text-slate-600 dark:text-[#A7B1C2]">NARZUT</div>
-              <div className="text-2xl font-extrabold text-slate-950 dark:text-[#F6F5F2]">
+            <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4 text-center">
+              <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#4E5866]">
+                Narzut
+              </div>
+              <div className="mt-1 text-2xl sm:text-3xl font-extrabold text-[#20252B]">
                 {res.markupPct.toFixed(1)}%
               </div>
             </div>
           </div>
-          <div className="space-y-2 text-sm pt-1 tabular-nums">
+
+          <div className="space-y-2.5 text-sm pt-1 tabular-nums">
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-[#9CA6B8]">Zysk netto (1 szt.):</span>
-              <strong className={res.profitNet >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-rose-400"}>
-                {res.profitNet.toFixed(2)} zł
+              <span className="text-[#4E5866]">Zysk netto (1 szt.):</span>
+              <strong className={res.profitNet >= 0 ? "text-[#1F4E4A]" : "text-[#B42318]"}>
+                {fmtPln(res.profitNet)}
               </strong>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-[#9CA6B8]">Kwota VAT ({vatRate}%):</span>
-              <strong>{res.vatAmount.toFixed(2)} zł</strong>
+              <span className="text-[#4E5866]">Kwota VAT ({vatRate}%):</span>
+              <strong className="text-[#20252B]">{fmtPln(res.vatAmount)}</strong>
             </div>
-            <div className="flex justify-between pt-2 border-t border-slate-100 dark:border-white/10 text-base">
-              <span className="font-bold text-slate-950 dark:text-[#F6F5F2]">Cena sprzedaży brutto:</span>
-              <strong className="text-amber-700 dark:text-[#E4AB52]">{res.sellGross.toFixed(2)} zł</strong>
+            <div className="flex justify-between pt-3 border-t border-[#20252B]/10 text-base">
+              <span className="font-bold text-[#20252B]">Cena sprzedaży brutto:</span>
+              <strong className="text-[#A94D0E]">{fmtPln(res.sellGross)}</strong>
             </div>
           </div>
 
-          <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/12 border border-emerald-200 dark:border-emerald-400/28 p-3.5 flex items-center justify-between tabular-nums">
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-              <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              Zysk miesięczny ({monthlyUnits} szt.):
+          <div className="rounded-2xl bg-[#DCE8E6] p-4 flex items-center justify-between gap-2 tabular-nums">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#1F4E4A]">
+              <TrendingUp className="h-4 w-4 shrink-0" />
+              <span>Zysk miesięczny ({safeUnits} szt.):</span>
             </div>
-            <strong className="text-base font-extrabold text-emerald-700 dark:text-emerald-300">
-              {Math.round(res.monthlyProfitNet).toLocaleString("pl-PL")} zł
+            <strong className="text-base font-extrabold text-[#1F4E4A] whitespace-nowrap">
+              {formatCurrency("PLN", Math.round(res.monthlyProfitNet), { alwaysTwoDecimals: false })}
             </strong>
           </div>
 
           <button
             type="button"
             onClick={handleTransfer}
-            className="premium-cta inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 dark:bg-gradient-to-r dark:from-[#E9C37E] dark:to-[#C98930] px-4 py-3 text-xs sm:text-sm font-bold text-white dark:text-[#090B0F] hover:bg-slate-800 dark:hover:brightness-105 transition-colors cursor-pointer"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-4 py-3 text-xs sm:text-sm font-bold text-white shadow-[0_12px_26px_-14px_rgba(32,37,43,0.45)] transition-colors hover:bg-[#2E353E] cursor-pointer"
           >
             Przenieś pozycję do Oferty A4
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4 text-[#E98636]" />
           </button>
         </section>
       </div>
@@ -377,27 +343,27 @@ export function MarginVatCalculator({ onBack, onTransferToOffer }: MarginVatCalc
         <CalculatorPdfSheet
           ref={exportRef}
           badge="CALCUPDF · KALKULACJA CENY, MARŻY I VAT"
-          title={`Marża, Narzut i VAT — ${productName}`}
+          title={`Marża, Narzut i VAT - ${productName}`}
           subtitle="Analiza rentowności jednostkowej, struktury ceny brutto oraz szacowanego wyniku miesięcznego."
           metrics={[
             { label: "Marża handlowa", value: `${res.marginPct.toFixed(1)}%`, highlight: true },
             { label: "Narzut (Markup)", value: `${res.markupPct.toFixed(1)}%` },
-            { label: "Cena sprzedaży brutto", value: `${res.sellGross.toFixed(2)} zł` },
+            { label: "Cena sprzedaży brutto", value: fmtPln(res.sellGross) },
           ]}
           rows={[
-            { label: "Koszt zakupu / wytworzenia netto", value: `${costNet.toFixed(2)} zł` },
-            { label: "Cena sprzedaży netto", value: `${sellNet.toFixed(2)} zł` },
-            { label: "Zysk netto na 1 sztuce", value: `${res.profitNet.toFixed(2)} zł` },
-            { label: `Podatek VAT (${vatRate}%)`, value: `${res.vatAmount.toFixed(2)} zł` },
+            { label: "Koszt zakupu / wytworzenia netto", value: fmtPln(costNet) },
+            { label: "Cena sprzedaży netto", value: fmtPln(sellNet) },
+            { label: "Zysk netto na 1 sztuce", value: fmtPln(res.profitNet) },
+            { label: `Podatek VAT (${vatRate}%)`, value: fmtPln(res.vatAmount) },
             {
               label: "Cena sprzedaży brutto dla klienta",
-              value: `${res.sellGross.toFixed(2)} zł`,
+              value: fmtPln(res.sellGross),
               strong: true,
             },
           ]}
-          summaryTitle={`Prognoza miesięcznego zysku netto (${monthlyUnits} szt.)`}
+          summaryTitle={`Prognoza miesięcznego zysku netto (${safeUnits} szt.)`}
           summaryLeft="Suma marży jednostkowej przemnożona przez planowany miesięczny wolumen."
-          summaryRight={`${Math.round(res.monthlyProfitNet).toLocaleString("pl-PL")} zł netto`}
+          summaryRight={`${formatCurrency("PLN", Math.round(res.monthlyProfitNet), { alwaysTwoDecimals: false })} netto`}
         />
       </div>
     </div>

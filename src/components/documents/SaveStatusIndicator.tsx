@@ -15,7 +15,7 @@ interface SaveStatusIndicatorProps {
 
 /**
  * Clean, zero-pill typographic save status indicator for Local-First editors.
- * Always reflects actual write outcomes — never claims "saved" on failure.
+ * Always reflects actual write outcomes - never claims "saved" on failure.
  */
 export function SaveStatusIndicator({
   status,

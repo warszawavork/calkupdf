@@ -36,7 +36,7 @@ const STATUS_BADGES: Record<
 };
 
 function formatDateTime(iso: string): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   return iso.slice(0, 16).replace("T", " ");
 }
 
@@ -63,7 +63,7 @@ function buildOfferItemsFromSubmission(sub: TallySubmissionRecord): OfferItem[] 
   return [
     {
       id: `tally-${sub.id}-main`,
-      title: `${sub.formName}${sub.company ? ` — ${sub.company}` : ""}`,
+      title: `${sub.formName}${sub.company ? ` - ${sub.company}` : ""}`,
       description: summaryLines.slice(0, 420),
       quantity: 1,
       unit: "kpl.",
@@ -210,7 +210,7 @@ export function AdminTallySubmissionsTab({
         error?: string;
       };
       if (!res.ok || !json.ok) {
-        throw new Error(json.error || `HTTP ${res.status} — brak dostępu do diagnostyki Tally.`);
+        throw new Error(json.error || `HTTP ${res.status} - brak dostępu do diagnostyki Tally.`);
       }
       if (json.ready) {
         onNotice(
@@ -220,7 +220,7 @@ export function AdminTallySubmissionsTab({
       } else {
         onError(
           json.message ||
-            "Konfiguracja Tally jest niepełna — uzupełnij brakujące zmienne środowiskowe."
+            "Konfiguracja Tally jest niepełna - uzupełnij brakujące zmienne środowiskowe."
         );
       }
     } catch (err) {

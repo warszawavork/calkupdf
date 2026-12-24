@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RotateCcw } from "lucide-react";
@@ -11,6 +11,17 @@ import {
   TurnkeyConfig,
   WindowsConfig,
 } from "@/lib/configuratorMath";
+import {
+  applyOrbitDrag,
+  applyOrbitKey,
+  applyOrbitZoom,
+  CAMERA_PRESETS,
+  CameraPresetId,
+  clampOrbitCameraState,
+  getConfiguratorDimensionSummary,
+  OrbitCameraState,
+  stepOrbitDamp,
+} from "@/lib/configurator3dHelpers";
 
 export interface Configurator3DProps {
   activeTab: ConfiguratorModuleId;
@@ -21,61 +32,69 @@ export interface Configurator3DProps {
   lang?: "pl" | "en";
 }
 
-function isSoftwareGl(renderer: THREE.WebGLRenderer): boolean {
+function detectSoftwareGl(renderer: THREE.WebGLRenderer): boolean {
   try {
     const gl = renderer.getContext();
     const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-    if (!dbg) return false;
-    const label = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "");
-    return /SwiftShader|llvmpipe|Software/i.test(label);
+    const param = dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+    const label = String(gl.getParameter(param) || "");
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(label);
   } catch {
     return false;
   }
 }
 
 function disposeObjectTree(root: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
-      obj.geometry?.dispose();
+      if (obj.geometry) geometries.add(obj.geometry);
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      mats.forEach((m) => m?.dispose());
+      mats.forEach((m) => {
+        if (m) materials.add(m);
+      });
     }
   });
+
+  geometries.forEach((g) => g.dispose());
+  materials.forEach((m) => m.dispose());
 }
 
 function buildKitchenGroup(cfg: KitchenConfig, castShadow: boolean): THREE.Group {
   const group = new THREE.Group();
 
   const frontColorMap: Record<KitchenConfig["frontMaterial"], number> = {
-    laminate: 0xe2e8f0,
-    acrylic: 0x1e293b,
-    lacquer: 0xf8fafc,
+    laminate: 0xe6e1d8,
+    acrylic: 0x20252b,
+    lacquer: 0xfaf8f4,
     veneer: 0xb88655,
   };
   const topColorMap: Record<KitchenConfig["countertop"], number> = {
     laminate: 0xd6cfc2,
-    quartz: 0xe2e8f0,
-    sintered: 0x334155,
+    quartz: 0xe9e4dc,
+    sintered: 0x2f3640,
   };
 
   const frontMat = new THREE.MeshStandardMaterial({
     color: frontColorMap[cfg.frontMaterial],
-    roughness: cfg.frontMaterial === "acrylic" ? 0.16 : cfg.frontMaterial === "lacquer" ? 0.26 : 0.52,
+    roughness: cfg.frontMaterial === "acrylic" ? 0.16 : cfg.frontMaterial === "lacquer" ? 0.26 : 0.54,
     metalness: 0.08,
   });
   const bodyMat = new THREE.MeshStandardMaterial({
-    color: 0xcbd5e1,
+    color: 0xd4cec4,
     roughness: 0.65,
     metalness: 0.05,
   });
   const plinthMat = new THREE.MeshStandardMaterial({
-    color: 0x334155,
+    color: 0x2c333c,
     roughness: 0.58,
     metalness: 0.15,
   });
   const wallMat = new THREE.MeshStandardMaterial({
-    color: 0xdbe3ee,
-    roughness: 0.85,
+    color: 0xe4dfd6,
+    roughness: 0.86,
     metalness: 0.02,
   });
   const topMat = new THREE.MeshStandardMaterial({
@@ -84,16 +103,18 @@ function buildKitchenGroup(cfg: KitchenConfig, castShadow: boolean): THREE.Group
     metalness: 0.1,
   });
   const handleMat = new THREE.MeshStandardMaterial({
-    color: 0xd97706,
-    roughness: 0.25,
-    metalness: 0.85,
+    color: 0xd97724,
+    roughness: 0.26,
+    metalness: 0.84,
   });
   const hobMat = new THREE.MeshStandardMaterial({
-    color: 0x0f172a,
+    color: 0x161a20,
     roughness: 0.15,
+    metalness: 0.2,
   });
 
-  const mainLen = Math.max(2.2, Math.min(5.2, cfg.lengthMeters * 0.72));
+  const safeLen = Number.isFinite(cfg.lengthMeters) ? cfg.lengthMeters : 4.4;
+  const mainLen = Math.max(2.2, Math.min(5.2, safeLen * 0.72));
   const addBox = (
     w: number,
     h: number,
@@ -110,11 +131,9 @@ function buildKitchenGroup(cfg: KitchenConfig, castShadow: boolean): THREE.Group
     group.add(m);
   };
 
-  // Subtle architectural back wall & dark recessed toe-kick plinth for crisp white front contrast
   addBox(mainLen + 0.36, 2.28, 0.08, 0, 1.14, -1.06, wallMat);
   addBox(mainLen - 0.04, 0.1, 0.54, 0, 0.05, -0.73, plinthMat);
 
-  // Back wall cabinets
   addBox(mainLen, 0.72, 0.62, 0, 0.46, -0.7, bodyMat);
   addBox(mainLen + 0.04, 0.055, 0.66, 0, 0.848, -0.69, topMat);
   const doorCount = Math.max(3, Math.round(mainLen / 0.6));
@@ -123,16 +142,13 @@ function buildKitchenGroup(cfg: KitchenConfig, castShadow: boolean): THREE.Group
     const dx = -mainLen / 2 + (i + 0.5) * (mainLen / doorCount);
     addBox(doorW, 0.68, 0.032, dx, 0.46, -0.375, frontMat);
     addBox(0.14, 0.018, 0.025, dx, 0.71, -0.35, handleMat);
-    // Upper wall cabinet box + crisp front door
     addBox(doorW + 0.01, 0.68, 0.32, dx, 1.72, -0.85, bodyMat);
     addBox(doorW, 0.66, 0.03, dx, 1.72, -0.675, frontMat);
   }
 
-  // Sink & hob accents on worktop
   addBox(0.62, 0.02, 0.46, -mainLen * 0.2, 0.885, -0.68, handleMat);
   addBox(0.65, 0.025, 0.5, mainLen * 0.22, 0.885, -0.68, hobMat);
 
-  // L-shape return
   if (cfg.layout === "L" || cfg.layout === "U") {
     const wingLen = 1.75;
     addBox(0.54, 0.1, wingLen - 0.06, -mainLen / 2 + 0.29, 0.05, 0.2, plinthMat);
@@ -141,7 +157,6 @@ function buildKitchenGroup(cfg: KitchenConfig, castShadow: boolean): THREE.Group
     addBox(0.032, 0.68, wingLen - 0.08, -mainLen / 2 + 0.635, 0.46, 0.2, frontMat);
   }
 
-  // U-shape right wing
   if (cfg.layout === "U") {
     const wingLen = 1.75;
     addBox(0.54, 0.1, wingLen - 0.06, mainLen / 2 - 0.29, 0.05, 0.2, plinthMat);
@@ -150,7 +165,6 @@ function buildKitchenGroup(cfg: KitchenConfig, castShadow: boolean): THREE.Group
     addBox(0.032, 0.68, wingLen - 0.08, mainLen / 2 - 0.635, 0.46, 0.2, frontMat);
   }
 
-  // Optional Kitchen Island with recessed plinth & side framing
   if (cfg.hasIsland) {
     const islW = Math.min(2.1, Math.max(1.3, mainLen * 0.52));
     addBox(islW - 0.1, 0.1, 0.72, 0, 0.05, 0.85, plinthMat);
@@ -162,35 +176,48 @@ function buildKitchenGroup(cfg: KitchenConfig, castShadow: boolean): THREE.Group
   return group;
 }
 
-function buildWindowsGroup(cfg: WindowsConfig, castShadow: boolean): THREE.Group {
+function buildWindowsGroup(
+  cfg: WindowsConfig,
+  castShadow: boolean,
+  softwareGl: boolean
+): THREE.Group {
   const group = new THREE.Group();
   const frameHex =
     cfg.frameColor === "anthracite"
-      ? 0x27272a
+      ? 0x242830
       : cfg.frameColor === "oak"
-      ? 0x9a6338
-      : 0xf1f5f9;
+        ? 0x9a6338
+        : 0xf4f2ee;
 
   const frameMat = new THREE.MeshStandardMaterial({
     color: frameHex,
-    roughness: 0.35,
+    roughness: 0.36,
     metalness: 0.2,
   });
   const wallMat = new THREE.MeshStandardMaterial({
-    color: 0xe2e8f0,
-    roughness: 0.82,
+    color: 0xe4dfd6,
+    roughness: 0.84,
     metalness: 0.02,
   });
-  const glassMat = new THREE.MeshPhysicalMaterial({
-    color: cfg.glazing === "triple" ? 0x93c5fd : 0xbae6fd,
-    roughness: 0.08,
-    metalness: 0.1,
-    transmission: 0.58,
-    transparent: true,
-    opacity: 0.72,
-  });
+  // Avoid costly multi-pass physical transmission shader on software WebGL
+  const glassMat = softwareGl
+    ? new THREE.MeshStandardMaterial({
+        color: cfg.glazing === "triple" ? 0x9dc7eb : 0xbce0f7,
+        roughness: 0.12,
+        metalness: 0.15,
+        transparent: true,
+        opacity: 0.68,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: cfg.glazing === "triple" ? 0x93c5fd : 0xbae6fd,
+        roughness: 0.08,
+        metalness: 0.1,
+        transmission: 0.58,
+        transparent: true,
+        opacity: 0.72,
+      });
   const shutterMat = new THREE.MeshStandardMaterial({
-    color: 0x475569,
+    color: 0x3b424d,
     roughness: 0.45,
     metalness: 0.3,
   });
@@ -211,12 +238,13 @@ function buildWindowsGroup(cfg: WindowsConfig, castShadow: boolean): THREE.Group
     group.add(m);
   };
 
-  const baySpan = Math.min(4.8, 2.4 + Math.min(4, cfg.windowCount) * 0.45);
+  const count = Math.max(1, Math.min(40, Math.round(cfg.windowCount) || 1));
+  const baySpan = Math.min(4.8, 2.4 + Math.min(4, count) * 0.45);
   addBox(baySpan, 2.5, 0.24, 0, 1.25, -0.35, wallMat);
 
-  const winScaleW = Math.max(0.6, Math.min(1.05, cfg.avgWidthCm / 180));
-  const winScaleH = Math.max(0.85, Math.min(1.35, cfg.avgHeightCm / 145));
-  const shownWin = Math.min(3, Math.max(1, Math.round(cfg.windowCount / 2)));
+  const winScaleW = Math.max(0.6, Math.min(1.05, (Number(cfg.avgWidthCm) || 140) / 180));
+  const winScaleH = Math.max(0.85, Math.min(1.35, (Number(cfg.avgHeightCm) || 145) / 145));
+  const shownWin = Math.min(3, Math.max(1, Math.round(count / 2)));
   const startX = -((shownWin - 1) * 0.95) / 2 - (cfg.patioHstCount > 0 ? 0.55 : 0);
 
   for (let i = 0; i < shownWin; i++) {
@@ -244,16 +272,16 @@ function buildWindowsGroup(cfg: WindowsConfig, castShadow: boolean): THREE.Group
 
 function buildSolarGroup(cfg: SolarConfig, castShadow: boolean): THREE.Group {
   const group = new THREE.Group();
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.78 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xf4f1eb, roughness: 0.78 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x2c333c, roughness: 0.55 });
   const panelMat = new THREE.MeshStandardMaterial({
-    color: 0x0f172a,
-    roughness: 0.18,
+    color: 0x161b24,
+    roughness: 0.2,
     metalness: 0.45,
   });
-  const frameMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.7 });
-  const batteryMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.25 });
-  const hpMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4, metalness: 0.3 });
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x9aa3af, roughness: 0.3, metalness: 0.7 });
+  const batteryMat = new THREE.MeshStandardMaterial({ color: 0xe98636, roughness: 0.35, metalness: 0.25 });
+  const hpMat = new THREE.MeshStandardMaterial({ color: 0xd4cec4, roughness: 0.42, metalness: 0.28 });
 
   const house = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.35, 2.4), wallMat);
   house.position.set(0, 0.675, 0);
@@ -283,7 +311,8 @@ function buildSolarGroup(cfg: SolarConfig, castShadow: boolean): THREE.Group {
     group.add(backRoof);
   }
 
-  const kwp = Math.max(3, Math.round((cfg.annualKwhUsage / 980) * 10) / 10);
+  const safeKwh = Number.isFinite(cfg.annualKwhUsage) ? cfg.annualKwhUsage : 6500;
+  const kwp = Math.max(3, Math.round((safeKwh / 980) * 10) / 10);
   const panelCount = Math.min(12, Math.max(4, Math.round(kwp)));
   const cols = 4;
   for (let i = 0; i < panelCount; i++) {
@@ -332,18 +361,20 @@ function buildSolarGroup(cfg: SolarConfig, castShadow: boolean): THREE.Group {
 function buildTurnkeyGroup(cfg: TurnkeyConfig, castShadow: boolean): THREE.Group {
   const group = new THREE.Group();
   const floorHex =
-    cfg.tier === "architect" ? 0xa37345 : cfg.tier === "comfort" ? 0xc29567 : 0xd6d3d1;
-  const wallHex = cfg.tier === "architect" ? 0xf5f5f4 : 0xf8fafc;
+    cfg.tier === "architect" ? 0xa37345 : cfg.tier === "comfort" ? 0xc29567 : 0xd6d1c8;
+  const wallHex = cfg.tier === "architect" ? 0xf6f3ee : 0xfaf8f4;
   const sofaHex =
-    cfg.tier === "architect" ? 0x1e293b : cfg.tier === "comfort" ? 0x475569 : 0x64748b;
+    cfg.tier === "architect" ? 0x20252b : cfg.tier === "comfort" ? 0x454d58 : 0x626b77;
 
   const floorMat = new THREE.MeshStandardMaterial({ color: floorHex, roughness: 0.42 });
   const wallMat = new THREE.MeshStandardMaterial({ color: wallHex, roughness: 0.78 });
-  const bathMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.22 });
+  const bathMat = new THREE.MeshStandardMaterial({ color: 0xdce8e6, roughness: 0.24 });
+  const bathFixtureMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
   const sofaMat = new THREE.MeshStandardMaterial({ color: sofaHex, roughness: 0.65 });
-  const accentMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.2 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: 0xe98636, roughness: 0.34, metalness: 0.2 });
 
-  const scaleFactor = Math.min(1.3, Math.max(0.85, Math.sqrt(cfg.areaM2 / 65)));
+  const safeArea = Math.max(15, Math.min(450, Number(cfg.areaM2) || 68));
+  const scaleFactor = Math.min(1.3, Math.max(0.85, Math.sqrt(safeArea / 65)));
   const w = 3.2 * scaleFactor;
   const d = 2.4 * scaleFactor;
 
@@ -370,19 +401,11 @@ function buildTurnkeyGroup(cfg: TurnkeyConfig, castShadow: boolean): THREE.Group
   if (cfg.bathroomsCount > 0) {
     addBox(1.1, 0.09, 1.0, -w / 2 + 0.65, 0.05, -d / 2 + 0.62, bathMat);
     addBox(0.1, 1.5, 1.05, -w / 2 + 1.2, 0.8, -d / 2 + 0.62, wallMat);
-    addBox(
-      0.75,
-      0.38,
-      0.42,
-      -w / 2 + 0.6,
-      0.27,
-      -d / 2 + 0.35,
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 })
-    );
+    addBox(0.75, 0.38, 0.42, -w / 2 + 0.6, 0.27, -d / 2 + 0.35, bathFixtureMat);
   }
 
   if (cfg.includeDoorsAndTrim) {
-    const doors = Math.min(4, Math.max(2, Math.round(cfg.areaM2 / 18)));
+    const doors = Math.min(4, Math.max(2, Math.round(safeArea / 18)));
     for (let i = 0; i < doors; i++) {
       const dx = -w / 2 + 1.45 + i * 0.55;
       if (dx < w / 2 - 0.3) {
@@ -412,21 +435,31 @@ export function Configurator3DCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const requestRenderRef = useRef<() => void>(() => {});
   const [contextLost, setContextLost] = useState(false);
-  const [anglePreset, setAnglePreset] = useState<"iso" | "front" | "top">("iso");
+  const [anglePreset, setAnglePreset] = useState<CameraPresetId>("iso");
   const pl = lang === "pl";
 
-  const orbitStateRef = useRef({
-    yaw: 0.58,
-    pitch: 0.42,
-    distance: 6.2,
-    dragging: false,
-    lastX: 0,
-    lastY: 0,
-  });
+  const dimensionChips = useMemo(
+    () =>
+      getConfiguratorDimensionSummary(
+        activeTab,
+        kitchen,
+        windows,
+        solar,
+        turnkey,
+        lang
+      ),
+    [activeTab, kitchen, windows, solar, turnkey, lang]
+  );
+
+  const orbitCurrentRef = useRef<OrbitCameraState>({ ...CAMERA_PRESETS.iso });
+  const orbitTargetRef = useRef<OrbitCameraState>({ ...CAMERA_PRESETS.iso });
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const prevPinchDistRef = useRef<number | null>(null);
 
   const sceneRef = useRef<THREE.Scene | null>(null);
   const modelRootRef = useRef<THREE.Group | null>(null);
   const castShadowRef = useRef(true);
+  const softwareGlRef = useRef(false);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -436,13 +469,23 @@ export function Configurator3DCanvas({
     let pmrem: THREE.PMREMGenerator | null = null;
     let envTex: THREE.Texture | null = null;
     let ro: ResizeObserver | null = null;
-    let dirty = true;
-    let rafId = 0;
+    let frameId = 0;
+    let fenceTimeoutId = 0;
+    let renderBusy = false;
+    let renderDirty = false;
+    let disposed = false;
+    let lastTimestamp = performance.now();
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: true,
-        alpha: true,
+        alpha: false,
+        powerPreference: "high-performance",
         preserveDrawingBuffer: true,
       });
     } catch {
@@ -450,23 +493,28 @@ export function Configurator3DCanvas({
       return () => window.clearTimeout(t);
     }
 
-    const software = isSoftwareGl(renderer);
+    const software = detectSoftwareGl(renderer);
+    softwareGlRef.current = software;
     castShadowRef.current = !software;
+    const instantMotion = software || prefersReducedMotion;
+
     renderer.setPixelRatio(software ? 1 : Math.min(2, window.devicePixelRatio || 1));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = !software;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.setAttribute("data-canvas-3d", "configurator");
     renderer.domElement.style.display = "block";
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
+    renderer.domElement.style.touchAction = "none";
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xe6ecf4);
-    scene.fog = new THREE.FogExp2(0xe6ecf4, 0.028);
+    scene.background = new THREE.Color(0xefeae1);
+    scene.fog = new THREE.FogExp2(0xefeae1, 0.025);
     sceneRef.current = scene;
 
     pmrem = new THREE.PMREMGenerator(renderer);
@@ -477,10 +525,11 @@ export function Configurator3DCanvas({
 
     const camera = new THREE.PerspectiveCamera(40, 1.5, 0.1, 60);
 
+    // Warm architectural plinth & subtle perimeter ring
     const floorGeo = new THREE.CircleGeometry(3.6, 56);
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0xcfd8e3,
-      roughness: 0.88,
+      color: 0xdfd8ce,
+      roughness: 0.9,
       metalness: 0.02,
     });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
@@ -488,6 +537,16 @@ export function Configurator3DCanvas({
     floorMesh.position.y = -0.01;
     floorMesh.receiveShadow = !software;
     scene.add(floorMesh);
+
+    const ringGeo = new THREE.RingGeometry(3.54, 3.6, 56);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xc5bdb1,
+      side: THREE.DoubleSide,
+    });
+    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    ringMesh.rotation.x = -Math.PI / 2;
+    ringMesh.position.y = -0.005;
+    scene.add(ringMesh);
 
     const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.15);
     keyLight.position.set(4.5, 7, 5.5);
@@ -502,34 +561,94 @@ export function Configurator3DCanvas({
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xe2e8f0, 0.9);
+    const rimLight = new THREE.DirectionalLight(0xe6dfd6, 0.95);
     rimLight.position.set(-4.5, 4.5, -5.0);
     scene.add(rimLight);
 
-    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x94a3b8, 0.85));
+    scene.add(new THREE.HemisphereLight(0xfefcf9, 0x9c9285, 0.85));
 
     const modelRoot = new THREE.Group();
     scene.add(modelRoot);
     modelRootRef.current = modelRoot;
 
-    const renderNow = () => {
-      rafId = 0;
-      if (!dirty || !renderer) return;
-      dirty = false;
-      const o = orbitStateRef.current;
-      const cp = Math.cos(o.pitch);
-      camera.position.set(
-        o.distance * cp * Math.sin(o.yaw),
-        o.distance * Math.sin(o.pitch) + 0.55,
-        o.distance * cp * Math.cos(o.yaw)
-      );
-      camera.lookAt(0, 0.65, 0);
-      renderer.render(scene, camera);
+    const afterDraw = (done: () => void) => {
+      if (!renderer || disposed) {
+        done();
+        return;
+      }
+      try {
+        const gl = renderer.getContext() as WebGL2RenderingContext;
+        if (typeof gl.fenceSync === "function") {
+          const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+          gl.flush();
+          const poll = () => {
+            if (disposed) {
+              if (sync) gl.deleteSync(sync);
+              return;
+            }
+            const state = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
+            if (state === gl.UNSIGNALED) {
+              fenceTimeoutId = window.setTimeout(poll, 5);
+            } else {
+              if (sync) gl.deleteSync(sync);
+              fenceTimeoutId = window.setTimeout(done, 80);
+            }
+          };
+          fenceTimeoutId = window.setTimeout(poll, 5);
+          return;
+        }
+      } catch {
+        /* fallback cleanly if WebGL1 */
+      }
+      fenceTimeoutId = window.setTimeout(done, 80);
     };
 
     const requestRender = () => {
-      dirty = true;
-      if (!rafId) rafId = window.requestAnimationFrame(renderNow);
+      if (disposed) return;
+      if (renderBusy) {
+        renderDirty = true;
+        return;
+      }
+      renderBusy = true;
+      frameId = window.requestAnimationFrame(() => {
+        if (disposed || !renderer) return;
+        renderDirty = false;
+
+        const now = performance.now();
+        const dt = (now - lastTimestamp) / 1000;
+        lastTimestamp = now;
+
+        const step = stepOrbitDamp(
+          orbitCurrentRef.current,
+          orbitTargetRef.current,
+          dt,
+          instantMotion
+        );
+        orbitCurrentRef.current = step.next;
+
+        const o = step.next;
+        const cp = Math.cos(o.pitch);
+        camera.position.set(
+          o.distance * cp * Math.sin(o.yaw),
+          o.distance * Math.sin(o.pitch) + 0.55,
+          o.distance * cp * Math.cos(o.yaw)
+        );
+        camera.lookAt(0, 0.65, 0);
+        renderer.render(scene, camera);
+
+        const finishFrame = () => {
+          renderBusy = false;
+          if (renderDirty || !step.settled) {
+            requestRender();
+          }
+        };
+
+        if (software) {
+          afterDraw(finishFrame);
+        } else {
+          finishFrame();
+        }
+      });
     };
     requestRenderRef.current = requestRender;
 
@@ -559,50 +678,88 @@ export function Configurator3DCanvas({
     dom.addEventListener("webglcontextrestored", onRestored);
 
     const onDown = (e: PointerEvent) => {
-      orbitStateRef.current.dragging = true;
-      orbitStateRef.current.lastX = e.clientX;
-      orbitStateRef.current.lastY = e.clientY;
+      try {
+        dom.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointersRef.current.size === 2) {
+        const pts = Array.from(pointersRef.current.values());
+        prevPinchDistRef.current = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      } else {
+        prevPinchDistRef.current = null;
+      }
     };
+
     const onMove = (e: PointerEvent) => {
-      const o = orbitStateRef.current;
-      if (!o.dragging) return;
-      const dx = e.clientX - o.lastX;
-      const dy = e.clientY - o.lastY;
-      o.lastX = e.clientX;
-      o.lastY = e.clientY;
-      o.yaw -= dx * 0.008;
-      o.pitch = Math.max(0.12, Math.min(1.25, o.pitch + dy * 0.006));
+      const prev = pointersRef.current.get(e.pointerId);
+      if (!prev) return;
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointersRef.current.size === 2) {
+        const pts = Array.from(pointersRef.current.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (prevPinchDistRef.current !== null) {
+          const delta = prevPinchDistRef.current - dist;
+          const next = clampOrbitCameraState({
+            ...orbitTargetRef.current,
+            distance: orbitTargetRef.current.distance + delta * 0.015,
+          });
+          orbitTargetRef.current = next;
+          orbitCurrentRef.current = next;
+          requestRender();
+        }
+        prevPinchDistRef.current = dist;
+        return;
+      }
+
+      const next = applyOrbitDrag(orbitTargetRef.current, dx, dy);
+      orbitTargetRef.current = next;
+      orbitCurrentRef.current = next;
       requestRender();
     };
-    const onUp = () => {
-      orbitStateRef.current.dragging = false;
+
+    const onUp = (e: PointerEvent) => {
+      pointersRef.current.delete(e.pointerId);
+      if (pointersRef.current.size < 2) {
+        prevPinchDistRef.current = null;
+      }
     };
+
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      orbitStateRef.current.distance = Math.max(
-        3.6,
-        Math.min(10.5, orbitStateRef.current.distance + e.deltaY * 0.004)
-      );
+      const next = applyOrbitZoom(orbitTargetRef.current, e.deltaY);
+      orbitTargetRef.current = next;
+      orbitCurrentRef.current = next;
       requestRender();
     };
 
     dom.addEventListener("pointerdown", onDown);
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
+    dom.addEventListener("pointermove", onMove);
+    dom.addEventListener("pointerup", onUp);
+    dom.addEventListener("pointercancel", onUp);
     dom.addEventListener("wheel", onWheel, { passive: false });
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      disposed = true;
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(fenceTimeoutId);
       ro?.disconnect();
       dom.removeEventListener("webglcontextlost", onLost);
       dom.removeEventListener("webglcontextrestored", onRestored);
       dom.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
+      dom.removeEventListener("pointermove", onMove);
+      dom.removeEventListener("pointerup", onUp);
+      dom.removeEventListener("pointercancel", onUp);
       dom.removeEventListener("wheel", onWheel);
       if (modelRootRef.current) disposeObjectTree(modelRootRef.current);
       floorGeo.dispose();
       floorMat.dispose();
+      ringGeo.dispose();
+      ringMat.dispose();
       envTex?.dispose();
       pmrem?.dispose();
       renderer?.dispose();
@@ -619,9 +776,10 @@ export function Configurator3DCanvas({
     }
 
     const shadows = castShadowRef.current;
+    const softwareGl = softwareGlRef.current;
     let built: THREE.Group;
     if (activeTab === "kitchen") built = buildKitchenGroup(kitchen, shadows);
-    else if (activeTab === "windows") built = buildWindowsGroup(windows, shadows);
+    else if (activeTab === "windows") built = buildWindowsGroup(windows, shadows, softwareGl);
     else if (activeTab === "solar") built = buildSolarGroup(solar, shadows);
     else built = buildTurnkeyGroup(turnkey, shadows);
 
@@ -629,40 +787,51 @@ export function Configurator3DCanvas({
     requestRenderRef.current();
   }, [activeTab, kitchen, windows, solar, turnkey]);
 
-  const setPreset = (preset: "iso" | "front" | "top") => {
+  const setPreset = (preset: CameraPresetId) => {
     setAnglePreset(preset);
-    if (preset === "iso") {
-      orbitStateRef.current.yaw = 0.58;
-      orbitStateRef.current.pitch = 0.42;
-      orbitStateRef.current.distance = 6.2;
-    } else if (preset === "front") {
-      orbitStateRef.current.yaw = 0;
-      orbitStateRef.current.pitch = 0.2;
-      orbitStateRef.current.distance = 5.8;
-    } else {
-      orbitStateRef.current.yaw = 0.15;
-      orbitStateRef.current.pitch = 1.15;
-      orbitStateRef.current.distance = 6.4;
-    }
+    orbitTargetRef.current = { ...CAMERA_PRESETS[preset] };
+    requestRenderRef.current();
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const res = applyOrbitKey(orbitTargetRef.current, e.key);
+    if (!res.handled) return;
+    e.preventDefault();
+    if (res.preset) setAnglePreset(res.preset);
+    orbitTargetRef.current = res.next;
     requestRenderRef.current();
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-[#e6ecf4]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#141923] px-3.5 py-2.5 sm:px-4 text-xs">
-        <span className="font-bold text-slate-900 dark:text-[#F4F5F7]">
-          {pl ? "Podgląd 3D · przeciągnij, aby obrócić" : "Live 3D Preview · drag to orbit"}
-        </span>
-        <div className="flex items-center gap-1 shrink-0">
+    <div className="relative overflow-hidden rounded-3xl border border-[#20252B]/12 bg-[#EFEAE1] shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.14)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/10 bg-[#FAF8F4] px-3.5 py-2.5 sm:px-4 text-xs">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span className="font-extrabold text-[#20252B]">
+            {pl ? "Podgląd 3D" : "Live 3D Preview"}
+          </span>
+          <div className="flex flex-wrap items-center gap-1" aria-live="polite">
+            {dimensionChips.map((chip) => (
+              <span
+                key={chip}
+                className="rounded-md border border-[#20252B]/10 bg-white px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#4E5866]"
+              >
+                {chip}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0" role="group" aria-label={pl ? "Ustawienia kamery 3D" : "3D camera presets"}>
           {(["iso", "front", "top"] as const).map((p) => (
             <button
               key={p}
               type="button"
+              aria-pressed={anglePreset === p}
               onClick={() => setPreset(p)}
-              className={`min-h-[28px] rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-colors ${
+              className={`min-h-[28px] rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-colors motion-reduce:transition-none cursor-pointer ${
                 anglePreset === p
-                  ? "bg-slate-950 text-white"
-                  : "bg-slate-100 dark:bg-[#1A2130] text-slate-600 dark:text-[#A7B1C2] hover:bg-slate-200"
+                  ? "bg-[#20252B] text-white"
+                  : "bg-[#EFEAE1] text-[#4E5866] hover:bg-[#E5DFD5] hover:text-[#20252B]"
               }`}
             >
               {p === "iso" ? (pl ? "3D Izo" : "3D Iso") : p === "front" ? "Front" : pl ? "Z góry" : "Top"}
@@ -671,8 +840,9 @@ export function Configurator3DCanvas({
           <button
             type="button"
             aria-label={pl ? "Resetuj kamerę" : "Reset camera"}
+            title={pl ? "Resetuj kamerę (R)" : "Reset camera (R)"}
             onClick={() => setPreset("iso")}
-            className="ml-0.5 inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-500 dark:text-[#9CA6B8] hover:text-slate-950"
+            className="ml-0.5 inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#20252B]/12 bg-white text-[#4E5866] transition-colors hover:border-[#E98636] hover:text-[#20252B] cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -680,17 +850,40 @@ export function Configurator3DCanvas({
       </div>
 
       {contextLost ? (
-        <div className="flex h-[250px] sm:h-[310px] items-center justify-center p-6 text-center text-xs text-slate-500 dark:text-[#9CA6B8]">
-          {pl
-            ? "Podgląd 3D niedostępny w tym trybie karty graficznej — konfiguracja i wycena działają w pełni poniżej."
-            : "3D viewport unavailable in current graphics mode — configuration and pricing remain active below."}
+        <div className="flex h-[250px] sm:h-[310px] flex-col items-center justify-center gap-2 p-6 text-center text-xs text-[#4E5866]">
+          <p className="font-bold text-[#20252B]">
+            {pl ? "Podgląd WebGL niedostępny w tej przeglądarce" : "WebGL preview unavailable"}
+          </p>
+          <p className="max-w-sm">
+            {pl
+              ? "Parametry modelu i wycena działają w pełni poniżej (" + dimensionChips.join(" · ") + ")."
+              : "Configuration and pricing remain active below (" + dimensionChips.join(" · ") + ")."}
+          </p>
         </div>
       ) : (
-        <div
-          ref={containerRef}
-          data-testid="configurator-3d-canvas"
-          className="h-[250px] sm:h-[310px] w-full cursor-grab active:cursor-grabbing"
-        />
+        <div className="relative">
+          <div
+            ref={containerRef}
+            data-testid="configurator-3d-canvas"
+            tabIndex={0}
+            role="application"
+            aria-label={
+              pl
+                ? `Interaktywny model 3D (${dimensionChips.join(", ")}). Przeciągnij, aby obrócić lub użyj strzałek oraz R aby zresetować.`
+                : `Interactive 3D model (${dimensionChips.join(", ")}). Drag to orbit or use arrow keys and R to reset.`
+            }
+            onKeyDown={handleKeyDown}
+            className="h-[250px] sm:h-[310px] w-full cursor-grab active:cursor-grabbing touch-none select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E98636] focus-visible:ring-inset"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none bottom-2.5 left-3 absolute rounded-lg border border-[#20252B]/10 bg-white/88 px-2.5 py-1 text-[10px] font-semibold text-[#4E5866]"
+          >
+            {pl
+              ? "Przeciągnij: obrót · Kółko / 2 palce: przybliżenie · R: reset"
+              : "Drag: orbit · Wheel / pinch: zoom · R: reset"}
+          </div>
+        </div>
       )}
     </div>
   );

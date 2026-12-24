@@ -113,7 +113,7 @@ export function formatUnit(value: number, unit: string, maxDecimals = 2): string
  */
 export function formatDatePl(isoDate: string): string {
   const match = String(isoDate || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!match) return String(isoDate || "—");
+  if (!match) return String(isoDate || "-");
   const dt = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12));
   return DATE_FORMATTER_PL.format(dt);
 }

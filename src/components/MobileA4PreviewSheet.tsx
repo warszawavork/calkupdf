@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Download, Eye, FileImage, X, ZoomIn, ZoomOut } from "lucide-react";
 import { ScaledA4Preview } from "@/components/ScaledA4Preview";
 
@@ -32,19 +32,33 @@ export function MobileA4PreviewSheet({
   const [open, setOpen] = useState(false);
   const [zoomIdx, setZoomIdx] = useState(0);
   const zoom = ZOOM_LEVELS[zoomIdx];
+  const titleId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
+    if (open) {
+      wasOpenRef.current = true;
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setOpen(false);
+        }
+      };
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      window.addEventListener("keydown", onKeyDown);
+      const focusTimer = window.setTimeout(() => closeBtnRef.current?.focus(), 0);
+      return () => {
+        window.clearTimeout(focusTimer);
+        document.body.style.overflow = prevOverflow;
+        window.removeEventListener("keydown", onKeyDown);
+      };
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      triggerRef.current?.focus();
+    }
   }, [open]);
 
   return (
@@ -52,14 +66,16 @@ export function MobileA4PreviewSheet({
       {/* Floating mobile trigger (hidden on desktop and in print) */}
       <div
         data-mobile-preview-trigger
-        className="lg:hidden fixed bottom-20 right-4 z-40 print:hidden"
+        className="fixed bottom-20 right-4 z-40 print:hidden lg:hidden"
       >
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-slate-950 text-white px-4 py-2.5 text-xs font-extrabold shadow-xl shadow-slate-950/30 border border-amber-500/40 hover:bg-slate-900 active:scale-95 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+          aria-expanded={open}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E98636]/60 bg-[#20252B] px-4 py-2.5 text-xs font-extrabold text-white shadow-xl transition hover:bg-[#313840] active:scale-95 motion-reduce:transition-none cursor-pointer"
         >
-          <Eye className="w-4 h-4 text-amber-400" />
+          <Eye className="h-4 w-4 text-[#E98636]" />
           <span>{triggerLabel}</span>
         </button>
       </div>
@@ -69,37 +85,39 @@ export function MobileA4PreviewSheet({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={title}
+          aria-labelledby={titleId}
           data-mobile-preview-sheet
-          className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end print:hidden"
+          className="fixed inset-0 z-50 flex flex-col justify-end print:hidden lg:hidden"
         >
           <button
             type="button"
             aria-label="Zamknij podgląd"
             onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs"
+            className="absolute inset-0 bg-[#20252B]/65 backdrop-blur-xs"
           />
 
-          <div className="relative z-10 flex flex-col max-h-[92vh] h-[90vh] bg-slate-100 dark:bg-[#090B0F] rounded-t-3xl shadow-2xl border-t border-white/40 dark:border-[#DFA44C]/25 overflow-hidden">
+          <div className="relative z-10 flex h-[90vh] max-h-[92vh] flex-col overflow-hidden rounded-t-3xl border-t border-[#D8D1C6] bg-[#F6F3EE] shadow-2xl">
             {/* Sheet header */}
-            <div className="flex items-center justify-between gap-2 px-4 py-3 bg-slate-950 dark:bg-[#10141B] dark:border-b dark:border-white/[0.08] text-white shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <Eye className="w-4 h-4 text-amber-400 dark:text-[#E4AB52] shrink-0" />
-                <span className="text-sm font-extrabold truncate">{title}</span>
+            <div className="flex shrink-0 items-center justify-between gap-2 bg-[#20252B] px-4 py-3 text-white">
+              <div className="flex min-w-0 items-center gap-2">
+                <Eye className="h-4 w-4 shrink-0 text-[#E98636]" />
+                <span id={titleId} className="truncate text-sm font-extrabold">
+                  {title}
+                </span>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                <div className="inline-flex items-center rounded-lg bg-slate-900 dark:bg-[#171D28] border border-slate-800 dark:border-white/10 p-0.5">
+              <div className="flex shrink-0 items-center gap-1.5">
+                <div className="inline-flex items-center rounded-lg border border-white/15 bg-[#2B3139] p-0.5">
                   <button
                     type="button"
                     onClick={() => setZoomIdx((idx) => Math.max(0, idx - 1))}
                     disabled={zoomIdx === 0}
                     aria-label="Pomniejsz"
-                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-slate-300 hover:text-white disabled:opacity-35 transition"
+                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-[#D2D6DC] transition hover:text-white disabled:opacity-35 cursor-pointer"
                   >
-                    <ZoomOut className="w-3.5 h-3.5" />
+                    <ZoomOut className="h-3.5 w-3.5" />
                   </button>
-                  <span className="px-1.5 text-[11px] font-bold tabular-nums text-amber-300 dark:text-[#F5DCAB] min-w-[40px] text-center">
+                  <span className="min-w-[40px] px-1.5 text-center text-[11px] font-bold tabular-nums text-[#F5D6B8]">
                     {Math.round(zoom * 100)}%
                   </span>
                   <button
@@ -109,19 +127,20 @@ export function MobileA4PreviewSheet({
                     }
                     disabled={zoomIdx === ZOOM_LEVELS.length - 1}
                     aria-label="Powiększ"
-                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-slate-300 hover:text-white disabled:opacity-35 transition"
+                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-[#D2D6DC] transition hover:text-white disabled:opacity-35 cursor-pointer"
                   >
-                    <ZoomIn className="w-3.5 h-3.5" />
+                    <ZoomIn className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
                 <button
+                  ref={closeBtnRef}
                   type="button"
                   onClick={() => setOpen(false)}
-                  aria-label="Zamknij"
-                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg bg-slate-800 dark:bg-[#1A2130] hover:bg-slate-700 text-slate-200 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+                  aria-label="Zamknij podgląd A4"
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -129,7 +148,7 @@ export function MobileA4PreviewSheet({
             {/* Scrollable A4 canvas */}
             <div className="flex-1 overflow-auto p-3 sm:p-4">
               <div
-                className="mx-auto transition-[width] duration-150"
+                className="mx-auto transition-[width] duration-150 motion-reduce:transition-none"
                 style={{
                   width: `${Math.round(zoom * 100)}%`,
                   minWidth: zoom > 1 ? `${Math.round(zoom * 100)}%` : "100%",
@@ -141,15 +160,15 @@ export function MobileA4PreviewSheet({
 
             {/* Footer actions */}
             {(onDownloadPdf || onDownloadJpg) && (
-              <div className="flex items-center gap-2 px-4 py-3 bg-white dark:bg-[#10141B] border-t border-slate-200 dark:border-white/[0.08] shrink-0">
+              <div className="flex shrink-0 items-center gap-2 border-t border-[#D8D1C6] bg-white px-4 py-3">
                 {onDownloadPdf && (
                   <button
                     type="button"
                     onClick={onDownloadPdf}
                     disabled={busy !== null}
-                    className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 dark:bg-gradient-to-r dark:from-[#E4AB52] dark:to-[#C98B32] hover:bg-amber-400 text-slate-950 dark:text-[#090B0F] font-extrabold text-xs py-2.5 px-3 shadow-sm disabled:opacity-60 transition"
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#E98636] px-3 py-2.5 text-xs font-extrabold text-[#20252B] shadow-xs transition hover:bg-[#DC7524] disabled:opacity-60 cursor-pointer"
                   >
-                    <Download className="w-4 h-4" />
+                    <Download className="h-4 w-4" />
                     <span>{busy === "pdf" ? "Generowanie..." : "Pobierz PDF"}</span>
                   </button>
                 )}
@@ -158,9 +177,9 @@ export function MobileA4PreviewSheet({
                     type="button"
                     onClick={onDownloadJpg}
                     disabled={busy !== null}
-                    className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 dark:bg-[#19202D] dark:border dark:border-white/12 hover:bg-slate-800 dark:hover:bg-[#222B3C] text-white font-bold text-xs py-2.5 px-3 disabled:opacity-60 transition"
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#20252B] px-3 py-2.5 text-xs font-bold text-white transition hover:bg-[#313840] disabled:opacity-60 cursor-pointer"
                   >
-                    <FileImage className="w-4 h-4" />
+                    <FileImage className="h-4 w-4" />
                     <span>{busy === "jpg" ? "Generowanie..." : "Pobierz JPG"}</span>
                   </button>
                 )}

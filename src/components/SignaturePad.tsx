@@ -249,8 +249,8 @@ export function SignaturePad({ value, onChange }: SignaturePadProps) {
 
       <p className="text-[10.5px] text-slate-400 dark:text-[#8E99AD]">
         {showRestoredPreview
-          ? "Wczytano zapisany podpis — kliknij „Wyczyść”, aby podpisać ponownie."
-          : "Płynne wygładzanie linii (jak prawdziwe pióro) — podpis pojawia się od razu na dole kartki A4 PDF/JPG."}
+          ? "Wczytano zapisany podpis - kliknij „Wyczyść”, aby podpisać ponownie."
+          : "Płynne wygładzanie linii (jak prawdziwe pióro) - podpis pojawia się od razu na dole kartki A4 PDF/JPG."}
       </p>
     </div>
   );

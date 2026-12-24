@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   Download,
@@ -55,22 +55,34 @@ export function EncryptedBackupModal({
   const [staged, setStaged] = useState<StagedRestore | null>(null);
   const [restoreMode, setRestoreMode] = useState<"merge" | "replace">("merge");
   const fileRef = useRef<HTMLInputElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
 
-  if (!open) return null;
-
-  const clearSensitiveState = () => {
+  const clearSensitiveState = useCallback(() => {
     setPassword("");
     setConfirmPassword("");
     setFileText(null);
     setFileName("");
     setStaged(null);
     setError(null);
-  };
+  }, []);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
+    if (busy) return;
     clearSensitiveState();
     onClose();
-  };
+  }, [busy, clearSensitiveState, onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    window.setTimeout(() => closeBtnRef.current?.focus(), 0);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, handleClose]);
+
+  if (!open) return null;
 
   const handleEncryptedExport = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,15 +166,14 @@ export function EncryptedBackupModal({
     try {
       const envelopeVersion = getEncryptedEnvelopeVersion(fileText);
       const decryptedJson = await decryptBackupPayload(fileText, password);
-      // Immediately clear password from React state once decryption completes
       setPassword("");
 
       const shaOk = await verifyBackupSha256IfPresent(decryptedJson);
       if (!shaOk) {
         setError(
           pl
-            ? "Suma kontrolna odszyfrowanej kopii nie zgadza się — plik może być uszkodzony."
-            : "Decrypted backup checksum mismatch — file may be corrupted."
+            ? "Suma kontrolna odszyfrowanej kopii nie zgadza się - plik może być uszkodzony."
+            : "Decrypted backup checksum mismatch - file may be corrupted."
         );
         return;
       }
@@ -178,7 +189,6 @@ export function EncryptedBackupModal({
         return;
       }
 
-      // Stage in memory and require explicit user confirmation before overwriting local data
       setStaged({ validation: validated, envelopeVersion });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
@@ -224,7 +234,7 @@ export function EncryptedBackupModal({
       setError(
         result.error ||
           (pl
-            ? "Niepełne przywracanie — zmiany zostały cofnięte."
+            ? "Niepełne przywracanie - zmiany zostały cofnięte."
             : "Restore failed and was rolled back.")
       );
       return;
@@ -246,24 +256,25 @@ export function EncryptedBackupModal({
     <div
       role="dialog"
       aria-modal="true"
+      aria-labelledby="encrypted-backup-title"
       aria-label={pl ? "Szyfrowana kopia zapasowa" : "Encrypted backup"}
-      className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/60 dark:bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-[#20252B]/60 p-4 backdrop-blur-xs"
       onClick={handleClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-[#DFA44C]/30 bg-white dark:bg-[#10141B] p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="studio-panel-reveal w-full max-w-md rounded-3xl border border-[#20252B]/12 bg-white p-5 sm:p-6 shadow-[0_32px_72px_-20px_rgba(32,37,43,0.42)] max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-white/[0.08] pb-3.5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 dark:bg-[#DFA44C]/15 text-amber-400 dark:text-[#E4AB52]">
-              <ShieldCheck className="h-4.5 w-4.5" />
+        <div className="flex items-center justify-between gap-3 border-b border-[#20252B]/8 pb-3.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             </div>
-            <div>
-              <h3 className="text-sm font-extrabold text-slate-950 dark:text-[#F6F5F2]">
+            <div className="min-w-0">
+              <h3 id="encrypted-backup-title" className="text-sm font-extrabold text-[#20252B]">
                 {pl ? "Szyfrowany sejf kopii (.calcupdf)" : "Encrypted Backup Vault (.calcupdf)"}
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-[#9CA6B8]">
+              <p className="text-[11px] text-[#626C7A]">
                 {pl
                   ? "AES-256-GCM + AAD lokalnie w przeglądarce (PBKDF2 600 000 iteracji)."
                   : "Local AES-256-GCM + AAD encryption in your browser (PBKDF2 600,000 iterations)."}
@@ -271,19 +282,20 @@ export function EncryptedBackupModal({
             </div>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={handleClose}
             aria-label={pl ? "Zamknij" : "Close"}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"
+            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl text-[#626C7A] hover:bg-[#FAF8F4] hover:text-[#20252B] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Clear data policy summary */}
-        <div className="mt-3.5 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3 text-[11px] leading-relaxed text-slate-600 space-y-1">
+        <div className="mt-3.5 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3 text-[11px] leading-relaxed text-[#4E5866] space-y-1">
           <p>
-            <strong className="text-slate-900">
+            <strong className="text-[#20252B]">
               {pl ? "Eksportowane:" : "Exported:"}
             </strong>{" "}
             {pl
@@ -291,7 +303,7 @@ export function EncryptedBackupModal({
               : "documents, quotes, invoices, contractors, catalog, company profile, drafts, notes, and My Desk folders."}
           </p>
           <p>
-            <strong className="text-slate-900">
+            <strong className="text-[#20252B]">
               {pl ? "Wykluczone:" : "Excluded:"}
             </strong>{" "}
             {pl
@@ -300,45 +312,53 @@ export function EncryptedBackupModal({
           </p>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 dark:bg-[#141923] p-1">
+        <div
+          role="tablist"
+          aria-label={pl ? "Tryb sejfu kopii" : "Backup vault mode"}
+          className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl bg-[#FAF8F4] border border-[#20252B]/10 p-1"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === "export"}
             onClick={() => {
               setTab("export");
               setStaged(null);
               setError(null);
             }}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors ${
+            className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               tab === "export"
-                ? "bg-white dark:bg-[#DFA44C] text-slate-950 dark:text-[#090B0F] shadow-xs"
-                : "text-slate-600 dark:text-[#A7B1C2]"
+                ? "bg-[#20252B] text-white shadow-2xs"
+                : "text-[#4E5866] hover:text-[#20252B]"
             }`}
           >
-            <Lock className="h-3.5 w-3.5" />
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{pl ? "Zaszyfruj i pobierz" : "Encrypt & export"}</span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === "import"}
             onClick={() => {
               setTab("import");
               setStaged(null);
               setError(null);
             }}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors ${
+            className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               tab === "import"
-                ? "bg-white dark:bg-[#DFA44C] text-slate-950 dark:text-[#090B0F] shadow-xs"
-                : "text-slate-600 dark:text-[#A7B1C2]"
+                ? "bg-[#20252B] text-white shadow-2xs"
+                : "text-[#4E5866] hover:text-[#20252B]"
             }`}
           >
-            <Unlock className="h-3.5 w-3.5" />
+            <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{pl ? "Odszyfruj i wczytaj" : "Decrypt & restore"}</span>
           </button>
         </div>
 
         {tab === "export" ? (
           <form onSubmit={handleEncryptedExport} className="mt-4 space-y-3">
-            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 text-[11px] text-amber-950">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
+            <div className="flex items-start gap-2 rounded-xl border border-[#E98636]/30 bg-[#FDF1E5] p-2.5 text-[11px] text-[#20252B]">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#A94D0E]" aria-hidden="true" />
               <span>
                 {pl
                   ? "Hasło nie jest nigdzie zapisywane ani wysyłane na serwer. Jego utrata uniemożliwi odzyskanie zaszyfrowanej kopii."
@@ -346,40 +366,50 @@ export function EncryptedBackupModal({
               </span>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-[#DCE2EC]">
+              <label
+                htmlFor="backup-export-password"
+                className="mb-1 block text-xs font-bold text-[#20252B]"
+              >
                 {pl
                   ? `Hasło szyfrujące (min. ${MIN_BACKUP_PASSWORD_LENGTH} znaków)`
                   : `Encryption password (min. ${MIN_BACKUP_PASSWORD_LENGTH} chars)`}
               </label>
               <input
+                id="backup-export-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/12 bg-slate-50/70 dark:bg-[#141923] px-3 py-2 text-xs text-slate-900 dark:text-[#F4F5F7] focus:border-amber-400 dark:focus:border-[#DFA44C] focus:outline-none"
+                className="w-full rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-3 py-2 text-xs text-[#20252B] focus:bg-white focus:border-[#A94D0E]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-[#DCE2EC]">
+              <label
+                htmlFor="backup-export-confirm"
+                className="mb-1 block text-xs font-bold text-[#20252B]"
+              >
                 {pl ? "Powtórz hasło" : "Confirm password"}
               </label>
               <input
+                id="backup-export-confirm"
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 autoComplete="new-password"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/12 bg-slate-50/70 dark:bg-[#141923] px-3 py-2 text-xs text-slate-900 dark:text-[#F4F5F7] focus:border-amber-400 dark:focus:border-[#DFA44C] focus:outline-none"
+                className="w-full rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-3 py-2 text-xs text-[#20252B] focus:bg-white focus:border-[#A94D0E]"
               />
             </div>
             {error && (
-              <p className="text-xs font-semibold text-red-600 dark:text-red-400">{error}</p>
+              <p role="alert" className="text-xs font-semibold text-[#9A2C22]">
+                {error}
+              </p>
             )}
             <button
               type="submit"
               disabled={busy}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-950 dark:bg-gradient-to-r dark:from-[#E4AB52] dark:to-[#C98B32] px-4 py-2.5 text-xs font-bold text-white dark:text-[#090B0F] hover:bg-slate-800 disabled:opacity-60"
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#20252B] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#2E353E] disabled:opacity-60 cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
               <span>
                 {busy
                   ? pl
@@ -393,30 +423,30 @@ export function EncryptedBackupModal({
           </form>
         ) : staged ? (
           <div className="mt-4 space-y-3">
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-950 space-y-1.5">
+            <div className="rounded-xl border border-[#1F4E4A]/20 bg-[#DCE8E6]/65 p-3 text-xs text-[#1F4E4A] space-y-1.5">
               <p className="font-bold">
                 {pl
-                  ? "Kopia odszyfrowana i zweryfikowana — gotowa do przywrócenia"
-                  : "Backup decrypted and verified — ready to restore"}
+                  ? "Kopia odszyfrowana i zweryfikowana - gotowa do przywrócenia"
+                  : "Backup decrypted and verified - ready to restore"}
               </p>
-              <p className="text-[11px] text-emerald-900">
+              <p className="text-[11px] tabular-nums">
                 {pl
                   ? `Sekcji: ${staged.validation.count} · Oferty: ${staged.validation.summary?.offersCount ?? 0} · Faktury: ${staged.validation.summary?.invoicesCount ?? 0} · Kontrahenci: ${staged.validation.summary?.contractorsCount ?? 0}`
                   : `Sections: ${staged.validation.count} · Quotes: ${staged.validation.summary?.offersCount ?? 0} · Invoices: ${staged.validation.summary?.invoicesCount ?? 0} · Contractors: ${staged.validation.summary?.contractorsCount ?? 0}`}
               </p>
               {((staged.validation.skippedDisallowedKeysCount ?? 0) > 0 ||
                 (staged.validation.removedSecretsCount ?? 0) > 0) && (
-                <p className="text-[11px] font-semibold text-amber-800">
+                <p className="text-[11px] font-semibold text-[#A94D0E]">
                   {pl
                     ? "Niektóre ustawienia techniczne zostały automatycznie pominięte ze względów bezpieczeństwa."
                     : "Some technical settings were automatically skipped for security reasons."}
                 </p>
               )}
               {(staged.validation.isLegacyFormat || staged.envelopeVersion === 1) && (
-                <p className="text-[11px] text-slate-700">
+                <p className="text-[11px] text-[#4E5866]">
                   {pl
-                    ? "Wykryto starszy format kopii — po przywróceniu zalecamy zapisanie nowej kopii."
-                    : "Older backup format detected — we recommend creating a new backup after restoring."}
+                    ? "Wykryto starszy format kopii - po przywróceniu zalecamy zapisanie nowej kopii."
+                    : "Older backup format detected - we recommend creating a new backup after restoring."}
                 </p>
               )}
             </div>
@@ -424,22 +454,24 @@ export function EncryptedBackupModal({
             <div className="grid grid-cols-2 gap-2 text-[11px]">
               <button
                 type="button"
+                aria-pressed={restoreMode === "merge"}
                 onClick={() => setRestoreMode("merge")}
-                className={`rounded-xl border px-3 py-2 font-semibold transition-colors ${
+                className={`min-h-[38px] rounded-xl border px-3 py-2 font-semibold transition-colors cursor-pointer ${
                   restoreMode === "merge"
-                    ? "border-slate-950 bg-slate-950 text-white"
-                    : "border-slate-200 bg-white text-slate-700"
+                    ? "border-[#20252B] bg-[#20252B] text-white"
+                    : "border-[#20252B]/14 bg-white text-[#4E5866] hover:text-[#20252B]"
                 }`}
               >
                 {pl ? "Scal z obecnymi" : "Merge with current"}
               </button>
               <button
                 type="button"
+                aria-pressed={restoreMode === "replace"}
                 onClick={() => setRestoreMode("replace")}
-                className={`rounded-xl border px-3 py-2 font-semibold transition-colors ${
+                className={`min-h-[38px] rounded-xl border px-3 py-2 font-semibold transition-colors cursor-pointer ${
                   restoreMode === "replace"
-                    ? "border-amber-600 bg-amber-600 text-white"
-                    : "border-slate-200 bg-white text-slate-700"
+                    ? "border-[#A94D0E] bg-[#A94D0E] text-white"
+                    : "border-[#20252B]/14 bg-white text-[#4E5866] hover:text-[#20252B]"
                 }`}
               >
                 {pl ? "Zastąp dane Biurka" : "Replace Desk data"}
@@ -447,7 +479,9 @@ export function EncryptedBackupModal({
             </div>
 
             {error && (
-              <p className="text-xs font-semibold text-red-600 dark:text-red-400">{error}</p>
+              <p role="alert" className="text-xs font-semibold text-[#9A2C22]">
+                {error}
+              </p>
             )}
 
             <div className="flex gap-2">
@@ -457,14 +491,14 @@ export function EncryptedBackupModal({
                   setStaged(null);
                   setError(null);
                 }}
-                className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="flex-1 min-h-[40px] rounded-xl border border-[#20252B]/14 bg-white px-3 py-2 text-xs font-semibold text-[#20252B] hover:bg-[#FAF8F4] cursor-pointer"
               >
                 {pl ? "Anuluj" : "Cancel"}
               </button>
               <button
                 type="button"
                 onClick={handleConfirmStagedRestore}
-                className="flex-1 rounded-xl bg-slate-950 px-3 py-2.5 text-xs font-bold text-white hover:bg-slate-800"
+                className="flex-1 min-h-[40px] rounded-xl bg-[#20252B] px-3 py-2 text-xs font-bold text-white hover:bg-[#2E353E] cursor-pointer"
               >
                 {pl ? "Zatwierdź i przywróć" : "Confirm & restore"}
               </button>
@@ -476,9 +510,9 @@ export function EncryptedBackupModal({
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 dark:border-white/20 bg-slate-50/60 dark:bg-[#141923] px-3 py-3 text-xs font-semibold text-slate-700 dark:text-[#DCE2EC] hover:border-amber-400 dark:hover:border-[#DFA44C]"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#20252B]/25 bg-[#FAF8F4] px-3 py-3 text-xs font-semibold text-[#20252B] hover:border-[#E98636] hover:bg-[#FDF1E5] transition-colors cursor-pointer"
               >
-                <Upload className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
+                <Upload className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
                 <span className="truncate">
                   {fileName || (pl ? "Wybierz plik .calcupdf" : "Choose .calcupdf file")}
                 </span>
@@ -492,26 +526,32 @@ export function EncryptedBackupModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-[#DCE2EC]">
+              <label
+                htmlFor="backup-import-password"
+                className="mb-1 block text-xs font-bold text-[#20252B]"
+              >
                 {pl ? "Hasło do odszyfrowania" : "Decryption password"}
               </label>
               <input
+                id="backup-import-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/12 bg-slate-50/70 dark:bg-[#141923] px-3 py-2 text-xs text-slate-900 dark:text-[#F4F5F7] focus:border-amber-400 dark:focus:border-[#DFA44C] focus:outline-none"
+                className="w-full rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-3 py-2 text-xs text-[#20252B] focus:bg-white focus:border-[#A94D0E]"
               />
             </div>
             {error && (
-              <p className="text-xs font-semibold text-red-600 dark:text-red-400">{error}</p>
+              <p role="alert" className="text-xs font-semibold text-[#9A2C22]">
+                {error}
+              </p>
             )}
             <button
               type="submit"
               disabled={busy}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-950 dark:bg-gradient-to-r dark:from-[#E4AB52] dark:to-[#C98B32] px-4 py-2.5 text-xs font-bold text-white dark:text-[#090B0F] hover:bg-slate-800 disabled:opacity-60"
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#20252B] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#2E353E] disabled:opacity-60 cursor-pointer"
             >
-              <Unlock className="h-3.5 w-3.5" />
+              <Unlock className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
               <span>
                 {busy
                   ? pl

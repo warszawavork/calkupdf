@@ -17,29 +17,29 @@ export const BLOG_CATEGORIES: BlogCategoryMeta[] = [
     id: "prawo-i-faktury",
     labelPl: "Prawo i Faktury",
     labelEn: "Law & Invoicing",
-    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
-    accentText: "text-indigo-700",
+    badgeClass: "bg-[#DCE8E6] text-[#1F4E4A] border-[#1F4E4A]/20",
+    accentText: "text-[#1F4E4A]",
   },
   {
     id: "transport-i-umowy",
     labelPl: "Transport i Umowy",
     labelEn: "Transport & Contracts",
-    badgeClass: "bg-sky-50 text-sky-700 border-sky-200/80",
-    accentText: "text-sky-700",
+    badgeClass: "bg-[#EFEBE3] text-[#20252B] border-[#20252B]/14",
+    accentText: "text-[#20252B]",
   },
   {
     id: "budowa-i-wyceny",
     labelPl: "Budowa i Wyceny",
     labelEn: "Construction & Estimates",
-    badgeClass: "bg-amber-50 text-amber-800 border-amber-200/80",
-    accentText: "text-amber-700",
+    badgeClass: "bg-[#FDF1E5] text-[#A94D0E] border-[#E98636]/35",
+    accentText: "text-[#A94D0E]",
   },
   {
     id: "finanse-i-b2b",
     labelPl: "Finanse i B2B",
     labelEn: "Finance & B2B",
-    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
-    accentText: "text-emerald-700",
+    badgeClass: "bg-[#DCE8E6]/75 text-[#1F4E4A] border-[#1F4E4A]/18",
+    accentText: "text-[#1F4E4A]",
   },
 ];
 
@@ -85,6 +85,7 @@ export interface BlogArticle {
   sources?: string[];
   sections: BlogSection[];
   keyTakeaways: string[];
+  keyTakeawaysEn?: string[];
 }
 
 /**
@@ -98,9 +99,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "ksef-fa3-faktura-vat-obowiazkowe-pola-2026",
     category: "prawo-i-faktury",
     titlePl:
-      "Faktura VAT i KSeF FA(3) w 2026 roku — checklista obowiązkowych pól (art. 106e)",
+      "Faktura VAT i KSeF FA(3) w 2026 roku - checklista obowiązkowych pól (art. 106e)",
     titleEn:
-      "VAT Invoice & KSeF FA(3) in 2026 — Mandatory Fields Checklist (Art. 106e)",
+      "VAT Invoice & KSeF FA(3) in 2026 - Mandatory Fields Checklist (Art. 106e)",
     excerptPl:
       "Praktyczne zestawienie wymaganych elementów faktury VAT w Polsce, zasad przeliczania walut obcych po kursie NBP, mechanizmu podzielonej płatności (MPP) oraz przygotowania szkicu XML FA(3).",
     excerptEn:
@@ -133,6 +134,12 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       "Przy fakturze w walucie obcej (np. EUR, USD) kwota podatku VAT na fakturze wystawianej dla polskiego podmiotu musi zostać przeliczona na PLN.",
       "Jeżeli łączna kwota brutto przekracza 15 000 zł i dotyczy towarów/usług z załącznika nr 15 ustawy o VAT, należy oznaczyć MPP („mechanizm podzielonej płatności”).",
       "Faktura korygująca (art. 106j) zawsze wymaga numeru, daty i przyczyny korekty pierwotnego dokumentu.",
+    ],
+    keyTakeawaysEn: [
+      "Missing seller/buyer Tax IDs (NIP), supply date, or sequential numbering blocks KSeF FA(3) acceptance and VAT recovery.",
+      "On foreign-currency invoices (EUR, USD), Polish VAT amounts must still be converted and stated in PLN using the official NBP rate.",
+      "Invoices exceeding 15,000 PLN gross covering Annex 15 goods/services require the mandatory Split Payment (MPP) designation.",
+      "Correction invoices (Art. 106j) must always reference the original invoice number, issue date, and reason for correction.",
     ],
     sections: [
       {
@@ -175,7 +182,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       {
         heading: "2. Faktura w walucie obcej i przeliczenie VAT na złote (PLN)",
         paragraphs: [
-          "Firmy współpracujące z zagranicznymi kontrahentami często wystawiają dokumenty w EUR, USD lub GBP. Zgodnie z art. 106e ust. 11 ustawy o VAT kwoty podatku wykazuje się w złotych polskich — nawet wtedy, gdy cała kwota do zapłaty widnieje w walucie obcej.",
+          "Firmy współpracujące z zagranicznymi kontrahentami często wystawiają dokumenty w EUR, USD lub GBP. Zgodnie z art. 106e ust. 11 ustawy o VAT kwoty podatku wykazuje się w złotych polskich - nawet wtedy, gdy cała kwota do zapłaty widnieje w walucie obcej.",
           "Do przeliczenia standardowo stosuje się średni kurs NBP ogłoszony na ostatni dzień roboczy poprzedzający dzień powstania obowiązku podatkowego (lub wystawienia faktury w przypadkach określonych ustawą). Dobrą praktyką jest umieszczenie na dokumencie numeru tabeli i daty kursu NBP, co oszczędza czas księgowej i ogranicza pytania klienta.",
         ],
         callout: {
@@ -189,16 +196,16 @@ export const BLOG_ARTICLES: BlogArticle[] = [
           "Oprócz zwykłej faktury VAT w codziennej pracy przedsiębiorcy pojawiają się trzy szczególne tryby fakturowania, które różnią się strukturą w schemie KSeF FA(3) (pole RodzajFaktury: VAT, KOR, ZAL):",
         ],
         bullets: [
-          "Faktura korygująca (art. 106j, KOR) — służy do poprawienia błędu w cenie, ilości, stawce VAT lub danych nabywcy. Musi przywoływać numer i datę faktury pierwotnej oraz przyczynę korekty.",
-          "Faktura zaliczkowa (art. 106f, ZAL) — dokumentuje otrzymaną przedpłatę na poczet przyszłej dostawy lub usługi. Warto wyraźnie wskazać numer zamówienia/oferty oraz kwotę pozostałą do zapłaty.",
-          "Faktura VAT marża (art. 119 / art. 120) — stosowana m.in. przy sprzedaży towarów używanych, antyków, dzieł sztuki i usług turystycznych. Na wydruku nie wykazuje się odrębnej kwoty podatku VAT od ceny sprzedaży, lecz zamieszcza odpowiednią adnotację ustawową.",
+          "Faktura korygująca (art. 106j, KOR) - służy do poprawienia błędu w cenie, ilości, stawce VAT lub danych nabywcy. Musi przywoływać numer i datę faktury pierwotnej oraz przyczynę korekty.",
+          "Faktura zaliczkowa (art. 106f, ZAL) - dokumentuje otrzymaną przedpłatę na poczet przyszłej dostawy lub usługi. Warto wyraźnie wskazać numer zamówienia/oferty oraz kwotę pozostałą do zapłaty.",
+          "Faktura VAT marża (art. 119 / art. 120) - stosowana m.in. przy sprzedaży towarów używanych, antyków, dzieł sztuki i usług turystycznych. Na wydruku nie wykazuje się odrębnej kwoty podatku VAT od ceny sprzedaży, lecz zamieszcza odpowiednią adnotację ustawową.",
         ],
       },
       {
         heading: "4. Jak bezpiecznie testować szkic XML FA(3) przed wysyłką",
         paragraphs: [
           "Generowanie pliku XML lokalnie w przeglądarce pozwala sprawdzić strukturę pól, znaki specjalne (np. znak &, cudzysłowy w nazwach firm), poprawność NIP oraz spójność sum netto/VAT bez przesyłania danych klientów na zewnętrzne serwery.",
-          "Pamiętaj, że lokalny szkic XML nie zastępuje oficjalnego wysłania ani nadania numeru KSeF — przed księgowaniem zawsze zweryfikuj dokument w swoim programie finansowo-księgowym lub w Aplikacji Podatnika KSeF Ministerstwa Finansów.",
+          "Pamiętaj, że lokalny szkic XML nie zastępuje oficjalnego wysłania ani nadania numeru KSeF - przed księgowaniem zawsze zweryfikuj dokument w swoim programie finansowo-księgowym lub w Aplikacji Podatnika KSeF Ministerstwa Finansów.",
         ],
       },
     ],
@@ -207,9 +214,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "list-przewozowy-cmr-pola-1-24-konwencja-genewska",
     category: "transport-i-umowy",
     titlePl:
-      "List przewozowy CMR krok po kroku — jak wypełnić pola 1–24 zgodnie z Konwencją Genewską",
+      "List przewozowy CMR krok po kroku - jak wypełnić pola 1-24 zgodnie z Konwencją Genewską",
     titleEn:
-      "CMR Consignment Note Guide — How to Fill Fields 1–24 Under the Geneva Convention",
+      "CMR Consignment Note Guide - How to Fill Fields 1-24 Under the Geneva Convention",
     excerptPl:
       "Kompletny poradnik dla przewoźników, spedytorów i kierowców: kto odpowiada za które pola listu CMR, jakie znaczenie mają 4 kopie kolorystyczne oraz jak wpisać zastrzeżenia w polu 18.",
     excerptEn:
@@ -224,9 +231,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Otwórz Generator CMR (4 kopie PDF)",
       labelEn: "Open CMR Generator",
       descPl:
-        "Wypełnij wszystkie pola 1–24 listu CMR, zapisz stały profil przewoźnika i wygeneruj 4 gotowe egzemplarze A4 do druku.",
+        "Wypełnij wszystkie pola 1-24 listu CMR, zapisz stały profil przewoźnika i wygeneruj 4 gotowe egzemplarze A4 do druku.",
       descEn:
-        "Fill all CMR boxes 1–24, save your carrier profile locally, and print 4 color-coded A4 copies.",
+        "Fill all CMR boxes 1-24, save your carrier profile locally, and print 4 color-coded A4 copies.",
     },
     secondaryTool: {
       href: "/kalkulator-transportu",
@@ -238,8 +245,13 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     ],
     keyTakeaways: [
       "List przewozowy CMR stanowi dowód zawarcia umowy przewozu oraz przyjęcia towaru przez przewoźnika w określonym stanie.",
-      "Kierowca ma obowiązek sprawdzić rzeczywistą liczbę paczek i widoczny stan opakowania — wszelkie zastrzeżenia wpisuje się w polu 18.",
+      "Kierowca ma obowiązek sprawdzić rzeczywistą liczbę paczek i widoczny stan opakowania - wszelkie zastrzeżenia wpisuje się w polu 18.",
       "Standardowy komplet składa się z 4 egzemplarzy: czerwonego (nadawca), niebieskiego (odbiorca), zielonego (przewoźnik) oraz czarnego/dodatkowego.",
+    ],
+    keyTakeawaysEn: [
+      "A CMR consignment note serves as proof of the transport contract and the carrier's receipt of cargo in a stated condition.",
+      "The driver must verify package count and visible packaging condition - any reservations go into Box 18 before signing.",
+      "A standard set consists of 4 copies: red (sender), blue (consignee), green (carrier), and black/grey administrative copy.",
     ],
     sections: [
       {
@@ -257,9 +269,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
         table: {
           headers: ["Kopia", "Kolor tradycyjny", "Przeznaczenie"],
           rows: [
-            ["Kopia 1", "Czerwona", "Dla nadawcy — potwierdza przekazanie ładunku przewoźnikowi"],
-            ["Kopia 2", "Niebieska", "Dla odbiorcy — podróżuje razem z towarem i jest przekazywana przy rozładunku"],
-            ["Kopia 3", "Zielona", "Dla przewoźnika — podstawa do wystawienia faktury za fracht i dowód dostawy"],
+            ["Kopia 1", "Czerwona", "Dla nadawcy - potwierdza przekazanie ładunku przewoźnikowi"],
+            ["Kopia 2", "Niebieska", "Dla odbiorcy - podróżuje razem z towarem i jest przekazywana przy rozładunku"],
+            ["Kopia 3", "Zielona", "Dla przewoźnika - podstawa do wystawienia faktury za fracht i dowód dostawy"],
             ["Kopia 4", "Czarna / szara", "Dodatkowa kopia administracyjna (np. dla spedycji lub archiwum celnego)"],
           ],
         },
@@ -267,14 +279,14 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       {
         heading: "3. Kluczowe pola, na których najczęściej powstają spory",
         paragraphs: [
-          "Z punktu widzenia ryzyka finansowego i odpowiedzialności z ubezpieczenia OCP najbardziej wrażliwe są pola 5–12 (opis ładunku i dokumentów załączonych), pole 18 (zastrzeżenia przewoźnika) oraz pola 22–24 (podpisy i daty nadania/odbioru).",
+          "Z punktu widzenia ryzyka finansowego i odpowiedzialności z ubezpieczenia OCP najbardziej wrażliwe są pola 5-12 (opis ładunku i dokumentów załączonych), pole 18 (zastrzeżenia przewoźnika) oraz pola 22-24 (podpisy i daty nadania/odbioru).",
         ],
         bullets: [
-          "Pole 1 i 2 (Nadawca i Odbiorca) — zawsze podawaj pełne nazwy podmiotów oraz dokładne adresy z kodem pocztowym i krajem.",
-          "Pole 4 (Miejsce i data załadunku) — nie myl z siedzibą firmy nadawcy; liczy się faktyczny magazyn lub rampa.",
-          "Pole 13 (Instrukcje nadawcy) — wpisz wymagania temperatury, zakaz piętrowania, odprawę celną lub numer awizacji.",
-          "Pole 18 (Zastrzeżenia i uwagi przewoźnika) — jeśli nie mogłeś policzyć palet z uwagi na zaplombowaną naczepę lub zauważyłeś uszkodzony karton, wpisz to wyraźnie przed podpisaniem.",
-          "Pole 24 (Potwierdzenie odbioru) — czytelny podpis, pieczątka odbiorcy, data i godzina rozładunku (kluczowe przy ewentualnych roszczeniach za opóźnienie lub postój).",
+          "Pole 1 i 2 (Nadawca i Odbiorca) - zawsze podawaj pełne nazwy podmiotów oraz dokładne adresy z kodem pocztowym i krajem.",
+          "Pole 4 (Miejsce i data załadunku) - nie myl z siedzibą firmy nadawcy; liczy się faktyczny magazyn lub rampa.",
+          "Pole 13 (Instrukcje nadawcy) - wpisz wymagania temperatury, zakaz piętrowania, odprawę celną lub numer awizacji.",
+          "Pole 18 (Zastrzeżenia i uwagi przewoźnika) - jeśli nie mogłeś policzyć palet z uwagi na zaplombowaną naczepę lub zauważyłeś uszkodzony karton, wpisz to wyraźnie przed podpisaniem.",
+          "Pole 24 (Potwierdzenie odbioru) - czytelny podpis, pieczątka odbiorcy, data i godzina rozładunku (kluczowe przy ewentualnych roszczeniach za opóźnienie lub postój).",
         ],
         callout: {
           title: "Brak zastrzeżeń w polu 18 działa na korzyść odbiorcy",
@@ -293,9 +305,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "marza-narzut-i-vat-wzory-roznice-przyklady",
     category: "finanse-i-b2b",
     titlePl:
-      "Marża a narzut i VAT — proste wzory, różnice oraz przykłady w codziennej wycenie",
+      "Marża a narzut i VAT - proste wzory, różnice oraz przykłady w codziennej wycenie",
     titleEn:
-      "Margin vs Markup & VAT — Clear Formulas, Differences & Worked Examples",
+      "Margin vs Markup & VAT - Clear Formulas, Differences & Worked Examples",
     excerptPl:
       "Dlaczego 30% narzutu nie oznacza 30% marży? Wyjaśniamy najczęściej mylone wskaźniki handlowe wraz z tabelą szybkich przeliczeń i wskazówkami do ofertowania A4.",
     excerptEn:
@@ -319,15 +331,20 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Generator Ofert Handlowych A4",
     },
     keyTakeaways: [
-      "Marża liczy się od ceny sprzedaży netto, natomiast narzut od ceny zakupu netto — przy tej samej kwocie zysku marża jest zawsze niższa niż narzut.",
+      "Marża liczy się od ceny sprzedaży netto, natomiast narzut od ceny zakupu netto - przy tej samej kwocie zysku marża jest zawsze niższa niż narzut.",
       "Do wyznaczania zysku zawsze używaj cen netto, ponieważ VAT jest podatkiem przejściowym i nie stanowi Twojego przychodu.",
       "Narzut 100% (podwojenie ceny zakupu) odpowiada marży 50%.",
+    ],
+    keyTakeawaysEn: [
+      "Margin is calculated off the net selling price while markup is off net purchase cost - margin is always lower than markup for the same profit.",
+      "Always compute profit from net figures because VAT is pass-through tax, not company revenue.",
+      "A 100% markup (doubling your cost) equals a 50% profit margin.",
     ],
     sections: [
       {
         heading: "1. Najczęstszy błąd w wycenach: mylenie marży z narzutem",
         paragraphs: [
-          "Właściciele sklepów internetowych, ekip remontowych i firm handlowych bardzo często zakładają, że doliczając 25% do ceny hurtowej, zarabiają „25% marży”. W rzeczywistości doliczenie 25% do zakupu to narzut — realna marża wyniesie wtedy tylko 20%.",
+          "Właściciele sklepów internetowych, ekip remontowych i firm handlowych bardzo często zakładają, że doliczając 25% do ceny hurtowej, zarabiają „25% marży”. W rzeczywistości doliczenie 25% do zakupu to narzut - realna marża wyniesie wtedy tylko 20%.",
           "Różnica nabiera ogromnego znaczenia przy udzielaniu rabatów. Jeśli sprzedajesz towar z narzutem 25% (czyli marżą 20%) i dasz klientowi 20% rabatu od ceny sprzedaży, cały Twój zysk znika do zera.",
         ],
         table: {
@@ -356,7 +373,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       {
         heading: "3. Jak prezentować ceny klientowi na ofercie A4",
         paragraphs: [
-          "Dla klientów biznesowych (B2B) standardem jest podawanie cen jednostkowych netto oraz oddzielnej kolumny stawki VAT i łącznego podsumowania brutto. Dla klientów indywidualnych (B2C) najważniejsza jest czytelna kwota brutto do zapłaty — dobrze, jeśli obejmuje również wyraźną informację o ewentualnym rabacie i terminie ważności oferty.",
+          "Dla klientów biznesowych (B2B) standardem jest podawanie cen jednostkowych netto oraz oddzielnej kolumny stawki VAT i łącznego podsumowania brutto. Dla klientów indywidualnych (B2C) najważniejsza jest czytelna kwota brutto do zapłaty - dobrze, jeśli obejmuje również wyraźną informację o ewentualnym rabacie i terminie ważności oferty.",
         ],
       },
     ],
@@ -365,7 +382,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "ile-plytek-farby-i-paneli-kupic-zapas-na-docinki",
     category: "budowa-i-wyceny",
     titlePl:
-      "Ile płytek, farby i paneli kupić? Praktyczna tabela zapasu na docinki (5–15%)",
+      "Ile płytek, farby i paneli kupić? Praktyczna tabela zapasu na docinki (5-15%)",
     titleEn:
       "How Much Tile, Paint & Flooring to Buy? Practical Waste Factor Guide",
     excerptPl:
@@ -390,37 +407,37 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Kalkulator Paneli Podłogowych",
     },
     keyTakeaways: [
-      "Dla klasycznego układu prostego przyjmij 8–10% zapasu, natomiast dla układów karo, jodełki i płytek wielkoformatowych bezpieczny zakres to 12–15%.",
-      "Wszystkie paczki płytek i paneli zamawiaj z jednej partii produkcyjnej (odcienia/kalibru) — późniejsze dokupienie może różnić się tonacją.",
+      "Dla klasycznego układu prostego przyjmij 8-10% zapasu, natomiast dla układów karo, jodełki i płytek wielkoformatowych bezpieczny zakres to 12-15%.",
+      "Wszystkie paczki płytek i paneli zamawiaj z jednej partii produkcyjnej (odcienia/kalibru) - późniejsze dokupienie może różnić się tonacją.",
       "Przy malowaniu ścian odejmij powierzchnię dużych okien i drzwi, ale zawsze zaokrąglaj ilość farby w górę do pełnych pojemników.",
     ],
     sections: [
       {
         heading: "1. Tabela zalecanego zapasu na docinki dla materiałów wykończeniowych",
         paragraphs: [
-          "Zapas na docinki nie jest stratą — to zabezpieczenie przed nieuniknionym cięciem przy ścianach, wnękach, ościeżach drzwi oraz przed ewentualnym uszkodzeniem podczas transportu lub wiercenia otworów pod gniazdka.",
+          "Zapas na docinki nie jest stratą - to zabezpieczenie przed nieuniknionym cięciem przy ścianach, wnękach, ościeżach drzwi oraz przed ewentualnym uszkodzeniem podczas transportu lub wiercenia otworów pod gniazdka.",
         ],
         table: {
           headers: ["Materiał i sposób ułożenia", "Zalecany zapas", "Dodatkowa uwaga praktyczna"],
           rows: [
-            ["Płytki — układ prosty (siatka)", "8–10%", "Wyższy zapas w małych łazienkach z wieloma wnękami"],
-            ["Płytki — układ karo (45°) lub jodełka", "12–15%", "Każda krawędź ściany wymaga ukośnych docinek"],
-            ["Płytki wielkoformatowe (np. 120×60 / 120×120)", "10–15%", "Trudniejsze ponowne wykorzystanie krótkich ścinków"],
-            ["Panele laminowane / winylowe — prosto", "5–10%", "W korytarzach i skośnych pokojach bliżej 10%"],
-            ["Panele / deski — jodełka francuska lub klasyczna", "12–15%", "Uwzględnij zapas na wymianę pojedynczej klepki w przyszłości"],
+            ["Płytki - układ prosty (siatka)", "8-10%", "Wyższy zapas w małych łazienkach z wieloma wnękami"],
+            ["Płytki - układ karo (45°) lub jodełka", "12-15%", "Każda krawędź ściany wymaga ukośnych docinek"],
+            ["Płytki wielkoformatowe (np. 120×60 / 120×120)", "10-15%", "Trudniejsze ponowne wykorzystanie krótkich ścinków"],
+            ["Panele laminowane / winylowe - prosto", "5-10%", "W korytarzach i skośnych pokojach bliżej 10%"],
+            ["Panele / deski - jodełka francuska lub klasyczna", "12-15%", "Uwzględnij zapas na wymianę pojedynczej klepki w przyszłości"],
           ],
         },
       },
       {
         heading: "2. Jak realnie policzyć zapotrzebowanie na farbę",
         paragraphs: [
-          "Wydajność podawana przez producenta (np. 10–14 m² z 1 litra) dotyczy zwykle gładkiego, zagruntowanego podłoża przy jednej warstwie. Jeśli ściana jest chłonna, ma świeżą gładź lub przechodzisz z ciemnego koloru na jasny, zaplanuj gruntowanie oraz minimum dwie warstwy kryjące.",
+          "Wydajność podawana przez producenta (np. 10-14 m² z 1 litra) dotyczy zwykle gładkiego, zagruntowanego podłoża przy jednej warstwie. Jeśli ściana jest chłonna, ma świeżą gładź lub przechodzisz z ciemnego koloru na jasny, zaplanuj gruntowanie oraz minimum dwie warstwy kryjące.",
         ],
         bullets: [
           "Zmierz obwód pomieszczenia i pomnóż przez wysokość ścian.",
           "Odejmij powierzchnię dużych okien i drzwi wejściowych (małe otwory można pominąć jako naturalny zapas).",
           "Podziel wynik przez wydajność farby i pomnóż przez liczbę warstw.",
-          "Zawsze dodaj 5–10% rezerwy na poprawki po wniesieniu mebli i montażu listew.",
+          "Zawsze dodaj 5-10% rezerwy na poprawki po wniesieniu mebli i montażu listew.",
         ],
       },
       {
@@ -435,9 +452,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "umowa-kupna-sprzedazy-samochodu-pcc3-rejestracja-2026",
     category: "transport-i-umowy",
     titlePl:
-      "Umowa kupna-sprzedaży samochodu w 2026 roku — checklista, VIN, PCC-3 i rejestracja",
+      "Umowa kupna-sprzedaży samochodu w 2026 roku - checklista, VIN, PCC-3 i rejestracja",
     titleEn:
-      "Car Sale Agreement in Poland (2026) — VIN Check, PCC-3 Tax & Registration",
+      "Car Sale Agreement in Poland (2026) - VIN Check, PCC-3 Tax & Registration",
     excerptPl:
       "Najważniejsze punkty, które trzeba wpisać do umowy zakupu lub sprzedaży pojazdu: numer VIN, przebieg, cena słownie, obowiązek PCC-3 w ciągu 14 dni oraz termin rejestracji.",
     excerptEn:
@@ -460,11 +477,11 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Dziennik Tankowań i Spalania",
     },
     sources: [
-      "Ustawa z dnia 20 czerwca 1997 r. — Prawo o ruchu drogowym",
+      "Ustawa z dnia 20 czerwca 1997 r. - Prawo o ruchu drogowym",
       "Ustawa o podatku od czynności cywilnoprawnych (PCC-3)",
     ],
     keyTakeaways: [
-      "Numer VIN składa się z dokładnie 17 znaków (bez liter I, O i Q) — przed podpisaniem porównaj go na tabliczce znamionowej i w dowodzie rejestracyjnym.",
+      "Numer VIN składa się z dokładnie 17 znaków (bez liter I, O i Q) - przed podpisaniem porównaj go na tabliczce znamionowej i w dowodzie rejestracyjnym.",
       "Kupujący od osoby prywatnej ma 14 dni na złożenie deklaracji PCC-3 i opłacenie 2% podatku (nie dotyczy zakupu na fakturę VAT/VAT marża).",
       "Wpisz do umowy dokładną datę, godzinę przekazania kluczyków oraz aktualny stan licznika.",
     ],
@@ -472,7 +489,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       {
         heading: "1. Jakie dane muszą znaleźć się w umowie pojazdu",
         paragraphs: [
-          "Umowa kupna-sprzedaży powinna zostać sporządzona w dwóch jednobrzmiących egzemplarzach — po jednym dla sprzedającego i kupującego. Oprócz pełnych danych stron (imię, nazwisko, adres, PESEL lub NIP, seria i numer dokumentu tożsamości) kluczowe są jednoznaczne dane pojazdu.",
+          "Umowa kupna-sprzedaży powinna zostać sporządzona w dwóch jednobrzmiących egzemplarzach - po jednym dla sprzedającego i kupującego. Oprócz pełnych danych stron (imię, nazwisko, adres, PESEL lub NIP, seria i numer dokumentu tożsamości) kluczowe są jednoznaczne dane pojazdu.",
         ],
         bullets: [
           "Marka, model, rok produkcji oraz numer rejestracyjny.",
@@ -507,9 +524,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "wynagrodzenie-uop-zlecenie-dzielo-b2b-jak-liczyc-2026",
     category: "finanse-i-b2b",
     titlePl:
-      "Brutto a netto i stawka godzinowa B2B w 2026 roku — na co zwrócić uwagę",
+      "Brutto a netto i stawka godzinowa B2B w 2026 roku - na co zwrócić uwagę",
     titleEn:
-      "Gross to Net Salary & B2B Hourly Rate in 2026 — Key Factors Explained",
+      "Gross to Net Salary & B2B Hourly Rate in 2026 - Key Factors Explained",
     excerptPl:
       "Dlaczego prosta zamiana pensji brutto na fakturę B2B bez uwzględnienia urlopu, dni wolnych i składek ZUS prowadzi do niedoszacowania stawki godzinowej.",
     excerptEn:
@@ -532,7 +549,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Kalkulator Wynagrodzeń (Brutto → Netto)",
     },
     keyTakeaways: [
-      "W roku kalendarzowym nie ma 12 × 168 godzin fakturowalnych — po odjęciu urlopu, świąt, choroby i administracji realnie rozlicza się często 1 300–1 550 h rocznie.",
+      "W roku kalendarzowym nie ma 12 × 168 godzin fakturowalnych - po odjęciu urlopu, świąt, choroby i administracji realnie rozlicza się często 1 300-1 550 h rocznie.",
       "Na umowie o pracę pracodawca opłaca dodatkowe składki ponad kwotę brutto (m.in. emerytalną, rentową, wypadkową, FP/FGŚP).",
       "Przed zmianą formy współpracy porównaj całkowity koszt pracodawcy z rocznym zyskiem netto na B2B po odliczeniu składek i księgowości.",
     ],
@@ -546,7 +563,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
         table: {
           headers: ["Element do uwzględnienia", "Umowa o pracę (UoP)", "Kontrakt B2B / Freelance"],
           rows: [
-            ["Płatny urlop (20–26 dni)", "Gwarantowany ustawowo", "Musisz wkalkulować w stawkę godzinową"],
+            ["Płatny urlop (20-26 dni)", "Gwarantowany ustawowo", "Musisz wkalkulować w stawkę godzinową"],
             ["Zwolnienie lekarskie (L4)", "Wynagrodzenie/zasiłek chorobowy", "Brak przychodu bez odpowiedniej rezerwy"],
             ["Księgowość i narzędzia", "Po stronie pracodawcy", "Koszt stały wykonawcy"],
             ["Składki społeczne i zdrowotne", "Potrącane automatycznie z brutto", "Opłacane samodzielnie co miesiąc"],
@@ -556,7 +573,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       {
         heading: "2. Jak porównywać oferty pracy: UoP vs Zlecenie vs Dzieło vs B2B",
         paragraphs: [
-          "Porównując różne propozycje współpracy, zawsze zestaw wartość roczną „na rękę” oraz poziom stabilności (wypowiedzenie, płatny urlop, odpowiedzialność cywilna). Przy umowie o pracę spójrz nie tylko na swoje brutto, ale też na pełny koszt pracodawcy — to właśnie ta kwota pokazuje realny budżet, jakim dysponuje firma na Twoje stanowisko.",
+          "Porównując różne propozycje współpracy, zawsze zestaw wartość roczną „na rękę” oraz poziom stabilności (wypowiedzenie, płatny urlop, odpowiedzialność cywilna). Przy umowie o pracę spójrz nie tylko na swoje brutto, ale też na pełny koszt pracodawcy - to właśnie ta kwota pokazuje realny budżet, jakim dysponuje firma na Twoje stanowisko.",
         ],
         callout: {
           title: "Nota informacyjna",
@@ -569,9 +586,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "oferta-handlowa-bez-vat-zwolnienie-2026",
     category: "prawo-i-faktury",
     titlePl:
-      "Oferta handlowa bez VAT (zwolnienie 2026) — wzór, podstawa prawna i jak ją wystawić",
+      "Oferta handlowa bez VAT (zwolnienie 2026) - wzór, podstawa prawna i jak ją wystawić",
     titleEn:
-      "VAT-Exempt Commercial Quote in Poland (2026) — Template & Legal Rules",
+      "VAT-Exempt Commercial Quote in Poland (2026) - Template & Legal Rules",
     excerptPl:
       "Prowadzisz firmę zwolnioną z VAT (art. 113 ust. 1) lub działalność nierejestrowaną? Sprawdź, jak prawidłowo opisać ceny i adnotację na ofercie handlowej PDF.",
     excerptEn:
@@ -585,7 +602,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Wystaw Ofertę Bez VAT w 60 sekund",
       labelEn: "Create VAT-Exempt Quote PDF",
       descPl:
-        "Zaznacz tryb „Zwolniony z VAT” w Generatorze Ofert — automatycznie ukryje kolumny VAT i dopisze właściwą podstawę prawną.",
+        "Zaznacz tryb „Zwolniony z VAT” w Generatorze Ofert - automatycznie ukryje kolumny VAT i dopisze właściwą podstawę prawną.",
       descEn:
         "Switch on VAT-exempt mode to hide VAT columns automatically and print clean total prices with legal annotation.",
     },
@@ -595,11 +612,11 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     },
     sources: [
       "Ustawa z dnia 11 marca 2004 r. o podatku od towarów i usług (art. 113 ust. 1 i art. 43)",
-      "Ustawa z dnia 23 kwietnia 1964 r. — Kodeks cywilny (art. 66 — oferta)",
+      "Ustawa z dnia 23 kwietnia 1964 r. - Kodeks cywilny (art. 66 - oferta)",
     ],
     keyTakeaways: [
-      "Podatnik zwolniony z VAT nie dolicza podatku i nie wpisuje na ofercie stawki „0%” — na dokumencie widnieje jedna cena końcowa oraz adnotacja o zwolnieniu z VAT.",
-      "Dla klienta prywatnego (konsumenta) nie trzeba podawać NIP klienta — wystarczy imię, nazwisko, adres i jasna cena całkowita.",
+      "Podatnik zwolniony z VAT nie dolicza podatku i nie wpisuje na ofercie stawki „0%” - na dokumencie widnieje jedna cena końcowa oraz adnotacja o zwolnieniu z VAT.",
+      "Dla klienta prywatnego (konsumenta) nie trzeba podawać NIP klienta - wystarczy imię, nazwisko, adres i jasna cena całkowita.",
       "Zawsze dopisz termin ważności oferty (np. 7 lub 14 dni), aby chronić się przed zmianą cen materiałów i podwykonawców.",
     ],
     sections: [
@@ -607,7 +624,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
         heading: "1. Czym różni się oferta bez VAT od oferty ze stawką 0%?",
         paragraphs: [
           "Wielu początkujących przedsiębiorców myli zwolnienie z VAT ze stawką 0%. To poważny błąd formalny: stawka 0% dotyczy wyłącznie czynnych podatników VAT (np. w eksporcie czy WDT), natomiast firma korzystająca ze zwolnienia podmiotowego (art. 113 ust. 1 ustawy o VAT) albo prowadząca działalność nierejestrowaną powinna pokazać na ofercie jedną, czytelną cenę końcową bez rozbicia na netto/VAT.",
-          "Dobrą praktyką jest umieszczenie w podsumowaniu wyraźnej adnotacji: „Sprzedawca zwolniony podmiotowo z podatku VAT (art. 113 ust. 1 ustawy o VAT)” — klient B2B od razu wie, że podana kwota jest ostateczną kwotą do zapłaty i nie musi dopłacać 23% VAT.",
+          "Dobrą praktyką jest umieszczenie w podsumowaniu wyraźnej adnotacji: „Sprzedawca zwolniony podmiotowo z podatku VAT (art. 113 ust. 1 ustawy o VAT)” - klient B2B od razu wie, że podana kwota jest ostateczną kwotą do zapłaty i nie musi dopłacać 23% VAT.",
         ],
         table: {
           headers: ["Element na ofercie", "Czynny podatnik VAT", "Zwolniony z VAT (art. 113)"],
@@ -625,10 +642,10 @@ export const BLOG_ARTICLES: BlogArticle[] = [
           "Zgodnie z art. 66 Kodeksu cywilnego oferta wiąże składającego, jeśli określa istotne postanowienia umowy. Aby uniknąć sporów z klientem, każda profesjonalna oferta A4 powinna jasno definiować zakres prac, cenę i warunki płatności.",
         ],
         bullets: [
-          "Dane wystawcy: nazwa firmy, NIP (jeśli posiadasz), adres, telefon i e-mail — możesz je pobrać 1 klikiem z Białej Listy MF.",
+          "Dane wystawcy: nazwa firmy, NIP (jeśli posiadasz), adres, telefon i e-mail - możesz je pobrać 1 klikiem z Białej Listy MF.",
           "Dane klienta: nazwa firmy i NIP dla B2B lub samo imię, nazwisko i adres dla osoby prywatnej.",
           "Szczegółowa lista pozycji z jednostkami (m², szt., godz., kpl.) i krótkim opisem co jest w cenie.",
-          "Termin ważności oferty (najczęściej 7–14 dni), przewidywany czas realizacji oraz numer rachunku do zaliczki.",
+          "Termin ważności oferty (najczęściej 7-14 dni), przewidywany czas realizacji oraz numer rachunku do zaliczki.",
         ],
         callout: {
           title: "Szybki trik w CalcuPDF",
@@ -641,9 +658,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "protokol-odbioru-prac-budowlanych-remontu-wzor-2026",
     category: "budowa-i-wyceny",
     titlePl:
-      "Protokół odbioru prac budowlanych i remontu (2026) — wzór PDF, usterki i gwarancja",
+      "Protokół odbioru prac budowlanych i remontu (2026) - wzór PDF, usterki i gwarancja",
     titleEn:
-      "Construction & Renovation Handover Protocol (2026) — PDF Template & Checklist",
+      "Construction & Renovation Handover Protocol (2026) - PDF Template & Checklist",
     excerptPl:
       "Dlaczego bez podpisanego protokołu odbioru trudno odzyskać ostatnią transzę lub wyegzekwować poprawki? Sprawdź obowiązkowe punkty protokołu i wygeneruj druk A4.",
     excerptEn:
@@ -657,7 +674,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Wygeneruj Protokół Odbioru Prac A4",
       labelEn: "Create Handover Protocol A4 PDF",
       descPl:
-        "Wpisz zakres prac, listę kontrolną, ewentualne usterki, gwarancję i dołącz zdjęcia — gotowy druk PDF z miejscem na pieczątkę.",
+        "Wpisz zakres prac, listę kontrolną, ewentualne usterki, gwarancję i dołącz zdjęcia - gotowy druk PDF z miejscem na pieczątkę.",
       descEn:
         "Fill scope, checklist, defects, warranty terms, and photo evidence to export a clean A4 PDF protocol.",
     },
@@ -666,7 +683,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Generator Ofert i Kosztorysów PDF",
     },
     sources: [
-      "Ustawa z dnia 23 kwietnia 1964 r. — Kodeks cywilny (art. 647–658 — umowa o roboty budowlane)",
+      "Ustawa z dnia 23 kwietnia 1964 r. - Kodeks cywilny (art. 647-658 - umowa o roboty budowlane)",
     ],
     keyTakeaways: [
       "Podpisany protokół odbioru bez zastrzeżeń jest dla wykonawcy podstawą do wystawienia faktury końcowej i uruchomienia biegu rękojmi/gwarancji.",
@@ -688,9 +705,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
         ],
       },
       {
-        heading: "2. Odbiór bezusterkowy vs odbiór z usterkami — jak zapisać?",
+        heading: "2. Odbiór bezusterkowy vs odbiór z usterkami - jak zapisać?",
         paragraphs: [
-          "Jeżeli wykryto drobne wady (np. brak silikonu przy wannie, rysa na listwie), nie trzeba zrywać całego odbioru. Wpisz usterki punkt po punkcie w tabeli uwag, określ konkretny termin naprawy i kwotę wstrzymaną do czasu usunięcia wad — dzięki temu inwestor ma pewność poprawek, a wykonawca jasne zasady rozliczenia.",
+          "Jeżeli wykryto drobne wady (np. brak silikonu przy wannie, rysa na listwie), nie trzeba zrywać całego odbioru. Wpisz usterki punkt po punkcie w tabeli uwag, określ konkretny termin naprawy i kwotę wstrzymaną do czasu usunięcia wad - dzięki temu inwestor ma pewność poprawek, a wykonawca jasne zasady rozliczenia.",
         ],
         table: {
           headers: ["Sytuacja na budowie", "Co wpisać w protokole", "Skutek rozliczeniowy"],
@@ -709,9 +726,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     titlePl:
       "Ile kosztuje budowa domu 100 m² w 2026 roku? Etapy, media, przyłącza i kosztorys PDF",
     titleEn:
-      "House Construction Costs in Poland (2026) — 6 Stages, Utilities & Budget PDF",
+      "House Construction Costs in Poland (2026) - 6 Stages, Utilities & Budget PDF",
     excerptPl:
-      "Działka, papierologia, przyłącza mediów (prąd, woda, studnia, szambo/oczyszczalnia), fundament, stan surowy, ogrodzenie i wykończenie — realny budżet budowy z rezerwą.",
+      "Działka, papierologia, przyłącza mediów (prąd, woda, studnia, szambo/oczyszczalnia), fundament, stan surowy, ogrodzenie i wykończenie - realny budżet budowy z rezerwą.",
     excerptEn:
       "Complete 6-stage breakdown of house building costs including land, permits, utilities, shell, fence, and finishing.",
     publishedAt: "2026-12-21",
@@ -723,7 +740,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Policz Budżet Budowy Domu 2026 (PDF)",
       labelEn: "Open House Construction Budget Calculator",
       descPl:
-        "Rozpisz wszystkie 6 etapów budowy (od działki i mediów po płot i wykończenie), dodaj rezerwę 10–15% i pobierz gotowy raport A4.",
+        "Rozpisz wszystkie 6 etapów budowy (od działki i mediów po płot i wykończenie), dodaj rezerwę 10-15% i pobierz gotowy raport A4.",
       descEn:
         "Plan all 6 building stages with per-m² metrics, contingency reserve, and downloadable A4 budget sheet.",
     },
@@ -732,8 +749,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Kalkulator Płytek 3D + Wykończenie",
     },
     keyTakeaways: [
-      "Ukryte koszty poza samym budynkiem (geodeta, adaptacja projektu, przyłącza prądu i wody, szambo/oczyszczalnia, ogrodzenie) potrafią pochłonąć 80 000 – 160 000 zł jeszcze przed wykończeniem.",
-      "Bezpieczny budżet inwestora zawsze zawiera rezerwę finansową 10–15% na nieprzewidziane prace ziemne i zmiany cen materiałów.",
+      "Ukryte koszty poza samym budynkiem (geodeta, adaptacja projektu, przyłącza prądu i wody, szambo/oczyszczalnia, ogrodzenie) potrafią pochłonąć 80 000 - 160 000 zł jeszcze przed wykończeniem.",
+      "Bezpieczny budżet inwestora zawsze zawiera rezerwę finansową 10-15% na nieprzewidziane prace ziemne i zmiany cen materiałów.",
       "Porównuj oferty wykonawców nie tylko po cenie za m², ale po pełnym zakresie prac (materiał + robocizna + transport).",
     ],
     sections: [
@@ -745,12 +762,12 @@ export const BLOG_ARTICLES: BlogArticle[] = [
         table: {
           headers: ["Etap inwestycji", "Główne pozycje kosztowe", "Udział w budżecie"],
           rows: [
-            ["1. Działka i formalności", "Zakup działki, notariusz, PCC, geodeta, projekt i adaptacja", "15–30%"],
-            ["2. Przyłącza i media", "Prąd, woda / studnia głębinowa, szambo lub oczyszczalnia, gaz/pompa ciepła", "8–15%"],
-            ["3. Fundament i stan surowy", "Roboty ziemne, płyta fundamentowa/ławy, ściany, strop, dach", "25–30%"],
-            ["4. Stan deweloperski", "Okna, drzwi, tynki, wylewki, ocieplenie, instalacje elektr./wod-kan", "20–25%"],
-            ["5. Wykończenie wnętrz", "Płytki, panele, farby, łazienki, kuchnia, oświetlenie", "15–20%"],
-            ["6. Ogrodzenie i ogród", "Płot, brama, podjazd z kostki, taras i niwelacja terenu", "5–10%"],
+            ["1. Działka i formalności", "Zakup działki, notariusz, PCC, geodeta, projekt i adaptacja", "15-30%"],
+            ["2. Przyłącza i media", "Prąd, woda / studnia głębinowa, szambo lub oczyszczalnia, gaz/pompa ciepła", "8-15%"],
+            ["3. Fundament i stan surowy", "Roboty ziemne, płyta fundamentowa/ławy, ściany, strop, dach", "25-30%"],
+            ["4. Stan deweloperski", "Okna, drzwi, tynki, wylewki, ocieplenie, instalacje elektr./wod-kan", "20-25%"],
+            ["5. Wykończenie wnętrz", "Płytki, panele, farby, łazienki, kuchnia, oświetlenie", "15-20%"],
+            ["6. Ogrodzenie i ogród", "Płot, brama, podjazd z kostki, taras i niwelacja terenu", "5-10%"],
           ],
         },
       },
@@ -760,9 +777,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
           "Najlepszą metodą kontroli budżetu jest rozpisanie każdego etapu w osobnym kosztorysie jeszcze przed wyborem pierwszej ekipy. Zbieraj pisemne oferty A4 od minimum 3 wykonawców na ten sam zakres i zawsze spisuj protokół odbioru prac przed wypłatą ostatniej transzy.",
         ],
         bullets: [
-          "Ustal koszt w przeliczeniu na 1 m² powierzchni użytkowej — łatwo porównasz go ze średnią rynkową w Twoim województwie.",
+          "Ustal koszt w przeliczeniu na 1 m² powierzchni użytkowej - łatwo porównasz go ze średnią rynkową w Twoim województwie.",
           "Zapisz swój kosztorys budowy jako PDF A4 w CalcuPDF i aktualizuj go po zakończeniu każdego etapu.",
-          "Pamiętaj o osobnym policzeniu płytek, kleju, paneli i farby z 10–15% zapasem przed zamówieniem wykończeniówki.",
+          "Pamiętaj o osobnym policzeniu płytek, kleju, paneli i farby z 10-15% zapasem przed zamówieniem wykończeniówki.",
         ],
       },
     ],
@@ -771,9 +788,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "umowa-najmu-mieszkania-2026-kaucja-wypowiedzenie-wzor",
     category: "prawo-i-faktury",
     titlePl:
-      "Umowa najmu mieszkania 2026 — wzór PDF, kaucja, wypowiedzenie i protokół",
+      "Umowa najmu mieszkania 2026 - wzór PDF, kaucja, wypowiedzenie i protokół",
     titleEn:
-      "Apartment Rental Agreement in Poland (2026) — PDF Template, Deposit & Handover",
+      "Apartment Rental Agreement in Poland (2026) - PDF Template, Deposit & Handover",
     excerptPl:
       "Jak bezpiecznie wynająć mieszkanie w Polsce: kaucja zwrotna, rozliczenie mediów, najem okazjonalny vs zwykły oraz obowiązkowy protokół zdawczo-odbiorczy.",
     excerptEn:
@@ -796,11 +813,11 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     },
     sources: [
       "Ustawa z dnia 21 czerwca 2001 r. o ochronie praw lokatorów",
-      "Ustawa z dnia 23 kwietnia 1964 r. — Kodeks cywilny (art. 659–692)",
+      "Ustawa z dnia 23 kwietnia 1964 r. - Kodeks cywilny (art. 659-692)",
     ],
     keyTakeaways: [
       "Przy umowie na czas określony wypowiedzenie jest możliwe wyłącznie w przypadkach wprost wpisanych w umowie (art. 673 § 3 KC).",
-      "Kaucja zabezpieczająca w najmie zwykłym nie może przekroczyć 12-krotności miesięcznego czynszu (w praktyce stosuje się 1–2 miesięczny czynsz).",
+      "Kaucja zabezpieczająca w najmie zwykłym nie może przekroczyć 12-krotności miesięcznego czynszu (w praktyce stosuje się 1-2 miesięczny czynsz).",
       "Zawsze spisuj protokół zdawczo-odbiorczy ze stanem liczników prądu, wody i gazu w dniu przekazania kluczy.",
     ],
     sections: [
@@ -822,9 +839,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "faktura-proforma-a-faktura-vat-kiedy-wystawic-2026",
     category: "prawo-i-faktury",
     titlePl:
-      "Faktura proforma a faktura VAT w 2026 roku — czy trzeba ją księgować i kiedy wystawić?",
+      "Faktura proforma a faktura VAT w 2026 roku - czy trzeba ją księgować i kiedy wystawić?",
     titleEn:
-      "Proforma Invoice vs VAT Invoice in Poland (2026) — Accounting & KSeF Rules",
+      "Proforma Invoice vs VAT Invoice in Poland (2026) - Accounting & KSeF Rules",
     excerptPl:
       "Czym różni się proforma od faktury VAT, czy podlega pod KSeF, kiedy rodzi obowiązek podatkowy i jak w 1 kliknięciu wystawić czystą proformę PDF.",
     excerptEn:
@@ -838,7 +855,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Wystaw Fakturę Proforma lub VAT PDF",
       labelEn: "Create Proforma or VAT Invoice PDF",
       descPl:
-        "Wybierz „Faktura Proforma” w Generatorze Faktur — gotowy dokument A4 z numerem konta, terminem płatności i logo firmy.",
+        "Wybierz „Faktura Proforma” w Generatorze Faktur - gotowy dokument A4 z numerem konta, terminem płatności i logo firmy.",
       descEn: "Switch to Proforma Invoice mode and export a clean A4 PDF with bank details and logo.",
     },
     secondaryTool: {
@@ -849,13 +866,13 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       "Ustawa z dnia 11 marca 2004 r. o podatku od towarów i usług (art. 106b i 106e)",
     ],
     keyTakeaways: [
-      "Faktura proforma NIE jest dokumentem księgowym — nie księguje się jej w KPiR ani w rejestrze VAT i nie wysyła się jej do KSeF.",
+      "Faktura proforma NIE jest dokumentem księgowym - nie księguje się jej w KPiR ani w rejestrze VAT i nie wysyła się jej do KSeF.",
       "Proforma służy do bezpiecznego pobrania przedpłaty/zaliczki przed wykonaniem usługi lub wysyłką towaru.",
       "Po otrzymaniu przelewu na podstawie proformy sprzedawca ma obowiązek wystawić właściwą fakturę zaliczkową lub końcową VAT (do 15. dnia kolejnego miesiąca).",
     ],
     sections: [
       {
-        heading: "1. Proforma vs Faktura VAT — szybkie porównanie",
+        heading: "1. Proforma vs Faktura VAT - szybkie porównanie",
         paragraphs: [
           "Wielu przedsiębiorców wystawia proformę zamiast od razu faktury VAT, ponieważ jeśli klient rozmyśli się i nie zapłaci, nie trzeba wystawiać faktury korygującej ani płacić podatku od nieopłaconej sprzedaży.",
         ],
@@ -865,7 +882,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
             ["Czy jest dokumentem księgowym?", "NIE (tylko wezwanie do przedpłaty)", "TAK (obowiązkowe księgowanie)"],
             ["Czy rodzi obowiązek VAT / PIT?", "NIE", "TAK"],
             ["Czy wysyła się do KSeF?", "NIE", "TAK (zgodnie z harmonogramem KSeF)"],
-            ["Co gdy klient nie zapłaci?", "Wystarczy anulować — zero korekt", "Trzeba korygować lub stosować ulgę na złe długi"],
+            ["Co gdy klient nie zapłaci?", "Wystarczy anulować - zero korekt", "Trzeba korygować lub stosować ulgę na złe długi"],
           ],
         },
       },
@@ -875,11 +892,11 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "wezwanie-do-zaplaty-wzor-pdf-odsetki-termin-2026",
     category: "finanse-i-b2b",
     titlePl:
-      "Przedsądowe wezwanie do zapłaty (2026) — wzór PDF, odsetki ustawowe i termin",
+      "Przedsądowe wezwanie do zapłaty (2026) - wzór PDF, odsetki ustawowe i termin",
     titleEn:
-      "Pre-Litigation Payment Demand in Poland (2026) — PDF Template & Statutory Interest",
+      "Pre-Litigation Payment Demand in Poland (2026) - PDF Template & Statutory Interest",
     excerptPl:
-      "Klient spóźnia się z opłaceniem faktury? Zobacz, co musi zawierać skuteczne wezwanie do zapłaty, jaki termin wyznaczyć (3–7 dni) i kiedy przysługuje 40 EUR rekompensaty.",
+      "Klient spóźnia się z opłaceniem faktury? Zobacz, co musi zawierać skuteczne wezwanie do zapłaty, jaki termin wyznaczyć (3-7 dni) i kiedy przysługuje 40 EUR rekompensaty.",
     excerptEn:
       "How to write an effective payment demand letter in Poland, including statutory interest and B2B recovery compensation.",
     publishedAt: "2026-12-21",
@@ -900,7 +917,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     },
     sources: [
       "Ustawa z dnia 8 marca 2013 r. o przeciwdziałaniu nadmiernym opóźnieniom w transakcjach handlowych",
-      "Kodeks postępowania cywilnego (art. 187 § 1 pkt 3 — próba polubownego rozwiązania sporu)",
+      "Kodeks postępowania cywilnego (art. 187 § 1 pkt 3 - próba polubownego rozwiązania sporu)",
     ],
     keyTakeaways: [
       "W transakcjach B2B wierzycielowi przysługuje zryczałtowana rekompensata za koszty odzyskiwania należności: 40 EUR (do 5 000 zł), 70 EUR (do 50 000 zł) lub 100 EUR (powyżej 50 000 zł).",
@@ -958,15 +975,15 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       {
         heading: "1. Wzór na spalanie i koszt 100 km (Spalinowe vs Elektryczne)",
         paragraphs: [
-          "Komputer pokładowy w samochodzie często zaniża rzeczywiste zużycie paliwa o 0,3–0,8 l/100 km. Aby poznać prawdziwy koszt eksploatacji auta, zatankuj do pełna, wyzeruj licznik dzienny, a przy kolejnym tankowaniu do pełna wpisz litry i przejechany dystans do kalkulatora.",
+          "Komputer pokładowy w samochodzie często zaniża rzeczywiste zużycie paliwa o 0,3-0,8 l/100 km. Aby poznać prawdziwy koszt eksploatacji auta, zatankuj do pełna, wyzeruj licznik dzienny, a przy kolejnym tankowaniu do pełna wpisz litry i przejechany dystans do kalkulatora.",
         ],
         table: {
           headers: ["Typ napędu", "Wzór na zużycie / 100 km", "Przykładowy koszt 100 km"],
           rows: [
             ["Benzyna / Diesel (7,0 l/100 km)", "(Litry ÷ Kilometry) × 100", "7,0 × 6,40 zł = 44,80 zł"],
             ["LPG (9,5 l/100 km)", "(Litry LPG ÷ Kilometry) × 100", "9,5 × 3,10 zł = 29,45 zł"],
-            ["Elektryk EV — ładowanie w domu (17 kWh)", "(kWh ÷ Kilometry) × 100", "17 × 1,10 zł = 18,70 zł"],
-            ["Elektryk EV — szybka ładowarka DC (17 kWh)", "(kWh ÷ Kilometry) × 100", "17 × 2,80 zł = 47,60 zł"],
+            ["Elektryk EV - ładowanie w domu (17 kWh)", "(kWh ÷ Kilometry) × 100", "17 × 1,10 zł = 18,70 zł"],
+            ["Elektryk EV - szybka ładowarka DC (17 kWh)", "(kWh ÷ Kilometry) × 100", "17 × 2,80 zł = 47,60 zł"],
           ],
         },
       },
@@ -978,7 +995,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     titlePl:
       "Leasing czy kredyt na firmę w 2026 roku? Odliczenie VAT, limity i koszty podatkowe",
     titleEn:
-      "Business Leasing vs Car Loan in Poland (2026) — VAT Deduction & Tax Limits",
+      "Business Leasing vs Car Loan in Poland (2026) - VAT Deduction & Tax Limits",
     excerptPl:
       "Porównanie leasingu operacyjnego i kredytu firmowego na samochód: odliczenie 50% vs 100% VAT, limity amortyzacji (spalinowe vs EV) oraz wpływ na zdolność kredytową.",
     excerptEn:
@@ -1006,7 +1023,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     ],
     sections: [
       {
-        heading: "1. Leasing operacyjny vs kredyt firmowy — szybkie porównanie",
+        heading: "1. Leasing operacyjny vs kredyt firmowy - szybkie porównanie",
         paragraphs: [
           "Wybór między leasingiem a kredytem zależy przede wszystkim od formy opodatkowania (skala/liniowy vs ryczałt) oraz tego, czy firma chce szybko obniżyć podatek dochodowy, czy od razu wpisać auto do majątku firmy.",
         ],
@@ -1026,9 +1043,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "wypowiedzenie-umowy-o-prace-2026-okresy-wzor-pdf",
     category: "prawo-i-faktury",
     titlePl:
-      "Wypowiedzenie umowy o pracę 2026 — okresy wypowiedzenia, urlop i wzór PDF",
+      "Wypowiedzenie umowy o pracę 2026 - okresy wypowiedzenia, urlop i wzór PDF",
     titleEn:
-      "Employment Termination Notice in Poland (2026) — Notice Periods & PDF Template",
+      "Employment Termination Notice in Poland (2026) - Notice Periods & PDF Template",
     excerptPl:
       "Ile trwa okres wypowiedzenia (2 tygodnie, 1 miesiąc czy 3 miesiące), od kiedy dokładnie się liczy i jak poprawnie wręczyć wypowiedzenie lub porozumienie stron.",
     excerptEn:
@@ -1050,10 +1067,10 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Kalkulator Wynagrodzeń 2026 (Brutto → Netto)",
     },
     sources: [
-      "Ustawa z dnia 26 czerwca 1974 r. — Kodeks pracy (art. 30–36)",
+      "Ustawa z dnia 26 czerwca 1974 r. - Kodeks pracy (art. 30-36)",
     ],
     keyTakeaways: [
-      "Okres wypowiedzenia liczony w miesiącach kończy się ZAWSZE w ostatnim dniu miesiąca kalendarzowego, a liczony w tygodniach — w sobotę.",
+      "Okres wypowiedzenia liczony w miesiącach kończy się ZAWSZE w ostatnim dniu miesiąca kalendarzowego, a liczony w tygodniach - w sobotę.",
       "Pracownik składający wypowiedzenie nie musi podawać przyczyny (w przeciwieństwie do pracodawcy przy umowie na czas nieokreślony i określony).",
       "Sporządź dokument w 2 egzemplarzach i poproś dział kadr lub przełożonego o datę i podpis potwierdzający odbiór na Twojej kopii.",
     ],
@@ -1078,9 +1095,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "umowa-zlecenie-a-umowa-o-dzielo-2026-zus-podatki-wzor",
     category: "prawo-i-faktury",
     titlePl:
-      "Umowa zlecenie a umowa o dzieło w 2026 roku — składki ZUS, PIT i gotowe wzory PDF",
+      "Umowa zlecenie a umowa o dzieło w 2026 roku - składki ZUS, PIT i gotowe wzory PDF",
     titleEn:
-      "Mandate Contract vs Specific-Task Contract in Poland (2026) — ZUS, Tax & PDF",
+      "Mandate Contract vs Specific-Task Contract in Poland (2026) - ZUS, Tax & PDF",
     excerptPl:
       "Kiedy możesz podpisać umowę o dzieło bez ZUS, jak działa ulga dla studentów do 26. roku życia na zleceniu i kiedy zgłosić RUD do ZUS.",
     excerptEn:
@@ -1102,15 +1119,15 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Policz Brutto → Netto (Zlecenie / Dzieło)",
     },
     sources: [
-      "Kodeks cywilny (art. 627 — umowa o dzieło, art. 734 — umowa zlecenia)",
+      "Kodeks cywilny (art. 627 - umowa o dzieło, art. 734 - umowa zlecenia)",
     ],
     keyTakeaways: [
       "Umowa o dzieło wymaga konkretnego, mierzalnego rezultatu (np. projekt logo, strona WWW, mebel na wymiar) i nie podlega standardowym składkom ZUS (wymaga zgłoszenia RUD w 7 dni).",
-      "Umowa zlecenie to umowa starannego działania (np. obsługa klienta, prace biurowe, sprzątanie) — dla uczniów i studentów do 26 lat brutto = netto (0% ZUS i 0% PIT).",
+      "Umowa zlecenie to umowa starannego działania (np. obsługa klienta, prace biurowe, sprzątanie) - dla uczniów i studentów do 26 lat brutto = netto (0% ZUS i 0% PIT).",
     ],
     sections: [
       {
-        heading: "1. Zlecenie vs Dzieło — najważniejsze różnice",
+        heading: "1. Zlecenie vs Dzieło - najważniejsze różnice",
         paragraphs: [
           "Błędne nazwanie stałej pracy umową o dzieło może zostać zakwestionowane podczas kontroli ZUS. Zawsze dopasuj rodzaj umowy do rzeczywistego charakteru wykonywanych zadań.",
         ],
@@ -1130,9 +1147,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "najem-okazjonalny-2026-jak-zrobic-koszt-notariusza-pakiet",
     category: "prawo-i-faktury",
     titlePl:
-      "Najem okazjonalny w 2026 roku — jakie dokumenty, koszt notariusza i zgłoszenie do US",
+      "Najem okazjonalny w 2026 roku - jakie dokumenty, koszt notariusza i zgłoszenie do US",
     titleEn:
-      "Occasional Lease in Poland (2026) — Required Documents, Notary Fee & Tax Office",
+      "Occasional Lease in Poland (2026) - Required Documents, Notary Fee & Tax Office",
     excerptPl:
       "Kompletna instrukcja najmu okazjonalnego krok po kroku: 3 obowiązkowe załączniki, ile kosztuje akt u notariusza oraz termin 14 dni na zgłoszenie do Urzędu Skarbowego.",
     excerptEn:
@@ -1154,12 +1171,12 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Protokół Zdawczo-Odbiorczy Mieszkania",
     },
     sources: [
-      "Ustawa o ochronie praw lokatorów (art. 19a–19e — najem okazjonalny)",
+      "Ustawa o ochronie praw lokatorów (art. 19a-19e - najem okazjonalny)",
     ],
     keyTakeaways: [
       "Najem okazjonalny może zawrzeć wyłącznie osoba fizyczna nieprowadząca działalności gospodarczej w zakresie wynajmu lokali.",
-      "Właściciel ma dokładnie 14 dni od rozpoczęcia najmu na zgłoszenie umowy do naczelnika Urzędu Skarbowego — bez tego rygor egzekucji jest nieważny!",
-      "Koszt oświadczenia o poddaniu się egzekucji u notariusza jest ustawowo ograniczony (ok. 400–550 zł brutto z wypisami).",
+      "Właściciel ma dokładnie 14 dni od rozpoczęcia najmu na zgłoszenie umowy do naczelnika Urzędu Skarbowego - bez tego rygor egzekucji jest nieważny!",
+      "Koszt oświadczenia o poddaniu się egzekucji u notariusza jest ustawowo ograniczony (ok. 400-550 zł brutto z wypisami).",
     ],
     sections: [
       {
@@ -1170,7 +1187,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
         bullets: [
           "Oświadczenie najemcy w formie aktu notarialnego o poddaniu się egzekucji i zobowiązaniu do opróżnienia lokalu.",
           "Wskazanie przez najemcę innego lokalu, w którym będzie mógł zamieszkać w przypadku egzekucji.",
-          "Oświadczenie właściciela tego drugiego lokalu o wyrażeniu zgody na zamieszkanie najemcy (na żądanie właściciela — z podpisem notarialnie poświadczonym).",
+          "Oświadczenie właściciela tego drugiego lokalu o wyrażeniu zgody na zamieszkanie najemcy (na żądanie właściciela - z podpisem notarialnie poświadczonym).",
         ],
       },
     ],
@@ -1179,9 +1196,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "jak-napisac-reklamacje-towaru-rekojmia-2026-wzor-pdf",
     category: "prawo-i-faktury",
     titlePl:
-      "Reklamacja towaru i rękojmia w 2026 roku — termin 14 dni, zwrot pieniędzy i wzór PDF",
+      "Reklamacja towaru i rękojmia w 2026 roku - termin 14 dni, zwrot pieniędzy i wzór PDF",
     titleEn:
-      "Consumer Product Complaint & Warranty Claim in Poland (2026) — 14-Day Rule & PDF",
+      "Consumer Product Complaint & Warranty Claim in Poland (2026) - 14-Day Rule & PDF",
     excerptPl:
       "Kupiłeś wadliwy sprzęt, buty lub auto? Sprawdź, jak napisać skuteczną reklamację z tytułu niezgodności towaru z umową (2 lata ochrony) i co daje brak odpowiedzi w 14 dni.",
     excerptEn:
@@ -1203,18 +1220,18 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Wszystkie wzory pism i umów (9)",
     },
     sources: [
-      "Ustawa z dnia 30 maja 2014 r. o prawach konsumenta (rozdział 5a — niezgodność towaru z umową)",
+      "Ustawa z dnia 30 maja 2014 r. o prawach konsumenta (rozdział 5a - niezgodność towaru z umową)",
     ],
     keyTakeaways: [
-      "Sprzedawca odpowiada za niezgodność towaru z umową przez 2 lata od wydania towaru — a przez pełne 2 lata obowiązuje domniemanie, że wada istniała w chwili zakupu.",
+      "Sprzedawca odpowiada za niezgodność towaru z umową przez 2 lata od wydania towaru - a przez pełne 2 lata obowiązuje domniemanie, że wada istniała w chwili zakupu.",
       "Jeśli sprzedawca nie odpowie na reklamację konsumenta w ciągu 14 dni kalendarzowych, uznaje się, że reklamacja została w całości ZAAKCEPTOWANA.",
-      "Do złożenia reklamacji nie potrzebujesz papierowego paragonu — wystarczy potwierdzenie płatności kartą, przelew lub faktura.",
+      "Do złożenia reklamacji nie potrzebujesz papierowego paragonu - wystarczy potwierdzenie płatności kartą, przelew lub faktura.",
     ],
     sections: [
       {
         heading: "1. Czego możesz żądać w reklamacji?",
         paragraphs: [
-          "W pierwszym kroku konsument może żądać naprawy lub wymiany towaru na nowy (bez żadnych kosztów przesyłki). Jeśli sprzedawca odmówi, nie naprawi towaru w rozsądnym czasie, wada powróci lub jest bardzo istotna — możesz żądać obniżenia ceny albo pełnego zwrotu pieniędzy (odstąpienie od umowy).",
+          "W pierwszym kroku konsument może żądać naprawy lub wymiany towaru na nowy (bez żadnych kosztów przesyłki). Jeśli sprzedawca odmówi, nie naprawi towaru w rozsądnym czasie, wada powróci lub jest bardzo istotna - możesz żądać obniżenia ceny albo pełnego zwrotu pieniędzy (odstąpienie od umowy).",
         ],
       },
     ],
@@ -1223,9 +1240,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "faktura-korygujaca-2026-kiedy-wystawic-ksef-wzor",
     category: "prawo-i-faktury",
     titlePl:
-      "Faktura korygująca w 2026 roku — kiedy wystawić, jak policzyć różnicę i co z KSeF FA(3)?",
+      "Faktura korygująca w 2026 roku - kiedy wystawić, jak policzyć różnicę i co z KSeF FA(3)?",
     titleEn:
-      "Polish Credit Note / Correction Invoice (2026) — Art. 106j VAT & KSeF FA(3) Guide",
+      "Polish Credit Note / Correction Invoice (2026) - Art. 106j VAT & KSeF FA(3) Guide",
     excerptPl:
       "Pomyliłeś kwotę, stawkę VAT, NIP albo klient zwrócił towar? Zobacz, kiedy wystawić fakturę korygującą (art. 106j ustawy o VAT), jak wykazać pozycje przed i po korekcie oraz pobrać PDF/XML.",
     excerptEn:
@@ -1247,11 +1264,11 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Poradnik: KSeF FA(3) 2026",
     },
     sources: [
-      "Ustawa o podatku od towarów i usług — art. 106j (elementy faktury korygującej)",
-      "Ministerstwo Finansów — struktura logiczna FA(3) dla KSeF (RodzajFaktury: KOR)",
+      "Ustawa o podatku od towarów i usług - art. 106j (elementy faktury korygującej)",
+      "Ministerstwo Finansów - struktura logiczna FA(3) dla KSeF (RodzajFaktury: KOR)",
     ],
     keyTakeaways: [
-      "Fakturę korygującą wystawia wyłącznie sprzedawca — m.in. przy udzieleniu rabatu, zwrocie towaru, pomyłce w cenie, stawce VAT lub danych nabywcy.",
+      "Fakturę korygującą wystawia wyłącznie sprzedawca - m.in. przy udzieleniu rabatu, zwrocie towaru, pomyłce w cenie, stawce VAT lub danych nabywcy.",
       "Na dokumencie muszą znaleźć się: numer i data faktury pierwotnej, przyczyna korekty oraz kwota różnicy netto, VAT i brutto (po minus przed).",
       "W KSeF FA(3) faktura korygująca ma oznaczenie RodzajFaktury = KOR oraz obowiązkową sekcję DaneFaKorygowanej.",
     ],
@@ -1259,7 +1276,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       {
         heading: "1. Obowiązkowe elementy faktury korygującej (art. 106j VAT)",
         paragraphs: [
-          "Każda faktura korygująca musi zawierać numer kolejny, datę wystawienia, dane z faktury pierwotnej (numer, data, strony transakcji) oraz wyraźne wskazanie przyczyny korekty — np. rabat potransakcyjny, zwrot towaru lub błąd rachunkowy.",
+          "Każda faktura korygująca musi zawierać numer kolejny, datę wystawienia, dane z faktury pierwotnej (numer, data, strony transakcji) oraz wyraźne wskazanie przyczyny korekty - np. rabat potransakcyjny, zwrot towaru lub błąd rachunkowy.",
           "Jeżeli korekta wpływa na podstawę opodatkowania lub kwotę podatku, na wydruku wykazujemy różnicę (kwota po korekcie minus kwota przed korektą) z podziałem na stawki VAT.",
         ],
       },
@@ -1275,9 +1292,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "faktura-zaliczkowa-i-koncowa-2026-rozliczenie-vat",
     category: "prawo-i-faktury",
     titlePl:
-      "Faktura zaliczkowa i końcowa w 2026 roku — termin 15. dnia, rozliczenie VAT i wzór PDF",
+      "Faktura zaliczkowa i końcowa w 2026 roku - termin 15. dnia, rozliczenie VAT i wzór PDF",
     titleEn:
-      "Polish Advance & Final Invoice (2026) — Art. 106f VAT Rules & PDF Generator",
+      "Polish Advance & Final Invoice (2026) - Art. 106f VAT Rules & PDF Generator",
     excerptPl:
       "Otrzymałeś zaliczkę od klienta B2B lub na budowę? Sprawdź, kiedy musisz wystawić fakturę zaliczkową (art. 106f VAT), kiedy możesz ją pominąć i jak prawidłowo rozliczyć fakturę końcową.",
     excerptEn:
@@ -1299,18 +1316,18 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Generator Ofert A4 (1-klik → Faktura)",
     },
     sources: [
-      "Ustawa o VAT — art. 106b ust. 1 pkt 4 oraz art. 106f (faktura zaliczkowa i końcowa)",
+      "Ustawa o VAT - art. 106b ust. 1 pkt 4 oraz art. 106f (faktura zaliczkowa i końcowa)",
     ],
     keyTakeaways: [
       "Fakturę zaliczkową wystawia się co do zasady do 15. dnia miesiąca następującego po miesiącu otrzymania zaliczki.",
-      "Jeśli całość dostawy/usługi i otrzymanie zaliczki nastąpią w tym samym miesiącu, od września 2023 r. nie trzeba wystawiać osobnej zaliczkowej — wystarczy jedna faktura końcowa.",
+      "Jeśli całość dostawy/usługi i otrzymanie zaliczki nastąpią w tym samym miesiącu, od września 2023 r. nie trzeba wystawiać osobnej zaliczkowej - wystarczy jedna faktura końcowa.",
       "Jeśli zaliczka pokryła 100% wartości zamówienia, nie wystawia się już faktury końcowej.",
     ],
     sections: [
       {
         heading: "1. Jak policzyć VAT od otrzymanej zaliczki?",
         paragraphs: [
-          "Otrzymana od klienta zaliczka jest kwotą brutto — podatek VAT liczymy tzw. metodą „w stu” (dla stawki 23%: kwota zaliczki × 23 / 123). Na fakturze zaliczkowej wskazujemy również całkowitą wartość zamówienia oraz numer zamówienia lub umowy.",
+          "Otrzymana od klienta zaliczka jest kwotą brutto - podatek VAT liczymy tzw. metodą „w stu” (dla stawki 23%: kwota zaliczki × 23 / 123). Na fakturze zaliczkowej wskazujemy również całkowitą wartość zamówienia oraz numer zamówienia lub umowy.",
         ],
       },
       {
@@ -1325,9 +1342,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "zadatek-a-zaliczka-2026-roznice-pokwitowanie-kw",
     category: "finanse-i-b2b",
     titlePl:
-      "Zadatek a zaliczka w 2026 roku — różnice (art. 394 KC), zwrot w podwójnej wysokości i wzór KW",
+      "Zadatek a zaliczka w 2026 roku - różnice (art. 394 KC), zwrot w podwójnej wysokości i wzór KW",
     titleEn:
-      "Earnest Money (Zadatek) vs Advance Payment (Zaliczka) in Poland (2026) — Art. 394 CC",
+      "Earnest Money (Zadatek) vs Advance Payment (Zaliczka) in Poland (2026) - Art. 394 CC",
     excerptPl:
       "Wpłacasz gotówkę za auto, remont lub rezerwację mieszkania? Jedno słowo na pokwitowaniu decyduje, czy odzyskasz pieniądze. Sprawdź różnice między zadatkiem a zaliczką i pobierz gotowy druk KW.",
     excerptEn:
@@ -1349,11 +1366,11 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Umowa kupna-sprzedaży samochodu PDF",
     },
     sources: [
-      "Kodeks cywilny — art. 394 (zadatek) oraz art. 462 (pokwitowanie spełnienia świadczenia)",
+      "Kodeks cywilny - art. 394 (zadatek) oraz art. 462 (pokwitowanie spełnienia świadczenia)",
     ],
     keyTakeaways: [
-      "Zaliczka zawsze podlega zwrotowi w nominalnej wysokości, jeśli umowa nie dojdzie do skutku — niezależnie od tego, kto zawinił.",
-      "Zadatek (art. 394 KC) chroni obie strony: gdy zrezygnuje kupujący — zadatek przepada; gdy zrezygnuje sprzedający — musi oddać podwójny zadatek.",
+      "Zaliczka zawsze podlega zwrotowi w nominalnej wysokości, jeśli umowa nie dojdzie do skutku - niezależnie od tego, kto zawinił.",
+      "Zadatek (art. 394 KC) chroni obie strony: gdy zrezygnuje kupujący - zadatek przepada; gdy zrezygnuje sprzedający - musi oddać podwójny zadatek.",
       "Jeśli umowa nie dojdzie do skutku za obopólną zgodą lub z przyczyn niezawinionych przez żadną ze stron, zadatek wraca w kwocie nominalnej (art. 394 § 3 KC).",
     ],
     sections: [
@@ -1369,9 +1386,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "pelnomocnictwo-wydzial-komunikacji-poczta-2026-oplata-17-zl",
     category: "transport-i-umowy",
     titlePl:
-      "Pełnomocnictwo do Wydziału Komunikacji, US i Poczty 2026 — wzór PDF i kiedy bez opłaty 17 zł?",
+      "Pełnomocnictwo do Wydziału Komunikacji, US i Poczty 2026 - wzór PDF i kiedy bez opłaty 17 zł?",
     titleEn:
-      "Power of Attorney in Poland (2026) — Vehicle Registration, Tax Office & 17 PLN Stamp Duty",
+      "Power of Attorney in Poland (2026) - Vehicle Registration, Tax Office & 17 PLN Stamp Duty",
     excerptPl:
       "Chcesz, aby bliska osoba zarejestrowała Twoje auto lub odebrała dokumenty w urzędzie? Sprawdź, kto jest zwolniony z opłaty skarbowej 17 zł i wygeneruj poprawne pełnomocnictwo A4 w 60 sekund.",
     excerptEn:
@@ -1393,7 +1410,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Umowa kupna-sprzedaży auta + zawiadomienie",
     },
     sources: [
-      "Kodeks cywilny (art. 98–109), KPA (art. 32–33) oraz Ustawa o opłacie skarbowej (część IV załącznika)",
+      "Kodeks cywilny (art. 98-109), KPA (art. 32-33) oraz Ustawa o opłacie skarbowej (część IV załącznika)",
     ],
     keyTakeaways: [
       "Opłata skarbowa 17 zł NIE obowiązuje, gdy pełnomocnikiem jest małżonek, rodzic, dziadek, dziecko, wnuk lub rodzeństwo (grupa zerowa pokrewieństwa).",
@@ -1413,9 +1430,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "protokol-zdawczo-odbiorczy-mieszkania-2026-liczniki-kaucja",
     category: "budowa-i-wyceny",
     titlePl:
-      "Protokół zdawczo-odbiorczy mieszkania 2026 — liczniki, klucze i jak ochronić kaucję przy wyprowadzce",
+      "Protokół zdawczo-odbiorczy mieszkania 2026 - liczniki, klucze i jak ochronić kaucję przy wyprowadzce",
     titleEn:
-      "Apartment Handover Protocol in Poland (2026) — Utility Meters, Keys & Deposit Protection",
+      "Apartment Handover Protocol in Poland (2026) - Utility Meters, Keys & Deposit Protection",
     excerptPl:
       "Wynajmujesz lub oddajesz mieszkanie? Bez spisanego protokołu liczników i wyposażenia łatwo stracić kaucję. Zobacz checklistę na 2026 rok i wygeneruj czysty protokół A4 PDF.",
     excerptEn:
@@ -1437,7 +1454,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Generator Umowy Najmu Mieszkania 2026",
     },
     sources: [
-      "Ustawa z dnia 21 czerwca 2001 r. o ochronie praw lokatorów — art. 6c (obowiązek sporządzenia protokołu)",
+      "Ustawa z dnia 21 czerwca 2001 r. o ochronie praw lokatorów - art. 6c (obowiązek sporządzenia protokołu)",
     ],
     keyTakeaways: [
       "Zgodnie z art. 6c u.o.p.l. przed wydaniem lokalu najemcy strony sporządzają protokół określający stan techniczny i stopień zużycia instalacji oraz urządzeń.",
@@ -1457,9 +1474,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "stawka-godzinowa-b2b-2026-jak-wyliczyc-zus-urlop",
     category: "finanse-i-b2b",
     titlePl:
-      "Stawka godzinowa B2B w 2026 roku — jak wyliczyć minimalną dniówkę z ZUS, podatkiem i urlopem?",
+      "Stawka godzinowa B2B w 2026 roku - jak wyliczyć minimalną dniówkę z ZUS, podatkiem i urlopem?",
     titleEn:
-      "Polish B2B Freelance Hourly Rate (2026) — How to Factor in ZUS, Taxes & Paid Leave",
+      "Polish B2B Freelance Hourly Rate (2026) - How to Factor in ZUS, Taxes & Paid Leave",
     excerptPl:
       "Przechodzisz z etatu na B2B lub wyceniasz projekt dla klienta? Nie dziel pensji na 168 godzin! Zobacz, jak policzyć realną stawkę godzinową B2B w 2026 roku z uwzględnieniem ZUS, urlopu i kosztów.",
     excerptEn:
@@ -1481,18 +1498,18 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       labelPl: "Kalkulator Wynagrodzeń UoP vs B2B 2026",
     },
     sources: [
-      "ZUS — składki przedsiębiorców na 2026 rok (Ulga na start, Mały ZUS, Duży ZUS)",
+      "ZUS - składki przedsiębiorców na 2026 rok (Ulga na start, Mały ZUS, Duży ZUS)",
     ],
     keyTakeaways: [
-      "Na B2B nie masz płatnego urlopu ani L4 — przyjmuj realnie 130–145 godzin fakturowalnych miesięcznie zamiast 168 h.",
+      "Na B2B nie masz płatnego urlopu ani L4 - przyjmuj realnie 130-145 godzin fakturowalnych miesięcznie zamiast 168 h.",
       "Do oczekiwanego dochodu „na rękę” dolicz stałe koszty firmy (Duży ZUS w 2026 r., księgowość, oprogramowanie, sprzęt) oraz wybrany podatek (ryczałt, liniowy 19% lub skala).",
-      "Pamiętaj o buforze 10–15% na przestoje między projektami i czas poświęcony na sprzedaż oraz administrację.",
+      "Pamiętaj o buforze 10-15% na przestoje między projektami i czas poświęcony na sprzedaż oraz administrację.",
     ],
     sections: [
       {
         heading: "1. Najczęstszy błąd przy przejściu z UoP na B2B",
         paragraphs: [
-          "Wielu specjalistów przelicza swoją pensję brutto 1:1 na fakturę B2B, zapominając o koszcie pracodawcy (~20,48% na UoP) oraz 26 dniach płatnego urlopu. Bezpieczna stawka B2B powinna być o ok. 25–35% wyższa niż ekwiwalent godzinowy z umowy o pracę.",
+          "Wielu specjalistów przelicza swoją pensję brutto 1:1 na fakturę B2B, zapominając o koszcie pracodawcy (~20,48% na UoP) oraz 26 dniach płatnego urlopu. Bezpieczna stawka B2B powinna być o ok. 25-35% wyższa niż ekwiwalent godzinowy z umowy o pracę.",
         ],
       },
     ],
@@ -1504,6 +1521,7 @@ export interface BlogArticleCover {
   altPl: string;
   altEn: string;
   captionPl: string;
+  captionEn: string;
 }
 
 const BLOG_COVER_LIBRARY: Record<
@@ -1515,36 +1533,42 @@ const BLOG_COVER_LIBRARY: Record<
     altPl: "Nowoczesne stanowisko księgowe i dokumentacja fakturowa KSeF FA(3)",
     altEn: "Modern accounting workspace and VAT invoicing documentation",
     captionPl: "Redakcja CalcuPDF · Dokumentacja, fakturowanie i prawo gospodarcze",
+    captionEn: "CalcuPDF Editorial · Documentation, VAT invoicing & business rules",
   },
   cmr: {
     src: "/assets/blog/cmr-transport.jpg",
-    altPl: "Transport międzynarodowy ciężarowy na europejskiej trasie — list przewozowy CMR",
+    altPl: "Transport międzynarodowy ciężarowy na europejskiej trasie - list przewozowy CMR",
     altEn: "European long-haul freight transport across highway bridge",
     captionPl: "Redakcja CalcuPDF · Transport międzynarodowy, logistyka i Konwencja CMR",
+    captionEn: "CalcuPDF Editorial · International freight, logistics & CMR Convention",
   },
   budowa: {
     src: "/assets/blog/budowa-remont.jpg",
     altPl: "Próbki płytek ceramicznych, paneli dębowych i projekt architektoniczny na stole pracowni",
     altEn: "Architectural renovation studio with ceramic tiles, oak flooring, and rolled blueprints",
     captionPl: "Redakcja CalcuPDF · Budowa, remont i kosztorysowanie materiałów",
+    captionEn: "CalcuPDF Editorial · Construction, renovation & material estimating",
   },
   samochod: {
     src: "/assets/blog/umowa-samochod.jpg",
     altPl: "Kluczyk samochodowy, skórzana teczka z umową i pióro wieczne na biurku",
     altEn: "Modern car key fob alongside a leather contract folio and brass pen",
     captionPl: "Redakcja CalcuPDF · Motoryzacja, rejestracja pojazdów i podatek PCC-3",
+    captionEn: "CalcuPDF Editorial · Automotive, registration & PCC-3 tax",
   },
   finanse: {
     src: "/assets/blog/finanse-zus.jpg",
     altPl: "Biurko menedżerskie z notatnikiem, linijką z mosiądzu i narzędziami analitycznymi B2B",
     altEn: "Executive desk workspace for B2B finance, ZUS, and pricing calculations",
     captionPl: "Redakcja CalcuPDF · Finanse firmowe, ZUS, PIT i kalkulacja rentowności",
+    captionEn: "CalcuPDF Editorial · Business finance, payroll & margin modeling",
   },
   nieruchomosci: {
     src: "/assets/blog/nieruchomosci-prawo.jpg",
     altPl: "Klucze do mieszkania na kamiennej konsoli w jasnym nowoczesnym wnętrzu",
     altEn: "Minimalist brass apartment keys on travertine console in sunlit interior",
     captionPl: "Redakcja CalcuPDF · Nieruchomości, najem i protokoły zdawczo-odbiorcze",
+    captionEn: "CalcuPDF Editorial · Real estate, leases & handover protocols",
   },
 };
 

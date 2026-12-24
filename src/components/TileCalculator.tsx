@@ -3,18 +3,17 @@
 import React, { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
+  ArrowRight,
+  Download,
+  Grid2x2,
+  Image as ImageIcon,
+  Info,
   Plus,
   Trash2,
-  Download,
-  Image as ImageIcon,
-  ArrowRight,
-  ArrowLeft,
-  Grid2x2,
-  Info,
-  Save,
-  Check,
-  Printer,
 } from "lucide-react";
+import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
+import { computeTileNeeds } from "@/lib/constructionMath";
+import { formatCurrency } from "@/lib/formatters";
 import { buildCalcScenarioId, saveCalcToDesk } from "@/lib/calcStorage";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import { OfferItem } from "@/types/offer";
@@ -25,7 +24,7 @@ const RoomVisualizer3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[240px] items-center justify-center rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-100/70 dark:bg-[#141923] text-xs font-semibold text-slate-500 dark:text-[#9CA6B8]">
+      <div className="flex h-[240px] items-center justify-center rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] text-xs font-semibold text-[#4E5866]">
         Ładowanie podglądu 3D pomieszczenia…
       </div>
     ),
@@ -37,7 +36,7 @@ interface Surface {
   name: string;
   widthM: number;
   heightM: number;
-  deductM2: number; // doors / windows
+  deductM2: number;
 }
 
 interface TileCalculatorProps {
@@ -51,6 +50,9 @@ const TILE_PRESETS = [
   { label: "30 × 60 cm", w: 30, h: 60, boxM2: 1.08 },
   { label: "30 × 30 cm", w: 30, h: 30, boxM2: 1.0 },
 ];
+
+const fmtIntPln = (value: number) =>
+  formatCurrency("PLN", Math.round(value), { alwaysTwoDecimals: false });
 
 export function TileCalculator({
   onBack,
@@ -78,29 +80,20 @@ export function TileCalculator({
   const exportRef = useRef<HTMLDivElement>(null);
   const nextIdRef = useRef(1);
 
-  // Calculations
-  const surfaceRows = surfaces.map((s) => {
-    const raw = Math.max(0, (Number(s.widthM) || 0) * (Number(s.heightM) || 0));
-    const net = Math.max(0, raw - (Number(s.deductM2) || 0));
-    return { ...s, raw, net };
+  const calc = computeTileNeeds({
+    surfaces,
+    tileWidthCm,
+    tileHeightCm,
+    wastePercent,
+    boxAreaM2,
+    pricePerM2,
   });
 
-  const totalNetM2 = surfaceRows.reduce((sum, s) => sum + s.net, 0);
-  const wasteFactor = 1 + (Number(wastePercent) || 0) / 100;
-  const totalWithWasteM2 = totalNetM2 * wasteFactor;
-
-  const singleTileM2 =
-    ((Number(tileWidthCm) || 1) / 100) * ((Number(tileHeightCm) || 1) / 100);
-  const tilesCount = singleTileM2 > 0 ? Math.ceil(totalWithWasteM2 / singleTileM2) : 0;
-
-  const safeBoxM2 = Number(boxAreaM2) > 0 ? Number(boxAreaM2) : 1;
-  const boxesNeeded = Math.ceil(totalWithWasteM2 / safeBoxM2);
-  const purchasedM2 = boxesNeeded * safeBoxM2;
-
-  const glueKg = Math.ceil(totalNetM2 * 5); // ~5 kg/m2
-  const glueBags25kg = Math.ceil(glueKg / 25);
-  const groutKg = Math.max(1, Math.ceil(totalNetM2 * 0.5)); // ~0.5 kg/m2
-  const estimatedCost = purchasedM2 * (Number(pricePerM2) || 0);
+  const surfaceRows = surfaces.map((s, idx) => ({
+    ...s,
+    raw: calc.surfaceRows[idx]?.raw ?? 0,
+    net: calc.surfaceRows[idx]?.net ?? 0,
+  }));
 
   const addSurface = () => {
     const id = `surf-${nextIdRef.current++}`;
@@ -131,7 +124,7 @@ export function TileCalculator({
       id: buildCalcScenarioId("tiles", projectName),
       toolSlug: "tiles",
       title: `Płytki · ${projectName || "Projekt"}`,
-      meta: `${boxesNeeded} paczek (${purchasedM2.toFixed(1)} m²) · Klej ${glueBags25kg} worków`,
+      meta: `${calc.boxesNeeded} paczek (${calc.purchasedM2.toFixed(1)} m²) · Klej ${calc.glueBags25kg} worków`,
       href: "/kalkulator-plytek",
     });
     setSavedNotice(true);
@@ -180,9 +173,9 @@ export function TileCalculator({
     const items: OfferItem[] = [
       {
         id: `tile-${baseId}`,
-        title: `Płytki ${tileWidthCm}×${tileHeightCm} cm — ${projectName}`,
-        description: `Powierzchnia netto ${totalNetM2.toFixed(2)} m² + odpad ${wastePercent}% = ${boxesNeeded} paczek (${purchasedM2.toFixed(2)} m²)`,
-        quantity: Number(purchasedM2.toFixed(2)),
+        title: `Płytki ${tileWidthCm}×${tileHeightCm} cm - ${projectName}`,
+        description: `Powierzchnia netto ${calc.totalNetM2.toFixed(2)} m² + odpad ${wastePercent}% = ${calc.boxesNeeded} paczek (${calc.purchasedM2.toFixed(2)} m²)`,
+        quantity: Number(calc.purchasedM2.toFixed(2)),
         unit: "m²",
         netPrice: pricePerM2 > 0 ? pricePerM2 : 120,
         vatRate: 23,
@@ -190,8 +183,8 @@ export function TileCalculator({
       {
         id: `tile-${baseId + 1}`,
         title: "Klej do płytek i fuga (materiały montażowe)",
-        description: `Szacunkowo ok. ${glueBags25kg} worków kleju (25 kg) oraz ${groutKg} kg fugi`,
-        quantity: glueBags25kg,
+        description: `Szacunkowo ok. ${calc.glueBags25kg} worków kleju (25 kg) oraz ${calc.groutKg} kg fugi`,
+        quantity: calc.glueBags25kg,
         unit: "worków",
         netPrice: 55,
         vatRate: 23,
@@ -202,243 +195,201 @@ export function TileCalculator({
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 pb-28 sm:px-8 lg:pb-12">
-      {/* Header */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            className="mt-1 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] shadow-xs hover:bg-slate-50 hover:text-slate-900"
-            title="Wróć"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F4F5F7]">
-              Kalkulator Płytek → PDF / JPG
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-[#9CA6B8]">
-              Policz metraż, odpad, paczki i klej — potem pobierz gotową listę
-              zakupów w PDF/JPG lub przenieś prosto do oferty.
-            </p>
-            {uiError && (
-              <div role="alert" className="mt-2 inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">
-                <span>{uiError}</span>
-                <button type="button" onClick={() => setUiError(null)} className="underline">
-                  Zamknij
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+      <CalculatorHeader
+        eyebrow="Wykończenie wnętrz · Podgląd 3D i lista zakupów"
+        title="Kalkulator Płytek → PDF / JPG"
+        description="Policz metraż, odpad, paczki, klej i fugę - potem pobierz gotową listę zakupów w PDF/JPG lub przenieś prosto do oferty."
+        onBack={onBack}
+        onSave={handleSaveToDesk}
+        saved={savedNotice}
+        onExportJPG={handleExportJPG}
+        jpgLabel="Pobierz JPG"
+        onExportPDF={handleExportPDF}
+        pdfLabel="Pobierz PDF"
+        exporting={exporting}
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
+      {uiError && (
+        <div
+          role="alert"
+          className="mb-5 inline-flex items-center gap-3 rounded-xl border border-[#F1C9A3] bg-[#FDF1E5] px-4 py-2.5 text-xs font-semibold text-[#A94D0E]"
+        >
+          <span>{uiError}</span>
           <button
             type="button"
-            onClick={handleSaveToDesk}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-slate-950 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
+            onClick={() => setUiError(null)}
+            className="underline cursor-pointer"
           >
-            {savedNotice ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-                Zapisano w Moim Biurku
-              </>
-            ) : (
-              <>
-                <Save className="h-3.5 w-3.5 text-amber-400" />
-                Zapisz w Biurku
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => window.print()}
-            title="Drukuj kalkulację przez przeglądarkę"
-            className="no-print inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] shadow-xs hover:bg-slate-50 cursor-pointer"
-          >
-            <Printer className="h-4 w-4" />
-            Drukuj
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportJPG}
-            disabled={exporting !== null}
-            className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] shadow-xs hover:bg-slate-50 disabled:opacity-50"
-          >
-            <ImageIcon className="h-4 w-4" />
-            {exporting === "jpg" ? "Generowanie..." : "Pobierz JPG"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportPDF}
-            disabled={exporting !== null}
-            className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-amber-600 to-orange-500 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:from-amber-700 hover:to-orange-600 disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" />
-            {exporting === "pdf" ? "Generowanie..." : "Pobierz PDF"}
+            Zamknij
           </button>
         </div>
-      </div>
+      )}
 
       {/* Main 2-column grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_420px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
         {/* LEFT: Inputs */}
-        <div className="space-y-5">
+        <div className="space-y-5 min-w-0">
           {/* Project Name & Surfaces */}
-          <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-5 shadow-xs">
+          <section className="rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.12)]">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-[#C5CDD9]">
+                <h2 className="text-sm font-extrabold tracking-tight text-[#20252B]">
                   1. Powierzchnie (ściany i podłoga)
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-[#9CA6B8]">
-                  Podaj szerokość i wysokość w metrach. Opcjonalnie odejmij
-                  otwory (np. drzwi 1,6 m², okno).
+                <p className="mt-0.5 text-xs text-[#4E5866]">
+                  Podaj szerokość i wysokość w metrach. Opcjonalnie odejmij otwory (np. drzwi 1,6 m², okno).
                 </p>
               </div>
               <button
                 type="button"
                 onClick={addSurface}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#20252B] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#2E353E] cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5 text-[#E98636]" />
                 Dodaj ścianę / podłogę
               </button>
             </div>
 
             <div className="mb-4">
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
+              <label
+                htmlFor="tile-project-name"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-[0.06em] text-[#4E5866]"
+              >
                 Nazwa pomieszczenia / projektu (na wydruk PDF)
               </label>
               <input
+                id="tile-project-name"
                 type="text"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
-                className="w-full max-w-md rounded-lg border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7] focus:border-slate-900 focus:outline-none"
+                className="min-h-[44px] w-full max-w-md rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3.5 py-2 text-sm text-[#20252B] focus:border-[#E98636] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div className="space-y-2.5">
-              {surfaces.map((s) => {
-                const netArea = Math.max(
-                  0,
-                  (Number(s.widthM) || 0) * (Number(s.heightM) || 0) -
-                    (Number(s.deductM2) || 0)
-                );
-                return (
-                  <div
-                    key={s.id}
-                    onClick={() => setActiveSurfaceId(s.id)}
-                    className={`grid grid-cols-1 gap-2.5 rounded-lg border p-3 sm:grid-cols-[1fr_92px_92px_100px_76px_36px] items-end transition-colors cursor-pointer ${
-                      activeSurfaceId === s.id
-                        ? "border-amber-500 bg-amber-50/60 dark:bg-[#DFB36B]/12 ring-1 ring-amber-400/50"
-                        : "border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#141923] hover:border-slate-300"
-                    }`}
-                  >
-                    <div>
-                      <label className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-[#9CA6B8]">
-                        Nazwa
-                      </label>
-                      <input
-                        type="text"
-                        value={s.name}
-                        onChange={(e) =>
-                          updateSurface(s.id, { name: e.target.value })
-                        }
-                        className="w-full rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-sm font-medium text-slate-900 dark:text-[#F4F5F7]"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-[#9CA6B8]">
-                        Szer. (m)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.05"
-                        value={s.widthM}
-                        onChange={(e) =>
-                          updateSurface(s.id, {
-                            widthM: parseFloat(e.target.value) || 0,
-                          })
-                        }
-                        className="w-full rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-sm text-slate-900 dark:text-[#F4F5F7]"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-[#9CA6B8]">
-                        Wys./Dł. (m)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.05"
-                        value={s.heightM}
-                        onChange={(e) =>
-                          updateSurface(s.id, {
-                            heightM: parseFloat(e.target.value) || 0,
-                          })
-                        }
-                        className="w-full rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-sm text-slate-900 dark:text-[#F4F5F7]"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-[#9CA6B8]">
-                        Otwory (-m²)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.1"
-                        value={s.deductM2}
-                        onChange={(e) =>
-                          updateSurface(s.id, {
-                            deductM2: parseFloat(e.target.value) || 0,
-                          })
-                        }
-                        className="w-full rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-2.5 py-1.5 text-sm text-slate-900 dark:text-[#F4F5F7]"
-                      />
-                    </div>
-                    <div className="pb-1.5 text-right text-xs font-bold text-slate-700 dark:text-[#C5CDD9]">
-                      {netArea.toFixed(2)} m²
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => removeSurface(s.id)}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-400 hover:bg-red-50 hover:text-red-600"
-                      title="Usuń powierzchnię"
+              {surfaceRows.map((s) => (
+                <div
+                  key={s.id}
+                  onClick={() => setActiveSurfaceId(s.id)}
+                  className={`grid grid-cols-1 gap-2.5 rounded-2xl border p-3 sm:grid-cols-[1fr_92px_92px_100px_76px_40px] items-end transition-colors ${
+                    activeSurfaceId === s.id
+                      ? "border-[#E98636] bg-[#FDF1E5]/65"
+                      : "border-[#20252B]/10 bg-[#FAF8F4] hover:border-[#20252B]/25"
+                  }`}
+                >
+                  <div>
+                    <label
+                      htmlFor={`tile-surf-name-${s.id}`}
+                      className="mb-1 block text-[11px] font-bold text-[#4E5866]"
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                      Nazwa
+                    </label>
+                    <input
+                      id={`tile-surf-name-${s.id}`}
+                      type="text"
+                      value={s.name}
+                      onChange={(e) => updateSurface(s.id, { name: e.target.value })}
+                      className="min-h-[40px] w-full rounded-xl border border-[#20252B]/16 bg-white px-2.5 py-1.5 text-sm font-medium text-[#20252B] focus:border-[#E98636] focus:outline-none"
+                    />
                   </div>
-                );
-              })}
+                  <div>
+                    <label
+                      htmlFor={`tile-surf-w-${s.id}`}
+                      className="mb-1 block text-[11px] font-bold text-[#4E5866]"
+                    >
+                      Szer. (m)
+                    </label>
+                    <input
+                      id={`tile-surf-w-${s.id}`}
+                      type="number"
+                      min={0}
+                      step="0.05"
+                      value={s.widthM}
+                      onChange={(e) =>
+                        updateSurface(s.id, { widthM: Math.max(0, parseFloat(e.target.value) || 0) })
+                      }
+                      className="min-h-[40px] w-full rounded-xl border border-[#20252B]/16 bg-white px-2.5 py-1.5 text-sm font-bold text-[#20252B] tabular-nums focus:border-[#E98636] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`tile-surf-h-${s.id}`}
+                      className="mb-1 block text-[11px] font-bold text-[#4E5866]"
+                    >
+                      Wys./Dł. (m)
+                    </label>
+                    <input
+                      id={`tile-surf-h-${s.id}`}
+                      type="number"
+                      min={0}
+                      step="0.05"
+                      value={s.heightM}
+                      onChange={(e) =>
+                        updateSurface(s.id, { heightM: Math.max(0, parseFloat(e.target.value) || 0) })
+                      }
+                      className="min-h-[40px] w-full rounded-xl border border-[#20252B]/16 bg-white px-2.5 py-1.5 text-sm font-bold text-[#20252B] tabular-nums focus:border-[#E98636] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`tile-surf-ded-${s.id}`}
+                      className="mb-1 block text-[11px] font-bold text-[#4E5866]"
+                    >
+                      Otwory (-m²)
+                    </label>
+                    <input
+                      id={`tile-surf-ded-${s.id}`}
+                      type="number"
+                      min={0}
+                      step="0.1"
+                      value={s.deductM2}
+                      onChange={(e) =>
+                        updateSurface(s.id, { deductM2: Math.max(0, parseFloat(e.target.value) || 0) })
+                      }
+                      className="min-h-[40px] w-full rounded-xl border border-[#20252B]/16 bg-white px-2.5 py-1.5 text-sm font-bold text-[#20252B] tabular-nums focus:border-[#E98636] focus:outline-none"
+                    />
+                  </div>
+                  <div className="pb-2 text-right text-xs font-extrabold text-[#20252B] tabular-nums">
+                    {s.net.toFixed(2)} m²
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeSurface(s.id);
+                    }}
+                    aria-label={`Usuń ${s.name}`}
+                    title={`Usuń ${s.name}`}
+                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#20252B]/12 bg-white text-[#4E5866] transition-colors hover:border-[#B42318]/40 hover:bg-[#FEF3F2] hover:text-[#B42318] cursor-pointer"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
             </div>
           </section>
 
           {/* Tile format, waste & box */}
-          <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-5 shadow-xs">
-            <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-[#C5CDD9]">
+          <section className="rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.12)]">
+            <h2 className="mb-4 text-sm font-extrabold tracking-tight text-[#20252B]">
               2. Format płytki, odpad i paczka
             </h2>
 
-            <div className="mb-4 flex flex-wrap gap-2">
+            <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Popularne formaty płytek">
               {TILE_PRESETS.map((p) => (
                 <button
                   key={p.label}
                   type="button"
+                  aria-pressed={tileWidthCm === p.w && tileHeightCm === p.h}
                   onClick={() => {
                     setTileWidthCm(p.w);
                     setTileHeightCm(p.h);
                     setBoxAreaM2(p.boxM2);
                   }}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`min-h-[38px] rounded-xl border px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                     tileWidthCm === p.w && tileHeightCm === p.h
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] text-slate-700 dark:text-[#C5CDD9] hover:border-slate-300"
+                      ? "border-[#20252B] bg-[#20252B] text-white"
+                      : "border-[#20252B]/12 bg-[#FAF8F4] text-[#4E5866] hover:border-[#E98636] hover:text-[#20252B]"
                   }`}
                 >
                   {p.label}
@@ -448,112 +399,122 @@ export function TileCalculator({
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
+                <label
+                  htmlFor="tile-width-cm"
+                  className="mb-1.5 block text-xs font-bold text-[#4E5866]"
+                >
                   Szer. płytki (cm)
                 </label>
                 <input
+                  id="tile-width-cm"
                   type="number"
                   min={1}
                   value={tileWidthCm}
-                  onChange={(e) =>
-                    setTileWidthCm(parseFloat(e.target.value) || 1)
-                  }
-                  className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7]"
+                  onChange={(e) => setTileWidthCm(Math.max(1, parseFloat(e.target.value) || 1))}
+                  className="min-h-[42px] w-full rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3 py-2 text-sm font-extrabold text-[#20252B] tabular-nums focus:border-[#E98636] focus:bg-white focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
+                <label
+                  htmlFor="tile-height-cm"
+                  className="mb-1.5 block text-xs font-bold text-[#4E5866]"
+                >
                   Wys. płytki (cm)
                 </label>
                 <input
+                  id="tile-height-cm"
                   type="number"
                   min={1}
                   value={tileHeightCm}
-                  onChange={(e) =>
-                    setTileHeightCm(parseFloat(e.target.value) || 1)
-                  }
-                  className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7]"
+                  onChange={(e) => setTileHeightCm(Math.max(1, parseFloat(e.target.value) || 1))}
+                  className="min-h-[42px] w-full rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3 py-2 text-sm font-extrabold text-[#20252B] tabular-nums focus:border-[#E98636] focus:bg-white focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
-                  Odpad / Zapas (%)
+                <label
+                  htmlFor="tile-waste-pct"
+                  className="mb-1.5 block text-xs font-bold text-[#4E5866]"
+                >
+                  Odpad (%)
                 </label>
                 <input
+                  id="tile-waste-pct"
                   type="number"
                   min={0}
                   max={40}
                   value={wastePercent}
                   onChange={(e) =>
-                    setWastePercent(parseFloat(e.target.value) || 0)
+                    setWastePercent(Math.max(0, Math.min(40, parseFloat(e.target.value) || 0)))
                   }
-                  className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7]"
+                  className="min-h-[42px] w-full rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3 py-2 text-sm font-extrabold text-[#20252B] tabular-nums focus:border-[#E98636] focus:bg-white focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
-                  m² w 1 paczce
+                <label
+                  htmlFor="tile-box-m2"
+                  className="mb-1.5 block text-xs font-bold text-[#4E5866]"
+                >
+                  m² w paczce
                 </label>
                 <input
+                  id="tile-box-m2"
                   type="number"
                   min={0.1}
                   step="0.01"
                   value={boxAreaM2}
-                  onChange={(e) =>
-                    setBoxAreaM2(parseFloat(e.target.value) || 0.1)
-                  }
-                  className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7]"
+                  onChange={(e) => setBoxAreaM2(Math.max(0.1, parseFloat(e.target.value) || 0.1))}
+                  className="min-h-[42px] w-full rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3 py-2 text-sm font-extrabold text-[#20252B] tabular-nums focus:border-[#E98636] focus:bg-white focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-[#A7B1C2]">
-                  Cena (zł / m²)
+                <label
+                  htmlFor="tile-price-m2"
+                  className="mb-1.5 block text-xs font-bold text-[#4E5866]"
+                >
+                  Cena (zł/m²)
                 </label>
                 <input
+                  id="tile-price-m2"
                   type="number"
                   min={0}
                   step="1"
                   value={pricePerM2}
-                  onChange={(e) =>
-                    setPricePerM2(parseFloat(e.target.value) || 0)
-                  }
-                  className="w-full rounded-lg border border-slate-300 dark:border-white/15 px-3 py-2 text-sm text-slate-900 dark:text-[#F4F5F7]"
+                  onChange={(e) => setPricePerM2(Math.max(0, parseFloat(e.target.value) || 0))}
+                  className="min-h-[42px] w-full rounded-xl border border-[#20252B]/16 bg-[#FAF8F4] px-3 py-2 text-sm font-extrabold text-[#20252B] tabular-nums focus:border-[#E98636] focus:bg-white focus:outline-none"
                 />
               </div>
             </div>
           </section>
 
-          {/* SEO Guide & FAQ (for Google AdSense & helpfulness) */}
-          <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-5 shadow-xs">
-            <div className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-[#F4F5F7]">
-              <Info className="h-4 w-4 text-amber-600" />
+          {/* Guide & FAQ */}
+          <section className="rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] p-5 sm:p-6">
+            <div className="mb-3 flex items-center gap-2 text-sm font-extrabold text-[#20252B]">
+              <Info className="h-4 w-4 text-[#A94D0E]" />
               Jak poprawnie policzyć płytki z odpadem? (Poradnik)
             </div>
-            <div className="grid grid-cols-1 gap-4 text-xs text-slate-600 dark:text-[#A7B1C2] leading-relaxed sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 text-xs text-[#4E5866] leading-relaxed sm:grid-cols-2">
               <div>
-                <h3 className="font-bold text-slate-800 dark:text-[#E6E9EF] mb-1">
+                <h3 className="font-bold text-[#20252B] mb-1">
                   Jaki zapas (odpad %) wybrać?
                 </h3>
                 <ul className="list-disc pl-4 space-y-1">
                   <li>
-                    <strong>10%</strong> — standardowe układanie proste (najczęstszy wybór).
+                    <strong className="text-[#20252B]">10%</strong> - standardowe układanie proste (najczęstszy wybór).
                   </li>
                   <li>
-                    <strong>15%</strong> — układanie w karo, jodełkę lub w małych łazienkach z dużą liczbą docinek.
+                    <strong className="text-[#20252B]">15%</strong> - układanie w karo, jodełkę lub w małych łazienkach z dużą liczbą docinek.
                   </li>
                   <li>
-                    <strong>5–7%</strong> — duże, proste powierzchnie bez wnęk.
+                    <strong className="text-[#20252B]">5-7%</strong> - duże, proste powierzchnie bez wnęk.
                   </li>
                 </ul>
               </div>
               <div>
-                <h3 className="font-bold text-slate-800 dark:text-[#E6E9EF] mb-1">
+                <h3 className="font-bold text-[#20252B] mb-1">
                   Dlaczego warto kupić pełne paczki?
                 </h3>
                 <p>
-                  Sklepy budowlane sprzedają płytki na pełne opakowania. Zawsze
-                  warto zostawić 2–3 zapasowe płytki z tej samej partii (tonacji
-                  i kalibru) na ewentualne naprawy w przyszłości.
+                  Sklepy budowlane sprzedają płytki na pełne opakowania. Zawsze warto zostawić 2-3 zapasowe płytki z tej samej partii (tonacji i kalibru) na ewentualne naprawy w przyszłości.
                 </p>
               </div>
             </div>
@@ -561,7 +522,7 @@ export function TileCalculator({
         </div>
 
         {/* RIGHT: Sticky 3D Room Visualizer + Live Summary Card */}
-        <aside className="lg:sticky lg:top-24 lg:self-start space-y-4">
+        <aside className="lg:sticky lg:top-24 space-y-4">
           <RoomVisualizer3D
             surfaces={surfaces}
             activeSurfaceId={activeSurfaceId}
@@ -570,63 +531,51 @@ export function TileCalculator({
             tileHeightCm={tileHeightCm}
           />
 
-          <div className="rounded-2xl border-2 border-slate-900 dark:border-[#E4AB52]/40 bg-white dark:bg-[#141923] p-6 shadow-sm">
-            <div className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-[#F4F5F7]">
-              <Grid2x2 className="h-4 w-4 text-amber-600" />
+          <div className="rounded-3xl border border-[#20252B]/10 bg-white p-6 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.14)]">
+            <div className="mb-4 flex items-center gap-2 text-sm font-extrabold text-[#20252B]">
+              <Grid2x2 className="h-4 w-4 text-[#A94D0E]" />
               Podsumowanie kalkulacji
             </div>
 
-            <div className="rounded-xl bg-amber-50 dark:bg-[#DFB36B]/15 border border-amber-200 dark:border-[#E4AB52]/30 p-4 text-center mb-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-amber-800 dark:text-[#F2D59B]">
+            <div className="rounded-2xl border border-[#F1C9A3] bg-[#FDF1E5] p-5 text-center mb-4">
+              <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A94D0E]">
                 Liczba paczek do zakupu
               </div>
-              <div className="mt-1 text-4xl font-extrabold text-slate-900 dark:text-[#F4F5F7]">
-                {boxesNeeded}{" "}
-                <span className="text-lg font-bold text-amber-700 dark:text-[#E4AB52]">paczek</span>
+              <div className="mt-1 text-4xl font-extrabold text-[#20252B] tabular-nums">
+                {calc.boxesNeeded}{" "}
+                <span className="text-lg font-bold text-[#A94D0E]">paczek</span>
               </div>
-              <div className="mt-1 text-xs text-slate-600 dark:text-[#A7B1C2]">
-                łącznie <strong>{purchasedM2.toFixed(2)} m²</strong> (w tym zapas{" "}
+              <div className="mt-1 text-xs text-[#4E5866] tabular-nums">
+                łącznie <strong className="text-[#20252B]">{calc.purchasedM2.toFixed(2)} m²</strong> (w tym zapas{" "}
                 {wastePercent}%)
               </div>
             </div>
 
-            <div className="space-y-2.5 text-sm border-b border-slate-100 pb-4 mb-4">
+            <div className="space-y-2.5 text-sm border-b border-[#20252B]/10 pb-4 mb-4 tabular-nums">
               <div className="flex justify-between">
-                <span className="text-slate-500 dark:text-[#9CA6B8]">Powierzchnia netto:</span>
-                <strong className="text-slate-900 dark:text-[#F4F5F7]">
-                  {totalNetM2.toFixed(2)} m²
-                </strong>
+                <span className="text-[#4E5866]">Powierzchnia netto:</span>
+                <strong className="text-[#20252B]">{calc.totalNetM2.toFixed(2)} m²</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500 dark:text-[#9CA6B8]">
-                  Z odpadem (+{wastePercent}%):
-                </span>
-                <strong className="text-slate-900 dark:text-[#F4F5F7]">
-                  {totalWithWasteM2.toFixed(2)} m²
-                </strong>
+                <span className="text-[#4E5866]">Z odpadem (+{wastePercent}%):</span>
+                <strong className="text-[#20252B]">{calc.totalWithWasteM2.toFixed(2)} m²</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500 dark:text-[#9CA6B8]">Liczba płytek:</span>
-                <strong className="text-slate-900 dark:text-[#F4F5F7]">ok. {tilesCount} szt.</strong>
+                <span className="text-[#4E5866]">Liczba płytek:</span>
+                <strong className="text-[#20252B]">ok. {calc.tilesCount} szt.</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500 dark:text-[#9CA6B8]">Klej (szac. 5 kg/m²):</span>
-                <strong className="text-slate-900 dark:text-[#F4F5F7]">
-                  {glueBags25kg} worków (25 kg)
-                </strong>
+                <span className="text-[#4E5866]">Klej (szac. 5 kg/m²):</span>
+                <strong className="text-[#20252B]">{calc.glueBags25kg} worków (25 kg)</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500 dark:text-[#9CA6B8]">Fuga (szacunkowo):</span>
-                <strong className="text-slate-900 dark:text-[#F4F5F7]">ok. {groutKg} kg</strong>
+                <span className="text-[#4E5866]">Fuga (szacunkowo):</span>
+                <strong className="text-[#20252B]">ok. {calc.groutKg} kg</strong>
               </div>
               {pricePerM2 > 0 && (
-                <div className="flex justify-between pt-2 border-t border-slate-100">
-                  <span className="font-semibold text-slate-700 dark:text-[#C5CDD9]">
-                    Szacowany koszt płytek:
-                  </span>
-                  <strong className="text-amber-700 dark:text-[#E4AB52]">
-                    {Math.round(estimatedCost).toLocaleString("pl-PL")} zł
-                  </strong>
+                <div className="flex justify-between pt-2 border-t border-[#20252B]/8">
+                  <span className="font-bold text-[#20252B]">Szacowany koszt płytek:</span>
+                  <strong className="text-[#A94D0E]">{fmtIntPln(calc.estimatedCost)}</strong>
                 </div>
               )}
             </div>
@@ -635,10 +584,10 @@ export function TileCalculator({
               <button
                 type="button"
                 onClick={handleSendToOffer}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-slate-800 transition-colors"
+                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-4 py-3 text-sm font-bold text-white shadow-[0_12px_26px_-14px_rgba(32,37,43,0.45)] transition-colors hover:bg-[#2E353E] cursor-pointer"
               >
                 Przenieś wynik do Generatora Ofert
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 text-[#E98636]" />
               </button>
 
               <div className="grid grid-cols-2 gap-2">
@@ -646,7 +595,7 @@ export function TileCalculator({
                   type="button"
                   onClick={handleExportPDF}
                   disabled={exporting !== null}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-600 px-3 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#E98636] px-3 py-2 text-xs font-bold text-[#20252B] transition-colors hover:bg-[#DF7928] disabled:opacity-50 cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Lista PDF
@@ -655,30 +604,23 @@ export function TileCalculator({
                   type="button"
                   onClick={handleExportJPG}
                   disabled={exporting !== null}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50 disabled:opacity-50"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-white px-3 py-2 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FAF8F4] disabled:opacity-50 cursor-pointer"
                 >
-                  <ImageIcon className="h-3.5 w-3.5" />
+                  <ImageIcon className="h-3.5 w-3.5 text-[#4E5866]" />
                   Lista JPG
                 </button>
               </div>
             </div>
           </div>
 
-          {/* AdSense-ready Sidebar Rectangle Slot */}
           <AdSlot variant="rectangle" slotId="tile-sidebar-rect" />
         </aside>
       </div>
 
-      {/* Off-screen A4 Shopping List / Calculation Sheet for crisp PDF & JPG export */}
+      {/* Off-screen A4 Shopping List / Calculation Sheet */}
       <div
         aria-hidden="true"
-        style={{
-          position: "fixed",
-          left: "-10000px",
-          top: 0,
-          pointerEvents: "none",
-          zIndex: -1,
-        }}
+        style={{ position: "fixed", left: "-10000px", top: 0, pointerEvents: "none", zIndex: -1 }}
       >
         <div
           ref={exportRef}
@@ -686,7 +628,7 @@ export function TileCalculator({
             width: "794px",
             minHeight: "1123px",
             backgroundColor: "#FFFFFF",
-            color: "#0F172A",
+            color: "#20252B",
             fontFamily:
               'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
             display: "flex",
@@ -694,14 +636,14 @@ export function TileCalculator({
             justifyContent: "space-between",
           }}
         >
-          <div style={{ height: "6px", backgroundColor: "#D97706" }} />
+          <div style={{ height: "7px", backgroundColor: "#E98636" }} />
           <div style={{ padding: "36px 48px", flex: 1 }}>
             <div
               style={{
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "flex-start",
-                borderBottom: "1px solid #E2E8F0",
+                borderBottom: "2px solid #20252B",
                 paddingBottom: "18px",
               }}
             >
@@ -712,7 +654,7 @@ export function TileCalculator({
                 <div
                   style={{
                     fontSize: "13px",
-                    color: "#D97706",
+                    color: "#A94D0E",
                     fontWeight: 700,
                     marginTop: "4px",
                   }}
@@ -722,19 +664,18 @@ export function TileCalculator({
               </div>
               <div
                 style={{
-                  backgroundColor: "#0F172A",
+                  backgroundColor: "#20252B",
                   color: "#FFFFFF",
                   fontSize: "11px",
                   fontWeight: 700,
                   padding: "6px 14px",
-                  borderRadius: "4px",
+                  borderRadius: "6px",
                 }}
               >
                 CALCUPDF.COM
               </div>
             </div>
 
-            {/* Key result highlight */}
             <div
               style={{
                 marginTop: "22px",
@@ -745,61 +686,62 @@ export function TileCalculator({
             >
               <div
                 style={{
-                  border: "1.5px solid #D97706",
+                  border: "1.5px solid #E98636",
                   borderRadius: "8px",
                   padding: "14px",
-                  backgroundColor: "#FFFBEB",
+                  backgroundColor: "#FDF1E5",
                 }}
               >
-                <div style={{ fontSize: "10px", fontWeight: 700, color: "#92400E" }}>
+                <div style={{ fontSize: "10px", fontWeight: 700, color: "#A94D0E" }}>
                   DO ZAKUPU (PACZKI)
                 </div>
                 <div style={{ fontSize: "24px", fontWeight: 800, marginTop: "4px" }}>
-                  {boxesNeeded} paczek
+                  {calc.boxesNeeded} paczek
                 </div>
-                <div style={{ fontSize: "11px", color: "#64748B" }}>
-                  ({purchasedM2.toFixed(2)} m² łącznie)
+                <div style={{ fontSize: "11px", color: "#4E5866" }}>
+                  ({calc.purchasedM2.toFixed(2)} m² łącznie)
                 </div>
               </div>
 
               <div
                 style={{
-                  border: "1px solid #E2E8F0",
+                  border: "1px solid #D8D2C8",
                   borderRadius: "8px",
                   padding: "14px",
+                  backgroundColor: "#F6F3EE",
                 }}
               >
-                <div style={{ fontSize: "10px", fontWeight: 700, color: "#64748B" }}>
+                <div style={{ fontSize: "10px", fontWeight: 700, color: "#4E5866" }}>
                   FORMAT PŁYTKI / ODPAD
                 </div>
                 <div style={{ fontSize: "20px", fontWeight: 800, marginTop: "4px" }}>
                   {tileWidthCm} × {tileHeightCm} cm
                 </div>
-                <div style={{ fontSize: "11px", color: "#64748B" }}>
-                  Odpad: +{wastePercent}% · ok. {tilesCount} szt.
+                <div style={{ fontSize: "11px", color: "#4E5866" }}>
+                  Odpad: +{wastePercent}% · ok. {calc.tilesCount} szt.
                 </div>
               </div>
 
               <div
                 style={{
-                  border: "1px solid #E2E8F0",
+                  border: "1px solid #D8D2C8",
                   borderRadius: "8px",
                   padding: "14px",
+                  backgroundColor: "#F6F3EE",
                 }}
               >
-                <div style={{ fontSize: "10px", fontWeight: 700, color: "#64748B" }}>
+                <div style={{ fontSize: "10px", fontWeight: 700, color: "#4E5866" }}>
                   KLEJ I FUGA (SZAC.)
                 </div>
                 <div style={{ fontSize: "18px", fontWeight: 800, marginTop: "4px" }}>
-                  {glueBags25kg} worków kleju
+                  {calc.glueBags25kg} worków kleju
                 </div>
-                <div style={{ fontSize: "11px", color: "#64748B" }}>
-                  (25 kg) + ok. {groutKg} kg fugi
+                <div style={{ fontSize: "11px", color: "#4E5866" }}>
+                  (25 kg) + ok. {calc.groutKg} kg fugi
                 </div>
               </div>
             </div>
 
-            {/* Surfaces table */}
             <div style={{ marginTop: "26px" }}>
               <div style={{ fontSize: "13px", fontWeight: 700, marginBottom: "8px" }}>
                 Zestawienie zmierzonych powierzchni
@@ -809,11 +751,11 @@ export function TileCalculator({
                   width: "100%",
                   borderCollapse: "collapse",
                   fontSize: "11.5px",
-                  border: "1px solid #CBD5E1",
+                  border: "1px solid #D8D2C8",
                 }}
               >
                 <thead>
-                  <tr style={{ backgroundColor: "#F8FAFC", borderBottom: "1.5px solid #CBD5E1" }}>
+                  <tr style={{ backgroundColor: "#F6F3EE", borderBottom: "1.5px solid #D8D2C8" }}>
                     <th style={{ padding: "8px 10px", textAlign: "left" }}>Powierzchnia</th>
                     <th style={{ padding: "8px 10px", textAlign: "right" }}>Wymiary (m)</th>
                     <th style={{ padding: "8px 10px", textAlign: "right" }}>Otwory (-m²)</th>
@@ -822,7 +764,7 @@ export function TileCalculator({
                 </thead>
                 <tbody>
                   {surfaceRows.map((s) => (
-                    <tr key={s.id} style={{ borderBottom: "1px solid #E2E8F0" }}>
+                    <tr key={s.id} style={{ borderBottom: "1px solid #E5E0D8" }}>
                       <td style={{ padding: "8px 10px", fontWeight: 600 }}>{s.name}</td>
                       <td style={{ padding: "8px 10px", textAlign: "right" }}>
                         {s.widthM} × {s.heightM} m
@@ -843,19 +785,20 @@ export function TileCalculator({
               <div
                 style={{
                   marginTop: "22px",
-                  border: "1.5px solid #0F172A",
-                  borderRadius: "6px",
+                  border: "1.5px solid #20252B",
+                  borderRadius: "8px",
                   padding: "14px 18px",
+                  backgroundColor: "#DCE8E6",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
                 }}
               >
-                <span style={{ fontSize: "13px", fontWeight: 700 }}>
-                  Szacowany koszt zakupu płytek ({purchasedM2.toFixed(2)} m² × {pricePerM2} zł):
+                <span style={{ fontSize: "13px", fontWeight: 700, color: "#1F4E4A" }}>
+                  Szacowany koszt zakupu płytek ({calc.purchasedM2.toFixed(2)} m² × {pricePerM2} zł):
                 </span>
-                <span style={{ fontSize: "18px", fontWeight: 800, color: "#D97706" }}>
-                  {Math.round(estimatedCost).toLocaleString("pl-PL")} zł
+                <span style={{ fontSize: "18px", fontWeight: 800, color: "#1F4E4A" }}>
+                  {fmtIntPln(calc.estimatedCost)}
                 </span>
               </div>
             )}
@@ -864,9 +807,9 @@ export function TileCalculator({
           <div
             style={{
               padding: "12px 48px",
-              borderTop: "1px solid #E2E8F0",
+              borderTop: "1px solid #E5E0D8",
               fontSize: "10px",
-              color: "#64748B",
+              color: "#4E5866",
               display: "flex",
               justifyContent: "space-between",
             }}

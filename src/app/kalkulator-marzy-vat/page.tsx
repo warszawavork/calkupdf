@@ -8,7 +8,7 @@ import { LegalDisclaimerBanner } from "@/components/LegalDisclaimerBanner";
 import { MarginCalcClient } from "./MarginCalcClient";
 
 export const metadata: Metadata = {
-  title: "Kalkulator Marży, Narzutu i VAT PDF/JPG — Netto ↔ Brutto | CalcuPDF",
+  title: "Kalkulator Marży, Narzutu i VAT PDF/JPG - Netto ↔ Brutto | CalcuPDF",
   description:
     "Oblicz zysk netto, marżę %, narzut % oraz cenę sprzedaży brutto z VAT (23%, 8%, 5%, 0%) i pobierz wycenę A4 w PDF lub JPG.",
   alternates: { canonical: "/kalkulator-marzy-vat" },
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function KalkulatorMarzyVatPage() {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-[#20252B] flex flex-col">
       <SiteNavbar />
 
       <main className="flex-1">

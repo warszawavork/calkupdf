@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "CalcuPDF — Dokumenty A4 PDF/JPG, KSeF FA(3) XML i Kalkulatory";
+export const alt = "CalcuPDF - Dokumenty A4 PDF/JPG, KSeF FA(3) XML i Kalkulatory";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -64,7 +64,7 @@ export default function OpengraphImage() {
               letterSpacing: "-0.04em",
             }}
           >
-            Profesjonalne dokumenty A4 w kilka minut — 100% w przeglądarce
+            Profesjonalne dokumenty A4 w kilka minut - 100% w przeglądarce
           </div>
         </div>
 

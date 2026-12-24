@@ -7,7 +7,7 @@ import { LegalDisclaimerBanner } from "@/components/LegalDisclaimerBanner";
 import { FuelCalcClient } from "./FuelCalcClient";
 
 export const metadata: Metadata = {
-  title: "Kalkulator Spalania i Dziennik Tankowań PDF (Benzyna, Diesel, EV) — CalcuPDF",
+  title: "Kalkulator Spalania i Dziennik Tankowań PDF (Benzyna, Diesel, EV) - CalcuPDF",
   description:
     "Policz spalanie auta (benzyna, diesel, elektryk kWh/100 km), zapisuj tankowania w przeglądarce dla swojej marki i modelu oraz pobieraj miesięczny raport A4 w PDF i JPG.",
   alternates: { canonical: "/kalkulator-spalania" },
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function KalkulatorSpalaniaPage() {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-[#20252B] flex flex-col">
       <SiteNavbar />
 
       <main className="flex-1">

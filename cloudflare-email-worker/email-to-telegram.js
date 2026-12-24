@@ -3,7 +3,7 @@
  * Forwards incoming mail addressed to kontakt@calcupdf.com to Telegram Admin Chat.
  *
  * Security controls:
- * - Stream-bounded raw email reading (MAX_RAW_EMAIL_BYTES = 256 KB) — prevents OOM/DoS on huge emails.
+ * - Stream-bounded raw email reading (MAX_RAW_EMAIL_BYTES = 256 KB) - prevents OOM/DoS on huge emails.
  * - Recipient allowlist (only kontakt@calcupdf.com by default, overrideable via env.CONTACT_TO_EMAIL).
  * - MIME-aware text extraction: skips non-text/binary attachments and caps decoded body size.
  * - Strips CRLF, control characters, and bidi overrides from headers and snippet.
@@ -270,7 +270,7 @@ export function extractEmailSnippet(rawText, options = {}) {
 
   if (!snippet) {
     snippet = mimeResult.skippedAttachments > 0
-      ? "[Wiadomość zawiera wyłącznie załączniki — podgląd pominięty]"
+      ? "[Wiadomość zawiera wyłącznie załączniki - podgląd pominięty]"
       : "[Brak treści tekstowej]";
   }
 

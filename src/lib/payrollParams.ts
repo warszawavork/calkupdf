@@ -6,7 +6,7 @@
  * - 2027: Dz.U. 2026 poz. 1213 (min wage 4 950,00 zł, min hourly 32,30 zł/h)
  *
  * Unconfirmed 2027 ZUS/health/PIT parameters are explicitly marked as
- * `provisionalCarriedFrom2026: true` until officially published — formulas are
+ * `provisionalCarriedFrom2026: true` until officially published - formulas are
  * not silently altered.
  */
 

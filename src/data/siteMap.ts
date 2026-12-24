@@ -17,6 +17,7 @@ export interface InvoiceSubtypeItem {
   title: string;
   enTitle: string;
   description: string;
+  enDescription: string;
   badge: string;
 }
 
@@ -32,6 +33,8 @@ export const INVOICE_SUBTYPES: InvoiceSubtypeItem[] = [
     enTitle: "Invoice",
     description:
       "Klasyczna faktura VAT lub bez VAT (zwolniony) z automatycznym wyliczaniem kwot.",
+    enDescription:
+      "Classic VAT or VAT-exempt invoice with automatic net, tax, and gross calculations.",
     badge: "Najpopularniejsze",
   },
   {
@@ -41,6 +44,8 @@ export const INVOICE_SUBTYPES: InvoiceSubtypeItem[] = [
     enTitle: "Correction Invoice",
     description:
       "Faktura korygująca z referencją do pierwotnego dokumentu, daty i przyczyny korekty.",
+    enDescription:
+      "Credit or correction invoice referencing the original document number, date, and reason.",
     badge: "VAT",
   },
   {
@@ -50,6 +55,8 @@ export const INVOICE_SUBTYPES: InvoiceSubtypeItem[] = [
     enTitle: "Advance Invoice",
     description:
       "Faktura zaliczkowa dokumentująca otrzymaną przedpłatę na poczet zamówienia.",
+    enDescription:
+      "Advance payment invoice documenting a deposit or partial prepayment received for an order.",
     badge: "VAT",
   },
   {
@@ -59,6 +66,8 @@ export const INVOICE_SUBTYPES: InvoiceSubtypeItem[] = [
     enTitle: "Margin Scheme Invoice",
     description:
       "Faktura w procedurze marży (towary używane, dzieła sztuki, antyki, biura podróży).",
+    enDescription:
+      "Margin-scheme invoice for used goods, art, antiques, or travel agency settlements.",
     badge: "Art. 119/120",
   },
   {
@@ -68,6 +77,8 @@ export const INVOICE_SUBTYPES: InvoiceSubtypeItem[] = [
     enTitle: "Proforma Invoice",
     description:
       "Dokument przedpłatowy do szybkiej akceptacji i opłacenia zamówienia przed wystawieniem faktury.",
+    enDescription:
+      "Prepayment proforma document for fast client approval and payment before final invoicing.",
     badge: "B2B",
   },
   {
@@ -77,6 +88,8 @@ export const INVOICE_SUBTYPES: InvoiceSubtypeItem[] = [
     enTitle: "Receipt / Rent Receipt",
     description:
       "Prosty rachunek lub potwierdzenie otrzymania płatności dla usług, freelancerów i najmu.",
+    enDescription:
+      "Clean payment or rent receipt for freelance services, contractors, and private landlords.",
     badge: "Global Hit",
   },
   {
@@ -86,6 +99,8 @@ export const INVOICE_SUBTYPES: InvoiceSubtypeItem[] = [
     enTitle: "Purchase Order",
     description:
       "Formalne zamówienie towaru lub usługi wysyłane do dostawcy z numerem PO.",
+    enDescription:
+      "Formal supplier purchase order with PO reference number, quantities, and delivery terms.",
     badge: "B2B",
   },
   {
@@ -95,6 +110,8 @@ export const INVOICE_SUBTYPES: InvoiceSubtypeItem[] = [
     enTitle: "Packing Slip / Delivery Note",
     description:
       "Dokument wydania towaru i lista zawartości paczki dla e-commerce i magazynów.",
+    enDescription:
+      "Warehouse dispatch & packing slip detailing parcel contents without pricing pressure.",
     badge: "E-commerce",
   },
   {
@@ -103,7 +120,9 @@ export const INVOICE_SUBTYPES: InvoiceSubtypeItem[] = [
     title: "Uniwersalny Invoice Maker (Dowolny PDF)",
     enTitle: "Universal Custom Invoice / PDF",
     description:
-      "Wpisz własny tytuł dokumentu, dowolne etykiety, pozycje z cenami lub bez — pełna swoboda A4.",
+      "Wpisz własny tytuł dokumentu, dowolne etykiety, pozycje z cenami lub bez - pełna swoboda A4.",
+    enDescription:
+      "Enter any document title, custom field labels, and priced or non-priced rows on A4.",
     badge: "Dowolny",
   },
 ];

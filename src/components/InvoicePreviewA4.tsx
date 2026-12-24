@@ -124,12 +124,12 @@ export const InvoicePreviewA4 = memo(
     }
     if (data.euMode === "wdt") {
       legalAnnotations.push(
-        "Wewnątrzwspólnotowa dostawa towarów (WDT) — Art. 138 Dyrektywy 2006/112/WE / Intra-Community supply of goods (0% VAT)"
+        "Wewnątrzwspólnotowa dostawa towarów (WDT) - Art. 138 Dyrektywy 2006/112/WE / Intra-Community supply of goods (0% VAT)"
       );
     }
     if (data.euMode === "eu-services") {
       legalAnnotations.push(
-        "Odwrotne obciążenie / Reverse charge — Art. 196 Dyrektywy 2006/112/WE"
+        "Odwrotne obciążenie / Reverse charge - Art. 196 Dyrektywy 2006/112/WE"
       );
     }
     if (data.ksefNumber && data.ksefNumber.trim() !== "") {
@@ -282,7 +282,7 @@ export const InvoicePreviewA4 = memo(
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
-                  {data.bilingualPlEn ? `${meta.numberPrefix} / No.` : meta.numberPrefix}: {data.docNumber || "—"}
+                  {data.bilingualPlEn ? `${meta.numberPrefix} / No.` : meta.numberPrefix}: {data.docNumber || "-"}
                 </div>
                 {meta.legalSubtitle && (
                   <div
@@ -309,7 +309,7 @@ export const InvoicePreviewA4 = memo(
               )}
               <div>
                 {data.bilingualPlEn ? "Data wystawienia / Issue date:" : "Data wystawienia:"}{" "}
-                <strong style={{ color: "#0F172A" }}>{data.issueDate || "—"}</strong>
+                <strong style={{ color: "#0F172A" }}>{data.issueDate || "-"}</strong>
               </div>
               {toggles.showSaleDate && data.saleDate && (
                 <div>
@@ -363,10 +363,10 @@ export const InvoicePreviewA4 = memo(
                   marginTop: "4px",
                 }}
               >
-                {data.sellerName || "—"}
+                {data.sellerName || "-"}
               </div>
               <div style={{ fontSize: "11px", color: "#475569", marginTop: "4px", lineHeight: 1.45 }}>
-                {data.sellerAddress || "—"}
+                {data.sellerAddress || "-"}
               </div>
               {toggles.showNip && data.sellerNip && (
                 <div style={{ fontSize: "11px", color: "#0F172A", marginTop: "5px" }}>
@@ -410,10 +410,10 @@ export const InvoicePreviewA4 = memo(
                   marginTop: "4px",
                 }}
               >
-                {data.buyerName || "—"}
+                {data.buyerName || "-"}
               </div>
               <div style={{ fontSize: "11px", color: "#475569", marginTop: "4px", lineHeight: 1.45 }}>
-                {data.buyerAddress || "—"}
+                {data.buyerAddress || "-"}
               </div>
               {toggles.showNip && data.buyerNip && (
                 <div style={{ fontSize: "11px", color: "#0F172A", marginTop: "5px" }}>
@@ -438,7 +438,7 @@ export const InvoicePreviewA4 = memo(
               }}
             >
               <strong>Dotyczy faktury pierwotnej:</strong>{" "}
-              {data.correctionRefNumber?.trim() || "—"}
+              {data.correctionRefNumber?.trim() || "-"}
               {data.correctionRefDate ? ` z dnia ${data.correctionRefDate}` : ""}
               {data.correctionReason?.trim() ? (
                 <>
@@ -481,7 +481,7 @@ export const InvoicePreviewA4 = memo(
               }}
             >
               <strong>Dotyczy zamówienia / umowy:</strong>{" "}
-              {data.advanceOrderRef?.trim() || "—"}
+              {data.advanceOrderRef?.trim() || "-"}
               {typeof data.advanceBeforeGross === "number" && data.advanceBeforeGross > 0 && (
                 <>
                   {" · "}
@@ -556,7 +556,7 @@ export const InvoicePreviewA4 = memo(
                       color: "#94A3B8",
                     }}
                   >
-                    Brak pozycji na dokumencie — dodaj pozycję w edytorze.
+                    Brak pozycji na dokumencie - dodaj pozycję w edytorze.
                   </td>
                 </tr>
               ) : (
@@ -656,8 +656,8 @@ export const InvoicePreviewA4 = memo(
               }}
             >
               {data.bilingualPlEn
-                ? "Procedura marży — kwota podatku VAT nie podlega odrębnemu wykazaniu na fakturze (art. 106e ust. 3 ustawy o VAT) / Margin scheme — VAT is not separately shown on this invoice."
-                : "Procedura marży — kwota podatku VAT nie podlega odrębnemu wykazaniu na fakturze (art. 106e ust. 3 ustawy o VAT)."}
+                ? "Procedura marży - kwota podatku VAT nie podlega odrębnemu wykazaniu na fakturze (art. 106e ust. 3 ustawy o VAT) / Margin scheme - VAT is not separately shown on this invoice."
+                : "Procedura marży - kwota podatku VAT nie podlega odrębnemu wykazaniu na fakturze (art. 106e ust. 3 ustawy o VAT)."}
             </div>
           )}
           {data.showPrices && !isMargin && toggles.showVatTable && summary.vatSummaryByRate.length > 0 && (
@@ -704,7 +704,7 @@ export const InvoicePreviewA4 = memo(
                       </td>
                       {summary.isForeignCurrencyVat && summary.nbpRate > 0 && (
                         <td style={{ padding: "5px 8px", textAlign: "right", color: "#475569" }}>
-                          {row.vatPln !== null ? formatInvoiceMoney(row.vatPln, "zł") : "—"}
+                          {row.vatPln !== null ? formatInvoiceMoney(row.vatPln, "zł") : "-"}
                         </td>
                       )}
                       <td style={{ padding: "5px 8px", textAlign: "right", fontWeight: 600 }}>
@@ -726,7 +726,7 @@ export const InvoicePreviewA4 = memo(
                       <td style={{ padding: "6px 8px", textAlign: "right", color: "#0F172A" }}>
                         {summary.totalVatPln !== null
                           ? formatInvoiceMoney(summary.totalVatPln, "zł")
-                          : "—"}
+                          : "-"}
                       </td>
                     )}
                     <td style={{ padding: "6px 8px", textAlign: "right", color: style.accentColor }}>
@@ -931,7 +931,7 @@ export const InvoicePreviewA4 = memo(
             </div>
           )}
 
-          {/* KSeF 2.0 Verification QR Code (Kod I — ISO/IEC 18004) */}
+          {/* KSeF 2.0 Verification QR Code (Kod I - ISO/IEC 18004) */}
           {ksefQrEligible && ksefQrDataUrl && ksefQrUrl && (
             <div
               style={{

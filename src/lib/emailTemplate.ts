@@ -23,7 +23,7 @@ export function buildDocumentEmailDraft(params: DocumentEmailParams): GeneratedE
 
   if (params.lang === "en") {
     if (params.kind === "invoice") {
-      const subject = `Invoice ${docNo} — ${sender}`;
+      const subject = `Invoice ${docNo} - ${sender}`;
       const lines = [
         recipient ? `Dear ${recipient},` : "Hello,",
         "",
@@ -39,7 +39,7 @@ export function buildDocumentEmailDraft(params: DocumentEmailParams): GeneratedE
       return { subject, body: lines.join("\n").trim() };
     }
 
-    const subject = `Quote / Proposal ${docNo} — ${sender}`;
+    const subject = `Quote / Proposal ${docNo} - ${sender}`;
     const lines = [
       recipient ? `Dear ${recipient},` : "Hello,",
       "",
@@ -55,7 +55,7 @@ export function buildDocumentEmailDraft(params: DocumentEmailParams): GeneratedE
   }
 
   if (params.kind === "invoice") {
-    const subject = `Faktura ${docNo} — ${sender}`;
+    const subject = `Faktura ${docNo} - ${sender}`;
     const lines = [
       recipient ? `Dzień dobry (${recipient}),` : "Dzień dobry,",
       "",
@@ -71,7 +71,7 @@ export function buildDocumentEmailDraft(params: DocumentEmailParams): GeneratedE
     return { subject, body: lines.join("\n").trim() };
   }
 
-  const subject = `Oferta handlowa ${docNo} — ${sender}`;
+  const subject = `Oferta handlowa ${docNo} - ${sender}`;
   const lines = [
     recipient ? `Dzień dobry (${recipient}),` : "Dzień dobry,",
     "",

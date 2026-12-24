@@ -4,7 +4,7 @@ import { EnHomeClient } from "./EnHomeClient";
 
 export const metadata: Metadata = {
   title:
-    "CalcuPDF — Online Invoice Generator PDF, Quote Maker, CMR & 3D Calculators",
+    "CalcuPDF - Online Invoice Generator PDF, Quote Maker, CMR & 3D Calculators",
   description:
     "Create clean A4 commercial quotes, VAT & proforma invoices, CMR consignment notes, car sale contracts, handover protocols, and 3D tile, paint, flooring, margin & hourly rate calculations straight to PDF & JPG with custom logo, stamp, and signature.",
   keywords: [
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     locale: "en_US",
     type: "website",
     siteName: "CalcuPDF",
-    title: "CalcuPDF — Invoice Generator PDF, Quote Maker & 3D Calculators",
+    title: "CalcuPDF - Invoice Generator PDF, Quote Maker & 3D Calculators",
     description:
       "Fast A4 PDF & JPG business suite: custom-branded quotes with logo, stamp & signature, 9 invoice types, CMR notes, contracts, and 9 construction & finance calculators.",
   },

@@ -178,7 +178,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
   const [reservations, setReservations] = useState("");
   const [specialAgreements, setSpecialAgreements] = useState("");
   const [toBePaidBySender, setToBePaidBySender] = useState("Wg zlecenia");
-  const [toBePaidByConsignee, setToBePaidByConsignee] = useState("—");
+  const [toBePaidByConsignee, setToBePaidByConsignee] = useState("-");
   const [instructions, setInstructions] = useState(
     "Awizacja telefoniczna 2h przed rozładunkiem. Wymiana palet EPAL: NIE."
   );
@@ -201,7 +201,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
       marks: "PAL-01..12",
       packages: "12 szt.",
       packing: "Europalety EPAL",
-      nature: "Towar handlowy — zabezpieczony folią stretch i pasami",
+      nature: "Towar handlowy - zabezpieczony folią stretch i pasami",
       statNumber: "8479.89",
       weightKg: 4800,
       volumeM3: 18.5,
@@ -355,7 +355,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
     } catch (err) {
       setSaveError(
         isQuotaExceededError(err)
-          ? "Brak miejsca w przeglądarce — wyczyść stare szkice w Moim Biurku → Dostosuj."
+          ? "Brak miejsca w przeglądarce - wyczyść stare szkice w Moim Biurku → Dostosuj."
           : "Nie udało się zapisać profilu CMR w przeglądarce."
       );
     }
@@ -537,7 +537,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
     } catch (err) {
       setSaveError(
         isQuotaExceededError(err)
-          ? "Brak miejsca w przeglądarce — nie udało się zapisać trasy."
+          ? "Brak miejsca w przeglądarce - nie udało się zapisać trasy."
           : "Nie udało się zapisać trasy w przeglądarce."
       );
     }
@@ -853,7 +853,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                 1. {tCmr("Nadawca (nazwa, adres, kraj)", "Sender (name, address, country)", "Absender")}
               </div>
               <div style={{ marginTop: "3px", whiteSpace: "pre-line", fontWeight: 600, lineHeight: 1.35 }}>
-                {sender || "—"}
+                {sender || "-"}
               </div>
             </div>
 
@@ -862,7 +862,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                 16. {tCmr("Przewoźnik (nazwa, adres, kraj)", "Carrier (name, address, country)", "Frachtführer")}
               </div>
               <div style={{ marginTop: "3px", whiteSpace: "pre-line", fontWeight: 600, lineHeight: 1.35 }}>
-                {carrier || "—"}
+                {carrier || "-"}
               </div>
               <div
                 style={{
@@ -872,8 +872,8 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                   fontVariantNumeric: "tabular-nums",
                 }}
               >
-                {tCmr("Ciągnik", "Truck", "Zugmaschine")}: <strong>{tractorPlate || "—"}</strong> ·{" "}
-                {tCmr("Naczepa", "Trailer", "Auflieger")}: <strong>{trailerPlate || "—"}</strong>
+                {tCmr("Ciągnik", "Truck", "Zugmaschine")}: <strong>{tractorPlate || "-"}</strong> ·{" "}
+                {tCmr("Naczepa", "Trailer", "Auflieger")}: <strong>{trailerPlate || "-"}</strong>
               </div>
             </div>
 
@@ -888,7 +888,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                 2. {tCmr("Odbiorca (nazwa, adres, kraj)", "Consignee (name, address, country)", "Empfänger")}
               </div>
               <div style={{ marginTop: "3px", whiteSpace: "pre-line", fontWeight: 600, lineHeight: 1.35 }}>
-                {consignee || "—"}
+                {consignee || "-"}
               </div>
             </div>
 
@@ -897,7 +897,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                 17. {tCmr("Kolejni przewoźnicy", "Successive carriers", "Nachfolgende Frachtführer")}
               </div>
               <div style={{ marginTop: "2px", fontSize: "9px", whiteSpace: "pre-line", color: "#334155" }}>
-                {successiveCarriers.trim() || "—"}
+                {successiveCarriers.trim() || "-"}
               </div>
               <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color, marginTop: "6px" }}>
                 18.{" "}
@@ -920,7 +920,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
               <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
                 3. {tCmr("Miejsce przeznaczenia", "Place of delivery", "Auslieferungsort")}
               </div>
-              <div style={{ marginTop: "2px", fontWeight: 600 }}>{deliveryPlace || "—"}</div>
+              <div style={{ marginTop: "2px", fontWeight: 600 }}>{deliveryPlace || "-"}</div>
               <div
                 style={{
                   fontSize: "8px",
@@ -932,7 +932,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                 4. {tCmr("Miejsce i data załadowania", "Place & date of taking over", "Ort u. Tag der Übernahme")}
               </div>
               <div style={{ marginTop: "2px", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-                {loadingPlaceDate || "—"}
+                {loadingPlaceDate || "-"}
                 {loadingTime.trim()
                   ? ` · ${cmrLang === "en" ? "time" : "godz."} ${loadingTime.trim()}`
                   : ""}
@@ -943,7 +943,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
               <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
                 5. {tCmr("Załączone dokumenty", "Documents attached", "Beigefügte Dokumente")}
               </div>
-              <div style={{ marginTop: "2px", fontWeight: 600 }}>{attachedDocs || "—"}</div>
+              <div style={{ marginTop: "2px", fontWeight: 600 }}>{attachedDocs || "-"}</div>
               <div
                 style={{
                   fontSize: "8px",
@@ -1066,7 +1066,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
               {cargoRows.map((row) => (
                 <tr key={row.id} style={{ borderBottom: "1px solid #CBD5E1" }}>
                   <td style={{ padding: "6px", borderRight: `1px solid ${theme.color}` }}>
-                    {row.marks || "—"}
+                    {row.marks || "-"}
                   </td>
                   <td style={{ padding: "6px", borderRight: `1px solid ${theme.color}`, fontWeight: 600 }}>
                     {row.packages}
@@ -1078,7 +1078,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                     {row.nature}
                   </td>
                   <td style={{ padding: "6px", borderRight: `1px solid ${theme.color}`, color: "#475569" }}>
-                    {row.statNumber || "—"}
+                    {row.statNumber || "-"}
                   </td>
                   <td
                     style={{
@@ -1100,8 +1100,8 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                       ADR ({tCmr("Towary niebezpieczne", "Dangerous goods", "Gefahrgut")} · Art. 6(1)(f)
                       CMR):
                     </strong>{" "}
-                    UN: <strong>{adrUnNumber || "—"}</strong> · {tCmr("Klasa", "Class")}:{" "}
-                    <strong>{adrClass || "—"}</strong>
+                    UN: <strong>{adrUnNumber || "-"}</strong> · {tCmr("Klasa", "Class")}:{" "}
+                    <strong>{adrClass || "-"}</strong>
                     {adrPackingGroup ? (
                       <>
                         {" · "}
@@ -1160,7 +1160,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                 19. {tCmr("Postanowienia specjalne", "Special agreements", "Besondere Vereinbarungen")}
               </div>
               <div style={{ marginTop: "3px", whiteSpace: "pre-line", color: "#334155" }}>
-                {specialAgreements.trim() || "—"}
+                {specialAgreements.trim() || "-"}
               </div>
             </div>
             <div style={{ padding: "7px 10px" }}>
@@ -1178,11 +1178,11 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
               >
                 <div>
                   <span style={{ color: "#64748B" }}>{tCmr("Nadawca", "Sender")}: </span>
-                  <strong>{toBePaidBySender.trim() || "—"}</strong>
+                  <strong>{toBePaidBySender.trim() || "-"}</strong>
                 </div>
                 <div>
                   <span style={{ color: "#64748B" }}>{tCmr("Odbiorca", "Consignee")}: </span>
-                  <strong>{toBePaidByConsignee.trim() || "—"}</strong>
+                  <strong>{toBePaidByConsignee.trim() || "-"}</strong>
                 </div>
               </div>
             </div>
@@ -1202,20 +1202,20 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
               <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
                 13. {tCmr("Instrukcje nadawcy", "Sender's instructions", "Anweisungen des Absenders")}
               </div>
-              <div style={{ marginTop: "3px" }}>{instructions || "—"}</div>
+              <div style={{ marginTop: "3px" }}>{instructions || "-"}</div>
             </div>
             <div style={{ padding: "8px 10px", borderRight: `1px solid ${theme.color}` }}>
               <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
                 15. {tCmr("Zapłata / Pobranie (COD)", "Cash on delivery", "Rückerstattung")}
               </div>
-              <div style={{ marginTop: "3px", fontWeight: 600 }}>{cashOnDelivery || "—"}</div>
+              <div style={{ marginTop: "3px", fontWeight: 600 }}>{cashOnDelivery || "-"}</div>
             </div>
             <div style={{ padding: "8px 10px" }}>
               <div style={{ fontSize: "8px", fontWeight: 700, color: theme.color }}>
                 21. {tCmr("Wystawiono w", "Established in", "Ausgefertigt in")}
               </div>
               <div style={{ marginTop: "3px", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-                {establishedIn || "—"}
+                {establishedIn || "-"}
               </div>
             </div>
           </div>
@@ -1329,8 +1329,8 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
         >
           <span style={{ maxWidth: "86%", lineHeight: 1.3 }}>
             {cmrLang === "en"
-              ? "CMR Consignment Note compliant with Geneva Convention (19.05.1956) & IRU 2007 (Boxes 1–24). Carrier liability limited to 8.33 SDR/kg gross weight (Art. 23(3) CMR). Print 4 copies for international haulage."
-              : "Wzór zgodny z Konwencją CMR (Genewa, 19.05.1956) oraz układem IRU 2007 (pola 1–24). Odpowiedzialność przewoźnika: maks. 8,33 SDR/kg wagi brutto (art. 23 ust. 3 CMR). W transporcie międzynarodowym zalecamy komplet 4 egzemplarzy."}
+              ? "CMR Consignment Note compliant with Geneva Convention (19.05.1956) & IRU 2007 (Boxes 1-24). Carrier liability limited to 8.33 SDR/kg gross weight (Art. 23(3) CMR). Print 4 copies for international haulage."
+              : "Wzór zgodny z Konwencją CMR (Genewa, 19.05.1956) oraz układem IRU 2007 (pola 1-24). Odpowiedzialność przewoźnika: maks. 8,33 SDR/kg wagi brutto (art. 23 ust. 3 CMR). W transporcie międzynarodowym zalecamy komplet 4 egzemplarzy."}
           </span>
           <span style={{ flexShrink: 0, fontWeight: 600 }}>
             {cmrLang === "en" ? "Page 1 of 1" : "Strona 1 z 1"}
@@ -1355,10 +1355,10 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
           </button>
           <div className="min-w-0">
             <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#A94D0E]">
-              Transport międzynarodowy TSL · Pola 1–24
+              Transport międzynarodowy TSL · Pola 1-24
             </div>
             <h1 className="mt-0.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#20252B]">
-              Generator CMR — List Przewozowy
+              Generator CMR - List Przewozowy
             </h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#626C7A]">
               <span className="font-semibold text-[#20252B] tabular-nums">{cmrNumber}</span>
@@ -1716,7 +1716,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
           {/* Step 3: Cargo Rows, LDM Calculator & ADR */}
           {renderSectionCard(
             cmrSteps[2],
-            "Pozycje ładunku (pola 6–12), kalkulator palet EUR / LDM oraz towary niebezpieczne ADR",
+            "Pozycje ładunku (pola 6-12), kalkulator palet EUR / LDM oraz towary niebezpieczne ADR",
             <div className="space-y-3.5">
               {/* Live EUR-pallet & LDM calculator strip */}
               <div
@@ -1837,7 +1837,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                     Brak pozycji ładunku w liście CMR
                   </p>
                   <p className="mt-1 text-[11px] text-[#626C7A]">
-                    Dodaj co najmniej jedną pozycję, aby uzupełnić pola 6–12 i obliczyć LDM.
+                    Dodaj co najmniej jedną pozycję, aby uzupełnić pola 6-12 i obliczyć LDM.
                   </p>
                   <button
                     type="button"
@@ -2069,7 +2069,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
           {/* Step 4: Terms, Compliance & Signatures */}
           {renderSectionCard(
             cmrSteps[3],
-            "Instrukcje (pole 13), pobranie (15), zastrzeżenia (18), postanowienia (19–20), czasy (24) i kontrola zgodności",
+            "Instrukcje (pole 13), pobranie (15), zastrzeżenia (18), postanowienia (19-20), czasy (24) i kontrola zgodności",
             <div className="space-y-4">
               {/* Compact Compliance Card */}
               <div
@@ -2160,7 +2160,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                     {[
                       {
                         label: "Nieobecny przy załadunku",
-                        text: "Kierowca nieobecny przy załadunku — brak możliwości sprawdzenia ilości (Art. 8 CMR)",
+                        text: "Kierowca nieobecny przy załadunku - brak możliwości sprawdzenia ilości (Art. 8 CMR)",
                       },
                       { label: "Brak zastrzeżeń", text: "Brak zastrzeżeń / No reservations" },
                     ].map((p) => (
@@ -2190,7 +2190,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                 </div>
                 <div>
                   <label htmlFor="cmr-pay-sender" className="mb-1 block text-xs font-semibold text-[#4E5866]">
-                    20. Do zapłacenia przez — Nadawca
+                    20. Do zapłacenia przez - Nadawca
                   </label>
                   <input
                     id="cmr-pay-sender"
@@ -2203,7 +2203,7 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
                 </div>
                 <div>
                   <label htmlFor="cmr-pay-consignee" className="mb-1 block text-xs font-semibold text-[#4E5866]">
-                    20. Do zapłacenia przez — Odbiorca
+                    20. Do zapłacenia przez - Odbiorca
                   </label>
                   <input
                     id="cmr-pay-consignee"

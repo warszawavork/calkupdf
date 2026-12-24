@@ -66,7 +66,7 @@ const DEFAULT_SLOTS: AiKeySlot[] = [
   {
     id: "lisek-gemini",
     department: "lisek",
-    label: "Bot Lisek AI — Główny (Google Gemini)",
+    label: "Bot Lisek AI - Główny (Google Gemini)",
     provider: "gemini",
     envVarName: "GEMINI_API_KEY",
     model: "gemini-flash-lite-latest",
@@ -75,7 +75,7 @@ const DEFAULT_SLOTS: AiKeySlot[] = [
   {
     id: "lisek-groq",
     department: "lisek",
-    label: "Bot Lisek AI — Zapasowy (Groq)",
+    label: "Bot Lisek AI - Zapasowy (Groq)",
     provider: "groq",
     envVarName: "GROQ_API_KEY",
     model: "openai/gpt-oss-20b",
@@ -506,7 +506,7 @@ export function AdminAiKeysTab() {
         <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-[11px] font-bold text-slate-600">
-              Jednorazowy klucz do testu (opcjonalny — puste = test klucza z Cloudflare Env)
+              Jednorazowy klucz do testu (opcjonalny - puste = test klucza z Cloudflare Env)
             </label>
             <input
               ref={(el) => {
@@ -641,7 +641,7 @@ export function AdminAiKeysTab() {
                 type="text"
                 value={newLabel}
                 onChange={(e) => setNewLabel(e.target.value)}
-                placeholder="np. Bot Lisek — OpenRouter zapasowy"
+                placeholder="np. Bot Lisek - OpenRouter zapasowy"
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
               />
             </div>
@@ -791,7 +791,7 @@ export function AdminAiKeysTab() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[11px] font-bold text-slate-600">
-                Jednorazowy Bot Token do testu (opcjonalnie — puste = Cloudflare Env)
+                Jednorazowy Bot Token do testu (opcjonalnie - puste = Cloudflare Env)
               </label>
               <input
                 ref={tgTokenInputRef}
@@ -846,7 +846,7 @@ export function AdminAiKeysTab() {
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
         <p className="leading-relaxed">
           <strong>Bezpieczeństwo:</strong> Żadne klucze API ani tokeny nie są zapisywane w{" "}
-          <code className="font-mono">localStorage</code> ani stanie aplikacji — pola testowe czyszczą się natychmiast po wysłaniu żądania. Dozwolone są wyłącznie zaufane adresy API (niemożliwe jest podawanie własnego <code className="font-mono">baseUrl</code>). Produkcyjne klucze konfiguruj w{" "}
+          <code className="font-mono">localStorage</code> ani stanie aplikacji - pola testowe czyszczą się natychmiast po wysłaniu żądania. Dozwolone są wyłącznie zaufane adresy API (niemożliwe jest podawanie własnego <code className="font-mono">baseUrl</code>). Produkcyjne klucze konfiguruj w{" "}
           <strong>Cloudflare Workers → calkupdf → Settings → Variables and Secrets</strong>.
         </p>
       </div>

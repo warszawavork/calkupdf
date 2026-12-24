@@ -13,7 +13,7 @@ test("buildDocumentEmailDraft formats Polish invoice and English quote cleanly",
     dueDateOrValidity: "2027-01-03",
     bankAccount: "PL 12 3456 7890",
   });
-  assert.equal(plInv.subject, "Faktura FV/2026/12/001 — Studio Beta Sp. z o.o.");
+  assert.equal(plInv.subject, "Faktura FV/2026/12/001 - Studio Beta Sp. z o.o.");
   assert.ok(plInv.body.includes("4 182,00 zł"));
   assert.ok(plInv.body.includes("2027-01-03"));
   assert.ok(plInv.body.includes("PL 12 3456 7890"));
@@ -26,7 +26,7 @@ test("buildDocumentEmailDraft formats Polish invoice and English quote cleanly",
     totalGrossLabel: "1 500.00 EUR",
     dueDateOrValidity: "14 days",
   });
-  assert.equal(enOffer.subject, "Quote / Proposal OF/2026/05 — Apex Build");
+  assert.equal(enOffer.subject, "Quote / Proposal OF/2026/05 - Apex Build");
   assert.ok(enOffer.body.includes("1 500.00 EUR"));
   assert.ok(enOffer.body.includes("14 days"));
 });

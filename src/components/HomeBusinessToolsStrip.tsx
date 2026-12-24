@@ -201,7 +201,7 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
   return (
     <section
       id="sprawdz-kontrahenta"
-      className="mt-8 sm:mt-10 scroll-mt-28 rounded-3xl border border-slate-200/90 bg-white card-3d overflow-hidden"
+      className="mt-8 sm:mt-10 scroll-mt-28 rounded-3xl border border-[#20252B]/10 bg-white shadow-[0_14px_34px_-24px_rgba(32,37,43,0.12)] overflow-hidden"
     >
       <div
         role="button"
@@ -214,29 +214,29 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
             setExpanded((v) => !v);
           }
         }}
-        className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6 sm:py-4.5 cursor-pointer transition-colors hover:bg-slate-50/70 ${
-          expanded ? "border-b border-slate-100" : ""
+        className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6 sm:py-4.5 cursor-pointer transition-colors hover:bg-[#FAF8F4]/75 ${
+          expanded ? "border-b border-[#20252B]/8" : ""
         }`}
       >
         <div className="flex items-center gap-3 min-w-0 max-w-2xl">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-amber-400">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
             <SearchCheck className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="text-xs font-bold text-amber-700 tabular-nums">
+              <span className="text-xs font-bold text-[#A94D0E] tabular-nums">
                 04.
               </span>
-              <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-950">
+              <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[#20252B]">
                 {pl
                   ? "Biała Lista VAT, bank NRB i kursy NBP"
                   : "VAT White List, Polish IBAN & NBP FX"}
               </h2>
-              <span className="text-[11px] font-semibold text-slate-500">
+              <span className="text-[11px] font-semibold text-[#6B7482]">
                 · {pl ? "Narzędzia dodatkowe MF i NBP" : "Optional MF & NBP tools"}
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-slate-500 truncate sm:whitespace-normal">
+            <p className="mt-0.5 text-xs text-[#4E5866] truncate sm:whitespace-normal">
               {pl
                 ? "Sprawdź status podatnika VAT po NIP, konto NRB w banku oraz historyczny kurs NBP z przelicznikiem na PLN."
                 : "Verify Polish VAT status by NIP, NRB bank account assignment, and historical NBP rates with PLN converter."}
@@ -249,13 +249,13 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
             <Link
               href="/generator-faktur"
               onClick={(e) => e.stopPropagation()}
-              className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-900 transition-colors hover:border-amber-400 hover:bg-amber-50/70 whitespace-nowrap"
+              className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#20252B]/12 bg-[#FAF8F4] px-3 py-1.5 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-white whitespace-nowrap"
             >
               <span>{pl ? "Generator Faktur" : "Invoice Generator"}</span>
-              <ArrowRight className="h-3.5 w-3.5 text-amber-700" />
+              <ArrowRight className="h-3.5 w-3.5 text-[#A94D0E]" />
             </Link>
           )}
-          <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-amber-300/90 bg-amber-50/80 px-3.5 py-1.5 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100/80 whitespace-nowrap">
+          <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#E98636]/40 bg-[#FDF1E5] px-3.5 py-1.5 text-xs font-bold text-[#20252B] transition-colors hover:bg-[#FAF8F4] whitespace-nowrap">
             <span>
               {expanded
                 ? pl
@@ -266,7 +266,7 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
                   : "Expand tools"}
             </span>
             <ChevronDown
-              className={`h-4 w-4 text-amber-700 transition-transform duration-200 ${
+              className={`h-4 w-4 text-[#A94D0E] transition-transform duration-200 motion-reduce:transition-none ${
                 expanded ? "rotate-180" : ""
               }`}
             />
@@ -276,14 +276,14 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
 
       {expanded && (
       <div className="p-5 sm:p-7">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:divide-x lg:divide-slate-200/80">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:divide-x lg:divide-[#20252B]/10">
         {/* Left: MF VAT White List + NRB Pair & Bank Recognition */}
         <div className="lg:pr-6 space-y-3.5">
-          <div className="flex items-center gap-2 text-base font-bold text-slate-950 dark:text-[#F4F5F7]">
-            <SearchCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+          <div className="flex items-center gap-2 text-base font-bold text-[#20252B]">
+            <SearchCheck className="h-4 w-4 text-[#1F4E4A] shrink-0" />
             <span>{pl ? "Biała Lista podatników VAT (NIP / NRB)" : "Poland VAT White List (NIP / NRB)"}</span>
           </div>
-          <p className="text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+          <p className="text-[13.5px] sm:text-sm text-[#4E5866] leading-relaxed">
             {pl
               ? "Wpisz NIP kontrahenta (i opcjonalnie 26-cyfrowy rachunek NRB, aby sprawdzić przypisanie na Białej Liście MF)."
               : "Enter a contractor NIP (and optionally a 26-digit Polish NRB to verify account assignment on the MF White List)."}
@@ -300,17 +300,17 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
                 value={nip}
                 onChange={(e) => setNip(e.target.value)}
                 placeholder={pl ? "NIP, np. 526-025-09-95" : "NIP, e.g. 526-025-09-95"}
-                className="min-h-[44px] flex-1 rounded-xl border border-slate-300 dark:border-white/12 bg-slate-50/70 dark:bg-[#141923] px-3.5 py-2 text-sm font-mono text-slate-950 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#6F7B8E] focus:border-amber-500 focus:bg-white dark:focus:bg-[#181E2A]"
+                className="min-h-[44px] flex-1 rounded-xl border border-[#20252B]/15 bg-[#FAF8F4] px-3.5 py-2 text-sm font-mono text-[#20252B] placeholder:text-[#6B7482] focus:border-[#E98636] focus:bg-white focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={vatLoading || (!nip.trim() && !account.trim())}
-                className="premium-cta inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-slate-950 dark:bg-gradient-to-r dark:from-[#E9C37E] dark:to-[#C98930] px-5 py-2 text-xs sm:text-sm font-bold text-white dark:text-[#090B0F] transition-colors hover:bg-slate-800 dark:hover:brightness-105 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#20252B] px-5 py-2 text-xs sm:text-sm font-bold text-white transition-colors hover:bg-[#323A44] disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
                 {vatLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <SearchCheck className="h-4 w-4 text-emerald-400 dark:text-[#090B0F]" />
+                  <SearchCheck className="h-4 w-4 text-[#E98636]" />
                 )}
                 <span>{pl ? "Sprawdź w MF" : "Verify MF"}</span>
               </button>
@@ -331,12 +331,12 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
                     ? "Opcjonalnie: 26-cyfrowy numer konta NRB do weryfikacji pary NIP+konto"
                     : "Optional: 26-digit Polish NRB account for NIP+account pair check"
                 }
-                className="min-h-[40px] w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-[#141923]/80 px-3.5 py-1.5 text-xs font-mono text-slate-900 dark:text-[#F4F5F7] placeholder:text-slate-400 dark:placeholder:text-[#6F7B8E] focus:border-amber-500 focus:bg-white dark:focus:bg-[#181E2A]"
+                className="min-h-[40px] w-full rounded-xl border border-[#20252B]/12 bg-[#FAF8F4]/70 px-3.5 py-1.5 text-xs font-mono text-[#20252B] placeholder:text-[#6B7482] focus:border-[#E98636] focus:bg-white focus:outline-none"
               />
               {liveIbanInfo && (
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
                   {liveIbanInfo.valid ? (
-                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#1F4E4A]">
                       <Building2 className="h-3.5 w-3.5" />
                       {liveIbanInfo.bank
                         ? `${liveIbanInfo.bank.name} (${liveIbanInfo.bank.bic})`
@@ -345,7 +345,7 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
                           : "Valid MOD-97 checksum"}
                     </span>
                   ) : (
-                    <span className="text-amber-700 dark:text-[#E4AB52]">
+                    <span className="text-[#A94D0E]">
                       {liveIbanInfo.reason}
                     </span>
                   )}
@@ -358,17 +358,17 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
             <div
               className={`rounded-2xl border p-4 text-sm leading-relaxed ${
                 vatResult.ok && vatResult.accountAssigned !== "NIE"
-                  ? "border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/80 dark:bg-emerald-500/10 text-emerald-950 dark:text-emerald-100"
-                  : "border-rose-200 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-500/10 text-rose-950 dark:text-rose-100"
+                  ? "border-[#1F4E4A]/25 bg-[#DCE8E6]/55 text-[#1F4E4A]"
+                  : "border-rose-300 bg-rose-50/80 text-rose-950"
               }`}
             >
               {vatResult.ok && vatResult.mode === "check-pair" ? (
                 <div className="space-y-1">
                   <div className="flex items-center gap-1.5 font-bold">
                     {vatResult.accountAssigned === "TAK" ? (
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1F4E4A]" />
                     ) : (
-                      <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                      <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
                     )}
                     <span>
                       {pl ? "Rachunek przypisany do NIP" : "Account assigned to NIP"}:{" "}
@@ -376,7 +376,7 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
                     </span>
                   </div>
                   {vatResult.bankName && (
-                    <div className="text-xs text-slate-700 dark:text-[#C5CCD8]">
+                    <div className="text-xs text-[#20252B]">
                       {pl ? "Bank" : "Bank"}: <strong>{vatResult.bankName}</strong>
                     </div>
                   )}
@@ -384,7 +384,7 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
               ) : vatResult.ok ? (
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-300">
+                    <div className="flex items-center gap-1.5 font-bold text-[#1F4E4A]">
                       <CheckCircle2 className="h-4 w-4 shrink-0" />
                       <span>
                         Status VAT: {vatResult.statusVat} · {vatResult.checkedDate}
@@ -393,7 +393,7 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
                     <button
                       type="button"
                       onClick={handleCopyVat}
-                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-300/70 dark:border-emerald-400/30 bg-white/80 dark:bg-[#141923] px-2.5 py-1 text-[11px] font-bold text-emerald-900 dark:text-emerald-200 hover:bg-white cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#1F4E4A]/25 bg-white px-2.5 py-1 text-[11px] font-bold text-[#1F4E4A] hover:bg-[#FAF8F4] cursor-pointer"
                     >
                       {copiedVat ? (
                         <Check className="h-3 w-3" />
@@ -409,15 +409,15 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
                           : "Copy details"}
                     </button>
                   </div>
-                  <div className="font-semibold text-slate-950 dark:text-[#F4F5F7]">
+                  <div className="font-semibold text-[#20252B]">
                     {vatResult.name}
                   </div>
                   {vatResult.workingAddress && (
-                    <div className="text-slate-700 dark:text-[#C5CCD8] text-xs sm:text-sm">
+                    <div className="text-[#4E5866] text-xs sm:text-sm">
                       {vatResult.workingAddress}
                     </div>
                   )}
-                  <div className="text-slate-700 dark:text-[#C5CCD8] text-xs sm:text-sm tabular-nums">
+                  <div className="text-[#4E5866] text-xs sm:text-sm tabular-nums">
                     {pl
                       ? `Zgłoszone rachunki bankowe: ${vatResult.accountCount}`
                       : `Registered bank accounts: ${vatResult.accountCount}`}
@@ -426,7 +426,7 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
                 </div>
               ) : (
                 <div className="flex items-center gap-2 text-sm">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
                   <span>{vatResult.error}</span>
                 </div>
               )}
@@ -435,12 +435,12 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
         </div>
 
         {/* Right: NBP Table A Rate Lookup + Weekend Auto-Fallback + Inline PLN Converter */}
-        <div className="lg:pl-6 space-y-3.5 pt-6 lg:pt-0 border-t lg:border-t-0 border-slate-200/80 dark:border-white/[0.08]">
-          <div className="flex items-center gap-2 text-base font-bold text-slate-950 dark:text-[#F4F5F7]">
-            <ArrowRightLeft className="h-4 w-4 text-amber-700 dark:text-[#E4AB52] shrink-0" />
+        <div className="lg:pl-6 space-y-3.5 pt-6 lg:pt-0 border-t lg:border-t-0 border-[#20252B]/10">
+          <div className="flex items-center gap-2 text-base font-bold text-[#20252B]">
+            <ArrowRightLeft className="h-4 w-4 text-[#A94D0E] shrink-0" />
             <span>{pl ? "Średni kurs waluty NBP (tabela A)" : "Official NBP FX Rate (Table A)"}</span>
           </div>
-          <p className="text-[13.5px] sm:text-sm text-slate-600 dark:text-[#A7B1C2] leading-relaxed">
+          <p className="text-[13.5px] sm:text-sm text-[#4E5866] leading-relaxed">
             {pl
               ? "Dla weekendu lub święta system automatycznie pobiera kurs z ostatniego poprzedniego dnia roboczego (art. 31a ustawy o VAT)."
               : "For weekends or holidays, automatically retrieves the preceding business day's official NBP Table A rate."}
@@ -453,7 +453,7 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
               id="home-nbp-currency"
               value={currency}
               onChange={(e) => setCurrency(e.target.value as "EUR" | "USD" | "GBP" | "CHF")}
-              className="min-h-[44px] rounded-xl border border-slate-300 dark:border-white/12 bg-slate-50/70 dark:bg-[#141923] px-3.5 py-2 text-sm font-bold text-slate-950 dark:text-[#F4F5F7] focus:border-amber-500 focus:bg-white dark:focus:bg-[#181E2A]"
+              className="min-h-[44px] rounded-xl border border-[#20252B]/15 bg-[#FAF8F4] px-3.5 py-2 text-sm font-bold text-[#20252B] focus:border-[#E98636] focus:bg-white focus:outline-none"
             >
               <option value="EUR">EUR</option>
               <option value="USD">USD</option>
@@ -469,50 +469,50 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
               type="date"
               value={rateDate}
               onChange={(e) => setRateDate(e.target.value)}
-              className="min-h-[44px] flex-1 rounded-xl border border-slate-300 dark:border-white/12 bg-slate-50/70 dark:bg-[#141923] px-3.5 py-2 text-sm text-slate-950 dark:text-[#F4F5F7] focus:border-amber-500 focus:bg-white dark:focus:bg-[#181E2A]"
+              className="min-h-[44px] flex-1 rounded-xl border border-[#20252B]/15 bg-[#FAF8F4] px-3.5 py-2 text-sm text-[#20252B] focus:border-[#E98636] focus:bg-white focus:outline-none"
             />
             <button
               type="submit"
               disabled={nbpLoading}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 dark:border-[#DFA44C]/35 bg-amber-50 dark:bg-[#DFA44C]/12 px-5 py-2 text-xs sm:text-sm font-bold text-amber-950 dark:text-[#F5DCAB] transition-colors hover:border-amber-400 hover:bg-amber-100 dark:hover:bg-[#DFA44C]/22 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#E98636]/45 bg-[#FDF1E5] px-5 py-2 text-xs sm:text-sm font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-white disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
               {nbpLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <ArrowRightLeft className="h-4 w-4 text-amber-700 dark:text-[#E4AB52]" />
+                <ArrowRightLeft className="h-4 w-4 text-[#A94D0E]" />
               )}
               <span>{pl ? "Pobierz kurs" : "Fetch rate"}</span>
             </button>
           </form>
 
           {nbpResult && (
-            <div className="space-y-3 rounded-2xl border border-amber-200 dark:border-[#DFA44C]/30 bg-amber-50/80 dark:bg-[#DFA44C]/10 p-4 text-sm">
+            <div className="space-y-3 rounded-2xl border border-[#E98636]/30 bg-[#FAF8F4] p-4 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-xs text-slate-600 dark:text-[#C5CCD8]">
+                  <div className="text-xs text-[#4E5866]">
                     {nbpResult.tableNumber} · {nbpResult.effectiveDate}
                     {nbpResult.fallbackUsed && nbpResult.requestedDate && (
-                      <span className="ml-1.5 font-semibold text-amber-800 dark:text-[#E4AB52]">
+                      <span className="ml-1.5 font-semibold text-[#A94D0E]">
                         ({pl ? `ostatni dzień roboczy przed ${nbpResult.requestedDate}` : `prev business day before ${nbpResult.requestedDate}`})
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 text-lg font-extrabold text-amber-900 dark:text-[#F5DCAB] font-mono tabular-nums">
+                  <div className="mt-0.5 text-lg font-extrabold text-[#20252B] font-mono tabular-nums">
                     1 {nbpResult.currency} = {nbpResult.rate.toFixed(4).replace(".", pl ? "," : ".")} PLN
                   </div>
                 </div>
                 <Link
                   href="/generator-faktur"
-                  className="text-xs sm:text-sm font-bold text-slate-900 dark:text-[#F4F5F7] underline decoration-amber-400 dark:decoration-[#DFA44C]/60 underline-offset-4 hover:text-amber-800 dark:hover:text-[#F5DCAB]"
+                  className="text-xs sm:text-sm font-bold text-[#A94D0E] underline decoration-[#E98636]/45 underline-offset-4 hover:text-[#20252B]"
                 >
                   {pl ? "Użyj w fakturze" : "Use on invoice"}
                 </Link>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 border-t border-amber-200/70 dark:border-[#DFA44C]/20 pt-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2 border-t border-[#20252B]/10 pt-2.5 text-xs">
                 <label
                   htmlFor="home-nbp-convert"
-                  className="font-semibold text-slate-700 dark:text-[#C5CCD8]"
+                  className="font-semibold text-[#4E5866]"
                 >
                   {pl ? "Przelicz kwotę:" : "Convert amount:"}
                 </label>
@@ -523,15 +523,15 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
                   step="any"
                   value={convertAmount}
                   onChange={(e) => setConvertAmount(e.target.value)}
-                  className="w-24 rounded-lg border border-amber-300/80 dark:border-[#DFA44C]/35 bg-white dark:bg-[#141923] px-2.5 py-1 font-mono text-xs font-bold text-slate-900 dark:text-[#F4F5F7] tabular-nums"
+                  className="w-24 rounded-lg border border-[#20252B]/15 bg-white px-2.5 py-1 font-mono text-xs font-bold text-[#20252B] tabular-nums"
                 />
-                <span className="font-semibold text-slate-700 dark:text-[#C5CCD8]">
+                <span className="font-semibold text-[#4E5866]">
                   {nbpResult.currency} =
                 </span>
-                <span className="font-mono font-extrabold text-slate-950 dark:text-[#F5DCAB] tabular-nums">
+                <span className="font-mono font-extrabold text-[#20252B] tabular-nums">
                   {convertedPln !== null
                     ? `${convertedPln.toFixed(2).replace(".", pl ? "," : ".")} PLN`
-                    : "—"}
+                    : "-"}
                 </span>
               </div>
             </div>

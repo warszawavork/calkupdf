@@ -7,9 +7,9 @@ import { ToolGuide } from "@/components/ToolGuide";
 import { SITE_URL } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Generator Ofert PDF i JPG Online (A4) — CalcuPDF",
+  title: "Generator Ofert PDF i JPG Online (A4) - CalcuPDF",
   description:
-    "Stwórz ofertę handlową lub kosztorys A4 w PDF i JPG online. Dodaj logo firmy, znak wodny, podpis i zapisz styl lokalnie — bez przymusowej rejestracji.",
+    "Stwórz ofertę handlową lub kosztorys A4 w PDF i JPG online. Dodaj logo firmy, znak wodny, podpis i zapisz styl lokalnie - bez przymusowej rejestracji.",
   alternates: {
     canonical: "/generator-ofert",
   },
@@ -36,7 +36,7 @@ const offerJsonLd = {
 
 export default function GeneratorOfertPage() {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-[#20252B] flex flex-col">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(offerJsonLd) }}

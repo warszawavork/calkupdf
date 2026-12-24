@@ -8,7 +8,7 @@ interface LivingFoxStageProps {
 }
 
 /**
- * Clean, completely static CalcuPDF Fox Hero visual — exact match in visual style,
+ * Clean, completely static CalcuPDF Fox Hero visual - exact match in visual style,
  * desk, chair, and proportions (no animations, no hover swaps).
  */
 export function LivingFoxStage({ lang }: LivingFoxStageProps) {

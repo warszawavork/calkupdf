@@ -622,7 +622,7 @@ export function OfferGenerator({
         );
         if (!draftRes.localOk && draftRes.quotaExceeded) {
           setSaveStatus("error");
-          showUiError("Pamięć przeglądarki jest prawie pełna — zapisz ofertę lub pobierz kopię JSON w Moim Biurku.");
+          showUiError("Pamięć przeglądarki jest prawie pełna - zapisz ofertę lub pobierz kopię JSON w Moim Biurku.");
         } else if (draftRes.localOk) {
           setSaveStatus("saved");
         } else {
@@ -783,7 +783,7 @@ export function OfferGenerator({
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 4200);
     if ((!styleRes.localOk && styleRes.quotaExceeded) || (!listRes.localOk && listRes.quotaExceeded)) {
-      showUiError("Styl zapisany w pamięci rozszerzonej (IndexedDB) — pamięć podręczna jest prawie pełna.");
+      showUiError("Styl zapisany w pamięci rozszerzonej (IndexedDB) - pamięć podręczna jest prawie pełna.");
     }
   };
 
@@ -1112,8 +1112,8 @@ export function OfferGenerator({
                     </h3>
                     <p className="mt-1 text-xs text-slate-500">
                       {savePrompt.kind === "offer"
-                        ? "Podaj nazwę oferty (np. Brama 4m, Remont łazienki, Jan Kowalski). Zapisze wszystkie dane firmy, klienta, pozycje i styl — ikonka pojawi się od razu w Moim Biurku."
-                        : "Podaj nazwę stylu — zapisze logo, paletę, znak wodny, pieczątkę, podpis i dane firmy w Moim Biurku."}
+                        ? "Podaj nazwę oferty (np. Brama 4m, Remont łazienki, Jan Kowalski). Zapisze wszystkie dane firmy, klienta, pozycje i styl - ikonka pojawi się od razu w Moim Biurku."
+                        : "Podaj nazwę stylu - zapisze logo, paletę, znak wodny, pieczątkę, podpis i dane firmy w Moim Biurku."}
                     </p>
                     <input
                       type="text"
@@ -2004,7 +2004,7 @@ export function OfferGenerator({
 
                 {openSections.s3 && (
                 <>
-                {/* VAT Exempt Toggle (Zwolniony z VAT — shows single price + legal basis on A4) */}
+                {/* VAT Exempt Toggle (Zwolniony z VAT - shows single price + legal basis on A4) */}
                 <div className="mb-4 rounded-xl border border-slate-200/85 bg-slate-50/75 px-3.5 py-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">
@@ -2118,7 +2118,7 @@ export function OfferGenerator({
                       >
                         <div className="col-span-2 sm:col-span-1">
                           <label className={LABEL_CLS}>
-                            Pozycja #{idx + 1} — Nazwa
+                            Pozycja #{idx + 1} - Nazwa
                           </label>
                           <input
                             type="text"
@@ -2418,7 +2418,7 @@ export function OfferGenerator({
                         className="h-3.5 w-3.5 rounded border-slate-300 accent-amber-600"
                       />
                       <span>
-                        Wycena wstępna (klauzula <strong>art. 66 § 1 KC</strong> — nie stanowi
+                        Wycena wstępna (klauzula <strong>art. 66 § 1 KC</strong> - nie stanowi
                         wiążącej oferty handlowej)
                       </span>
                     </label>
@@ -2475,7 +2475,7 @@ export function OfferGenerator({
                         onApplyPreset={(preset) => setStyle(preset.style)}
                         onSaveCurrentStyle={handleSaveToBrowser}
                       />
-              {/* Clean 3-Category Style Sub-Tabs — everything reachable in 1 click */}
+              {/* Clean 3-Category Style Sub-Tabs - everything reachable in 1 click */}
               <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200/90 bg-slate-50/90 p-1">
                 {(
                   [
@@ -2501,7 +2501,7 @@ export function OfferGenerator({
 
           {styleSubTab === "brand" && (
           <>
-          {/* Compact 10-Palette Grid — all visible at once without scrolling */}
+          {/* Compact 10-Palette Grid - all visible at once without scrolling */}
           <div className={SIDE_CARD_CLS}>
             <div className="mb-2.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
@@ -3216,7 +3216,7 @@ export function OfferGenerator({
           )}
         </div>
 
-        {/* RIGHT STICKY PANEL — CALCUPDF STUDIO LIVE A4 PREVIEW */}
+        {/* RIGHT STICKY PANEL - CALCUPDF STUDIO LIVE A4 PREVIEW */}
         <aside className="hidden lg:block lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto lg:pr-1 pb-6">
           <DocumentPreviewPanel
             title="Podgląd A4"
@@ -3310,14 +3310,14 @@ export function OfferGenerator({
       <div className="mx-auto max-w-[1440px] px-4 pt-8 pb-4 sm:px-6">
         {data.items.length > 10 && (
           <div className="mb-6 rounded-2xl border border-amber-200 dark:border-[#E4AB52]/30 bg-amber-50 dark:bg-[#DFB36B]/15 px-4 py-3 text-xs text-amber-900 dark:text-[#F2D59B]">
-            Masz już <strong>{data.items.length} pozycji</strong> w ofercie —
+            Masz już <strong>{data.items.length} pozycji</strong> w ofercie -
             sprawdź na <strong>Podglądzie A4</strong>, czy całość mieści się
             wygodnie na jednej stronie (możesz skrócić opisy lub ukryć niepotrzebne
             sekcje w prawym panelu).
           </div>
         )}
 
-        {/* AdSense-ready Horizontal Slot — generous spacing from interactive buttons per AdSense policy */}
+        {/* AdSense-ready Horizontal Slot - generous spacing from interactive buttons per AdSense policy */}
         <div className="my-4">
           <AdSlot variant="leaderboard" slotId="offer-mid-leaderboard" />
         </div>
@@ -3333,7 +3333,7 @@ export function OfferGenerator({
                 1. Czy oferta musi mieć NIP? (Firma vs klient prywatny)
               </h3>
               <p>
-                Oferta nie musi mieć NIP, ale przy wycenie B2B warto podać NIP firmy i klienta —
+                Oferta nie musi mieć NIP, ale przy wycenie B2B warto podać NIP firmy i klienta -
                 ułatwia późniejsze wystawienie faktury VAT jednym kliknięciem. Dla klienta
                 prywatnego podaj imię, nazwisko, adres, wyraźną cenę brutto i zostaw pole NIP puste.
               </p>
@@ -3343,7 +3343,7 @@ export function OfferGenerator({
                 2. Netto czy brutto? A jeśli jestem zwolniony z VAT?
               </h3>
               <p>
-                Najlepiej pokazać obie kwoty — generator wylicza Netto, VAT i Brutto automatycznie.
+                Najlepiej pokazać obie kwoty - generator wylicza Netto, VAT i Brutto automatycznie.
                 Jeśli korzystasz ze zwolnienia z VAT, zaznacz opcję <strong>„Zwolniony z VAT”</strong>,
                 a oferta wyświetli jedną cenę oraz gotową adnotację prawną (art. 113 ustawy o VAT).
               </p>
@@ -3353,8 +3353,8 @@ export function OfferGenerator({
                 3. Ważność oferty, logo i prywatność danych
               </h3>
               <p>
-                Standardowa ważność oferty to 7–30 dni — chroni przed wzrostem cen materiałów.
-                Możesz dodać logo (PNG, JPG, WebP, SVG — bezpiecznie oczyszczane), dopasować paletę kolorów, pieczątkę i podpis.
+                Standardowa ważność oferty to 7-30 dni - chroni przed wzrostem cen materiałów.
+                Możesz dodać logo (PNG, JPG, WebP, SVG - bezpiecznie oczyszczane), dopasować paletę kolorów, pieczątkę i podpis.
                 W trybie gościa szkice oraz eksport PDF i JPG działają w 100% lokalnie w przeglądarce (bez rejestracji i wysyłania treści na serwer).
               </p>
             </div>

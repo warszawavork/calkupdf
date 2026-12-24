@@ -780,7 +780,7 @@ export function InvoiceGenerator({
       const res = saveMirroredJson(STORAGE_KEY_INVOICE_DRAFT, raw);
       if (!res.localOk && res.quotaExceeded) {
         setSaveStatus("error");
-        showUiError("Mało miejsca w pamięci przeglądarki — szkic zachowany w IndexedDB. Wyczyść stare szkice w Moim Biurku → Dostosuj.");
+        showUiError("Mało miejsca w pamięci przeglądarki - szkic zachowany w IndexedDB. Wyczyść stare szkice w Moim Biurku → Dostosuj.");
       } else if (res.localOk) {
         setSaveStatus("saved");
       } else {
@@ -877,7 +877,7 @@ export function InvoiceGenerator({
     if (!res.localOk && res.quotaExceeded) {
       setSaveStatus("error");
       showUiError(
-        "Pamięć localStorage jest pełna — dokument bezpiecznie zapisany w IndexedDB. Wyczyść stare szkice w Moim Biurku → Dostosuj."
+        "Pamięć localStorage jest pełna - dokument bezpiecznie zapisany w IndexedDB. Wyczyść stare szkice w Moim Biurku → Dostosuj."
       );
     }
   };
@@ -1479,8 +1479,8 @@ export function InvoiceGenerator({
                     </h3>
                     <p className="mt-1 text-xs text-slate-500 dark:text-[#9CA6B8]">
                       {savePrompt.kind === "invoice"
-                        ? "Podaj nazwę roboczą dokumentu (np. Klient Kowalski FV 12/2026) — pojawi się jako skrót w Moim Biurku."
-                        : "Podaj nazwę stylu — zapisze logo, paletę, znak wodny, pieczątkę, podpis i dane sprzedawcy."}
+                        ? "Podaj nazwę roboczą dokumentu (np. Klient Kowalski FV 12/2026) - pojawi się jako skrót w Moim Biurku."
+                        : "Podaj nazwę stylu - zapisze logo, paletę, znak wodny, pieczątkę, podpis i dane sprzedawcy."}
                     </p>
                     <input
                       type="text"
@@ -2283,7 +2283,7 @@ export function InvoiceGenerator({
                                         {c.name}
                                       </div>
                                       <div className="truncate text-[10px] text-slate-500 dark:text-[#9CA6B8] tabular-nums">
-                                        {[c.nip, c.address].filter(Boolean).join(" · ") || "—"}
+                                        {[c.nip, c.address].filter(Boolean).join(" · ") || "-"}
                                       </div>
                                     </button>
                                     <button
@@ -2561,7 +2561,7 @@ export function InvoiceGenerator({
                           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
                             <div className="sm:col-span-5">
                               <label className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-[#9CA6B8]">
-                                Pozycja #{idx + 1} — Nazwa towaru lub usługi
+                                Pozycja #{idx + 1} - Nazwa towaru lub usługi
                               </label>
                               <input
                                 type="text"
@@ -3025,7 +3025,7 @@ export function InvoiceGenerator({
                           (!data.euMode || data.euMode === "none") && (
                             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
                               <span className="font-semibold">
-                                Kwota brutto przekracza <strong>15 000 zł</strong> — jeśli pozycje
+                                Kwota brutto przekracza <strong>15 000 zł</strong> - jeśli pozycje
                                 należą do załącznika nr 15 ustawy o VAT, wymagana jest adnotacja{" "}
                                 <strong>MPP</strong>.
                               </span>
@@ -3830,7 +3830,7 @@ export function InvoiceGenerator({
                           Lokalny szkic XML FA(3) (niewysłany do KSeF)
                         </h3>
                         <p className="text-[11px] text-[#626C7A] mt-0.5">
-                          Wygenerowano wyłącznie w przeglądarce — dokument nie został przesłany ani przyjęty przez KSeF
+                          Wygenerowano wyłącznie w przeglądarce - dokument nie został przesłany ani przyjęty przez KSeF
                         </p>
                       </div>
                       <span
@@ -3848,10 +3848,10 @@ export function InvoiceGenerator({
 
                     <div className="mb-3 rounded-xl border border-amber-200 dark:border-[#E4AB52]/30 bg-amber-50/75 dark:bg-[#DFB36B]/10 px-3 py-2.5 text-[10.5px] leading-relaxed text-amber-950 dark:text-[#F5DCAB] space-y-1">
                       <p>
-                        <strong>Status prawny (2026/2027):</strong> Faktura PDF z CalcuPDF spełnia wszystkie wymogi art. 106e ustawy o VAT i Dyrektywy UE 2006/112/WE — jest pełnoprawnym dokumentem dla <strong>B2C, proform, rachunków, WZ</strong> oraz firm w okresie przejściowym KSeF (limit 10 000 zł/mies. do końca 2026 r.).
+                        <strong>Status prawny (2026/2027):</strong> Faktura PDF z CalcuPDF spełnia wszystkie wymogi art. 106e ustawy o VAT i Dyrektywy UE 2006/112/WE - jest pełnoprawnym dokumentem dla <strong>B2C, proform, rachunków, WZ</strong> oraz firm w okresie przejściowym KSeF (limit 10 000 zł/mies. do końca 2026 r.).
                       </p>
                       <p>
-                        <strong>Dla krajowych faktur B2B w KSeF 2.0:</strong> pobierz poniższy plik <strong>XML FA(3)</strong>, wyślij go w oficjalnej Aplikacji Podatnika MF, a nadany numer KSeF wklej w formularzu — PDF wygeneruje się z oficjalnym <strong>kodem QR (Kod I)</strong>.
+                        <strong>Dla krajowych faktur B2B w KSeF 2.0:</strong> pobierz poniższy plik <strong>XML FA(3)</strong>, wyślij go w oficjalnej Aplikacji Podatnika MF, a nadany numer KSeF wklej w formularzu - PDF wygeneruje się z oficjalnym <strong>kodem QR (Kod I)</strong>.
                       </p>
                     </div>
 
@@ -3894,7 +3894,7 @@ export function InvoiceGenerator({
                         {ksefValidation.errors.map((err, idx) => (
                           <li key={`verr-${idx}`} className="flex items-start gap-1.5 text-red-700 dark:text-red-300 font-semibold">
                             <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                            <span>{err.messagePl} — {err.tipPl}</span>
+                            <span>{err.messagePl} - {err.tipPl}</span>
                           </li>
                         ))}
                         {ksefValidation.warnings.map((w, idx) => (

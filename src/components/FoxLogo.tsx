@@ -5,7 +5,7 @@ interface FoxLogoProps {
 }
 
 /**
- * CalcuPDF Iconic Clickable 3D Fox Logo — used in every page header.
+ * CalcuPDF Iconic Clickable 3D Fox Logo - used in every page header.
  */
 export function FoxLogo({ className = "h-11 w-11" }: FoxLogoProps) {
   return (
@@ -18,7 +18,7 @@ export function FoxLogo({ className = "h-11 w-11" }: FoxLogoProps) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/fox-logo-clickable.webp"
-          alt="CalcuPDF — maskotka Lisek 3D"
+          alt="CalcuPDF - maskotka Lisek 3D"
           width={64}
           height={64}
           decoding="async"

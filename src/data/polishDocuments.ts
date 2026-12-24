@@ -122,7 +122,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     hubTag: "Nieruchomości · HIT",
     hubDesc:
       "Kompletna umowa najmu mieszkania lub pokoju: czynsz, media, kaucja zwrotna, okres wypowiedzenia i kwota słownie.",
-    seoTitle: "Generator Umowy Najmu Mieszkania PDF i JPG — Wzór 2026 — CalcuPDF",
+    seoTitle: "Generator Umowy Najmu Mieszkania PDF i JPG - Wzór 2026 - CalcuPDF",
     seoDescription:
       "Generator umowy najmu mieszkania lub lokalu w formacie A4 PDF i JPG. Gotowe paragrafy KC, kaucja, opłaty za media oraz wariant z pustymi liniami na najemcę.",
     category: "nieruchomosci",
@@ -142,7 +142,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
         label: "Na 12 miesięcy (standard)",
         values: {
           contractType: "na czas określony (12 miesięcy)",
-          rentPeriodEnd: "po upływie 12 miesięcy (wcześniejsze wypowiedzenie możliwe tylko w wypadkach wskazanych w umowie — art. 673 § 3 KC)",
+          rentPeriodEnd: "po upływie 12 miesięcy (wcześniejsze wypowiedzenie możliwe tylko w wypadkach wskazanych w umowie - art. 673 § 3 KC)",
         },
       },
       {
@@ -182,14 +182,14 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     hubTag: "Nieruchomości · 2026",
     hubDesc:
       "Umowa najmu okazjonalnego lokalu mieszkalnego wraz ze wskazaniem lokalu zastępczego i oświadczeniem jego właściciela (wymaga aktu notarialnego).",
-    seoTitle: "Najem Okazjonalny — Umowa i Załączniki PDF A4 (art. 19a) — CalcuPDF",
+    seoTitle: "Najem Okazjonalny - Umowa i Załączniki PDF A4 (art. 19a) - CalcuPDF",
     seoDescription:
       "Generator umowy najmu okazjonalnego lokalu mieszkalnego wg art. 19a u.o.p.l. wraz ze wskazaniem lokalu zastępczego i oświadczeniem właściciela do druku A4.",
     category: "nieruchomosci",
     layout: "contract",
     docHeaderTitle: "UMOWA NAJMU OKAZJONALNEGO LOKALU MIESZKALNEGO",
     legalBasis:
-      "Sporządzona na podstawie art. 19a–19e ustawy z dnia 21 czerwca 2001 r. o ochronie praw lokatorów.",
+      "Sporządzona na podstawie art. 19a-19e ustawy z dnia 21 czerwca 2001 r. o ochronie praw lokatorów.",
     partyATitle: "WYNAJMUJĄCY (Właściciel)",
     partyBTitle: "NAJEMCA (Lokator)",
     signatureALabel: "Czytelny podpis Wynajmującego",
@@ -225,7 +225,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     hubTag: "Najem / Zakup",
     hubDesc:
       "Obowiązkowy załącznik przy przekazaniu lub zwrocie mieszkania: liczniki prądu, wody, gazu, klucze oraz stan wyposażenia.",
-    seoTitle: "Protokół Zdawczo-Odbiorczy Mieszkania A4 PDF — Liczniki i Klucze — CalcuPDF",
+    seoTitle: "Protokół Zdawczo-Odbiorczy Mieszkania A4 PDF - Liczniki i Klucze - CalcuPDF",
     seoDescription:
       "Generator protokołu zdawczo-odbiorczego mieszkania ze stanem liczników (prąd, woda, gaz, CO), listą kluczy i uwagami do stanu lokalu.",
     category: "nieruchomosci",
@@ -240,7 +240,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     groupLabels: { amounts: "Stany liczników" },
     groupShortLabels: { amounts: "Liczniki" },
     legalTip:
-      "Wskazówka (art. 6c u.o.p.l.): Przed wydaniem lokalu najemcy strony mają ustawowy obowiązek sporządzić protokół określający stan techniczny i stopień zużycia instalacji oraz urządzeń — stanowi on podstawę rozliczenia przy zwrocie lokalu. Zrób również zdjęcia telefonem wszystkich liczników w dniu przekazania.",
+      "Wskazówka (art. 6c u.o.p.l.): Przed wydaniem lokalu najemcy strony mają ustawowy obowiązek sporządzić protokół określający stan techniczny i stopień zużycia instalacji oraz urządzeń - stanowi on podstawę rozliczenia przy zwrocie lokalu. Zrób również zdjęcia telefonem wszystkich liczników w dniu przekazania.",
     presets: [
       {
         id: "wydanie-najem",
@@ -278,7 +278,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     hubTag: "Kadry i Umowy · HIT",
     hubDesc:
       "Gotowe pismo wypowiadające umowę o pracę (KP art. 30), zlecenie, najem mieszkania lub umowę usługową / abonament z okresem wypowiedzenia.",
-    seoTitle: "Wypowiedzenie Umowy o Pracę, Zlecenia i Najmu PDF — Wzór 2026 — CalcuPDF",
+    seoTitle: "Wypowiedzenie Umowy o Pracę, Zlecenia i Najmu PDF - Wzór 2026 - CalcuPDF",
     seoDescription:
       "Szybki generator wypowiedzenia umowy o pracę za porozumieniem stron lub z zachowaniem okresu wypowiedzenia, umowy zlecenia, najmu oraz B2B do druku A4.",
     category: "praca-kadry",
@@ -291,7 +291,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     signatureALabel: "Czytelny podpis Składającego",
     signatureBLabel: "Potwierdzenie odbioru (data i podpis)",
     legalTip:
-      "Wskazówka: Zasada, że okres wypowiedzenia w miesiącach kończy się w ostatnim dniu miesiąca, a w tygodniach — w sobotę (art. 30 § 2¹ KP), dotyczy wyłącznie umowy o pracę. W umowach cywilnoprawnych (najem, zlecenie, B2B) terminy liczy się wg art. 112 KC lub treści umowy. Gdy umowę o pracę wypowiada pracodawca, musi wskazać przyczynę oraz pouczenie o 21-dniowym terminie odwołania do sądu pracy (art. 30 § 4–5 KP).",
+      "Wskazówka: Zasada, że okres wypowiedzenia w miesiącach kończy się w ostatnim dniu miesiąca, a w tygodniach - w sobotę (art. 30 § 2¹ KP), dotyczy wyłącznie umowy o pracę. W umowach cywilnoprawnych (najem, zlecenie, B2B) terminy liczy się wg art. 112 KC lub treści umowy. Gdy umowę o pracę wypowiada pracodawca, musi wskazać przyczynę oraz pouczenie o 21-dniowym terminie odwołania do sądu pracy (art. 30 § 4-5 KP).",
     presets: [
       {
         id: "uop-wypowiedzenie",
@@ -345,9 +345,9 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     hubTag: "Praca i B2C / B2B",
     hubDesc:
       "Najpopularniejsza umowa elastycznej współpracy w Polsce: do wyboru Umowa Zlecenie (art. 734 KC) lub Umowa o Dzieło (art. 627 KC) z wynagrodzeniem słownie.",
-    seoTitle: "Generator Umowy Zlecenia i Umowy o Dzieło A4 PDF 2026 — CalcuPDF",
+    seoTitle: "Generator Umowy Zlecenia i Umowy o Dzieło A4 PDF 2026 - CalcuPDF",
     seoDescription:
-      "Wygeneruj czystą umowę zlecenie lub umowę o dzieło zgodną z polskim Kodeksem Cywilnym — z zakresem prac, terminem, stawką brutto/netto słownie i eksportem PDF.",
+      "Wygeneruj czystą umowę zlecenie lub umowę o dzieło zgodną z polskim Kodeksem Cywilnym - z zakresem prac, terminem, stawką brutto/netto słownie i eksportem PDF.",
     category: "praca-kadry",
     layout: "contract",
     docHeaderTitle: "UMOWA ZLECENIE / O DZIEŁO",
@@ -358,7 +358,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     signatureALabel: "Podpis Zlecającego / Zamawiającego",
     signatureBLabel: "Podpis Zleceniobiorcy / Wykonawcy",
     legalTip:
-      "Wskazówka: Dla Umowy Zlecenia (art. 8a–8b ustawy o minimalnym wynagrodzeniu) obowiązuje minimalna stawka godzinowa (2026: 31,40 zł brutto/h) i potwierdzanie liczby godzin. Nową Umowę o Dzieło zgłoś w ZUS na formularzu RUD w ciągu 7 dni (jeśli nie zawierasz jej z własnym pracodawcą). Przeniesienie majątkowych praw autorskich wymaga formy pisemnej pod rygorem nieważności i wskazania pól eksploatacji (art. 41 i 53 pr. aut.).",
+      "Wskazówka: Dla Umowy Zlecenia (art. 8a-8b ustawy o minimalnym wynagrodzeniu) obowiązuje minimalna stawka godzinowa (2026: 31,40 zł brutto/h) i potwierdzanie liczby godzin. Nową Umowę o Dzieło zgłoś w ZUS na formularzu RUD w ciągu 7 dni (jeśli nie zawierasz jej z własnym pracodawcą). Przeniesienie majątkowych praw autorskich wymaga formy pisemnej pod rygorem nieważności i wskazania pól eksploatacji (art. 41 i 53 pr. aut.).",
     presets: [
       {
         id: "zlecenie",
@@ -366,7 +366,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
         values: {
           contractMode: "Umowa Zlecenie",
           scopeOfWork: "Świadczenie usług wsparcia administracyjnego, przygotowywanie raportów tygodniowych oraz koordynacja korespondencji biurowej zgodnie z wytycznymi Zlecającego.",
-          ipClause: "Bez przeniesienia majątkowych praw autorskich — wykonywanie czynności starannego działania. Strony potwierdzają liczbę godzin wykonania zlecenia przed wypłatą wynagrodzenia (min. stawka godzinowa 2026: 31,40 zł brutto/h).",
+          ipClause: "Bez przeniesienia majątkowych praw autorskich - wykonywanie czynności starannego działania. Strony potwierdzają liczbę godzin wykonania zlecenia przed wypłatą wynagrodzenia (min. stawka godzinowa 2026: 31,40 zł brutto/h).",
         },
       },
       {
@@ -375,7 +375,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
         values: {
           contractMode: "Umowa o Dzieło",
           scopeOfWork: "Wykonanie kompletnego projektu graficznego strony firmowej (5 widoków w formacie PDF/PNG) oraz przekazanie plików źródłowych Zamawiającemu.",
-          ipClause: "Z chwilą zapłaty wynagrodzenia Wykonawca przenosi na Zamawiającego (w formie pisemnej — art. 53 pr. aut.) majątkowe prawa autorskie do Dzieła na polach eksploatacji: utrwalanie, zwielokrotnianie, rozpowszechnianie w sieci Internet oraz publiczne udostępnianie.",
+          ipClause: "Z chwilą zapłaty wynagrodzenia Wykonawca przenosi na Zamawiającego (w formie pisemnej - art. 53 pr. aut.) majątkowe prawa autorskie do Dzieła na polach eksploatacji: utrwalanie, zwielokrotnianie, rozpowszechnianie w sieci Internet oraz publiczne udostępnianie.",
         },
       },
     ],
@@ -391,7 +391,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
       { key: "workPeriod", label: "Okres realizacji / termin oddania", group: "details", type: "text", defaultValue: "od 02.01.2027 r. do 31.03.2027 r." },
       { key: "feePln", label: "Wynagrodzenie brutto (zł)", group: "amounts", type: "number", defaultValue: "4500", halfWidth: true },
       { key: "paymentTerm", label: "Termin i forma płatności", group: "amounts", type: "text", defaultValue: "przelewem w terminie 7 dni po przedłożeniu rachunku", halfWidth: true },
-      { key: "ipClause", label: "Kwestia praw autorskich / charakter prac", group: "details", type: "text", defaultValue: "Bez przeniesienia majątkowych praw autorskich — wykonywanie czynności starannego działania." },
+      { key: "ipClause", label: "Kwestia praw autorskich / charakter prac", group: "details", type: "text", defaultValue: "Bez przeniesienia majątkowych praw autorskich - wykonywanie czynności starannego działania." },
     ],
   },
 
@@ -402,14 +402,14 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     hubTag: "Urzędy i Sprawy",
     hubDesc:
       "Uniwersalne upoważnienie do załatwienia sprawy w Wydziale Komunikacji, Urzędzie Skarbowym, ZUS, na Poczcie lub w banku.",
-    seoTitle: "Generator Pełnomocnictwa i Upoważnienia A4 PDF — Urzędy i Poczta — CalcuPDF",
+    seoTitle: "Generator Pełnomocnictwa i Upoważnienia A4 PDF - Urzędy i Poczta - CalcuPDF",
     seoDescription:
       "Stwórz czytelne pełnomocnictwo ogólne lub szczególne (Wydział Komunikacji, US, ZUS, Poczta, odbiór dokumentów). Gotowy wydruk A4 z numerem dowodu i PESEL.",
     category: "urzedy-prawo",
     layout: "letter",
     docHeaderTitle: "PEŁNOMOCNICTWO / UPOWAŻNIENIE",
     legalBasis:
-      "Udzielone na podstawie art. 98 i nast. Kodeksu Cywilnego oraz art. 32–33 Kodeksu Postępowania Administracyjnego.",
+      "Udzielone na podstawie art. 98 i nast. Kodeksu Cywilnego oraz art. 32-33 Kodeksu Postępowania Administracyjnego.",
     partyATitle: "MOCODAWCA (Udzielający upoważnienia)",
     partyBTitle: "PEŁNOMOCNIK (Osoba upoważniona)",
     signatureALabel: "Czytelny podpis Mocodawcy",
@@ -422,7 +422,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
         label: "Rejestracja samochodu (WK)",
         values: {
           scope: "reprezentowania mnie przed właściwym Wydziałem Komunikacji w sprawie rejestracji / przerejestrowania pojazdu marki Toyota Corolla (VIN SB1K93BE00E123456), odbioru dowodu rejestracyjnego, tablic rejestracyjnych oraz składania wszelkich podpisów i wniosków w tym zakresie.",
-          relationship: "małżonek / osoba bliska (zwolnienie z opłaty skarbowej — stopień I)",
+          relationship: "małżonek / osoba bliska (zwolnienie z opłaty skarbowej - stopień I)",
         },
       },
       {
@@ -455,8 +455,8 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     shortTitle: "Wezwanie do zapłaty",
     hubTag: "Windykacja B2B",
     hubDesc:
-      "Skuteczne pismo dla firm i osób prywatnych po przekroczeniu terminu płatności faktury lub umowy — z kwotą główną, terminem 7 dni i rachunkiem.",
-    seoTitle: "Przedsądowe Wezwanie do Zapłaty PDF — Generator B2B 2026 — CalcuPDF",
+      "Skuteczne pismo dla firm i osób prywatnych po przekroczeniu terminu płatności faktury lub umowy - z kwotą główną, terminem 7 dni i rachunkiem.",
+    seoTitle: "Przedsądowe Wezwanie do Zapłaty PDF - Generator B2B 2026 - CalcuPDF",
     seoDescription:
       "Generator przedsądowego wezwania do zapłaty przeterminowanej faktury lub należności z umowy. Kwota słownie, termin 7 dni i ostrzeżenie o KRD/sądzie.",
     category: "finanse-b2b",
@@ -490,8 +490,8 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     shortTitle: "Pokwitowanie KW",
     hubTag: "Bezpieczna gotówka",
     hubDesc:
-      "Niezbędne przy wręczaniu gotówki za auto, remont, mieszkanie lub rezerwację — z wyraźnym rozróżnieniem ZADATEK (art. 394 KC) lub ZALICZKA.",
-    seoTitle: "Pokwitowanie Odbioru Zadatku, Zaliczki i Gotówki A4 PDF — CalcuPDF",
+      "Niezbędne przy wręczaniu gotówki za auto, remont, mieszkanie lub rezerwację - z wyraźnym rozróżnieniem ZADATEK (art. 394 KC) lub ZALICZKA.",
+    seoTitle: "Pokwitowanie Odbioru Zadatku, Zaliczki i Gotówki A4 PDF - CalcuPDF",
     seoDescription:
       "Wygeneruj prawnie czytelne pokwitowanie odbioru gotówki, zadatku (art. 394 KC) lub zaliczki. Kwota słownie, cel wpłaty oraz podpisy obu stron w PDF.",
     category: "finanse-b2b",
@@ -504,7 +504,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     signatureALabel: "Czytelny podpis Przyjmującego gotówkę",
     signatureBLabel: "Czytelny podpis Wpłacającego",
     legalTip:
-      "Wskazówka: Zadatek (art. 394 KC) przepada albo podlega zwrotowi w podwójnej wysokości, gdy niewykonanie umowy jest zawinione przez jedną ze stron. Jeśli umowę rozwiązano za zgodą obu stron lub z przyczyn niezawinionych (art. 394 § 3 KC), zadatek zwraca się w nominalnej wysokości — podobnie jak zaliczkę. Uwaga B2B: w transakcjach między przedsiębiorcami obowiązuje limit płatności gotówkowych 15 000 zł brutto (art. 19 ustawy Prawo przedsiębiorców).",
+      "Wskazówka: Zadatek (art. 394 KC) przepada albo podlega zwrotowi w podwójnej wysokości, gdy niewykonanie umowy jest zawinione przez jedną ze stron. Jeśli umowę rozwiązano za zgodą obu stron lub z przyczyn niezawinionych (art. 394 § 3 KC), zadatek zwraca się w nominalnej wysokości - podobnie jak zaliczkę. Uwaga B2B: w transakcjach między przedsiębiorcami obowiązuje limit płatności gotówkowych 15 000 zł brutto (art. 19 ustawy Prawo przedsiębiorców).",
     presets: [
       {
         id: "zadatek",
@@ -538,7 +538,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     hubTag: "Prawa Konsumenta",
     hubDesc:
       "Zgłoszenie wady produktu lub usługi z żądaniem naprawy, wymiany, obniżenia ceny lub zwrotu pieniędzy na podstawie Ustawy o prawach konsumenta.",
-    seoTitle: "Generator Reklamacji Towaru A4 PDF — Niezgodność z Umową 2026 — CalcuPDF",
+    seoTitle: "Generator Reklamacji Towaru A4 PDF - Niezgodność z Umową 2026 - CalcuPDF",
     seoDescription:
       "Gotowy wzór reklamacji wadliwego towaru ze sklepu lub internetu na podstawie Ustawy o prawach konsumenta (14 dni na odpowiedź sprzedawcy) w formacie PDF.",
     category: "urzedy-prawo",
@@ -551,7 +551,7 @@ export const POLISH_DOC_TEMPLATES: PolishDocTemplate[] = [
     signatureALabel: "Czytelny podpis Kupującego",
     signatureBLabel: "Data przyjęcia i podpis Sprzedawcy",
     legalTip:
-      "Wskazówka: Konsument (oraz przedsiębiorca JDG przy zakupie niezawodowym — art. 7aa) w pierwszej kolejności żąda naprawy albo wymiany towaru (art. 43d ustawy o prawach konsumenta). Obniżenie ceny lub odstąpienie od umowy przysługuje w sytuacjach z art. 43e (np. odmowa, bezskuteczna naprawa lub istotna niezgodność). Odpowiedzialność sprzedawcy trwa 2 lata (art. 43c), a brak odpowiedzi w 14 dni kalendarzowych oznacza uznanie reklamacji (art. 7a ust. 1). W typowych relacjach B2B stosuje się rękojmię z art. 556 KC.",
+      "Wskazówka: Konsument (oraz przedsiębiorca JDG przy zakupie niezawodowym - art. 7aa) w pierwszej kolejności żąda naprawy albo wymiany towaru (art. 43d ustawy o prawach konsumenta). Obniżenie ceny lub odstąpienie od umowy przysługuje w sytuacjach z art. 43e (np. odmowa, bezskuteczna naprawa lub istotna niezgodność). Odpowiedzialność sprzedawcy trwa 2 lata (art. 43c), a brak odpowiedzi w 14 dni kalendarzowych oznacza uznanie reklamacji (art. 7a ust. 1). W typowych relacjach B2B stosuje się rękojmię z art. 556 KC.",
     fields: [
       { key: "city", label: "Miejscowość", group: "meta", type: "text", defaultValue: "Katowice", halfWidth: true },
       { key: "date", label: "Data zgłoszenia", group: "meta", type: "date", defaultValue: "2026-12-20", halfWidth: true },
@@ -629,7 +629,7 @@ export function buildPolishDocument(
             heading: "§ 1. Przedmiot najmu",
             paragraphs: [
               `Wynajmujący oddaje Najemcy do używania w celach mieszkalnych lokal położony pod adresem: ${valOrDots(values, "propertyAddress", false)}, o łącznej powierzchni i opisie: ${valOrDots(values, "propertyDesc", false)}.`,
-              "Stan techniczny lokalu, wyposażenie oraz wskazania liczników w dniu przekazania potwierdza odrębny Protokół Zdawczo-Odbiorczy. Wynajmujący przekazuje Najemcy kopię świadectwa charakterystyki energetycznej lokalu (art. 11 ustawy o charakterystyce energetycznej budynków — jeśli dotyczy).",
+              "Stan techniczny lokalu, wyposażenie oraz wskazania liczników w dniu przekazania potwierdza odrębny Protokół Zdawczo-Odbiorczy. Wynajmujący przekazuje Najemcy kopię świadectwa charakterystyki energetycznej lokalu (art. 11 ustawy o charakterystyce energetycznej budynków - jeśli dotyczy).",
             ],
           },
           {
@@ -689,14 +689,14 @@ export function buildPolishDocument(
             heading: "§ 1. Przedmiot i czas trwania najmu okazjonalnego",
             paragraphs: [
               `Wynajmujący oddaje Najemcy do używania w celach mieszkalnych lokal położony pod adresem: ${valOrDots(values, "propertyAddress", false)} (${valOrDots(values, "propertyDesc", false)}).`,
-              `Umowa zostaje zawarta na czas oznaczony: ${valOrDots(values, "durationYears", false)} (zgodnie z art. 19a ust. 1 u.o.p.l. — maksymalnie 10 lat).`,
+              `Umowa zostaje zawarta na czas oznaczony: ${valOrDots(values, "durationYears", false)} (zgodnie z art. 19a ust. 1 u.o.p.l. - maksymalnie 10 lat).`,
             ],
           },
           {
             heading: "§ 2. Czynsz, opłaty i kaucja (maks. 6-krotność czynszu)",
             paragraphs: [
               `Miesięczny czynsz najmu wynosi ${formatPln(values.rentPln)} (słownie: ${amountToPolishWords(rent, "zł")}), plus opłaty administracyjne i media ok. ${formatPln(values.adminFeePln)} miesięcznie, płatne ${valOrDots(values, "payDay", false)} na rachunek: ${valOrDots(values, "bankAccount", false)}.`,
-              `Najemca wpłaca kaucję zabezpieczającą w kwocie ${formatPln(values.depositPln)} (słownie: ${amountToPolishWords(deposit, "zł")}), zwrotną w terminie do 30 dni po opróżnieniu lokalu (art. 19a ust. 4–5 u.o.p.l.).`,
+              `Najemca wpłaca kaucję zabezpieczającą w kwocie ${formatPln(values.depositPln)} (słownie: ${amountToPolishWords(deposit, "zł")}), zwrotną w terminie do 30 dni po opróżnieniu lokalu (art. 19a ust. 4-5 u.o.p.l.).`,
             ],
           },
           {
@@ -710,7 +710,7 @@ export function buildPolishDocument(
           {
             heading: "§ 4. Zgłoszenie do urzędu skarbowego i załącznik zdawczo-odbiorczy",
             paragraphs: [
-              "Wynajmujący zobowiązuje się zgłosić zawarcie niniejszej umowy naczelnikowi urzędu skarbowego właściwemu ze względu na miejsce zamieszkania w terminie 14 dni od dnia rozpoczęcia najmu (art. 19b u.o.p.l.). Stan lokalu oraz stany liczników określa załączony Protokół Zdawczo-Odbiorczy, a Wynajmujący przekazuje Najemcy kopię świadectwa charakterystyki energetycznej lokalu (art. 11 ustawy o charakterystyce energetycznej budynków — jeśli dotyczy).",
+              "Wynajmujący zobowiązuje się zgłosić zawarcie niniejszej umowy naczelnikowi urzędu skarbowego właściwemu ze względu na miejsce zamieszkania w terminie 14 dni od dnia rozpoczęcia najmu (art. 19b u.o.p.l.). Stan lokalu oraz stany liczników określa załączony Protokół Zdawczo-Odbiorczy, a Wynajmujący przekazuje Najemcy kopię świadectwa charakterystyki energetycznej lokalu (art. 11 ustawy o charakterystyce energetycznej budynków - jeśli dotyczy).",
             ],
           },
         ],
@@ -911,7 +911,7 @@ export function buildPolishDocument(
           {
             heading: "Skutki braku wpłaty w terminie",
             paragraphs: [
-              "W przypadku braku uregulowania całości zadłużenia we wskazanym terminie sprawa zostanie skierowana na drogę postępowania sądowego bez dalszych wezwań, co narazi Dłużnika na dodatkowe koszty sądowe, odsetki ustawowe za opóźnienie oraz koszty egzekucji komorniczej, a informacja o zadłużeniu — po spełnieniu ustawowych przesłanek — może zostać przekazana do Biura Informacji Gospodarczej (BIG/KRD).",
+              "W przypadku braku uregulowania całości zadłużenia we wskazanym terminie sprawa zostanie skierowana na drogę postępowania sądowego bez dalszych wezwań, co narazi Dłużnika na dodatkowe koszty sądowe, odsetki ustawowe za opóźnienie oraz koszty egzekucji komorniczej, a informacja o zadłużeniu - po spełnieniu ustawowych przesłanek - może zostać przekazana do Biura Informacji Gospodarczej (BIG/KRD).",
             ],
           },
         ],

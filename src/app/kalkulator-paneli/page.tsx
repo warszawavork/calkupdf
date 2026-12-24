@@ -7,7 +7,7 @@ import { LegalDisclaimerBanner } from "@/components/LegalDisclaimerBanner";
 import { FlooringCalcClient } from "./FlooringCalcClient";
 
 export const metadata: Metadata = {
-  title: "Kalkulator Paneli Podłogowych PDF/JPG — Paczki, podkład i listwy | CalcuPDF",
+  title: "Kalkulator Paneli Podłogowych PDF/JPG - Paczki, podkład i listwy | CalcuPDF",
   description:
     "Policz dokładnie ile paczek paneli podłogowych z zapasem %, podkładu i listew przypodłogowych potrzebujesz. Eksportuj listę zakupów A4 do PDF i JPG.",
   alternates: { canonical: "/kalkulator-paneli" },
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function KalkulatorPaneliPage() {
   return (
-    <div className="min-h-screen bg-luxury-mesh text-slate-900 dark:text-[#F4F5F7] flex flex-col">
+    <div className="min-h-screen bg-luxury-mesh text-[#20252B] flex flex-col">
       <SiteNavbar />
 
       <main className="flex-1">

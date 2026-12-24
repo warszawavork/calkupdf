@@ -146,7 +146,7 @@ function formatBytes(bytes: number): string {
 }
 
 function formatDateTime(iso: string): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   return iso.slice(0, 16).replace("T", " ");
 }
 
@@ -284,8 +284,8 @@ export function AdminDashboardClient() {
       setSyncMode("error");
       setErrorMsg(
         err instanceof Error
-          ? `${err.message} — upewnij się, że wkleiłeś aktualne reguły z zakładki „System i Reguły” w Firebase Firestore → Rules.`
-          : "Brak uprawnień Firestore — zaktualizuj reguły w Firebase Console."
+          ? `${err.message} - upewnij się, że wkleiłeś aktualne reguły z zakładki „System i Reguły” w Firebase Firestore → Rules.`
+          : "Brak uprawnień Firestore - zaktualizuj reguły w Firebase Console."
       );
     }
 
@@ -357,7 +357,7 @@ export function AdminDashboardClient() {
           if (!active) return;
           setSyncMode("error");
           setErrorMsg(
-            `${err.message} — upewnij się, że wkleiłeś aktualne reguły z zakładki „System i Reguły” w Firebase Firestore → Rules.`
+            `${err.message} - upewnij się, że wkleiłeś aktualne reguły z zakładki „System i Reguły” w Firebase Firestore → Rules.`
           );
         },
       })
@@ -485,7 +485,7 @@ export function AdminDashboardClient() {
     setFormClientCompany(cleanName);
     setFormScope("all");
     setFormEmails(comp.contactEmail || "");
-    setFormNotes(comp.companyNip && comp.companyNip !== "—" ? `NIP: ${comp.companyNip}` : "");
+    setFormNotes(comp.companyNip && comp.companyNip !== "-" ? `NIP: ${comp.companyNip}` : "");
     setFormActive(true);
     setSelectedCompany(null);
     setActiveTab("configurators");
@@ -509,7 +509,7 @@ export function AdminDashboardClient() {
       });
       showNotice(
         next.configuratorsLocked
-          ? "Zamknięto sekcję /konfiguratory — wymagane logowanie Google i uprawnienie."
+          ? "Zamknięto sekcję /konfiguratory - wymagane logowanie Google i uprawnienie."
           : "Otwarto sekcję /konfiguratory dla wszystkich użytkowników."
       );
     } catch (err) {
@@ -1630,7 +1630,7 @@ export function AdminDashboardClient() {
                 >
                   <div className="font-extrabold">
                     {isTargetAdmin
-                      ? `👑 Konto Administratora (${target}) — widzi wszystkie konfiguratory (${configs.length}).`
+                      ? `👑 Konto Administratora (${target}) - widzi wszystkie konfiguratory (${configs.length}).`
                       : activeMatches.length > 0
                         ? `✓ ${target} zobaczy ${activeMatches.length} aktywny(ch) konfigurator(ów):`
                         : `🔒 ${target} nie ma obecnie dostępu do żadnego aktywnego konfiguratora.`}
@@ -1675,8 +1675,8 @@ export function AdminDashboardClient() {
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
                   <div className="font-extrabold text-slate-950">1. Utwórz w Tally.so</div>
                   <p className="text-slate-600">
-                    Nazwij formularz wg schematu <code className="font-mono">Firma — Temat</code> (np.
-                    <em> Norvil — Wycena Domu</em>). Użyj logiki warunkowej i pól wyliczeniowych.
+                    Nazwij formularz wg schematu <code className="font-mono">Firma - Temat</code> (np.
+                    <em> Norvil - Wycena Domu</em>). Użyj logiki warunkowej i pól wyliczeniowych.
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
@@ -1698,7 +1698,7 @@ export function AdminDashboardClient() {
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
                   <div className="font-extrabold text-slate-950">4. Zbieraj dane w 1 miejscu</div>
                   <p className="text-slate-600">
-                    W Tally → <strong>Integrations</strong> podepnij Google Sheets lub e-mail — każde
+                    W Tally → <strong>Integrations</strong> podepnij Google Sheets lub e-mail - każde
                     zgłoszenie klienta od razu zapisze się z jego adresem Google.
                   </p>
                 </div>
@@ -2174,7 +2174,7 @@ export function AdminDashboardClient() {
             </div>
             {auditLogs.length === 0 ? (
               <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">
-                Brak zapisanych zdarzeń — każda zmiana blokady, konfiguratora lub usunięcie RODO
+                Brak zapisanych zdarzeń - każda zmiana blokady, konfiguratora lub usunięcie RODO
                 pojawi się tutaj automatycznie.
               </p>
             ) : (
@@ -2306,19 +2306,19 @@ export function AdminDashboardClient() {
               <div className="rounded-xl bg-slate-50 p-3">
                 <dt className="text-[10.5px] font-bold uppercase text-slate-500">E-mail</dt>
                 <dd className="mt-0.5 truncate font-semibold text-slate-900">
-                  {selectedCompany.contactEmail || "—"}
+                  {selectedCompany.contactEmail || "-"}
                 </dd>
               </div>
               <div className="rounded-xl bg-slate-50 p-3">
                 <dt className="text-[10.5px] font-bold uppercase text-slate-500">Telefon</dt>
                 <dd className="mt-0.5 font-semibold text-slate-900">
-                  {selectedCompany.contactPhone || "—"}
+                  {selectedCompany.contactPhone || "-"}
                 </dd>
               </div>
               <div className="col-span-2 rounded-xl bg-slate-50 p-3">
                 <dt className="text-[10.5px] font-bold uppercase text-slate-500">Adres siedziby</dt>
                 <dd className="mt-0.5 font-semibold text-slate-900">
-                  {selectedCompany.contactAddress || "—"}
+                  {selectedCompany.contactAddress || "-"}
                 </dd>
               </div>
             </dl>
