@@ -270,8 +270,12 @@ export function parseAdminAllowlist(
     return out;
   };
 
-  const ownerEmails = parseEmailSet(env.OWNER_ADMIN_EMAILS);
-  const ownerUids = parseUidSet(env.OWNER_ADMIN_UIDS);
+  const ownerEmails = parseEmailSet(
+    [env.OWNER_ADMIN_EMAIL, env.OWNER_ADMIN_EMAILS].filter(Boolean).join(",")
+  );
+  const ownerUids = parseUidSet(
+    [env.OWNER_ADMIN_UID, env.OWNER_ADMIN_UIDS].filter(Boolean).join(",")
+  );
   const emails = parseEmailSet(env.ADMIN_EMAILS);
   const uids = parseUidSet(env.ADMIN_UIDS);
 
