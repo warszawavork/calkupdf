@@ -2,13 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowRight, BookOpen, Calendar, Clock } from "lucide-react";
 import {
   BLOG_ARTICLES,
   getBlogArticleCover,
   getCategoryMeta,
 } from "@/data/blogArticles";
+import { BlogCoverImage } from "@/components/BlogCoverImage";
 import { Lang } from "@/lib/i18n";
 
 interface HomeBlogPreviewSectionProps {
@@ -27,7 +27,7 @@ function formatDate(iso: string, lang: Lang): string {
 
 /**
  * Editorial Blog & Guides showcase on the homepage.
- * Displays bespoke 16:9 cover photography and original practical guides right on /.
+ * Displays bespoke 16:9 WebP cover photography and original practical guides right on /.
  */
 export function HomeBlogPreviewSection({ lang }: HomeBlogPreviewSectionProps) {
   const pl = lang === "pl";
@@ -86,12 +86,11 @@ export function HomeBlogPreviewSection({ lang }: HomeBlogPreviewSectionProps) {
               className="group relative overflow-hidden flex flex-col rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/55 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E98636] hover:bg-white hover:shadow-[0_16px_32px_-22px_rgba(32,37,43,0.18)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
             >
               <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#20252B]">
-                <Image
+                <BlogCoverImage
                   src={cover.src}
                   alt={pl ? cover.altPl : cover.altEn}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 33vw"
-                  className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:group-hover:scale-100 motion-reduce:transition-none"
+                  fallbackLabel={pl ? meta.labelPl : meta.labelEn}
+                  className="transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:group-hover:scale-100 motion-reduce:transition-none"
                 />
                 <div
                   aria-hidden="true"

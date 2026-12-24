@@ -7,6 +7,7 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeft,
+  Bot,
   Building2,
   Check,
   Copy,
@@ -27,6 +28,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Server,
   ShieldAlert,
   ShieldCheck,
   Sliders,
@@ -71,11 +73,24 @@ import {
   subscribeAdminCloudSync,
 } from "@/lib/adminConfig";
 import { AdminAiKeysTab } from "./AdminAiKeysTab";
+import { AdminAiProviderManager } from "./AdminAiProviderManager";
+import { AdminAiRuntimeTab } from "./AdminAiRuntimeTab";
+import { AdminAssistantAccessTab } from "./AdminAssistantAccessTab";
 import { AdminCloudStorageTab } from "./AdminCloudStorageTab";
 import { AdminTallySubmissionsTab } from "./AdminTallySubmissionsTab";
 import type { TallySubmissionRecord } from "@/lib/tallyWebhook";
 
-type AdminTab = "overview" | "configurators" | "submissions" | "companies" | "storage" | "ai_keys" | "system";
+type AdminTab =
+  | "overview"
+  | "configurators"
+  | "submissions"
+  | "companies"
+  | "storage"
+  | "assistant_access"
+  | "ai_providers"
+  | "ai_runtime"
+  | "ai_keys"
+  | "system";
 type ConfigFilter = "all" | "active" | "locked";
 
 interface HealthPayload {
@@ -797,7 +812,22 @@ export function AdminDashboardClient() {
       badge: storageSummary.totalDocs,
       icon: <HardDrive className="h-4 w-4" />,
     },
-    { id: "ai_keys", label: "Klucze AI", icon: <KeyRound className="h-4 w-4" /> },
+    {
+      id: "assistant_access",
+      label: "Asystenci AI - Dostęp",
+      icon: <Bot className="h-4 w-4" />,
+    },
+    {
+      id: "ai_providers",
+      label: "AI Provider Manager",
+      icon: <Server className="h-4 w-4" />,
+    },
+    {
+      id: "ai_runtime",
+      label: "AI Runtime & Chat",
+      icon: <Activity className="h-4 w-4" />,
+    },
+    { id: "ai_keys", label: "Klucze AI (Lisek)", icon: <KeyRound className="h-4 w-4" /> },
     { id: "system", label: "System i Reguły", icon: <FileCode2 className="h-4 w-4" /> },
   ];
 
@@ -2050,7 +2080,25 @@ export function AdminDashboardClient() {
         />
       )}
 
-      {/* ==================== TAB 5: AI KEYS & AGENTS ==================== */}
+      {/* ==================== TAB 5A: ASSISTANT STUDIO ACCESS MANAGER (PHASE 20) ==================== */}
+      {activeTab === "assistant_access" && (
+        <AdminAssistantAccessTab user={user} onNotice={showNotice} />
+      )}
+
+      {/* ==================== TAB 5B: AI PROVIDER MANAGER (PHASE 19) ==================== */}
+      {activeTab === "ai_providers" && (
+        <AdminAiProviderManager
+          adminUid={user.uid}
+          adminEmail={user.email ?? null}
+        />
+      )}
+
+      {/* ==================== TAB 5C: AI RUNTIME & CHAT CONTROL (PHASE 21) ==================== */}
+      {activeTab === "ai_runtime" && (
+        <AdminAiRuntimeTab user={user} onNotice={showNotice} />
+      )}
+
+      {/* ==================== TAB 5D: AI KEYS & AGENTS (LISEK & TELEGRAM) ==================== */}
       {activeTab === "ai_keys" && <AdminAiKeysTab />}
 
       {/* ==================== TAB 6: SYSTEM & RULES ==================== */}

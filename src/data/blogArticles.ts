@@ -1,3 +1,12 @@
+import {
+  BLOG_ARTICLE_ENRICHMENTS,
+  type BlogArticleEnrichment,
+  type BlogFaqItem,
+  type BlogWorkedExample,
+} from "./blogEnrichments";
+
+export type { BlogArticleEnrichment, BlogFaqItem, BlogWorkedExample };
+
 export type BlogCategory =
   | "prawo-i-faktury"
   | "transport-i-umowy"
@@ -71,6 +80,7 @@ export interface BlogArticle {
   readMinutes: number;
   author: string;
   featured?: boolean;
+  mostUseful?: boolean;
   relatedTool: {
     href: string;
     labelPl: string;
@@ -86,6 +96,11 @@ export interface BlogArticle {
   sections: BlogSection[];
   keyTakeaways: string[];
   keyTakeawaysEn?: string[];
+  workedExample?: BlogWorkedExample;
+  commonMistakes?: string[];
+  checklist?: string[];
+  whenToUseTool?: string;
+  faq?: BlogFaqItem[];
 }
 
 /**
@@ -94,7 +109,7 @@ export interface BlogArticle {
  * Every legal/tax reference clearly reminds readers that articles are educational
  * guides and do not constitute formal legal or tax advice.
  */
-export const BLOG_ARTICLES: BlogArticle[] = [
+const RAW_BLOG_ARTICLES: BlogArticle[] = [
   {
     slug: "ksef-fa3-faktura-vat-obowiazkowe-pola-2026",
     category: "prawo-i-faktury",
@@ -1516,6 +1531,22 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   },
 ];
 
+export const BLOG_ARTICLES: BlogArticle[] = RAW_BLOG_ARTICLES.map((article) => {
+  const enrichment = BLOG_ARTICLE_ENRICHMENTS[article.slug];
+  if (!enrichment) return article;
+  return {
+    ...article,
+    updatedAt: "2026-12-24",
+    readMinutes: Math.max(article.readMinutes, article.readMinutes + 1),
+    mostUseful: enrichment.mostUseful ?? article.mostUseful,
+    workedExample: enrichment.workedExample,
+    commonMistakes: enrichment.commonMistakes,
+    checklist: enrichment.checklist,
+    whenToUseTool: enrichment.whenToUseTool,
+    faq: enrichment.faq,
+  };
+});
+
 export interface BlogArticleCover {
   src: string;
   altPl: string;
@@ -1524,79 +1555,134 @@ export interface BlogArticleCover {
   captionEn: string;
 }
 
-const BLOG_COVER_LIBRARY: Record<
-  "ksef" | "cmr" | "budowa" | "samochod" | "finanse" | "nieruchomosci",
-  BlogArticleCover
-> = {
+export const BLOG_HERO_COVER: BlogArticleCover = {
+  src: "/assets/blog/blog-hero-studio.webp",
+  altPl: "Redakcja CalcuPDF - uporządkowane biurko studyjne z dokumentami A4 i przyborami pomiarowymi",
+  altEn: "CalcuPDF Editorial Studio - clean sunlit architectural desk with A4 folios and brass straightedge",
+  captionPl: "Redakcja CalcuPDF · Praktyczne poradniki do dokumentów A4 i kalkulatorów",
+  captionEn: "CalcuPDF Editorial · Practical guides for A4 documents and calculators",
+};
+
+type BlogCoverKey =
+  | "heroStudio"
+  | "ksef"
+  | "cmr"
+  | "fleetFuel"
+  | "budowa"
+  | "tilesInterior"
+  | "homeBlueprint"
+  | "samochod"
+  | "finanse"
+  | "b2bFinance"
+  | "nieruchomosci"
+  | "contractsLegal";
+
+const BLOG_COVER_LIBRARY: Record<BlogCoverKey, BlogArticleCover> = {
+  heroStudio: BLOG_HERO_COVER,
   ksef: {
-    src: "/assets/blog/ksef-faktury.jpg",
+    src: "/assets/blog/ksef-faktury.webp",
     altPl: "Nowoczesne stanowisko księgowe i dokumentacja fakturowa KSeF FA(3)",
     altEn: "Modern accounting workspace and VAT invoicing documentation",
     captionPl: "Redakcja CalcuPDF · Dokumentacja, fakturowanie i prawo gospodarcze",
     captionEn: "CalcuPDF Editorial · Documentation, VAT invoicing & business rules",
   },
   cmr: {
-    src: "/assets/blog/cmr-transport.jpg",
+    src: "/assets/blog/cmr-transport.webp",
     altPl: "Transport międzynarodowy ciężarowy na europejskiej trasie - list przewozowy CMR",
     altEn: "European long-haul freight transport across highway bridge",
     captionPl: "Redakcja CalcuPDF · Transport międzynarodowy, logistyka i Konwencja CMR",
     captionEn: "CalcuPDF Editorial · International freight, logistics & CMR Convention",
   },
+  fleetFuel: {
+    src: "/assets/blog/blog-fleet-fuel.webp",
+    altPl: "Nowoczesny samochód na europejskiej trasie - kalkulacja spalania, EV i kosztów floty",
+    altEn: "Dark graphite modern touring car beside scenic European highway at golden hour",
+    captionPl: "Redakcja CalcuPDF · Eksploatacja pojazdu, spalanie, EV i finansowanie floty",
+    captionEn: "CalcuPDF Editorial · Vehicle operating cost, fuel/EV consumption & fleet finance",
+  },
   budowa: {
-    src: "/assets/blog/budowa-remont.jpg",
-    altPl: "Próbki płytek ceramicznych, paneli dębowych i projekt architektoniczny na stole pracowni",
-    altEn: "Architectural renovation studio with ceramic tiles, oak flooring, and rolled blueprints",
-    captionPl: "Redakcja CalcuPDF · Budowa, remont i kosztorysowanie materiałów",
-    captionEn: "CalcuPDF Editorial · Construction, renovation & material estimating",
+    src: "/assets/blog/budowa-remont.webp",
+    altPl: "Próbki materiałów budowlanych i projekt wykonawczy na stole pracowni",
+    altEn: "Architectural renovation studio with material samples and rolled blueprints",
+    captionPl: "Redakcja CalcuPDF · Budowa, remont i odbiory robót",
+    captionEn: "CalcuPDF Editorial · Construction, renovation & work handovers",
+  },
+  tilesInterior: {
+    src: "/assets/blog/blog-tiles-interior.webp",
+    altPl: "Próbki płytek wielkoformatowych, dębowej jodełki, terakoty i poziomica na stole pracowni",
+    altEn: "Porcelain tiles, oak herringbone planks, terracotta trim, and spirit level on limestone workbench",
+    captionPl: "Redakcja CalcuPDF · Wykończenia wnętrz, płytki, panele i zapasy materiałowe",
+    captionEn: "CalcuPDF Editorial · Interior finishes, tiles, flooring & waste calculations",
+  },
+  homeBlueprint: {
+    src: "/assets/blog/blog-home-blueprint.webp",
+    altPl: "Zwinięte plany architektoniczne, próbki cegieł i przyrządy pomiarowe na tle budowy domu",
+    altEn: "Rolled blueprints, terracotta bricks, and site tools overlooking a sunlit house build",
+    captionPl: "Redakcja CalcuPDF · Budowa domu, etapy inwestycji i kontrola budżetu",
+    captionEn: "CalcuPDF Editorial · House construction stages, utilities & budget tracking",
   },
   samochod: {
-    src: "/assets/blog/umowa-samochod.jpg",
+    src: "/assets/blog/umowa-samochod.webp",
     altPl: "Kluczyk samochodowy, skórzana teczka z umową i pióro wieczne na biurku",
     altEn: "Modern car key fob alongside a leather contract folio and brass pen",
     captionPl: "Redakcja CalcuPDF · Motoryzacja, rejestracja pojazdów i podatek PCC-3",
     captionEn: "CalcuPDF Editorial · Automotive, registration & PCC-3 tax",
   },
   finanse: {
-    src: "/assets/blog/finanse-zus.jpg",
+    src: "/assets/blog/finanse-zus.webp",
     altPl: "Biurko menedżerskie z notatnikiem, linijką z mosiądzu i narzędziami analitycznymi B2B",
     altEn: "Executive desk workspace for B2B finance, ZUS, and pricing calculations",
-    captionPl: "Redakcja CalcuPDF · Finanse firmowe, ZUS, PIT i kalkulacja rentowności",
-    captionEn: "CalcuPDF Editorial · Business finance, payroll & margin modeling",
+    captionPl: "Redakcja CalcuPDF · Finanse firmowe, marża, narzut i bezpieczeństwo rozliczeń",
+    captionEn: "CalcuPDF Editorial · Business finance, pricing margins & safe settlements",
+  },
+  b2bFinance: {
+    src: "/assets/blog/blog-b2b-finance.webp",
+    altPl: "Minimalistyczne biurko konsultanta B2B w jasnym dębie z laptopem i piórem",
+    altEn: "Minimalist oak consultant desk with aluminum laptop, cream notebook, and brass pen",
+    captionPl: "Redakcja CalcuPDF · Kontrakty B2B, wynagrodzenia, ZUS i należności",
+    captionEn: "CalcuPDF Editorial · B2B contracting, payroll, social contributions & receivables",
   },
   nieruchomosci: {
-    src: "/assets/blog/nieruchomosci-prawo.jpg",
+    src: "/assets/blog/nieruchomosci-prawo.webp",
     altPl: "Klucze do mieszkania na kamiennej konsoli w jasnym nowoczesnym wnętrzu",
     altEn: "Minimalist brass apartment keys on travertine console in sunlit interior",
     captionPl: "Redakcja CalcuPDF · Nieruchomości, najem i protokoły zdawczo-odbiorcze",
     captionEn: "CalcuPDF Editorial · Real estate, leases & handover protocols",
   },
+  contractsLegal: {
+    src: "/assets/blog/blog-contracts-legal.webp",
+    altPl: "Skórzana teczka na dokumenty, arkusze bawełnianego papieru, klucze i pióro na kamiennym blacie",
+    altEn: "Dark leather folio, thick cream cotton sheets, brass keys, and fountain pen on travertine",
+    captionPl: "Redakcja CalcuPDF · Umowy cywilnoprawne, prawo pracy i prawa konsumenta",
+    captionEn: "CalcuPDF Editorial · Civil contracts, labor law & consumer rights",
+  },
 };
 
-const SLUG_COVER_KEY: Record<string, keyof typeof BLOG_COVER_LIBRARY> = {
+const SLUG_COVER_KEY: Record<string, BlogCoverKey> = {
   "ksef-fa3-faktura-vat-obowiazkowe-pola-2026": "ksef",
   "list-przewozowy-cmr-pola-1-24-konwencja-genewska": "cmr",
   "marza-narzut-i-vat-wzory-roznice-przyklady": "finanse",
-  "ile-plytek-farby-i-paneli-kupic-zapas-na-docinki": "budowa",
+  "ile-plytek-farby-i-paneli-kupic-zapas-na-docinki": "tilesInterior",
   "umowa-kupna-sprzedazy-samochodu-pcc3-rejestracja-2026": "samochod",
-  "wynagrodzenie-uop-zlecenie-dzielo-b2b-jak-liczyc-2026": "finanse",
-  "oferta-handlowa-bez-vat-zwolnienie-2026": "ksef",
+  "wynagrodzenie-uop-zlecenie-dzielo-b2b-jak-liczyc-2026": "b2bFinance",
+  "oferta-handlowa-bez-vat-zwolnienie-2026": "heroStudio",
   "protokol-odbioru-prac-budowlanych-remontu-wzor-2026": "budowa",
-  "ile-kosztuje-budowa-domu-2026-etapy-kosztorys": "budowa",
+  "ile-kosztuje-budowa-domu-2026-etapy-kosztorys": "homeBlueprint",
   "umowa-najmu-mieszkania-2026-kaucja-wypowiedzenie-wzor": "nieruchomosci",
-  "faktura-proforma-a-faktura-vat-kiedy-wystawic-2026": "ksef",
-  "wezwanie-do-zaplaty-wzor-pdf-odsetki-termin-2026": "finanse",
-  "spalanie-auta-i-kilometrowka-2026-jak-liczyc-koszt-trasy": "cmr",
-  "leasing-czy-kredyt-na-firme-2026-koszty-vat-pit": "samochod",
-  "wypowiedzenie-umowy-o-prace-2026-okresy-wzor-pdf": "ksef",
-  "umowa-zlecenie-a-umowa-o-dzielo-2026-zus-podatki-wzor": "ksef",
-  "najem-okazjonalny-2026-jak-zrobic-koszt-notariusza-pakiet": "nieruchomosci",
-  "jak-napisac-reklamacje-towaru-rekojmia-2026-wzor-pdf": "ksef",
+  "faktura-proforma-a-faktura-vat-kiedy-wystawic-2026": "heroStudio",
+  "wezwanie-do-zaplaty-wzor-pdf-odsetki-termin-2026": "b2bFinance",
+  "spalanie-auta-i-kilometrowka-2026-jak-liczyc-koszt-trasy": "fleetFuel",
+  "leasing-czy-kredyt-na-firme-2026-koszty-vat-pit": "fleetFuel",
+  "wypowiedzenie-umowy-o-prace-2026-okresy-wzor-pdf": "contractsLegal",
+  "umowa-zlecenie-a-umowa-o-dzielo-2026-zus-podatki-wzor": "contractsLegal",
+  "najem-okazjonalny-2026-jak-zrobic-koszt-notariusza-pakiet": "contractsLegal",
+  "jak-napisac-reklamacje-towaru-rekojmia-2026-wzor-pdf": "contractsLegal",
   "faktura-korygujaca-2026-kiedy-wystawic-ksef-wzor": "ksef",
   "faktura-zaliczkowa-i-koncowa-2026-rozliczenie-vat": "ksef",
   "zadatek-a-zaliczka-2026-roznice-pokwitowanie-kw": "finanse",
   "pelnomocnictwo-wydzial-komunikacji-poczta-2026-oplata-17-zl": "samochod",
   "protokol-zdawczo-odbiorczy-mieszkania-2026-liczniki-kaucja": "nieruchomosci",
-  "stawka-godzinowa-b2b-2026-jak-wyliczyc-zus-urlop": "finanse",
+  "stawka-godzinowa-b2b-2026-jak-wyliczyc-zus-urlop": "b2bFinance",
 };
 
 export function getBlogArticleCover(
@@ -1604,21 +1690,43 @@ export function getBlogArticleCover(
   category: BlogCategory
 ): BlogArticleCover {
   const mapped = SLUG_COVER_KEY[slug];
-  if (mapped) return BLOG_COVER_LIBRARY[mapped];
-  switch (category) {
-    case "transport-i-umowy":
-      return BLOG_COVER_LIBRARY.cmr;
-    case "budowa-i-wyceny":
-      return BLOG_COVER_LIBRARY.budowa;
-    case "finanse-i-b2b":
-      return BLOG_COVER_LIBRARY.finanse;
-    default:
-      return BLOG_COVER_LIBRARY.ksef;
+  let base: BlogArticleCover;
+  if (mapped) {
+    base = BLOG_COVER_LIBRARY[mapped];
+  } else {
+    switch (category) {
+      case "transport-i-umowy":
+        base = BLOG_COVER_LIBRARY.cmr;
+        break;
+      case "budowa-i-wyceny":
+        base = BLOG_COVER_LIBRARY.budowa;
+        break;
+      case "finanse-i-b2b":
+        base = BLOG_COVER_LIBRARY.finanse;
+        break;
+      default:
+        base = BLOG_COVER_LIBRARY.ksef;
+    }
   }
+  const enrichment = BLOG_ARTICLE_ENRICHMENTS[slug];
+  if (!enrichment) return base;
+  return {
+    src: base.src,
+    altPl: enrichment.coverAltPl,
+    altEn: enrichment.coverAltEn,
+    captionPl: enrichment.coverCaptionPl,
+    captionEn: enrichment.coverCaptionEn,
+  };
 }
 
 export function getBlogArticleBySlug(slug: string): BlogArticle | undefined {
   return BLOG_ARTICLES.find((a) => a.slug === slug);
+}
+
+export function getBlogArticleEnrichment(
+  slug: string
+): BlogArticleEnrichment | undefined {
+  return BLOG_ARTICLE_ENRICHMENTS[slug];
 }
 
 export function getCategoryMeta(id: BlogCategory): BlogCategoryMeta {

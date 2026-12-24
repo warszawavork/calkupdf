@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/assets/blog/ksef-faktury.jpg",
+        url: "/assets/blog/blog-hero-studio.webp",
         width: 1280,
         height: 720,
         alt: "Blog i Poradniki CalcuPDF",
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     title: "Blog i Poradniki - CalcuPDF",
     description:
       "Praktyczne poradniki o dokumentach firmowych A4, KSeF FA(3), transporcie CMR i kalkulacjach kosztów.",
-    images: ["/assets/blog/ksef-faktury.jpg"],
+    images: ["/assets/blog/blog-hero-studio.webp"],
   },
 };
 
@@ -69,7 +69,7 @@ export default function BlogPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <SiteNavbar />
-      <main className="flex-1">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-8 sm:py-10">
         <BlogIndexView />
       </main>
       <SiteFooter />

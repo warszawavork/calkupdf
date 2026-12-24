@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Globe, Lock, Search } from "lucide-react";
+import { Globe, Lock, Search, Sparkles } from "lucide-react";
 import { HeaderAccountMenu } from "./HeaderAccountMenu";
 import { FoxLogo } from "./FoxLogo";
 import { GlobalSearchModal } from "./GlobalSearchModal";
 import { Lang, UI_TEXT } from "@/lib/i18n";
+import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
 import { resolveLangSwitchHref } from "@/lib/localeRouting";
 
 export type ActiveSection =
@@ -42,6 +43,43 @@ export function Navbar({
   const router = useRouter();
   const t = UI_TEXT[lang];
   const [activeAnchor, setActiveAnchor] = useState<string>("");
+  const [assistantUnlocked, setAssistantUnlocked] = useState(false);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured()) return;
+    let active = true;
+    let unsub: (() => void) | null = null;
+    void subscribeAuthState((u) => {
+      if (!active) return;
+      if (!u) {
+        setAssistantUnlocked(false);
+        return;
+      }
+      void u
+        .getIdToken()
+        .then((idToken) =>
+          fetch("/api/ai-assistants/access", {
+            method: "GET",
+            headers: { Authorization: `Bearer ${idToken}` },
+            cache: "no-store",
+          })
+        )
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { ok?: boolean } | null) => {
+          if (active) setAssistantUnlocked(Boolean(data?.ok));
+        })
+        .catch(() => {
+          if (active) setAssistantUnlocked(false);
+        });
+    }).then((fn) => {
+      if (active) unsub = fn;
+      else fn();
+    });
+    return () => {
+      active = false;
+      if (unsub) unsub();
+    };
+  }, []);
 
   useEffect(() => {
     const syncHash = () => {
@@ -137,7 +175,7 @@ export function Navbar({
 
         {/* Zone 2: Minimalist Single-Line Navigation */}
         <nav
-          className="hidden md:flex items-center gap-3.5 lg:gap-5 xl:gap-7"
+          className="hidden lg:flex items-center gap-3.5 xl:gap-6"
           aria-label={lang === "pl" ? "Główna nawigacja" : "Main navigation"}
         >
           <button
@@ -185,6 +223,30 @@ export function Navbar({
             <Lock className="h-3.5 w-3.5 text-[#A94D0E] shrink-0" aria-hidden="true" />
             <span>{t.navConfigurators}</span>
           </button>
+
+          <Link
+            href="/asystenci-ai"
+            title={
+              assistantUnlocked
+                ? lang === "pl"
+                  ? "Asystenci AI - dostep aktywny"
+                  : "AI Assistants - access active"
+                : lang === "pl"
+                  ? "Asystenci AI - dostep kontrolowany przez administratora"
+                  : "AI Assistants - administrator-controlled access"
+            }
+            className={`${navLinkClass(false)} inline-flex items-center gap-1`}
+          >
+            {assistantUnlocked ? (
+              <Sparkles className="h-3.5 w-3.5 text-[#1F4E4A] shrink-0" aria-hidden="true" />
+            ) : (
+              <Lock className="h-3.5 w-3.5 text-[#A94D0E] shrink-0" aria-hidden="true" />
+            )}
+            <span>{t.navAiAssistants}</span>
+            <span className="hidden xl:inline-flex rounded border border-[#20252B]/15 bg-[#FAF8F4] px-1 py-0.5 text-[9px] font-extrabold tracking-wider text-[#A94D0E]">
+              BETA
+            </span>
+          </Link>
 
           <Link href="/blog" className={navLinkClass(false)}>
             Blog
@@ -243,8 +305,8 @@ export function Navbar({
         </div>
       </div>
 
-      {/* Clean Mobile Navigation Bar */}
-      <div className="flex md:hidden border-t border-[#20252B]/8 bg-[#FAF8F4]/95 px-1.5 py-1.5 items-center gap-0.5 overflow-x-auto no-scrollbar">
+      {/* Clean Mobile & Tablet Navigation Bar */}
+      <div className="flex lg:hidden border-t border-[#20252B]/8 bg-[#FAF8F4]/95 px-1.5 py-1.5 items-center gap-0.5 overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => onNavigate("home")}
@@ -302,6 +364,18 @@ export function Navbar({
           <Lock className="h-3 w-3 text-[#A94D0E] shrink-0" aria-hidden="true" />
           <span>3D</span>
         </button>
+        <Link
+          href="/asystenci-ai"
+          aria-label={t.navAiAssistants}
+          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-0.5 rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold text-[#20252B]/75 hover:bg-white hover:text-[#20252B] whitespace-nowrap shrink-0 touch-manipulation"
+        >
+          {assistantUnlocked ? (
+            <Sparkles className="h-3 w-3 text-[#1F4E4A] shrink-0" aria-hidden="true" />
+          ) : (
+            <Lock className="h-3 w-3 text-[#A94D0E] shrink-0" aria-hidden="true" />
+          )}
+          <span>AI</span>
+        </Link>
         <Link
           href="/blog"
           className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold text-[#20252B]/75 hover:bg-white hover:text-[#20252B] whitespace-nowrap shrink-0 touch-manipulation"

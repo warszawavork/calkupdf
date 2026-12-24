@@ -50,11 +50,23 @@ describe("Phase 16 / 16.1 Pre-Release Security, Indexing, Assets & Typography Ga
       "assets/fox-logo-3d.jpg",
       "assets/fox-logo-clickable.webp",
       "assets/blog/budowa-remont.jpg",
+      "assets/blog/budowa-remont.webp",
       "assets/blog/cmr-transport.jpg",
+      "assets/blog/cmr-transport.webp",
       "assets/blog/finanse-zus.jpg",
+      "assets/blog/finanse-zus.webp",
       "assets/blog/ksef-faktury.jpg",
+      "assets/blog/ksef-faktury.webp",
       "assets/blog/nieruchomosci-prawo.jpg",
+      "assets/blog/nieruchomosci-prawo.webp",
       "assets/blog/umowa-samochod.jpg",
+      "assets/blog/umowa-samochod.webp",
+      "assets/blog/blog-hero-studio.webp",
+      "assets/blog/blog-tiles-interior.webp",
+      "assets/blog/blog-home-blueprint.webp",
+      "assets/blog/blog-fleet-fuel.webp",
+      "assets/blog/blog-b2b-finance.webp",
+      "assets/blog/blog-contracts-legal.webp",
     ]);
 
     const actual = walkFiles(publicDir)
@@ -143,8 +155,15 @@ describe("Phase 16 / 16.1 Pre-Release Security, Indexing, Assets & Typography Ga
     );
     assert.deepEqual(
       noindexRoutes.sort(),
-      ["admin/page.tsx", "konfiguratory/page.tsx", "ustawienia-firmy/page.tsx"],
-      "Only /admin, /konfiguratory, and /ustawienia-firmy should declare noindex"
+      [
+        "a/[publicId]/page.tsx",
+        "admin/page.tsx",
+        "asystenci-ai/page.tsx",
+        "asystenci-ai/sprawy/page.tsx",
+        "konfiguratory/page.tsx",
+        "ustawienia-firmy/page.tsx",
+      ],
+      "Only /a/[publicId], /admin, /asystenci-ai, /asystenci-ai/sprawy, /konfiguratory, and /ustawienia-firmy should declare noindex"
     );
   });
 
@@ -158,6 +177,7 @@ describe("Phase 16 / 16.1 Pre-Release Security, Indexing, Assets & Typography Ga
       assert.ok(url.startsWith("https://calcupdf.com"), `Sitemap URL must use canonical origin: ${url}`);
       const pathname = new URL(url).pathname;
       assert.equal(pathname.startsWith("/admin"), false);
+      assert.equal(pathname.startsWith("/asystenci-ai"), false);
       assert.equal(pathname.startsWith("/konfiguratory"), false);
       assert.equal(pathname.startsWith("/ustawienia-firmy"), false);
       assert.equal(pathname.startsWith("/api"), false);
@@ -187,6 +207,7 @@ describe("Phase 16 / 16.1 Pre-Release Security, Indexing, Assets & Typography Ga
     const disallow = Array.isArray(rule.disallow) ? rule.disallow : [rule.disallow];
     assert.ok(disallow.includes("/api/"));
     assert.equal(disallow.includes("/admin"), false);
+    assert.equal(disallow.includes("/asystenci-ai"), false);
     assert.equal(disallow.includes("/konfiguratory"), false);
     assert.equal(disallow.includes("/ustawienia-firmy"), false);
     assert.equal(rb.sitemap, "https://calcupdf.com/sitemap.xml");
@@ -212,7 +233,13 @@ describe("Phase 16 / 16.1 Pre-Release Security, Indexing, Assets & Typography Ga
       assert.ok(globalKeys.has(required), `Missing security header: ${required}`);
     }
 
-    for (const noindexSource of ["/api/(.*)", "/admin", "/konfiguratory", "/ustawienia-firmy"]) {
+    for (const noindexSource of [
+      "/api/(.*)",
+      "/admin",
+      "/asystenci-ai",
+      "/konfiguratory",
+      "/ustawienia-firmy",
+    ]) {
       const rule = headerRules.find((r) => r.source === noindexSource);
       assert.ok(rule, `Missing X-Robots-Tag header rule for ${noindexSource}`);
       const xRobots = rule.headers.find((h) => h.key === "X-Robots-Tag");

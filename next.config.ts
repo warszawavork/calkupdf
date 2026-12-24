@@ -82,6 +82,14 @@ const nextConfig: NextConfig = {
         source: "/ustawienia-firmy/(.*)",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+      {
+        source: "/asystenci-ai",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/asystenci-ai/(.*)",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
     ];
   },
   turbopack: {

@@ -1,0 +1,781 @@
+/**
+ * Phase 20 Assistant Studio - Core Schema, Presets, Sanitization & Strict Validation.
+ *
+ * Security invariants:
+ * - Zero raw API keys, secret aliases, or custom endpoints in assistant profiles.
+ * - Zero privilege escalation fields (`isAdmin`, `ownerUid`, `hasAssistantAccess`, `plan`, `role`, `entitlement`).
+ * - Strict bounded lengths, enum allowlists, and FAQ caps enforced identically on client & server.
+ * - Public model preference (for Phase 21) validated strictly against Phase 19 AI_MODEL_CATALOG.
+ * - All visible text uses ASCII `-` (zero U+2013/U+2014).
+ */
+
+import {
+  AI_MODEL_CATALOG,
+  type ManagedAiProviderId,
+} from "./aiProviderRegistry";
+import {
+  assertNoSecretFields,
+  containsRawSecretPattern,
+} from "./aiProviderManagerTypes";
+
+export const ASSISTANT_SCHEMA_VERSION = 1;
+export const MAX_ASSISTANT_PAYLOAD_BYTES = 32 * 1024;
+export const MAX_FAQ_ITEMS = 20;
+
+export type AssistantAccessStatus =
+  | "not_granted"
+  | "active"
+  | "suspended"
+  | "revoked";
+
+export type AssistantProfileStatus = "draft" | "active" | "archived";
+
+export type AssistantRoleCategory =
+  | "sales_manager"
+  | "customer_support"
+  | "business_advisor"
+  | "real_estate_expert"
+  | "accounting_assistant"
+  | "commercial_advisor"
+  | "other";
+
+export type AssistantTaskPreset =
+  | "answer_questions"
+  | "present_products"
+  | "explain_services"
+  | "help_customers"
+  | "recommend_from_info"
+  | "answer_faq"
+  | "intake_basic_inquiries"
+  | "escalate_complex_to_human";
+
+export type AssistantAudiencePreset =
+  | "individual_clients"
+  | "business_clients"
+  | "employees"
+  | "prospective_clients"
+  | "other";
+
+export type AssistantPersonalityTrait =
+  | "professional"
+  | "friendly"
+  | "elegant"
+  | "concise"
+  | "expert"
+  | "sales_oriented"
+  | "calm"
+  | "helpful";
+
+export type AssistantFormality = "formal" | "neutral" | "casual";
+
+export type AssistantLanguage = "pl" | "en" | "pl_en" | "other_future";
+
+export type AssistantGuardrailPreset =
+  | "do_not_invent_prices"
+  | "do_not_invent_availability"
+  | "do_not_promise_terms"
+  | "do_not_give_unverified_legal"
+  | "do_not_impersonate_human"
+  | "do_not_state_facts_outside_knowledge";
+
+export type AssistantAvatarTone = "amber" | "sage" | "graphite" | "slate";
+
+export interface AssistantFaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface AssistantProfileConfig {
+  // Step 1 - Identity
+  name: string;
+  roleCategory: AssistantRoleCategory;
+  customRoleTitle: string;
+  roleDescription: string;
+  avatarTone: AssistantAvatarTone;
+
+  // Step 2 - Scope of Help
+  tasks: AssistantTaskPreset[];
+  otherTasks: string;
+  detailedResponsibilities: string;
+
+  // Step 3 - Audience & Style
+  targetAudiences: AssistantAudiencePreset[];
+  otherAudience: string;
+  personalityTraits: AssistantPersonalityTrait[];
+  formality: AssistantFormality;
+  language: AssistantLanguage;
+
+  // Step 4 - Knowledge & Company Info (structured text only in Phase 20)
+  companyDescription: string;
+  offerSummary: string;
+  productsAndServices: string;
+  keyInformation: string;
+  pricingInfo: string;
+  contactInfo: string;
+  serviceArea: string;
+  faq: AssistantFaqItem[];
+
+  // Step 5 - Guardrails & Greeting
+  greeting: string;
+  guardrails: AssistantGuardrailPreset[];
+  customRestrictions: string;
+  fallbackBehavior: string;
+  escalationTopics: string;
+
+  // Optional Phase 21 approved public model preference (never a secret reference)
+  preferredModelId: string | null;
+}
+
+export interface AssistantAccessRecord {
+  uid: string;
+  email: string | null;
+  status: AssistantAccessStatus;
+  entitlementSlots: number;
+  entitlementConsumed: boolean;
+  entitlementGeneration: number;
+  grantedAt: string | null;
+  grantedBy: string | null;
+  updatedAt: string;
+  updatedBy: string | null;
+  reason: string;
+  entitlementResetAt: string | null;
+  entitlementResetBy: string | null;
+  entitlementResetReason: string | null;
+}
+
+export interface AssistantProfileRecord {
+  ownerUid: string;
+  assistantId: string;
+  schemaVersion: number;
+  entitlementGeneration: number;
+  status: AssistantProfileStatus;
+  runtimeStatus: "profile_saved_runtime_pending";
+  profile: AssistantProfileConfig;
+  createdAt: string;
+  updatedAt: string;
+  archivedAt: string | null;
+}
+
+export type AssistantAdminAuditAction =
+  | "grant_access"
+  | "suspend_access"
+  | "restore_access"
+  | "revoke_access"
+  | "reset_entitlement"
+  | "view_profile";
+
+export interface AssistantAdminAuditEntry {
+  operationId: string;
+  actorUid: string;
+  targetUid: string;
+  action: AssistantAdminAuditAction;
+  oldStatus: AssistantAccessStatus | null;
+  newStatus: AssistantAccessStatus | null;
+  reason: string;
+  timestamp: string;
+}
+
+// ============================================================================
+// Option Catalogs & Friendly Examples for Non-Technical Users
+// ============================================================================
+
+export const ROLE_CATEGORY_OPTIONS: readonly {
+  id: AssistantRoleCategory;
+  label: string;
+  exampleName: string;
+  exampleDescription: string;
+  exampleGreeting: string;
+}[] = [
+  {
+    id: "sales_manager",
+    label: "Manager sprzedazy",
+    exampleName: "Doradca Salonu Premium",
+    exampleDescription:
+      "Jestes profesjonalnym managerem sprzedazy samochodow premium. Pomagasz klientom poznac nasza oferte i odpowiadasz na pytania dotyczace pojazdow.",
+    exampleGreeting:
+      "Dzien dobry! Jestem doradca naszego salonu. Chetnie pomoge dopasowac model i odpowiem na pytania dotyczace oferty.",
+  },
+  {
+    id: "customer_support",
+    label: "Specjalista obslugi klienta",
+    exampleName: "Asystent Obslugi Klienta",
+    exampleDescription:
+      "Jestes pomocnym specjalista obslugi klienta. Odpowiadasz na najczestsze pytania o zamowienia, zasady wspolpracy i terminy realizacji.",
+    exampleGreeting:
+      "Dzien dobry! Jestem asystentem obslugi klienta. Chetnie odpowiem na pytania dotyczace naszej oferty i zasad wspolpracy.",
+  },
+  {
+    id: "business_advisor",
+    label: "Doradca biznesowy",
+    exampleName: "Konsultant Oferty B2B",
+    exampleDescription:
+      "Jestes rzeczowym doradca biznesowym. Wyjasniasz zakres uslug dla firm, pomagasz przygotowac zapytanie ofertowe i kierujesz zlozone sprawy do zespolu.",
+    exampleGreeting:
+      "Dzien dobry! Pomoge poznac nasza oferte dla firm oraz zebrac najwazniejsze informacje do wyceny.",
+  },
+  {
+    id: "real_estate_expert",
+    label: "Ekspert ds. nieruchomosci",
+    exampleName: "Konsultant Nieruchomosci",
+    exampleDescription:
+      "Jestes konsultantem biura nieruchomosci. Przedstawiasz dostepne oferty z naszej bazy, wyjasniasz proces zakupu lub najmu i zbierasz dane do kontaktu.",
+    exampleGreeting:
+      "Dzien dobry! Jestem asystentem naszego biura nieruchomosci. W czym moge dzisiaj pomoc?",
+  },
+  {
+    id: "accounting_assistant",
+    label: "Asystent biura rachunkowego",
+    exampleName: "Asystent Biura Rachunkowego",
+    exampleDescription:
+      "Jestes asystentem biura rachunkowego. Informujesz o zakresie pakietow ksiegowych, terminach dostarczania dokumentow i sposobie rozpoczecia wspolpracy.",
+    exampleGreeting:
+      "Dzien dobry! Odpowiem na pytania o zakres uslug naszego biura rachunkowego oraz zasady przekazywania dokumentow.",
+  },
+  {
+    id: "commercial_advisor",
+    label: "Doradca handlowy",
+    exampleName: "Doradca Handlowy",
+    exampleDescription:
+      "Jestes doradca handlowym. Prezentujesz produkty i uslugi na podstawie oficjalnego opisu firmy oraz pomagasz dobrac wariant dopasowany do potrzeb.",
+    exampleGreeting:
+      "Dzien dobry! Chetnie przedstawie nasza oferte i pomoge wybrac najlepiej dopasowane rozwiazanie.",
+  },
+  {
+    id: "other",
+    label: "Inny",
+    exampleName: "Moj Asystent Firmowy",
+    exampleDescription:
+      "Jestes dedykowanym asystentem firmy. Odpowiadasz na pytania klientow w oparciu o podane informacje o uslugach i kierujesz szczegolowe sprawy do zespolu.",
+    exampleGreeting:
+      "Dzien dobry! Jestem asystentem informacyjnym. Chetnie odpowiem na pytania na temat naszej dzialalnosci.",
+  },
+];
+
+export const TASK_PRESET_OPTIONS: readonly {
+  id: AssistantTaskPreset;
+  label: string;
+}[] = [
+  { id: "answer_questions", label: "Odpowiadanie na pytania" },
+  { id: "present_products", label: "Prezentowanie produktow" },
+  { id: "explain_services", label: "Wyjasnianie uslug" },
+  { id: "help_customers", label: "Pomoc klientom" },
+  { id: "recommend_from_info", label: "Rekomendowanie produktow na podstawie podanych informacji" },
+  { id: "answer_faq", label: "Odpowiadanie na FAQ" },
+  { id: "intake_basic_inquiries", label: "Przyjmowanie podstawowych zapytan" },
+  { id: "escalate_complex_to_human", label: "Przekazywanie trudnych kwestii czlowiekowi" },
+];
+
+export const AUDIENCE_PRESET_OPTIONS: readonly {
+  id: AssistantAudiencePreset;
+  label: string;
+}[] = [
+  { id: "individual_clients", label: "Klienci indywidualni" },
+  { id: "business_clients", label: "Klienci biznesowi" },
+  { id: "employees", label: "Pracownicy" },
+  { id: "prospective_clients", label: "Potencjalni klienci" },
+  { id: "other", label: "Inna grupa" },
+];
+
+export const PERSONALITY_TRAIT_OPTIONS: readonly {
+  id: AssistantPersonalityTrait;
+  label: string;
+}[] = [
+  { id: "professional", label: "Profesjonalny" },
+  { id: "friendly", label: "Przyjazny" },
+  { id: "elegant", label: "Elegancki" },
+  { id: "concise", label: "Rzeczowy" },
+  { id: "expert", label: "Ekspercki" },
+  { id: "sales_oriented", label: "Sprzedazowy" },
+  { id: "calm", label: "Spokojny" },
+  { id: "helpful", label: "Pomocny" },
+];
+
+export const FORMALITY_OPTIONS: readonly {
+  id: AssistantFormality;
+  label: string;
+  hint: string;
+}[] = [
+  { id: "formal", label: "Formalny", hint: "Zwroty Pan/Pani, styl oficjalny i elegancki" },
+  { id: "neutral", label: "Neutralny", hint: "Uprzejmy, naturalny styl biznesowy" },
+  { id: "casual", label: "Swobodny", hint: "Bezposredni, przyjazny ton bez dystansu" },
+];
+
+export const LANGUAGE_OPTIONS: readonly {
+  id: AssistantLanguage;
+  label: string;
+}[] = [
+  { id: "pl", label: "Polski" },
+  { id: "en", label: "Angielski" },
+  { id: "pl_en", label: "Polski i angielski" },
+  { id: "other_future", label: "Inne (zgodnie z przyszlymi mozliwosciami runtime)" },
+];
+
+export const GUARDRAIL_PRESET_OPTIONS: readonly {
+  id: AssistantGuardrailPreset;
+  label: string;
+}[] = [
+  { id: "do_not_invent_prices", label: "Nie wymyslac cen" },
+  { id: "do_not_invent_availability", label: "Nie wymyslac dostepnosci produktow" },
+  { id: "do_not_promise_terms", label: "Nie obiecywac warunkow umowy ani rabatow" },
+  { id: "do_not_give_unverified_legal", label: "Nie podawac niepotwierdzonych informacji prawnych" },
+  { id: "do_not_impersonate_human", label: "Nie udawac pracownika ani konkretnej osoby" },
+  {
+    id: "do_not_state_facts_outside_knowledge",
+    label: "Nie udzielac odpowiedzi poza swoja wiedza jako faktow",
+  },
+];
+
+export const AVATAR_TONE_OPTIONS: readonly {
+  id: AssistantAvatarTone;
+  label: string;
+  bgClass: string;
+  textClass: string;
+}[] = [
+  { id: "amber", label: "Fox Amber", bgClass: "bg-[#E98636]/20 border-[#E98636]/40", textClass: "text-[#A94D0E]" },
+  { id: "sage", label: "Soft Sage", bgClass: "bg-[#DCE8E6] border-[#1F4E4A]/30", textClass: "text-[#1F4E4A]" },
+  { id: "graphite", label: "Graphite", bgClass: "bg-[#20252B] border-[#20252B]", textClass: "text-[#F5D6B8]" },
+  { id: "slate", label: "Warm Slate", bgClass: "bg-[#F6F3EE] border-[#20252B]/20", textClass: "text-[#20252B]" },
+];
+
+export const APPROVED_PUBLIC_MODELS: readonly {
+  modelId: string;
+  displayName: string;
+  provider: ManagedAiProviderId;
+}[] = AI_MODEL_CATALOG.filter((m) => m.status === "active").map((m) => ({
+  modelId: m.modelId,
+  displayName: m.displayName,
+  provider: m.provider,
+}));
+
+const APPROVED_MODEL_IDS = new Set<string>(APPROVED_PUBLIC_MODELS.map((m) => m.modelId));
+const VALID_ROLE_CATEGORIES = new Set<string>(ROLE_CATEGORY_OPTIONS.map((o) => o.id));
+const VALID_TASKS = new Set<string>(TASK_PRESET_OPTIONS.map((o) => o.id));
+const VALID_AUDIENCES = new Set<string>(AUDIENCE_PRESET_OPTIONS.map((o) => o.id));
+const VALID_TRAITS = new Set<string>(PERSONALITY_TRAIT_OPTIONS.map((o) => o.id));
+const VALID_FORMALITY = new Set<string>(FORMALITY_OPTIONS.map((o) => o.id));
+const VALID_LANGUAGES = new Set<string>(LANGUAGE_OPTIONS.map((o) => o.id));
+const VALID_GUARDRAILS = new Set<string>(GUARDRAIL_PRESET_OPTIONS.map((o) => o.id));
+const VALID_AVATAR_TONES = new Set<string>(AVATAR_TONE_OPTIONS.map((o) => o.id));
+
+/**
+ * Privilege & internal fields that clients are NEVER permitted to submit.
+ */
+export const FORBIDDEN_CLIENT_PRIVILEGE_FIELDS: readonly string[] = [
+  "isadmin",
+  "hasassistantaccess",
+  "owneruid",
+  "accessgranted",
+  "entitlement",
+  "entitlementslots",
+  "entitlementconsumed",
+  "entitlementgeneration",
+  "entitlementresetat",
+  "entitlementresetby",
+  "grantedby",
+  "grantedat",
+  "role",
+  "plan",
+  "secretreference",
+  "secretbindingname",
+  "baseurl",
+  "endpoint",
+  "providerurl",
+];
+
+const FORBIDDEN_PRIVILEGE_SET = new Set(FORBIDDEN_CLIENT_PRIVILEGE_FIELDS);
+
+export function createDefaultAssistantProfileConfig(): AssistantProfileConfig {
+  return {
+    name: "",
+    roleCategory: "customer_support",
+    customRoleTitle: "",
+    roleDescription: "",
+    avatarTone: "amber",
+    tasks: ["answer_questions", "answer_faq", "escalate_complex_to_human"],
+    otherTasks: "",
+    detailedResponsibilities: "",
+    targetAudiences: ["individual_clients"],
+    otherAudience: "",
+    personalityTraits: ["professional", "helpful"],
+    formality: "neutral",
+    language: "pl",
+    companyDescription: "",
+    offerSummary: "",
+    productsAndServices: "",
+    keyInformation: "",
+    pricingInfo: "",
+    contactInfo: "",
+    serviceArea: "",
+    faq: [],
+    greeting:
+      "Dzien dobry! Jestem asystentem obslugi klienta. Chetnie odpowiem na pytania dotyczace naszej oferty.",
+    guardrails: [
+      "do_not_invent_prices",
+      "do_not_invent_availability",
+      "do_not_promise_terms",
+      "do_not_impersonate_human",
+      "do_not_state_facts_outside_knowledge",
+    ],
+    customRestrictions: "",
+    fallbackBehavior:
+      "Nie mam wystarczajacych informacji, aby odpowiedziec. Moge przekazac Twoje pytanie pracownikowi firmy.",
+    escalationTopics: "Reklamacje, indywidualne rabaty, kwestie prawne i wyceny niestandardowe.",
+    preferredModelId: null,
+  };
+}
+
+export function sanitizePlainText(raw: unknown, maxLen: number): string {
+  if (typeof raw !== "string") return "";
+  return raw
+    .replace(/\r\n/g, "\n")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(/\u2014|\u2013/g, "-")
+    .trim()
+    .slice(0, maxLen);
+}
+
+export function isValidFirebaseUid(raw: unknown): raw is string {
+  return typeof raw === "string" && /^[A-Za-z0-9_-]{6,128}$/.test(raw.trim());
+}
+
+/**
+ * Recursively ensures a client request object contains NO privilege-escalation fields
+ * and NO raw API key secrets.
+ */
+export function assertNoForbiddenClientFields(
+  value: unknown,
+  pathPrefix = ""
+): { ok: true } | { ok: false; field: string; reason: "PRIVILEGE_FIELD" | "SECRET_FIELD" | "RAW_SECRET" } {
+  const secretCheck = assertNoSecretFields(value);
+  if (!secretCheck.ok) {
+    return {
+      ok: false,
+      field: secretCheck.field,
+      reason: secretCheck.reason === "FORBIDDEN_FIELD" ? "SECRET_FIELD" : "RAW_SECRET",
+    };
+  }
+
+  if (!value || typeof value !== "object") return { ok: true };
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      const check = assertNoForbiddenClientFields(value[i], `${pathPrefix}[${i}]`);
+      if (!check.ok) return check;
+    }
+    return { ok: true };
+  }
+
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    const fullPath = pathPrefix ? `${pathPrefix}.${k}` : k;
+    if (FORBIDDEN_PRIVILEGE_SET.has(k.toLowerCase())) {
+      return { ok: false, field: fullPath, reason: "PRIVILEGE_FIELD" };
+    }
+    if (typeof v === "string" && containsRawSecretPattern(v)) {
+      return { ok: false, field: fullPath, reason: "RAW_SECRET" };
+    }
+    if (v && typeof v === "object") {
+      const nested = assertNoForbiddenClientFields(v, fullPath);
+      if (!nested.ok) return nested;
+    }
+  }
+  return { ok: true };
+}
+
+export interface AssistantValidationResult {
+  ok: true;
+  data: AssistantProfileConfig;
+}
+
+export interface AssistantValidationError {
+  ok: false;
+  error: string;
+  field?: string;
+}
+
+/**
+ * Validates and sanitizes an entire 5-step AssistantProfileConfig.
+ * Used identically on server APIs and client wizard before submit.
+ */
+export function validateAssistantProfileConfig(
+  raw: unknown,
+  options?: { allowDraftPartial?: boolean }
+): AssistantValidationResult | AssistantValidationError {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, error: "Nieprawidlowy obiekt konfiguracji asystenta." };
+  }
+
+  const securityCheck = assertNoForbiddenClientFields(raw);
+  if (!securityCheck.ok) {
+    if (securityCheck.reason === "PRIVILEGE_FIELD") {
+      return {
+        ok: false,
+        field: securityCheck.field,
+        error: `Pole "${securityCheck.field}" jest zarzadzane wylacznie po stronie serwera.`,
+      };
+    }
+    return {
+      ok: false,
+      field: securityCheck.field,
+      error: "Wykryto niedozwolony wzorzec klucza API lub sekretu. Usun poufne dane z tresci asystenta.",
+    };
+  }
+
+  const approxBytes = new TextEncoder().encode(JSON.stringify(raw)).byteLength;
+  if (approxBytes > MAX_ASSISTANT_PAYLOAD_BYTES) {
+    return {
+      ok: false,
+      error: `Konfiguracja przekracza maksymalny rozmiar ${MAX_ASSISTANT_PAYLOAD_BYTES / 1024} KB.`,
+    };
+  }
+
+  const obj = raw as Record<string, unknown>;
+  const isDraft = options?.allowDraftPartial === true;
+
+  // Step 1
+  const name = sanitizePlainText(obj.name, 60);
+  if (name.length < 3) {
+    return { ok: false, field: "name", error: "Nazwa asystenta musi miec od 3 do 60 znakow." };
+  }
+
+  const roleCategoryRaw = sanitizePlainText(obj.roleCategory, 40);
+  if (!VALID_ROLE_CATEGORIES.has(roleCategoryRaw)) {
+    return { ok: false, field: "roleCategory", error: "Wybierz prawidlowa kategorie roli asystenta." };
+  }
+  const roleCategory = roleCategoryRaw as AssistantRoleCategory;
+
+  const customRoleTitle = sanitizePlainText(obj.customRoleTitle, 80);
+  if (roleCategory === "other" && !isDraft && customRoleTitle.length < 3) {
+    return {
+      ok: false,
+      field: "customRoleTitle",
+      error: "Dla roli 'Inny' podaj krotka nazwe stanowiska lub roli (min. 3 znaki).",
+    };
+  }
+
+  const roleDescription = sanitizePlainText(obj.roleDescription, 500);
+  if (!isDraft && roleDescription.length < 10) {
+    return {
+      ok: false,
+      field: "roleDescription",
+      error: "Opisz role asystenta w co najmniej 10 znakach.",
+    };
+  }
+
+  const avatarToneRaw = sanitizePlainText(obj.avatarTone, 20) || "amber";
+  if (!VALID_AVATAR_TONES.has(avatarToneRaw)) {
+    return { ok: false, field: "avatarTone", error: "Nieprawidlowy styl ikony asystenta." };
+  }
+  const avatarTone = avatarToneRaw as AssistantAvatarTone;
+
+  // Step 2
+  const rawTasks = Array.isArray(obj.tasks) ? obj.tasks : [];
+  const tasks: AssistantTaskPreset[] = [];
+  for (const item of rawTasks) {
+    const t = sanitizePlainText(item, 40);
+    if (!VALID_TASKS.has(t)) {
+      return { ok: false, field: "tasks", error: `Nieznane zadanie asystenta: ${t}.` };
+    }
+    if (!tasks.includes(t as AssistantTaskPreset)) {
+      tasks.push(t as AssistantTaskPreset);
+    }
+  }
+  if (!isDraft && tasks.length === 0) {
+    return { ok: false, field: "tasks", error: "Wybierz co najmniej jedno zadanie asystenta." };
+  }
+  if (tasks.length > 12) {
+    return { ok: false, field: "tasks", error: "Mozesz wybrac maksymalnie 12 zadan." };
+  }
+
+  const otherTasks = sanitizePlainText(obj.otherTasks, 400);
+  const detailedResponsibilities = sanitizePlainText(obj.detailedResponsibilities, 1000);
+
+  // Step 3
+  const rawAudiences = Array.isArray(obj.targetAudiences) ? obj.targetAudiences : [];
+  const targetAudiences: AssistantAudiencePreset[] = [];
+  for (const item of rawAudiences) {
+    const a = sanitizePlainText(item, 40);
+    if (!VALID_AUDIENCES.has(a)) {
+      return { ok: false, field: "targetAudiences", error: `Nieznana grupa odbiorcow: ${a}.` };
+    }
+    if (!targetAudiences.includes(a as AssistantAudiencePreset)) {
+      targetAudiences.push(a as AssistantAudiencePreset);
+    }
+  }
+  if (!isDraft && targetAudiences.length === 0) {
+    return {
+      ok: false,
+      field: "targetAudiences",
+      error: "Wybierz co najmniej jedna grupe odbiorcow.",
+    };
+  }
+
+  const otherAudience = sanitizePlainText(obj.otherAudience, 120);
+
+  const rawTraits = Array.isArray(obj.personalityTraits) ? obj.personalityTraits : [];
+  const personalityTraits: AssistantPersonalityTrait[] = [];
+  for (const item of rawTraits) {
+    const tr = sanitizePlainText(item, 32);
+    if (!VALID_TRAITS.has(tr)) {
+      return { ok: false, field: "personalityTraits", error: `Nieznana cecha charakteru: ${tr}.` };
+    }
+    if (!personalityTraits.includes(tr as AssistantPersonalityTrait)) {
+      personalityTraits.push(tr as AssistantPersonalityTrait);
+    }
+  }
+  if (!isDraft && personalityTraits.length === 0) {
+    return {
+      ok: false,
+      field: "personalityTraits",
+      error: "Wybierz co najmniej jedna ceche charakteru asystenta.",
+    };
+  }
+  if (personalityTraits.length > 5) {
+    return {
+      ok: false,
+      field: "personalityTraits",
+      error: "Wybierz maksymalnie 5 cech charakteru, aby ton byl spojny.",
+    };
+  }
+
+  const formalityRaw = sanitizePlainText(obj.formality, 20);
+  if (!VALID_FORMALITY.has(formalityRaw)) {
+    return { ok: false, field: "formality", error: "Wybierz poziom formalnosci." };
+  }
+  const formality = formalityRaw as AssistantFormality;
+
+  const languageRaw = sanitizePlainText(obj.language, 24);
+  if (!VALID_LANGUAGES.has(languageRaw)) {
+    return { ok: false, field: "language", error: "Wybierz dozwolony jezyk komunikacji." };
+  }
+  const language = languageRaw as AssistantLanguage;
+
+  // Step 4 - Structured Knowledge
+  const companyDescription = sanitizePlainText(obj.companyDescription, 1500);
+  const offerSummary = sanitizePlainText(obj.offerSummary, 1500);
+  const productsAndServices = sanitizePlainText(obj.productsAndServices, 1500);
+  const keyInformation = sanitizePlainText(obj.keyInformation, 1200);
+  const pricingInfo = sanitizePlainText(obj.pricingInfo, 1200);
+  const contactInfo = sanitizePlainText(obj.contactInfo, 500);
+  const serviceArea = sanitizePlainText(obj.serviceArea, 300);
+
+  const rawFaq = Array.isArray(obj.faq) ? obj.faq : [];
+  if (rawFaq.length > MAX_FAQ_ITEMS) {
+    return {
+      ok: false,
+      field: "faq",
+      error: `Maksymalna liczba par FAQ wynosi ${MAX_FAQ_ITEMS}.`,
+    };
+  }
+  const faq: AssistantFaqItem[] = [];
+  for (let i = 0; i < rawFaq.length; i++) {
+    const entry = rawFaq[i];
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      return { ok: false, field: "faq", error: `Nieprawidlowy wpis FAQ #${i + 1}.` };
+    }
+    const rec = entry as Record<string, unknown>;
+    const q = sanitizePlainText(rec.question, 240);
+    const a = sanitizePlainText(rec.answer, 1000);
+    if (!q && !a) continue;
+    if (q.length < 3 || a.length < 3) {
+      return {
+        ok: false,
+        field: "faq",
+        error: `Wpis FAQ #${i + 1} wymaga pytania i odpowiedzi (min. 3 znaki kazde).`,
+      };
+    }
+    const id =
+      sanitizePlainText(rec.id, 40).replace(/[^a-zA-Z0-9_-]/g, "") || `faq_${i + 1}`;
+    faq.push({ id, question: q, answer: a });
+  }
+
+  // Step 5 - Rules & Greeting
+  const greeting = sanitizePlainText(obj.greeting, 400);
+  if (!isDraft && greeting.length < 5) {
+    return {
+      ok: false,
+      field: "greeting",
+      error: "Wpisz powitanie asystenta (min. 5 znakow).",
+    };
+  }
+
+  const rawGuardrails = Array.isArray(obj.guardrails) ? obj.guardrails : [];
+  const guardrails: AssistantGuardrailPreset[] = [];
+  for (const item of rawGuardrails) {
+    const g = sanitizePlainText(item, 48);
+    if (!VALID_GUARDRAILS.has(g)) {
+      return { ok: false, field: "guardrails", error: `Nieznana zasada ograniczen: ${g}.` };
+    }
+    if (!guardrails.includes(g as AssistantGuardrailPreset)) {
+      guardrails.push(g as AssistantGuardrailPreset);
+    }
+  }
+
+  const customRestrictions = sanitizePlainText(obj.customRestrictions, 500);
+  const fallbackBehavior = sanitizePlainText(obj.fallbackBehavior, 400);
+  if (!isDraft && fallbackBehavior.length < 10) {
+    return {
+      ok: false,
+      field: "fallbackBehavior",
+      error: "Opisz, jak asystent ma reagowac, gdy nie zna odpowiedzi (min. 10 znakow).",
+    };
+  }
+  const escalationTopics = sanitizePlainText(obj.escalationTopics, 600);
+
+  // Optional Phase 21 public model preference
+  let preferredModelId: string | null = null;
+  if (obj.preferredModelId !== null && obj.preferredModelId !== undefined && obj.preferredModelId !== "") {
+    const modelStr = sanitizePlainText(obj.preferredModelId, 100);
+    if (!APPROVED_MODEL_IDS.has(modelStr)) {
+      return {
+        ok: false,
+        field: "preferredModelId",
+        error: "Wybrany model nie znajduje sie na zatwierdzonej liscie publicznych modeli AI.",
+      };
+    }
+    preferredModelId = modelStr;
+  }
+
+  return {
+    ok: true,
+    data: {
+      name,
+      roleCategory,
+      customRoleTitle,
+      roleDescription,
+      avatarTone,
+      tasks,
+      otherTasks,
+      detailedResponsibilities,
+      targetAudiences,
+      otherAudience,
+      personalityTraits,
+      formality,
+      language,
+      companyDescription,
+      offerSummary,
+      productsAndServices,
+      keyInformation,
+      pricingInfo,
+      contactInfo,
+      serviceArea,
+      faq,
+      greeting,
+      guardrails,
+      customRestrictions,
+      fallbackBehavior,
+      escalationTopics,
+      preferredModelId,
+    },
+  };
+}
+
+export function getRoleLabel(role: AssistantRoleCategory, customRoleTitle?: string): string {
+  if (role === "other" && customRoleTitle?.trim()) return customRoleTitle.trim();
+  return ROLE_CATEGORY_OPTIONS.find((r) => r.id === role)?.label ?? "Asystent AI";
+}
+
+export function buildDeterministicAssistantId(uid: string, generation: number): string {
+  const safeUid = uid.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
+  const gen = Math.max(1, Math.floor(generation));
+  return `asst_${safeUid}_g${gen}`;
+}

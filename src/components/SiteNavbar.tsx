@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Globe, Lock, Search } from "lucide-react";
+import { Globe, Lock, Search, Sparkles } from "lucide-react";
 import { HeaderAccountMenu } from "./HeaderAccountMenu";
 import { FoxLogo } from "./FoxLogo";
 import { GlobalSearchModal } from "./GlobalSearchModal";
@@ -20,13 +20,35 @@ export function SiteNavbar() {
   const router = useRouter();
   const [lang, setLang] = useState<Lang>(() => (pathname.startsWith("/en") ? "en" : "pl"));
   const [signedIn, setSignedIn] = useState(false);
+  const [assistantUnlocked, setAssistantUnlocked] = useState(false);
 
   useEffect(() => {
     if (!isFirebaseConfigured()) return;
     let active = true;
     let unsub: (() => void) | null = null;
     void subscribeAuthState((u) => {
-      if (active) setSignedIn(Boolean(u));
+      if (!active) return;
+      setSignedIn(Boolean(u));
+      if (!u) {
+        setAssistantUnlocked(false);
+        return;
+      }
+      void u
+        .getIdToken()
+        .then((idToken) =>
+          fetch("/api/ai-assistants/access", {
+            method: "GET",
+            headers: { Authorization: `Bearer ${idToken}` },
+            cache: "no-store",
+          })
+        )
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { ok?: boolean } | null) => {
+          if (active) setAssistantUnlocked(Boolean(data?.ok));
+        })
+        .catch(() => {
+          if (active) setAssistantUnlocked(false);
+        });
     }).then((fn) => {
       if (active) unsub = fn;
       else fn();
@@ -89,6 +111,7 @@ export function SiteNavbar() {
   const isCalcs =
     pathname.startsWith("/kalkulatory") || pathname.startsWith("/kalkulator-");
   const isConfigurators = pathname.startsWith("/konfiguratory");
+  const isAiAssistants = pathname.startsWith("/asystenci-ai");
   const isBlog = pathname.startsWith("/blog");
 
   const navLinkClass = (active: boolean) =>
@@ -113,7 +136,7 @@ export function SiteNavbar() {
         </Link>
 
         <nav
-          className="hidden md:flex items-center gap-3.5 lg:gap-5 xl:gap-7"
+          className="hidden lg:flex items-center gap-3.5 xl:gap-6"
           aria-label={lang === "pl" ? "Główna nawigacja" : "Main navigation"}
         >
           <Link href={routes.home} aria-current={isHome ? "page" : undefined} className={navLinkClass(isHome)}>
@@ -148,6 +171,31 @@ export function SiteNavbar() {
           >
             <Lock className="h-3.5 w-3.5 text-[#A94D0E] shrink-0" aria-hidden="true" />
             <span>{t.navConfigurators}</span>
+          </Link>
+
+          <Link
+            href="/asystenci-ai"
+            aria-current={isAiAssistants ? "page" : undefined}
+            title={
+              assistantUnlocked
+                ? lang === "pl"
+                  ? "Asystenci AI - dostep aktywny"
+                  : "AI Assistants - access active"
+                : lang === "pl"
+                  ? "Asystenci AI - dostep kontrolowany przez administratora"
+                  : "AI Assistants - administrator-controlled access"
+            }
+            className={`${navLinkClass(isAiAssistants)} inline-flex items-center gap-1`}
+          >
+            {assistantUnlocked ? (
+              <Sparkles className="h-3.5 w-3.5 text-[#1F4E4A] shrink-0" aria-hidden="true" />
+            ) : (
+              <Lock className="h-3.5 w-3.5 text-[#A94D0E] shrink-0" aria-hidden="true" />
+            )}
+            <span>{t.navAiAssistants}</span>
+            <span className="hidden xl:inline-flex rounded border border-[#20252B]/15 bg-[#FAF8F4] px-1 py-0.5 text-[9px] font-extrabold tracking-wider text-[#A94D0E]">
+              BETA
+            </span>
           </Link>
 
           <Link href="/blog" aria-current={isBlog ? "page" : undefined} className={navLinkClass(isBlog)}>
@@ -206,8 +254,8 @@ export function SiteNavbar() {
         </div>
       </div>
 
-      {/* Unified Mobile Navigation Bar */}
-      <div className="flex md:hidden border-t border-[#20252B]/8 bg-[#FAF8F4]/95 px-1.5 py-1.5 items-center gap-0.5 overflow-x-auto no-scrollbar">
+      {/* Unified Mobile & Tablet Navigation Bar */}
+      <div className="flex lg:hidden border-t border-[#20252B]/8 bg-[#FAF8F4]/95 px-1.5 py-1.5 items-center gap-0.5 overflow-x-auto no-scrollbar">
         <Link
           href={routes.home}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
@@ -254,6 +302,22 @@ export function SiteNavbar() {
         >
           <Lock className="h-3 w-3 text-[#A94D0E] shrink-0" aria-hidden="true" />
           <span>3D</span>
+        </Link>
+        <Link
+          href="/asystenci-ai"
+          aria-label={t.navAiAssistants}
+          className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-0.5 rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
+            isAiAssistants
+              ? "bg-[#20252B] text-white"
+              : "text-[#20252B]/75 hover:bg-white"
+          }`}
+        >
+          {assistantUnlocked ? (
+            <Sparkles className="h-3 w-3 text-[#1F4E4A] shrink-0" aria-hidden="true" />
+          ) : (
+            <Lock className="h-3 w-3 text-[#A94D0E] shrink-0" aria-hidden="true" />
+          )}
+          <span>AI</span>
         </Link>
         <Link
           href="/blog"

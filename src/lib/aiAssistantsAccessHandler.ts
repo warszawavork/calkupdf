@@ -1,0 +1,205 @@
+import { NextResponse } from "next/server";
+import { requireAdminAuth, type AdminAuthOptions, type AdminAuthResult } from "@/lib/adminAuth";
+import { requireSignedInFirebaseUser } from "@/lib/assistantAuth";
+import type { AssistantDataStore } from "@/lib/assistantEntitlement";
+import {
+  FirestorePersistenceError,
+  FirestoreRestAssistantStore,
+} from "@/lib/assistantFirestoreRest";
+import type { AiAccessStatusResponse } from "@/lib/aiAssistantsContracts";
+
+export interface AiAccessHandlerDeps extends AdminAuthOptions {
+  verifyAdmin?: (req: Request) => Promise<AdminAuthResult>;
+  store?: AssistantDataStore;
+  firestoreFetchImpl?: typeof fetch;
+}
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, private, max-age=0",
+  "X-Robots-Tag": "noindex, nofollow",
+};
+
+/**
+ * Server-side fail-closed access gate for /asystenci-ai.
+ * - Preserves Phase 18 admin_preview verification via RS256 Firebase ID Token + ADMIN_UIDS/ADMIN_EMAILS.
+ * - In Phase 20, also checks `assistant_access/{uid}` for authenticated non-admin Firebase users:
+ *   - `active` -> 200 `{ ok: true, access: "user_active", accessStatus: "active" }`
+ *   - `suspended` / `revoked` / `not_granted` -> 403 `{ ok: false, access: "locked", accessStatus }`
+ * - Never exposes secrets, never hardcodes owner emails, never trusts client-supplied roles/UIDs.
+ */
+export async function handleAiAssistantsAccessGet(
+  req: Request,
+  deps: AiAccessHandlerDeps = {}
+): Promise<NextResponse<AiAccessStatusResponse>> {
+  const env = deps.env ?? process.env;
+
+  // Backward-compatible path when callers inject a custom verifyAdmin stub (e.g. Phase 18 tests)
+  if (deps.verifyAdmin) {
+    const auth = await deps.verifyAdmin(req);
+    if (!auth.ok) {
+      const access = auth.status === 503 ? "unconfigured" : "locked";
+      return NextResponse.json(
+        {
+          ok: false,
+          access,
+          accessStatus: "not_granted",
+          error: auth.error,
+        },
+        { status: auth.status, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        ok: true,
+        access: "admin_preview",
+        accessStatus: "active",
+        mode: "preview",
+        uid: auth.admin.uid,
+        isAdmin: true,
+        matchedBy: auth.admin.matchedBy,
+        providersConfigured: {
+          gemini: Boolean(env.GEMINI_API_KEY?.trim() || env.GEMINI_API_KEY_PRIMARY?.trim()),
+          groq: Boolean(env.GROQ_API_KEY?.trim() || env.GROQ_API_KEY_PRIMARY?.trim()),
+          openrouter: Boolean(env.OPENROUTER_API_KEY?.trim()),
+          cloudflareAi: Boolean(
+            env.CLOUDFLARE_AI_API_TOKEN?.trim() || env.CLOUDFLARE_API_TOKEN?.trim()
+          ),
+        },
+      },
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  // Standard Phase 20 path: verify Firebase RS256 ID Token for any signed-in user or admin
+  const userAuth = await requireSignedInFirebaseUser(req, {
+    env,
+    nowMs: deps.nowMs,
+    fetchImpl: deps.fetchImpl,
+    jwksOverride: deps.jwksOverride,
+  });
+
+  if (!userAuth.ok) {
+    // Preserve exact 503 unconfigured semantics when server Firebase project/admin config is absent
+    if (userAuth.status === 503) {
+      return NextResponse.json(
+        {
+          ok: false,
+          access: "unconfigured",
+          error: userAuth.error,
+        },
+        { status: 503, headers: NO_STORE_HEADERS }
+      );
+    }
+    return NextResponse.json(
+      {
+        ok: false,
+        access: "locked",
+        accessStatus: "not_granted",
+        error: userAuth.error,
+      },
+      { status: userAuth.status, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  // Check admin status cleanly via existing requireAdminAuth rules
+  const adminCheck = await requireAdminAuth(req, {
+    env,
+    nowMs: deps.nowMs,
+    fetchImpl: deps.fetchImpl,
+    jwksOverride: deps.jwksOverride,
+  });
+
+  if (adminCheck.ok) {
+    return NextResponse.json(
+      {
+        ok: true,
+        access: "admin_preview",
+        accessStatus: "active",
+        mode: "preview",
+        uid: adminCheck.admin.uid,
+        isAdmin: true,
+        matchedBy: adminCheck.admin.matchedBy,
+        providersConfigured: {
+          gemini: Boolean(env.GEMINI_API_KEY?.trim() || env.GEMINI_API_KEY_PRIMARY?.trim()),
+          groq: Boolean(env.GROQ_API_KEY?.trim() || env.GROQ_API_KEY_PRIMARY?.trim()),
+          openrouter: Boolean(env.OPENROUTER_API_KEY?.trim()),
+          cloudflareAi: Boolean(
+            env.CLOUDFLARE_AI_API_TOKEN?.trim() || env.CLOUDFLARE_API_TOKEN?.trim()
+          ),
+        },
+      },
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  // Non-admin verified Firebase user: check server-controlled `assistant_access/{uid}`
+  const store: AssistantDataStore =
+    deps.store ??
+    new FirestoreRestAssistantStore({
+      projectId: userAuth.projectId,
+      idToken: userAuth.token,
+      fetchImpl: deps.firestoreFetchImpl ?? deps.fetchImpl,
+    });
+
+  try {
+    const [accessRec, profileRec] = await Promise.all([
+      store.getAccess(userAuth.user.uid),
+      store.getProfile(userAuth.user.uid).catch(() => null),
+    ]);
+
+    const status = accessRec?.status ?? "not_granted";
+
+    if (status !== "active") {
+      const errorMsg =
+        status === "suspended"
+          ? "Dostep do modulu Asystenci AI jest tymczasowo zawieszony. Dane Twojego profilu pozostaja zachowane."
+          : status === "revoked"
+            ? "Dostep do modulu Asystenci AI zostal cofniety przez administratora."
+            : "Twoje konto nie posiada jeszcze przyznanego dostepu do modulu Asystenci AI.";
+
+      return NextResponse.json(
+        {
+          ok: false,
+          access: "locked",
+          accessStatus: status,
+          uid: userAuth.user.uid,
+          isAdmin: false,
+          error: errorMsg,
+        },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        ok: true,
+        access: "user_active",
+        accessStatus: "active",
+        mode: "studio",
+        uid: userAuth.user.uid,
+        isAdmin: false,
+        entitlementConsumed: Boolean(accessRec?.entitlementConsumed || profileRec),
+        hasAssistant: Boolean(profileRec),
+      },
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
+  } catch (err) {
+    const isRulesPending =
+      err instanceof FirestorePersistenceError && err.code === "FIRESTORE_RULES_PENDING";
+    return NextResponse.json(
+      {
+        ok: false,
+        access: "locked",
+        accessStatus: "not_granted",
+        uid: userAuth.user.uid,
+        isAdmin: false,
+        firestoreRulesPending: isRulesPending,
+        error: isRulesPending
+          ? "Dostep zamkniety: reguly Firestore dla Assistant Studio oczekuja na publikacje przez wlasciciela."
+          : "Nie udalo sie zweryfikowac statusu dostepu w bazie danych.",
+      },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+}
