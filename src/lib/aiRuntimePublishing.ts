@@ -279,16 +279,42 @@ export class AiRuntimeStateStore {
     return Array.from(this.publications.values());
   }
 
-  saveConversation(conv: ConversationRecord, retentionMode: ConversationRetentionMode): void {
-    if (retentionMode === "none") return;
+  isConversationOwnedByOtherSession(
+    conversationId: string,
+    assistantId: string,
+    sessionHash: string,
+    nowMs = Date.now()
+  ): boolean {
+    const existing = this.conversations.get(conversationId);
+    if (!existing || existing.status === "deleted") return false;
+    if (Date.parse(existing.expiresAt) <= nowMs) {
+      this.conversations.delete(conversationId);
+      return false;
+    }
+    return existing.assistantId !== assistantId || existing.sessionHash !== sessionHash;
+  }
+
+  saveConversation(conv: ConversationRecord, retentionMode: ConversationRetentionMode): boolean {
+    if (retentionMode === "none") return false;
+    const nowMs = Date.now();
+    if (
+      this.isConversationOwnedByOtherSession(
+        conv.conversationId,
+        conv.assistantId,
+        conv.sessionHash,
+        nowMs
+      )
+    ) {
+      return false;
+    }
     this.conversations.set(conv.conversationId, conv);
     // Prune expired records opportunistically
-    const nowMs = Date.now();
     for (const [id, item] of this.conversations.entries()) {
       if (item.status === "deleted" || Date.parse(item.expiresAt) <= nowMs) {
         this.conversations.delete(id);
       }
     }
+    return true;
   }
 
   getConversationForSession(

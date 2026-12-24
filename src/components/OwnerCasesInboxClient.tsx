@@ -125,8 +125,8 @@ export function OwnerCasesInboxClient() {
 
   useEffect(() => {
     if (!isFirebaseConfigured) {
-      setAuthReady(true);
-      return;
+      const t = window.setTimeout(() => setAuthReady(true), 0);
+      return () => window.clearTimeout(t);
     }
     let active = true;
     let unsub: (() => void) | null = null;
@@ -178,9 +178,11 @@ export function OwnerCasesInboxClient() {
   }, [search, leadFilter, handoffFilter]);
 
   useEffect(() => {
-    if (user) {
+    if (!user) return;
+    const t = window.setTimeout(() => {
       void fetchCases(user);
-    }
+    }, 0);
+    return () => window.clearTimeout(t);
   }, [user, fetchCases]);
 
   const patchCase = async (payload: Record<string, unknown>, busyKey: string, okMsg: string) => {

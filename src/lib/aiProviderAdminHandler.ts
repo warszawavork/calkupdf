@@ -12,7 +12,20 @@
  */
 
 import { NextResponse } from "next/server";
-import { requireAdminAuth, type AdminAuthOptions } from "./adminAuth";
+import { requireRoleAuth, type AdminAuthOptions } from "./adminAuth";
+
+async function requireProviderManagerAuth(req: Request, options: AdminAuthOptions) {
+  const res = await requireRoleAuth(req, ["provider_manager"], options);
+  if (!res.ok) return res;
+  return {
+    ok: true as const,
+    admin: {
+      uid: res.principal.uid,
+      matchedBy: res.principal.matchedBy,
+      role: res.principal.role,
+    },
+  };
+}
 import {
   apiSecurityHeaders,
   checkRateLimit,
@@ -150,7 +163,7 @@ export async function handleAdminProvidersGet(
     );
   }
 
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireProviderManagerAuth(req, {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
@@ -252,7 +265,7 @@ export async function handleAdminProviderTestPost(
     );
   }
 
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireProviderManagerAuth(req, {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
@@ -598,7 +611,7 @@ export async function handleAdminProviderValidatePost(
     );
   }
 
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireProviderManagerAuth(req, {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,

@@ -21,6 +21,9 @@ import { AI_PROVIDER_REGISTRY, type ManagedAiProviderId } from "./aiProviderRegi
 import type { CloudflareAiBindingLike } from "./aiProviderSecrets";
 import type { UpstreamErrorKind } from "./aiProviderRouting";
 import { estimateTokensFromText, type UsageSourceKind } from "./aiRuntimeQuotas";
+import { readStreamBoundedResponseJson } from "./apiSecurity";
+
+const MAX_UPSTREAM_JSON_BYTES = 256 * 1024;
 
 export interface RuntimeChatMessage {
   role: "user" | "assistant";
@@ -358,6 +361,7 @@ export const geminiRuntimeAdapter: RuntimeProviderAdapter = {
             temperature: Math.max(0, Math.min(1.2, params.temperature)),
           },
         }),
+        redirect: "error",
         signal: abort.signal,
       });
 
@@ -375,7 +379,7 @@ export const geminiRuntimeAdapter: RuntimeProviderAdapter = {
         };
       }
 
-      const data = (await res.json()) as {
+      const parsedJson = await readStreamBoundedResponseJson<{
         candidates?: Array<{
           content?: { parts?: Array<{ text?: string }> };
           finishReason?: string;
@@ -385,7 +389,23 @@ export const geminiRuntimeAdapter: RuntimeProviderAdapter = {
           candidatesTokenCount?: number;
           totalTokenCount?: number;
         };
-      };
+      }>(res, MAX_UPSTREAM_JSON_BYTES);
+      if (!parsedJson.ok) {
+        return {
+          ok: false,
+          provider: "gemini",
+          model: safeModel,
+          errorKind: "policy_violation",
+          httpStatus: 502,
+          errorCode:
+            parsedJson.error === "TOO_LARGE"
+              ? "UPSTREAM_PAYLOAD_TOO_LARGE"
+              : "UPSTREAM_INVALID_PAYLOAD",
+          message: "Odpowiedz dostawcy AI przekroczyla dopuszczalny rozmiar lub ma nieprawidlowy format.",
+          latencyMs: Math.max(0, Date.now() - startMs),
+        };
+      }
+      const data = parsedJson.data;
 
       const parts = data.candidates?.[0]?.content?.parts ?? [];
       const text = parts
@@ -487,6 +507,7 @@ export const geminiRuntimeAdapter: RuntimeProviderAdapter = {
             temperature: Math.max(0, Math.min(1.2, params.temperature)),
           },
         }),
+        redirect: "error",
         signal: abort.signal,
       });
 
@@ -651,6 +672,7 @@ function createOpenAiCompatAdapter(config: {
               ...params.messages.map((m) => ({ role: m.role, content: m.content })),
             ],
           }),
+          redirect: "error",
           signal: abort.signal,
         });
 
@@ -668,7 +690,7 @@ function createOpenAiCompatAdapter(config: {
           };
         }
 
-        const data = (await res.json()) as {
+        const parsedJson = await readStreamBoundedResponseJson<{
           choices?: Array<{
             message?: { content?: string };
             finish_reason?: string;
@@ -678,7 +700,23 @@ function createOpenAiCompatAdapter(config: {
             completion_tokens?: number;
             total_tokens?: number;
           };
-        };
+        }>(res, MAX_UPSTREAM_JSON_BYTES);
+        if (!parsedJson.ok) {
+          return {
+            ok: false,
+            provider: providerId,
+            model: safeModel,
+            errorKind: "policy_violation",
+            httpStatus: 502,
+            errorCode:
+              parsedJson.error === "TOO_LARGE"
+                ? "UPSTREAM_PAYLOAD_TOO_LARGE"
+                : "UPSTREAM_INVALID_PAYLOAD",
+            message: "Odpowiedz dostawcy AI przekroczyla dopuszczalny rozmiar lub ma nieprawidlowy format.",
+            latencyMs: Math.max(0, Date.now() - startMs),
+          };
+        }
+        const data = parsedJson.data;
 
         const text = (data.choices?.[0]?.message?.content ?? "").trim();
         const rawFinish = (data.choices?.[0]?.finish_reason ?? "").toLowerCase();
@@ -776,6 +814,7 @@ function createOpenAiCompatAdapter(config: {
               ...params.messages.map((m) => ({ role: m.role, content: m.content })),
             ],
           }),
+          redirect: "error",
           signal: abort.signal,
         });
 

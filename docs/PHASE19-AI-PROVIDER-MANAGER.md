@@ -419,3 +419,12 @@ Alternatywnie dla klasycznych Worker Secrets wystarcza `wrangler secret put GEMI
 - Next.js Production Build: **PASS (89/89 stron + 3 nowe trasy API admina)**
 - Browser Multi-Viewport QA (`1440` / `1024` / `768` / `390` / `360`): **PASS (0 overflow, 0 bledow, 0 dlugich kresek)**
 - Izolacja Liska AI oraz brak deployu / brak publikacji Firestore Rules: **ZACHOWANE W 100%**
+
+
+---
+
+## Aktualizacja PHASE 23.2 - Integracja w Unified AI Control Center
+
+- Istniejacy `AdminAiProviderManager.tsx` zostal bez zmian zintegrowany i reuzyty (lazy-loaded via `next/dynamic`) w centralnej sekcji `/admin -> Ustawienia systemowe -> Sztuczna inteligencja -> Dostawcy AI`.
+- Endpointy `/api/admin/ai-providers/*` obsluguja teraz role `AI_MANAGER` (PHASE 23.1 `requireRoleAuth(["provider_manager"])`) obok `ADMIN` i `OWNER_ADMIN`.
+- Pelny raport: `docs/PHASE23-2-UNIFIED-AI-CONTROL-CENTER.md`.

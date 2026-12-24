@@ -16,6 +16,7 @@
 
 import { NextResponse } from "next/server";
 import { requireAdminAuth, type AdminAuthOptions } from "./adminAuth";
+import { getSharedAiControlCenterStore } from "./aiControlCenter";
 import { isTrustedAdminOrigin } from "./aiProviderAdminHandler";
 import type { ManagedAiProviderId } from "./aiProviderRegistry";
 import {
@@ -107,6 +108,23 @@ function resolveAssistantStore(
 
 function resolveRuntimeStore(deps?: AiRuntimeHandlerDeps): AiRuntimeStateStore {
   return deps?.runtimeStore ?? getSharedAiRuntimeStore();
+}
+
+function isCentralControlBlocked(
+  profileId: "customer_assistants" | "admin_testing"
+): { blocked: boolean; reason: string } {
+  const cc = getSharedAiControlCenterStore();
+  if (cc.isGlobalKillSwitchActive()) {
+    return { blocked: true, reason: "Globalny wylacznik awaryjny AI jest aktywny." };
+  }
+  const profile = cc.getProfile(profileId);
+  if (profile.updatedAt !== "" && !profile.enabled) {
+    return {
+      blocked: true,
+      reason: "Ten modul AI zostal wylaczony w centralnych ustawieniach systemowych.",
+    };
+  }
+  return { blocked: false, reason: "" };
 }
 
 function parseSessionIdFromCookie(req: Request): string | null {
@@ -212,10 +230,12 @@ export async function handlePublicAssistantMetaGet(
 
   const flags = readAiRuntimeFlags(env);
   const policy = runtimeStore.getPolicy();
+  const centralBlock = isCentralControlBlocked("customer_assistants");
   const { keys } = await buildEnvFallbackKeyRecords({ processEnv: env });
   const gate = evaluatePublicReleaseGates({
     flags,
-    globalKillSwitchActive: policy.globalKillSwitch,
+    globalKillSwitchActive:
+      policy.globalKillSwitch || getSharedAiControlCenterStore().isGlobalKillSwitchActive(),
     firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? false,
     workerdTestsPassed: deps?.workerdTestsPassed ?? false,
     hasConfiguredProvider: keys.length > 0 || Boolean(deps?.adapters),
@@ -223,12 +243,18 @@ export async function handlePublicAssistantMetaGet(
     privacyDisclosureApproved: deps?.privacyDisclosureApproved ?? false,
   });
 
-  if (!gate.allowed || policy.suspendedAssistantIds.includes(found.profile.assistantId)) {
+  if (
+    centralBlock.blocked ||
+    !gate.allowed ||
+    policy.suspendedAssistantIds.includes(found.profile.assistantId)
+  ) {
     return NextResponse.json(
       {
         ok: false,
         code: "PUBLIC_CHAT_DISABLED",
-        error: "Publiczny czat AI jest obecnie wylaczony przez administratora platformy.",
+        error: centralBlock.blocked
+          ? centralBlock.reason
+          : "Publiczny czat AI jest obecnie wylaczony przez administratora platformy.",
         requestId,
       },
       { status: 503, headers }
@@ -293,7 +319,8 @@ export async function handleAssistantPublishGet(
 
     const releaseGate = evaluatePublicReleaseGates({
       flags,
-      globalKillSwitchActive: policy.globalKillSwitch,
+      globalKillSwitchActive:
+        policy.globalKillSwitch || getSharedAiControlCenterStore().isGlobalKillSwitchActive(),
       firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? false,
       workerdTestsPassed: deps?.workerdTestsPassed ?? false,
       hasConfiguredProvider,
@@ -519,10 +546,24 @@ export async function handleAssistantPublishPost(
 
       const flags = readAiRuntimeFlags(env);
       const policy = runtimeStore.getPolicy();
+      const centralBlock = isCentralControlBlocked("customer_assistants");
+      if (centralBlock.blocked) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "RELEASE_GATE_BLOCKED",
+            error: centralBlock.reason,
+            blockers: ["CENTRAL_AI_CONTROL_BLOCKED"],
+            requestId,
+          },
+          { status: 503, headers }
+        );
+      }
       const { keys } = await buildEnvFallbackKeyRecords({ processEnv: env });
       const gate = evaluatePublicReleaseGates({
         flags,
-        globalKillSwitchActive: policy.globalKillSwitch,
+        globalKillSwitchActive:
+          policy.globalKillSwitch || getSharedAiControlCenterStore().isGlobalKillSwitchActive(),
         firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? false,
         workerdTestsPassed: deps?.workerdTestsPassed ?? false,
         hasConfiguredProvider: keys.length > 0 || Boolean(deps?.adapters),
@@ -666,6 +707,18 @@ export async function handleAssistantChatPost(
   const runtimeStore = resolveRuntimeStore(deps);
   const policy = runtimeStore.getPolicy();
   const flags = readAiRuntimeFlags(env);
+  const centralBlock = isCentralControlBlocked("customer_assistants");
+  if (centralBlock.blocked) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "AI_CONTROL_BLOCKED",
+        error: centralBlock.reason,
+        requestId,
+      },
+      { status: 503, headers: noIndexHeaders(requestId) }
+    );
+  }
 
   const msgCheck = sanitizeChatMessages(body.messages, policy.maxInputChars);
   if (!msgCheck.ok) {
@@ -700,7 +753,8 @@ export async function handleAssistantChatPost(
     const { keys } = await buildEnvFallbackKeyRecords({ processEnv: env });
     const gate = evaluatePublicReleaseGates({
       flags,
-      globalKillSwitchActive: policy.globalKillSwitch,
+      globalKillSwitchActive:
+        policy.globalKillSwitch || getSharedAiControlCenterStore().isGlobalKillSwitchActive(),
       firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? false,
       workerdTestsPassed: deps?.workerdTestsPassed ?? false,
       hasConfiguredProvider: keys.length > 0 || Boolean(deps?.adapters),
@@ -793,8 +847,16 @@ export async function handleAssistantChatPost(
   }
   const sessionHash = await sha256Hex(sessionId);
   const incomingConvId = sanitizeSingleLine(body.conversationId, 64);
+  const hasValidIncomingConvId =
+    incomingConvId && /^conv_[A-Za-z0-9_-]{12,40}$/.test(incomingConvId);
   const conversationId =
-    incomingConvId && /^conv_[A-Za-z0-9_-]{12,40}$/.test(incomingConvId)
+    hasValidIncomingConvId &&
+    !runtimeStore.isConversationOwnedByOtherSession(
+      incomingConvId,
+      targetProfile.assistantId,
+      sessionHash,
+      nowMs
+    )
       ? incomingConvId
       : generateConversationId();
 
@@ -1047,7 +1109,8 @@ export async function handleAdminRuntimeGet(
       })),
       releaseGate: evaluatePublicReleaseGates({
         flags,
-        globalKillSwitchActive: policy.globalKillSwitch,
+        globalKillSwitchActive:
+          policy.globalKillSwitch || getSharedAiControlCenterStore().isGlobalKillSwitchActive(),
         firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? false,
         workerdTestsPassed: deps?.workerdTestsPassed ?? false,
         hasConfiguredProvider: keys.length > 0,
@@ -1285,6 +1348,19 @@ export async function handleAdminRuntimeTestPost(
     return NextResponse.json(
       { ok: false, error: "Wpisz testowe pytanie dla asystenta.", requestId },
       { status: 400, headers: noIndexHeaders(requestId) }
+    );
+  }
+
+  const centralBlock = isCentralControlBlocked("admin_testing");
+  if (centralBlock.blocked) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "AI_CONTROL_BLOCKED",
+        error: centralBlock.reason,
+        requestId,
+      },
+      { status: 503, headers: noIndexHeaders(requestId) }
     );
   }
 

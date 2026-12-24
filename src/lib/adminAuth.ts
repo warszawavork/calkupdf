@@ -8,7 +8,17 @@
  * - Enforces FAIL-CLOSED admin authorization using server-only `ADMIN_EMAILS` / `ADMIN_UIDS`
  */
 
-import { isValidEmail } from "./apiSecurity";
+import {
+  getSharedAccessControlStore,
+  hasPermission,
+  isAdminRole,
+  normalizeEmailAddress,
+  ROLE_PERMISSIONS,
+  type AccessControlStore,
+  type AppPermission,
+  type AppRole,
+  type InviteStatus,
+} from "./accessControl";
 
 export const FIREBASE_JWKS_URL =
   "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
@@ -61,6 +71,8 @@ export interface AdminAllowlistConfig {
   projectId: string | null;
   emails: ReadonlySet<string>;
   uids: ReadonlySet<string>;
+  ownerEmails: ReadonlySet<string>;
+  ownerUids: ReadonlySet<string>;
   configured: boolean;
 }
 
@@ -69,6 +81,7 @@ export interface AdminAuthOptions {
   nowMs?: number;
   fetchImpl?: typeof fetch;
   jwksOverride?: FirebaseJwk[];
+  accessStore?: AccessControlStore;
 }
 
 interface JwksCacheState {
@@ -237,28 +250,41 @@ export function parseAdminAllowlist(
   ).trim();
   const projectId = /^[a-z0-9-]{4,64}$/i.test(projectIdRaw) ? projectIdRaw : null;
 
-  const emails = new Set<string>();
-  const rawEmails = env.ADMIN_EMAILS || "";
-  for (const part of rawEmails.split(/[\s,;]+/)) {
-    const cleaned = part.trim().toLowerCase();
-    if (cleaned && isValidEmail(cleaned)) {
-      emails.add(cleaned);
+  const parseEmailSet = (raw: string | undefined): Set<string> => {
+    const out = new Set<string>();
+    for (const part of (raw || "").split(/[\s,;]+/)) {
+      const cleaned = normalizeEmailAddress(part);
+      if (cleaned) out.add(cleaned);
     }
-  }
+    return out;
+  };
 
-  const uids = new Set<string>();
-  const rawUids = env.ADMIN_UIDS || "";
-  for (const part of rawUids.split(/[\s,;]+/)) {
-    const cleaned = part.trim();
-    if (cleaned && /^[A-Za-z0-9_-]{6,128}$/.test(cleaned)) {
-      uids.add(cleaned);
+  const parseUidSet = (raw: string | undefined): Set<string> => {
+    const out = new Set<string>();
+    for (const part of (raw || "").split(/[\s,;]+/)) {
+      const cleaned = part.trim();
+      if (cleaned && /^[A-Za-z0-9_-]{6,128}$/.test(cleaned)) {
+        out.add(cleaned);
+      }
     }
-  }
+    return out;
+  };
+
+  const ownerEmails = parseEmailSet(env.OWNER_ADMIN_EMAILS);
+  const ownerUids = parseUidSet(env.OWNER_ADMIN_UIDS);
+  const emails = parseEmailSet(env.ADMIN_EMAILS);
+  const uids = parseUidSet(env.ADMIN_UIDS);
+
+  // Ensure explicit owner entries are always recognized in admin allowlists too
+  for (const e of ownerEmails) emails.add(e);
+  for (const u of ownerUids) uids.add(u);
 
   return {
     projectId,
     emails,
     uids,
+    ownerEmails,
+    ownerUids,
     configured: Boolean(projectId && (emails.size > 0 || uids.size > 0)),
   };
 }
@@ -293,7 +319,11 @@ export async function verifyFirebaseIdToken(
   }
 ): Promise<
   | { ok: true; claims: VerifiedFirebaseToken }
-  | { ok: false; code: "INVALID_TOKEN" | "AUTH_SERVICE_UNAVAILABLE" }
+  | {
+      ok: false;
+      code: "INVALID_TOKEN" | "AUTH_SERVICE_UNAVAILABLE";
+      detailCode?: "EXPIRED" | "WRONG_ISSUER" | "WRONG_AUDIENCE" | "INVALID_SIGNATURE" | "MALFORMED";
+    }
 > {
   if (!token || token.length > MAX_TOKEN_LENGTH) {
     return { ok: false, code: "INVALID_TOKEN" };
@@ -326,25 +356,25 @@ export async function verifyFirebaseIdToken(
   // Validate claims strictly before/alongside crypto verification
   const expectedIssuer = `https://securetoken.google.com/${projectId}`;
   if (payload.iss !== expectedIssuer) {
-    return { ok: false, code: "INVALID_TOKEN" };
+    return { ok: false, code: "INVALID_TOKEN", detailCode: "WRONG_ISSUER" };
   }
   if (payload.aud !== projectId) {
-    return { ok: false, code: "INVALID_TOKEN" };
+    return { ok: false, code: "INVALID_TOKEN", detailCode: "WRONG_AUDIENCE" };
   }
   if (typeof payload.sub !== "string" || payload.sub.trim().length === 0 || payload.sub.length > 128) {
-    return { ok: false, code: "INVALID_TOKEN" };
+    return { ok: false, code: "INVALID_TOKEN", detailCode: "MALFORMED" };
   }
   if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) {
-    return { ok: false, code: "INVALID_TOKEN" };
+    return { ok: false, code: "INVALID_TOKEN", detailCode: "MALFORMED" };
   }
   if (typeof payload.iat !== "number" || !Number.isFinite(payload.iat)) {
-    return { ok: false, code: "INVALID_TOKEN" };
+    return { ok: false, code: "INVALID_TOKEN", detailCode: "MALFORMED" };
   }
   if (payload.exp <= nowSec - CLOCK_SKEW_SECONDS) {
-    return { ok: false, code: "INVALID_TOKEN" };
+    return { ok: false, code: "INVALID_TOKEN", detailCode: "EXPIRED" };
   }
   if (payload.iat > nowSec + CLOCK_SKEW_SECONDS) {
-    return { ok: false, code: "INVALID_TOKEN" };
+    return { ok: false, code: "INVALID_TOKEN", detailCode: "MALFORMED" };
   }
   if (
     payload.auth_time !== undefined &&
@@ -395,16 +425,13 @@ export async function verifyFirebaseIdToken(
     );
 
     if (!valid) {
-      return { ok: false, code: "INVALID_TOKEN" };
+      return { ok: false, code: "INVALID_TOKEN", detailCode: "INVALID_SIGNATURE" };
     }
   } catch {
-    return { ok: false, code: "INVALID_TOKEN" };
+    return { ok: false, code: "INVALID_TOKEN", detailCode: "INVALID_SIGNATURE" };
   }
 
-  const email =
-    typeof payload.email === "string" && payload.email.trim().length > 0
-      ? payload.email.trim().toLowerCase()
-      : null;
+  const email = normalizeEmailAddress(payload.email);
 
   return {
     ok: true,
@@ -510,3 +537,257 @@ export async function requireAdminAuth(
     error: "Brak uprawnień administratora.",
   };
 }
+
+// ============================================================================
+// Phase 23.1 Unified Server Principal & Role-Based Authorization
+// ============================================================================
+
+export interface ServerPrincipal extends VerifiedFirebaseToken {
+  role: AppRole;
+  permissions: readonly AppPermission[];
+  matchedBy:
+    | "env_owner_uid"
+    | "env_owner_email"
+    | "env_admin_uid"
+    | "env_admin_email"
+    | "role_store_uid"
+    | "invite_bound"
+    | "none";
+  inviteStatus: InviteStatus | null;
+  roleVersion: number;
+  isAdmin: boolean;
+  tokenState: "valid";
+}
+
+export type ServerPrincipalResult =
+  | { ok: true; principal: ServerPrincipal; configStatus: { projectConfigured: boolean; allowlistConfigured: boolean } }
+  | {
+      ok: false;
+      status: 401 | 403 | 503;
+      code:
+        | "MISSING_TOKEN"
+        | "INVALID_TOKEN"
+        | "TOKEN_EXPIRED"
+        | "EMAIL_NOT_VERIFIED"
+        | "ACCOUNT_SUSPENDED"
+        | "INVITE_REVOKED"
+        | "INVITE_EXPIRED"
+        | "INSUFFICIENT_ROLE"
+        | "FORBIDDEN"
+        | "ADMIN_CONFIG_MISSING"
+        | "AUTH_SERVICE_UNAVAILABLE";
+      error: string;
+      tokenState: "missing" | "invalid" | "expired" | "valid";
+    };
+
+/**
+ * Single canonical server-side identity + role resolution contract used by
+ * `/api/admin/access/me`, `/api/admin/access/invites`, and role-protected endpoints.
+ *
+ * Security invariants:
+ * - Always verifies RS256 Firebase ID Token against Google JWKS.
+ * - Never trusts client-supplied `email`, `uid`, `role`, or `isAdmin`.
+ * - Enforces `email_verified === true` before matching email allowlists or binding invites.
+ * - Checks live UID-bound store status (`suspended`, `revoked`) even when token is still valid.
+ */
+export async function resolveServerPrincipal(
+  req: Request,
+  options?: AdminAuthOptions
+): Promise<ServerPrincipalResult> {
+  const token = extractBearerToken(req);
+  if (!token) {
+    return {
+      ok: false,
+      status: 401,
+      code: "MISSING_TOKEN",
+      error: "Wymagane zalogowanie przez Firebase Auth.",
+      tokenState: "missing",
+    };
+  }
+
+  const allowlist = parseAdminAllowlist(options?.env);
+  if (!allowlist.projectId) {
+    return {
+      ok: false,
+      status: 503,
+      code: "ADMIN_CONFIG_MISSING",
+      error: "Brak konfiguracji projektu Firebase (FIREBASE_PROJECT_ID) po stronie serwera.",
+      tokenState: "invalid",
+    };
+  }
+
+  const verified = await verifyFirebaseIdToken(token, allowlist.projectId, {
+    nowMs: options?.nowMs,
+    fetchImpl: options?.fetchImpl,
+    jwksOverride: options?.jwksOverride,
+  });
+
+  if (!verified.ok) {
+    if (verified.code === "AUTH_SERVICE_UNAVAILABLE") {
+      return {
+        ok: false,
+        status: 503,
+        code: "AUTH_SERVICE_UNAVAILABLE",
+        error: "Usluga weryfikacji tozsamosci jest chwilowo niedostepna.",
+        tokenState: "invalid",
+      };
+    }
+    const expired = verified.detailCode === "EXPIRED";
+    return {
+      ok: false,
+      status: 401,
+      code: expired ? "TOKEN_EXPIRED" : "INVALID_TOKEN",
+      error: expired
+        ? "Token sesji wygasl. Odswiez sesje lub zaloguj sie ponownie."
+        : "Nieprawidlowy token autoryzacyjny.",
+      tokenState: expired ? "expired" : "invalid",
+    };
+  }
+
+  const { claims } = verified;
+  const store = options?.accessStore ?? getSharedAccessControlStore();
+
+  // Check store reconciliation even if token is valid (handles pending invites & suspensions)
+  const reconciled = store.reconcileIdentity({
+    uid: claims.uid,
+    email: claims.email,
+    emailVerified: claims.emailVerified,
+    nowMs: options?.nowMs,
+  });
+
+  if (!claims.emailVerified) {
+    return {
+      ok: false,
+      status: 403,
+      code: "EMAIL_NOT_VERIFIED",
+      error: "Konto wymaga zweryfikowanego adresu e-mail.",
+      tokenState: "valid",
+    };
+  }
+
+  // Env-bootstrapped OWNER_ADMIN / ADMIN check (never locks out verified owner UID)
+  const envOwnerByUid = allowlist.ownerUids.has(claims.uid);
+  const envOwnerByEmail = Boolean(claims.email && allowlist.ownerEmails.has(claims.email));
+  const envAdminByUid = allowlist.uids.has(claims.uid);
+  const envAdminByEmail = Boolean(claims.email && allowlist.emails.has(claims.email));
+
+  // If no explicit OWNER_ADMIN_* env vars exist, treat configured ADMIN_UIDS/ADMIN_EMAILS
+  // as OWNER_ADMIN so single-owner deployments retain full management capabilities.
+  const hasExplicitOwnerEnv = allowlist.ownerUids.size > 0 || allowlist.ownerEmails.size > 0;
+
+  if (envOwnerByUid || envOwnerByEmail) {
+    const rec = store.ensureEnvOwnerUid(claims.uid, claims.email);
+    return {
+      ok: true,
+      configStatus: { projectConfigured: true, allowlistConfigured: allowlist.configured },
+      principal: {
+        ...claims,
+        role: "OWNER_ADMIN",
+        permissions: ROLE_PERMISSIONS.OWNER_ADMIN,
+        matchedBy: envOwnerByUid ? "env_owner_uid" : "env_owner_email",
+        inviteStatus: "active",
+        roleVersion: rec.roleVersion,
+        isAdmin: true,
+        tokenState: "valid",
+      },
+    };
+  }
+
+  if (envAdminByUid || envAdminByEmail) {
+    const role: AppRole = hasExplicitOwnerEnv ? "ADMIN" : "OWNER_ADMIN";
+    const rec =
+      role === "OWNER_ADMIN" ? store.ensureEnvOwnerUid(claims.uid, claims.email) : null;
+    return {
+      ok: true,
+      configStatus: { projectConfigured: true, allowlistConfigured: allowlist.configured },
+      principal: {
+        ...claims,
+        role,
+        permissions: ROLE_PERMISSIONS[role],
+        matchedBy: envAdminByUid ? "env_admin_uid" : "env_admin_email",
+        inviteStatus: "active",
+        roleVersion: rec?.roleVersion ?? 1,
+        isAdmin: true,
+        tokenState: "valid",
+      },
+    };
+  }
+
+  if (reconciled.status === "suspended") {
+    return {
+      ok: false,
+      status: 403,
+      code: "ACCOUNT_SUSPENDED",
+      error: "Dostep dla tego konta zostal zawieszony przez administratora.",
+      tokenState: "valid",
+    };
+  }
+  if (reconciled.status === "revoked") {
+    return {
+      ok: false,
+      status: 403,
+      code: "INVITE_REVOKED",
+      error: "Zaproszenie lub rola dla tego konta zostaly cofniete.",
+      tokenState: "valid",
+    };
+  }
+  if (reconciled.status === "expired") {
+    return {
+      ok: false,
+      status: 403,
+      code: "INVITE_EXPIRED",
+      error: "Zaproszenie wygaslo. Popros administratora o nowe zaproszenie.",
+      tokenState: "valid",
+    };
+  }
+
+  // Fail closed with 503 if NO env admin allowlist AND NO store role exist at all
+  if (!allowlist.configured && reconciled.status === "none") {
+    return {
+      ok: false,
+      status: 503,
+      code: "ADMIN_CONFIG_MISSING",
+      error: "Brak konfiguracji uprawnień administratora po stronie serwera.",
+      tokenState: "valid",
+    };
+  }
+
+  return {
+    ok: true,
+    configStatus: { projectConfigured: true, allowlistConfigured: allowlist.configured },
+    principal: {
+      ...claims,
+      role: reconciled.role,
+      permissions: ROLE_PERMISSIONS[reconciled.role],
+      matchedBy: reconciled.matchedBy,
+      inviteStatus: reconciled.inviteStatus,
+      roleVersion: reconciled.roleVersion,
+      isAdmin: isAdminRole(reconciled.role),
+      tokenState: "valid",
+    },
+  };
+}
+
+/**
+ * Enforces exact permission requirements on top of `resolveServerPrincipal`.
+ */
+export async function requireRoleAuth(
+  req: Request,
+  requiredPermissions: readonly AppPermission[],
+  options?: AdminAuthOptions
+): Promise<ServerPrincipalResult> {
+  const res = await resolveServerPrincipal(req, options);
+  if (!res.ok) return res;
+  const missing = requiredPermissions.find((p) => !hasPermission(res.principal.role, p));
+  if (missing) {
+    return {
+      ok: false,
+      status: 403,
+      code: "INSUFFICIENT_ROLE",
+      error: "Twoja rola nie posiada wystarczajacych uprawnien do tej operacji.",
+      tokenState: "valid",
+    };
+  }
+  return res;
+}
+

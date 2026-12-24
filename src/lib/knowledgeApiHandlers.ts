@@ -12,6 +12,7 @@
 
 import { NextResponse } from "next/server";
 import { requireAdminAuth, type AdminAuthOptions } from "./adminAuth";
+import { getSharedAiControlCenterStore } from "./aiControlCenter";
 import { isTrustedAdminOrigin } from "./aiProviderAdminHandler";
 import {
   apiSecurityHeaders,
@@ -98,6 +99,21 @@ export interface KnowledgeHandlerDeps extends AdminAuthOptions {
   publicChatAllowed?: boolean;
   limits?: KnowledgeLimitsConfig;
   aiBinding?: WorkersAiBindingLike | null;
+}
+
+function isKnowledgeControlBlocked(): { blocked: boolean; reason: string } {
+  const cc = getSharedAiControlCenterStore();
+  if (cc.isGlobalKillSwitchActive()) {
+    return { blocked: true, reason: "Globalny wylacznik awaryjny AI jest aktywny." };
+  }
+  const profile = cc.getProfile("knowledge_embeddings");
+  if (profile.updatedAt !== "" && !profile.enabled) {
+    return {
+      blocked: true,
+      reason: "Modul Bazy wiedzy i embeddingow zostal wylaczony w centralnych ustawieniach systemowych.",
+    };
+  }
+  return { blocked: false, reason: "" };
 }
 
 function noIndexHeaders(
@@ -433,6 +449,18 @@ export async function handleKnowledgeStructuredPost(
       { status: 503, headers: noIndexHeaders(requestId) }
     );
   }
+  const kbControlBlock = isKnowledgeControlBlocked();
+  if (kbControlBlock.blocked) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "AI_CONTROL_BLOCKED",
+        error: kbControlBlock.reason,
+        requestId,
+      },
+      { status: 503, headers: noIndexHeaders(requestId) }
+    );
+  }
 
   const faqs = sanitizeFaqArray(parsed.data.faqs);
   const facts = sanitizeFactsArray(parsed.data.facts);
@@ -517,6 +545,18 @@ export async function handleKnowledgeUploadPost(
         code: "UPLOAD_DISABLED",
         error:
           "Przesylanie dokumentow jest zablokowane (flagi AI_KNOWLEDGE_BASE_ENABLED / AI_DOCUMENT_UPLOAD_ENABLED sa wylaczone).",
+        requestId,
+      },
+      { status: 503, headers: noIndexHeaders(requestId) }
+    );
+  }
+  const kbControlBlock = isKnowledgeControlBlocked();
+  if (kbControlBlock.blocked) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "AI_CONTROL_BLOCKED",
+        error: kbControlBlock.reason,
         requestId,
       },
       { status: 503, headers: noIndexHeaders(requestId) }
@@ -743,6 +783,18 @@ export async function handleKnowledgeDocumentPatch(
       detail: enabled ? "Wlaczono dokument w bazie wiedzy." : "Wylaczono dokument w bazie wiedzy.",
     });
   } else if (action === "reprocess") {
+    const kbControlBlock = isKnowledgeControlBlocked();
+    if (kbControlBlock.blocked) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "AI_CONTROL_BLOCKED",
+          error: kbControlBlock.reason,
+          requestId,
+        },
+        { status: 503, headers: noIndexHeaders(requestId) }
+      );
+    }
     const storage = deps?.storage ?? shared.storage;
     const vectorIndex = deps?.vectorIndex ?? shared.vectorIndex;
     const embeddingAdapter = resolveEmbeddingAdapter(deps, env);

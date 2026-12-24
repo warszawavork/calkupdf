@@ -63,7 +63,10 @@ export function AdminAgentOperationsPanel({
   }, [user]);
 
   useEffect(() => {
-    void load();
+    const t = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(t);
   }, [load]);
 
   const updatePolicy = async (patch: Record<string, unknown>, label: string) => {

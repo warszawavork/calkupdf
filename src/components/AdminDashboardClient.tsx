@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import type { User } from "firebase/auth";
 import {
   Activity,
@@ -18,7 +19,6 @@ import {
   HardDrive,
   History,
   Inbox,
-  KeyRound,
   LayoutDashboard,
   Lock,
   LockOpen,
@@ -28,7 +28,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Server,
   ShieldAlert,
   ShieldCheck,
   Sliders,
@@ -72,13 +71,52 @@ import {
   slugifyConfiguratorId,
   subscribeAdminCloudSync,
 } from "@/lib/adminConfig";
-import { AdminAiKeysTab } from "./AdminAiKeysTab";
-import { AdminAiProviderManager } from "./AdminAiProviderManager";
-import { AdminAiRuntimeTab } from "./AdminAiRuntimeTab";
-import { AdminAssistantAccessTab } from "./AdminAssistantAccessTab";
-import { AdminCloudStorageTab } from "./AdminCloudStorageTab";
-import { AdminTallySubmissionsTab } from "./AdminTallySubmissionsTab";
+import type { AccessAuthDiag } from "./AdminAccessManagerTab";
+import type { AppPermission, AppRole } from "@/lib/accessControl";
 import type { TallySubmissionRecord } from "@/lib/tallyWebhook";
+
+const AdminTabLoading = () => (
+  <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-12 text-xs font-semibold text-slate-600">
+    <RefreshCw className="mr-2 h-4 w-4 animate-spin text-amber-600" />
+    Ladowanie modulu...
+  </div>
+);
+
+const AdminAccessManagerTab = dynamic(
+  () => import("./AdminAccessManagerTab").then((m) => m.AdminAccessManagerTab),
+  { ssr: false, loading: AdminTabLoading }
+);
+const AdminAiControlCenter = dynamic(
+  () => import("./AdminAiControlCenter").then((m) => m.AdminAiControlCenter),
+  { ssr: false, loading: AdminTabLoading }
+);
+const AdminCloudStorageTab = dynamic(
+  () => import("./AdminCloudStorageTab").then((m) => m.AdminCloudStorageTab),
+  { ssr: false, loading: AdminTabLoading }
+);
+const AdminTallySubmissionsTab = dynamic(
+  () => import("./AdminTallySubmissionsTab").then((m) => m.AdminTallySubmissionsTab),
+  { ssr: false, loading: AdminTabLoading }
+);
+
+interface ServerPrincipalSummary {
+  uid: string;
+  email: string | null;
+  emailVerified: boolean;
+  role: AppRole;
+  permissions: AppPermission[];
+  matchedBy: string;
+  inviteStatus: string | null;
+  roleVersion: number;
+  isAdmin: boolean;
+  canAccessAdminPanel: boolean;
+}
+
+interface ServerAuthError {
+  status: number;
+  code: string;
+  error: string;
+}
 
 type AdminTab =
   | "overview"
@@ -86,10 +124,8 @@ type AdminTab =
   | "submissions"
   | "companies"
   | "storage"
-  | "assistant_access"
-  | "ai_providers"
-  | "ai_runtime"
-  | "ai_keys"
+  | "access_manager"
+  | "ai_control_center"
   | "system";
 type ConfigFilter = "all" | "active" | "locked";
 
@@ -239,13 +275,78 @@ export function AdminDashboardClient() {
   const [formNotes, setFormNotes] = useState("");
   const [formActive, setFormActive] = useState(true);
 
-  const isAdmin = isAdminEmail(user?.email);
+  const [serverPrincipal, setServerPrincipal] = useState<ServerPrincipalSummary | null>(null);
+  const [serverAuthDiag, setServerAuthDiag] = useState<AccessAuthDiag | null>(null);
+  const [serverAuthError, setServerAuthError] = useState<ServerAuthError | null>(null);
+  const [serverAuthChecking, setServerAuthChecking] = useState(false);
+
+  const isAdmin = Boolean(serverPrincipal?.isAdmin);
+  const canEnterAdmin = Boolean(serverPrincipal?.canAccessAdminPanel);
 
   const showNotice = useCallback((msg: string) => {
     setNotice(msg);
     window.setTimeout(() => {
       setNotice((prev) => (prev === msg ? null : prev));
     }, 3200);
+  }, []);
+
+  const verifyServerAccess = useCallback(async (targetUser: User | null, forceRefresh = false) => {
+    if (!targetUser) {
+      setServerPrincipal(null);
+      setServerAuthError(null);
+      setServerAuthDiag(null);
+      setServerAuthChecking(false);
+      return;
+    }
+    setServerAuthChecking(true);
+    setServerAuthError(null);
+    try {
+      const fetchMe = async (refresh: boolean) => {
+        const token = await targetUser.getIdToken(refresh);
+        return fetch("/api/admin/access/me", {
+          cache: "no-store",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      };
+      let res = await fetchMe(forceRefresh);
+      if (res.status === 401 && !forceRefresh) {
+        res = await fetchMe(true);
+      }
+      const data = (await res.json()) as {
+        ok?: boolean;
+        code?: string;
+        error?: string;
+        principal?: ServerPrincipalSummary;
+        authDiag?: AccessAuthDiag;
+      };
+      if (data.authDiag) setServerAuthDiag(data.authDiag);
+      if (res.ok && data.ok && data.principal) {
+        setServerPrincipal(data.principal);
+        if (!data.principal.canAccessAdminPanel) {
+          setServerAuthError({
+            status: 403,
+            code: "INSUFFICIENT_ROLE",
+            error: "Twoje konto nie posiada roli uprawniajacej do panelu administratora.",
+          });
+        }
+      } else {
+        setServerPrincipal(null);
+        setServerAuthError({
+          status: res.status,
+          code: data.code || "FORBIDDEN",
+          error: data.error || "Brak uprawnień administratora po stronie serwera.",
+        });
+      }
+    } catch {
+      setServerPrincipal(null);
+      setServerAuthError({
+        status: 503,
+        code: "AUTH_SERVICE_UNAVAILABLE",
+        error: "Nie udalo sie zweryfikowac uprawnien po stronie serwera.",
+      });
+    } finally {
+      setServerAuthChecking(false);
+    }
   }, []);
 
   // Auth subscription
@@ -266,6 +367,14 @@ export function AdminDashboardClient() {
       if (unsub) unsub();
     };
   }, [firebaseReady]);
+
+  // Verify real server-side principal whenever Firebase user changes
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void verifyServerAccess(user, false);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [user, verifyServerAccess]);
 
   // Manual reload handler (event-safe)
   const loadAll = useCallback(async () => {
@@ -714,18 +823,20 @@ export function AdminDashboardClient() {
     );
   }
 
-  if (!authReady) {
+  if (!authReady || (user && serverAuthChecking && !serverPrincipal && !serverAuthError)) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-24 text-center space-y-3">
         <RefreshCw className="mx-auto h-6 w-6 animate-spin text-amber-600" />
         <p className="text-sm font-semibold text-slate-600">
-          Sprawdzam uprawnienia administratora CalcuPDF...
+          Sprawdzam uprawnienia administratora CalcuPDF po stronie serwera...
         </p>
       </div>
     );
   }
 
-  if (!user || !isAdmin) {
+  if (!user || !canEnterAdmin) {
+    const errCode = serverAuthError?.code;
+    const isConfigMissing = errCode === "ADMIN_CONFIG_MISSING";
     return (
       <div className="mx-auto max-w-lg px-4 py-16">
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
@@ -737,7 +848,7 @@ export function AdminDashboardClient() {
               Centrum Administratora CalcuPDF
             </h1>
             <p className="mt-1 text-xs text-slate-300">
-              Strefa zastrzeżona · Dostęp wyłącznie dla konta właściciela
+              Strefa zastrzeżona - Dostęp egzekwowany po stronie serwera
             </p>
           </div>
 
@@ -745,22 +856,70 @@ export function AdminDashboardClient() {
             <p className="text-xs sm:text-sm leading-relaxed text-slate-600">
               {user ? (
                 <>
-                  Zalogowano jako <strong className="text-slate-900">{user.email}</strong>, ale to
-                  konto nie znajduje się na liście administratorów.
+                  Zalogowano jako <strong className="text-slate-900">{user.email}</strong>.{" "}
+                  {serverAuthError?.error || "To konto nie posiada uprawnień po stronie serwera."}
                 </>
               ) : (
-                "Zaloguj się głównym kontem Google Administratora, aby zarządzać blokadą konfiguratorów, dostępami firm B2B i bazą chmurową Firestore."
+                "Zaloguj się kontem Google z przyznaną rolą, aby zarządzać panelami administracyjnymi, zaproszeniami e-mail oraz modułami AI."
               )}
             </p>
 
+            {user && serverAuthError && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-xs text-amber-950 space-y-2">
+                <div className="flex items-center justify-between gap-2 font-extrabold">
+                  <span>Kod diagnostyczny: {serverAuthError.code}</span>
+                  <span className="font-mono text-[11px]">HTTP {serverAuthError.status}</span>
+                </div>
+                {serverAuthDiag && (
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                    <span>
+                      FIREBASE_PROJECT_ID:{" "}
+                      <strong>{serverAuthDiag.projectConfigured ? "OK" : "BRAK"}</strong>
+                    </span>
+                    <span>
+                      Allowlista serwera:{" "}
+                      <strong>{serverAuthDiag.allowlistConfigured ? "OK" : "BRAK"}</strong>
+                    </span>
+                  </div>
+                )}
+                {isConfigMissing && (
+                  <p className="text-[11px] leading-relaxed text-amber-900">
+                    Skonfiguruj po stronie serwera (Cloudflare Workers lub{" "}
+                    <code className="font-mono">.env.local</code>) zmienne{" "}
+                    <code className="font-mono">FIREBASE_PROJECT_ID</code> oraz co najmniej jedną z:{" "}
+                    <code className="font-mono">OWNER_ADMIN_UIDS</code>,{" "}
+                    <code className="font-mono">ADMIN_UIDS</code> lub{" "}
+                    <code className="font-mono">ADMIN_EMAILS</code>.
+                  </p>
+                )}
+                {errCode === "EMAIL_NOT_VERIFIED" && (
+                  <p className="text-[11px] leading-relaxed text-amber-900">
+                    Potwierdź adres e-mail na swoim koncie Firebase, a następnie kliknij
+                    &quot;Sprawdź ponownie&quot;.
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => void verifyServerAccess(user, true)}
+                  disabled={serverAuthChecking}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-60 transition-colors cursor-pointer"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${serverAuthChecking ? "animate-spin" : ""}`} />
+                  Sprawdź ponownie
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => void signInWithGoogle()}
                 className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-2.5 text-xs font-bold text-white hover:bg-amber-600 transition-colors cursor-pointer"
               >
                 <LogIn className="h-4 w-4 text-amber-400" />
-                {user ? "Przełącz na konto Administratora" : "Zaloguj się przez Google"}
+                {user ? "Przełącz konto Google" : "Zaloguj się przez Google"}
               </button>
               {user && (
                 <button
@@ -786,50 +945,69 @@ export function AdminDashboardClient() {
   }
 
   // --- MAIN EXECUTIVE ADMIN DASHBOARD ---
-  const tabs: { id: AdminTab; label: string; badge?: number; icon: React.ReactNode }[] = [
-    { id: "overview", label: "Przegląd", icon: <LayoutDashboard className="h-4 w-4" /> },
+  const hasPerm = (perm: AppPermission) =>
+    Boolean(serverPrincipal?.permissions?.includes(perm));
+  const allTabs: { id: AdminTab; label: string; badge?: number; icon: React.ReactNode; visible: boolean; group: "core" | "settings" }[] = [
+    { id: "overview", label: "Przegląd", icon: <LayoutDashboard className="h-4 w-4" />, visible: true, group: "core" },
     {
       id: "configurators",
       label: "Konfiguratory",
       badge: configs.length,
       icon: <Sliders className="h-4 w-4" />,
+      visible: isAdmin,
+      group: "core",
     },
     {
       id: "submissions",
       label: "Zgłoszenia",
       badge: submissions.filter((s) => s.status === "new").length || submissions.length,
       icon: <Inbox className="h-4 w-4" />,
+      visible: isAdmin,
+      group: "core",
     },
     {
       id: "companies",
       label: "Firmy w chmurze",
       badge: companies.length,
       icon: <Building2 className="h-4 w-4" />,
+      visible: isAdmin,
+      group: "core",
     },
     {
       id: "storage",
       label: "Pamięć w chmurze",
       badge: storageSummary.totalDocs,
       icon: <HardDrive className="h-4 w-4" />,
+      visible: isAdmin,
+      group: "core",
     },
     {
-      id: "assistant_access",
-      label: "Asystenci AI - Dostęp",
+      id: "access_manager",
+      label: "Użytkownicy i uprawnienia",
+      icon: <ShieldCheck className="h-4 w-4" />,
+      visible: hasPerm("manage_invites"),
+      group: "settings",
+    },
+    {
+      id: "ai_control_center",
+      label: "Sztuczna inteligencja",
       icon: <Bot className="h-4 w-4" />,
+      visible:
+        hasPerm("provider_manager") ||
+        hasPerm("ai_runtime") ||
+        hasPerm("assistant_access") ||
+        hasPerm("ai_keys"),
+      group: "settings",
     },
     {
-      id: "ai_providers",
-      label: "AI Provider Manager",
-      icon: <Server className="h-4 w-4" />,
+      id: "system",
+      label: "Ogólne, Bezpieczeństwo i Reguły",
+      icon: <FileCode2 className="h-4 w-4" />,
+      visible: hasPerm("system_settings") || isAdmin,
+      group: "settings",
     },
-    {
-      id: "ai_runtime",
-      label: "AI Runtime & Chat",
-      icon: <Activity className="h-4 w-4" />,
-    },
-    { id: "ai_keys", label: "Klucze AI (Lisek)", icon: <KeyRound className="h-4 w-4" /> },
-    { id: "system", label: "System i Reguły", icon: <FileCode2 className="h-4 w-4" /> },
   ];
+  const tabs = allTabs.filter((t) => t.visible);
 
   const aiOk = Boolean(health?.capabilities?.aiAssistant);
 
@@ -1058,38 +1236,65 @@ export function AdminDashboardClient() {
         </button>
       </section>
 
-      {/* 5-TAB NAVIGATION */}
+      {/* UNIFIED NAVIGATION: OPERACJE + USTAWIENIA SYSTEMOWE */}
       <nav
         aria-label="Zakładki administratora"
-        className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs"
+        className="space-y-2 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xs"
       >
-        {tabs.map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-[13px] font-extrabold transition-all cursor-pointer ${
-                active
-                  ? "bg-slate-950 text-white shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
-              }`}
-            >
-              <span className={active ? "text-amber-400" : "text-slate-400"}>{tab.icon}</span>
-              <span>{tab.label}</span>
-              {typeof tab.badge === "number" && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums ${
-                    active ? "bg-amber-400/20 text-amber-200" : "bg-slate-100 text-slate-600"
+        <div className="flex flex-wrap gap-2">
+          {tabs.filter((t) => t.group === "core").map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-[13px] font-extrabold transition-all cursor-pointer ${
+                  active
+                    ? "bg-slate-950 text-white shadow-xs"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+                }`}
+              >
+                <span className={active ? "text-amber-400" : "text-slate-400"}>{tab.icon}</span>
+                <span>{tab.label}</span>
+                {typeof tab.badge === "number" && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums ${
+                      active ? "bg-amber-400/20 text-amber-200" : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {tabs.some((t) => t.group === "settings") && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
+            <span className="px-2 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">
+              Ustawienia systemowe:
+            </span>
+            {tabs.filter((t) => t.group === "settings").map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-all cursor-pointer ${
+                    active
+                      ? "bg-[#20252B] text-white shadow-xs"
+                      : "bg-[#F6F3EE] text-[#20252B] hover:bg-[#DCE8E6]/70"
                   }`}
                 >
-                  {tab.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+                  <span className={active ? "text-[#E98636]" : "text-[#A94D0E]"}>{tab.icon}</span>
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </nav>
 
       {/* ==================== TAB 1: OVERVIEW ==================== */}
@@ -2080,26 +2285,29 @@ export function AdminDashboardClient() {
         />
       )}
 
-      {/* ==================== TAB 5A: ASSISTANT STUDIO ACCESS MANAGER (PHASE 20) ==================== */}
-      {activeTab === "assistant_access" && (
-        <AdminAssistantAccessTab user={user} onNotice={showNotice} />
-      )}
-
-      {/* ==================== TAB 5B: AI PROVIDER MANAGER (PHASE 19) ==================== */}
-      {activeTab === "ai_providers" && (
-        <AdminAiProviderManager
-          adminUid={user.uid}
-          adminEmail={user.email ?? null}
+      {/* ==================== TAB 5Z: ACCESS & ROLES MANAGER (PHASE 23.1) ==================== */}
+      {activeTab === "access_manager" && hasPerm("manage_invites") && (
+        <AdminAccessManagerTab
+          user={user}
+          actorRole={serverPrincipal?.role}
+          authDiag={serverAuthDiag}
+          onNotice={showNotice}
+          onRefreshPrincipal={() => verifyServerAccess(user, true)}
         />
       )}
 
-      {/* ==================== TAB 5C: AI RUNTIME & CHAT CONTROL (PHASE 21) ==================== */}
-      {activeTab === "ai_runtime" && (
-        <AdminAiRuntimeTab user={user} onNotice={showNotice} />
-      )}
-
-      {/* ==================== TAB 5D: AI KEYS & AGENTS (LISEK & TELEGRAM) ==================== */}
-      {activeTab === "ai_keys" && <AdminAiKeysTab />}
+      {/* ==================== SYSTEM SETTINGS: UNIFIED AI CONTROL CENTER (PHASE 23.2) ==================== */}
+      {activeTab === "ai_control_center" &&
+        (hasPerm("provider_manager") ||
+          hasPerm("ai_runtime") ||
+          hasPerm("assistant_access") ||
+          hasPerm("ai_keys")) && (
+          <AdminAiControlCenter
+            user={user}
+            permissions={serverPrincipal?.permissions ?? []}
+            onNotice={showNotice}
+          />
+        )}
 
       {/* ==================== TAB 6: SYSTEM & RULES ==================== */}
       {activeTab === "system" && (

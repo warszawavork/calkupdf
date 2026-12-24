@@ -22,6 +22,9 @@ import {
   areEmbeddingProfilesCompatible,
   OFFICIAL_EMBEDDING_PROFILES,
 } from "./knowledgeBaseTypes";
+import { readStreamBoundedResponseJson } from "./apiSecurity";
+
+const MAX_EMBEDDING_RESPONSE_BYTES = 512 * 1024;
 
 export interface EmbeddingBatchResult {
   vectors: number[][];
@@ -238,13 +241,23 @@ export function createGeminiEmbeddingAdapter(
             outputDimensionality: profile.vectorDimensions,
           })),
         }),
+        redirect: "error",
+        signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) {
         throw new Error(`Blad embeddingow Gemini (HTTP ${res.status}).`);
       }
-      const payload = (await res.json()) as {
+      const parsed = await readStreamBoundedResponseJson<{
         embeddings?: Array<{ values?: number[] }>;
-      };
+      }>(res, MAX_EMBEDDING_RESPONSE_BYTES);
+      if (!parsed.ok) {
+        throw new Error(
+          parsed.error === "TOO_LARGE"
+            ? "Odpowiedz embeddingow Gemini przekroczyla dopuszczalny rozmiar."
+            : "Nieprawidlowy format odpowiedzi embeddingow Gemini."
+        );
+      }
+      const payload = parsed.data;
       const embeddings = payload.embeddings;
       if (!Array.isArray(embeddings) || embeddings.length !== texts.length) {
         throw new Error("Gemini zwrocilo nieprawidlowa liczbe embeddingow.");

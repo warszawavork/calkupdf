@@ -15,6 +15,7 @@
 
 import { NextResponse } from "next/server";
 import { requireAdminAuth, type AdminAuthOptions } from "./adminAuth";
+import { getSharedAiControlCenterStore } from "./aiControlCenter";
 import { getSharedAgentCaseStore, type AgentCaseStore } from "./agentCaseStore";
 import { inspectNotificationEnvStatus } from "./agentNotifications";
 import { executeAgentToolCall } from "./agentToolExecutor";
@@ -98,6 +99,21 @@ function getStore(deps?: AgentHandlerDeps): AgentCaseStore {
 
 function getFlags(deps?: AgentHandlerDeps, env: Record<string, string | undefined> = process.env): AgentFeatureFlags {
   return deps?.flags ?? readAgentFeatureFlags(env);
+}
+
+function isAgentControlBlocked(): { blocked: boolean; reason: string } {
+  const cc = getSharedAiControlCenterStore();
+  if (cc.isGlobalKillSwitchActive()) {
+    return { blocked: true, reason: "Globalny wylacznik awaryjny AI jest aktywny." };
+  }
+  const profile = cc.getProfile("agent_tools");
+  if (profile.updatedAt !== "" && !profile.enabled) {
+    return {
+      blocked: true,
+      reason: "Modul narzedzi agenta AI zostal wylaczony w centralnych ustawieniach systemowych.",
+    };
+  }
+  return { blocked: false, reason: "" };
 }
 
 function hasForbiddenOverrideField(body: Record<string, unknown>): string | null {
@@ -475,6 +491,18 @@ export async function handleAgentToolExecutePost(
       { status: 503, headers: noIndexHeaders(requestId) }
     );
   }
+  const agentControlBlock = isAgentControlBlocked();
+  if (agentControlBlock.blocked) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "AI_CONTROL_BLOCKED",
+        error: agentControlBlock.reason,
+        requestId,
+      },
+      { status: 503, headers: noIndexHeaders(requestId) }
+    );
+  }
 
   const parsed = await readStreamBoundedJson<Record<string, unknown>>(req, 16 * 1024);
   if (!parsed.ok) {
@@ -561,6 +589,18 @@ export async function handleAgentConfirmPost(
         ok: false,
         code: "AGENT_TOOLS_DISABLED",
         error: "Narzedzia agenta AI sa obecnie wylaczone (fail-closed).",
+        requestId,
+      },
+      { status: 503, headers: noIndexHeaders(requestId) }
+    );
+  }
+  const agentControlBlock = isAgentControlBlocked();
+  if (agentControlBlock.blocked) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "AI_CONTROL_BLOCKED",
+        error: agentControlBlock.reason,
         requestId,
       },
       { status: 503, headers: noIndexHeaders(requestId) }

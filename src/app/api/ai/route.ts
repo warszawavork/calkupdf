@@ -11,6 +11,7 @@ import {
   readStreamBoundedJson,
   readStreamBoundedResponseJson,
 } from "@/lib/apiSecurity";
+import { getSharedAiControlCenterStore } from "@/lib/aiControlCenter";
 
 /**
  * CalcuPDF AI Helper ("Lisek").
@@ -68,61 +69,176 @@ function tiredResponse(lang: string, requestId: string, extraHeaders?: Record<st
   );
 }
 
-async function askGemini(key: string, messages: Msg[]): Promise<string | null> {
-  const res = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent",
-    {
+interface UpstreamReply {
+  text: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  totalTokens: number | null;
+  latencyMs: number;
+}
+
+type UpstreamOutcome =
+  | { ok: true; reply: UpstreamReply }
+  | { ok: false; status: "error" | "timeout" | "rate_limited"; errorCode: string; latencyMs: number };
+
+async function askGemini(
+  key: string,
+  messages: Msg[],
+  opts: {
+    modelId: string;
+    systemPrompt: string;
+    maxOutputTokens: number;
+    temperature: number | null;
+    timeoutMs: number;
+  }
+): Promise<UpstreamOutcome> {
+  const started = Date.now();
+  const safeModel = opts.modelId || "gemini-flash-lite-latest";
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(safeModel)}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": key,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: opts.systemPrompt }] },
+          contents: messages.map((m) => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: m.content }],
+          })),
+          generationConfig: {
+            maxOutputTokens: opts.maxOutputTokens,
+            ...(opts.temperature !== null ? { temperature: opts.temperature } : {}),
+          },
+        }),
+        redirect: "error",
+        signal: AbortSignal.timeout(opts.timeoutMs),
+      }
+    );
+    const latencyMs = Date.now() - started;
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status === 429 ? "rate_limited" : "error",
+        errorCode: `GEMINI_HTTP_${res.status}`,
+        latencyMs,
+      };
+    }
+    const parsed = await readStreamBoundedResponseJson<{
+      candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
+      usageMetadata?: {
+        promptTokenCount?: unknown;
+        candidatesTokenCount?: unknown;
+        totalTokenCount?: unknown;
+      };
+    }>(res, MAX_AI_RESPONSE_BYTES);
+    if (!parsed.ok) {
+      return { ok: false, status: "error", errorCode: `GEMINI_${parsed.error}`, latencyMs };
+    }
+    const text = parsed.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (typeof text !== "string" || !text.trim()) {
+      return { ok: false, status: "error", errorCode: "GEMINI_EMPTY_REPLY", latencyMs };
+    }
+    const um = parsed.data?.usageMetadata;
+    return {
+      ok: true,
+      reply: {
+        text: text.trim().slice(0, MAX_AI_REPLY_CHARS),
+        inputTokens: typeof um?.promptTokenCount === "number" ? um.promptTokenCount : null,
+        outputTokens: typeof um?.candidatesTokenCount === "number" ? um.candidatesTokenCount : null,
+        totalTokens: typeof um?.totalTokenCount === "number" ? um.totalTokenCount : null,
+        latencyMs,
+      },
+    };
+  } catch (err) {
+    const isTimeout =
+      err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    return {
+      ok: false,
+      status: isTimeout ? "timeout" : "error",
+      errorCode: isTimeout ? "GEMINI_TIMEOUT" : "GEMINI_NETWORK_ERROR",
+      latencyMs: Date.now() - started,
+    };
+  }
+}
+
+async function askGroq(
+  key: string,
+  messages: Msg[],
+  opts: {
+    modelId: string;
+    systemPrompt: string;
+    maxOutputTokens: number;
+    temperature: number | null;
+    timeoutMs: number;
+  }
+): Promise<UpstreamOutcome> {
+  const started = Date.now();
+  const safeModel = opts.modelId || "openai/gpt-oss-20b";
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-goog-api-key": key,
+        Authorization: `Bearer ${key}`,
       },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SITE_GUIDE }] },
-        contents: messages.map((m) => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }],
-        })),
-        generationConfig: { maxOutputTokens: 400, temperature: 0.4 },
+        model: safeModel,
+        max_tokens: opts.maxOutputTokens,
+        ...(opts.temperature !== null ? { temperature: opts.temperature } : {}),
+        messages: [{ role: "system", content: opts.systemPrompt }, ...messages],
       }),
       redirect: "error",
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(opts.timeoutMs),
+    });
+    const latencyMs = Date.now() - started;
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status === 429 ? "rate_limited" : "error",
+        errorCode: `GROQ_HTTP_${res.status}`,
+        latencyMs,
+      };
     }
-  );
-  if (!res.ok) return null;
-  const parsed = await readStreamBoundedResponseJson<{
-    candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
-  }>(res, MAX_AI_RESPONSE_BYTES);
-  if (!parsed.ok) return null;
-  const text = parsed.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (typeof text !== "string" || !text.trim()) return null;
-  return text.trim().slice(0, MAX_AI_REPLY_CHARS);
-}
-
-async function askGroq(key: string, messages: Msg[]): Promise<string | null> {
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${key}`,
-    },
-    body: JSON.stringify({
-      model: "openai/gpt-oss-20b",
-      max_tokens: 700,
-      temperature: 0.4,
-      messages: [{ role: "system", content: SITE_GUIDE }, ...messages],
-    }),
-    redirect: "error",
-    signal: AbortSignal.timeout(12_000),
-  });
-  if (!res.ok) return null;
-  const parsed = await readStreamBoundedResponseJson<{
-    choices?: Array<{ message?: { content?: unknown } }>;
-  }>(res, MAX_AI_RESPONSE_BYTES);
-  if (!parsed.ok) return null;
-  const text = parsed.data?.choices?.[0]?.message?.content;
-  if (typeof text !== "string" || !text.trim()) return null;
-  return text.trim().slice(0, MAX_AI_REPLY_CHARS);
+    const parsed = await readStreamBoundedResponseJson<{
+      choices?: Array<{ message?: { content?: unknown } }>;
+      usage?: {
+        prompt_tokens?: unknown;
+        completion_tokens?: unknown;
+        total_tokens?: unknown;
+      };
+    }>(res, MAX_AI_RESPONSE_BYTES);
+    if (!parsed.ok) {
+      return { ok: false, status: "error", errorCode: `GROQ_${parsed.error}`, latencyMs };
+    }
+    const text = parsed.data?.choices?.[0]?.message?.content;
+    if (typeof text !== "string" || !text.trim()) {
+      return { ok: false, status: "error", errorCode: "GROQ_EMPTY_REPLY", latencyMs };
+    }
+    const u = parsed.data?.usage;
+    return {
+      ok: true,
+      reply: {
+        text: text.trim().slice(0, MAX_AI_REPLY_CHARS),
+        inputTokens: typeof u?.prompt_tokens === "number" ? u.prompt_tokens : null,
+        outputTokens: typeof u?.completion_tokens === "number" ? u.completion_tokens : null,
+        totalTokens: typeof u?.total_tokens === "number" ? u.total_tokens : null,
+        latencyMs,
+      },
+    };
+  } catch (err) {
+    const isTimeout =
+      err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    return {
+      ok: false,
+      status: isTimeout ? "timeout" : "error",
+      errorCode: isTimeout ? "GROQ_TIMEOUT" : "GROQ_NETWORK_ERROR",
+      latencyMs: Date.now() - started,
+    };
+  }
 }
 
 function buildSseStream(
@@ -167,12 +283,21 @@ export async function POST(req: Request) {
   let lang = "pl";
 
   try {
+    const controlStore = getSharedAiControlCenterStore();
+    const lisekProfile = controlStore.getProfile("lisek");
+    const lisekBehavior = controlStore.getLisekSettings();
+    const effectiveBurst = lisekProfile.requestsPerMinute || BURST_PER_IP_PER_MIN;
+    const effectiveDaily = lisekProfile.dailyLimit || DAILY_PER_IP;
+    const effectiveMaxChars = lisekProfile.maxMessageChars || 800;
+    const effectiveMaxHistory = lisekProfile.maxHistoryMessages || 8;
+    const baseSystemPrompt = lisekBehavior.systemPromptOverride || SITE_GUIDE;
+
     const ip = getTrustedCloudflareIp(req);
-    const burstRl = checkRateLimit(`ai-burst:${ip}`, BURST_PER_IP_PER_MIN, 60_000);
+    const burstRl = checkRateLimit(`ai-burst:${ip}`, effectiveBurst, 60_000);
     if (!burstRl.allowed) {
       const burstHeaders = apiSecurityHeaders(
         requestId,
-        rateLimitHeaders(burstRl, BURST_PER_IP_PER_MIN)
+        rateLimitHeaders(burstRl, effectiveBurst)
       );
       return NextResponse.json(
         {
@@ -203,8 +328,35 @@ export async function POST(req: Request) {
       );
     }
 
-    lang = parsed.data.lang === "en" ? "en" : "pl";
-    const wantStream = parsed.data.stream === true;
+    const requestedLang = parsed.data.lang === "en" ? "en" : "pl";
+    lang =
+      lisekBehavior.language === "pl" || lisekBehavior.language === "en"
+        ? lisekBehavior.language
+        : requestedLang;
+    const effectiveSystemPrompt =
+      lisekBehavior.language === "en"
+        ? `${baseSystemPrompt}\nAlways respond in English.`
+        : lisekBehavior.language === "pl"
+          ? `${baseSystemPrompt}\nZawsze odpowiadaj po polsku.`
+          : baseSystemPrompt;
+    const wantStream = parsed.data.stream === true && lisekBehavior.allowedFeatures.streaming;
+
+    // Central global kill switch & Lisek feature toggle (fail-closed)
+    if (
+      controlStore.isGlobalKillSwitchActive() ||
+      !lisekProfile.enabled ||
+      lisekBehavior.mode === "maintenance"
+    ) {
+      if (wantStream) {
+        const msg =
+          lang === "en"
+            ? "Our Fox assistant is temporarily paused. All tools continue working normally."
+            : "Nasz pomocnik Lisek jest chwilowo wstrzymany. Wszystkie narzędzia działają normalnie.";
+        return buildSseStream(msg, "disabled", requestId, undefined, true);
+      }
+      return tiredResponse(lang, requestId);
+    }
+
     const raw = Array.isArray(parsed.data.messages) ? parsed.data.messages : [];
     const messages: Msg[] = raw
       .filter(
@@ -214,10 +366,10 @@ export async function POST(req: Request) {
           ((m as Msg).role === "user" || (m as Msg).role === "assistant") &&
           typeof (m as Msg).content === "string"
       )
-      .slice(-8)
+      .slice(-effectiveMaxHistory)
       .map((m) => ({
         role: m.role,
-        content: m.content.replace(/\0/g, "").trim().slice(0, 800),
+        content: m.content.replace(/\0/g, "").trim().slice(0, effectiveMaxChars),
       }))
       .filter((m) => m.content.length > 0);
 
@@ -231,8 +383,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const rl = checkRateLimit(`ai:${ip}`, DAILY_PER_IP, 24 * 60 * 60_000);
-    const rlHeaders = rateLimitHeaders(rl, DAILY_PER_IP);
+    const rl = checkRateLimit(`ai:${ip}`, effectiveDaily, 24 * 60 * 60_000);
+    const rlHeaders = rateLimitHeaders(rl, effectiveDaily);
     const headers = apiSecurityHeaders(requestId, rlHeaders);
 
     if (!rl.allowed) {
@@ -247,7 +399,7 @@ export async function POST(req: Request) {
     }
 
     const latestUser = [...messages].reverse().find((m) => m.role === "user");
-    if (latestUser && INJECTION_RE.test(latestUser.content)) {
+    if (lisekBehavior.allowedFeatures.injectionGuard && latestUser && INJECTION_RE.test(latestUser.content)) {
       const safeRefusal =
         lang === "en"
           ? "I can only help with CalcuPDF generators, calculators, and guides. Press Ctrl+K or pick a tool from the menu."
@@ -259,29 +411,134 @@ export async function POST(req: Request) {
 
     const gem = process.env.GEMINI_API_KEY?.trim();
     const groq = process.env.GROQ_API_KEY?.trim();
+    const isGroqPrimary = lisekProfile.provider === "groq";
+    const geminiModel =
+      lisekProfile.provider === "gemini"
+        ? lisekProfile.modelId
+        : lisekProfile.fallbackProvider === "gemini" && lisekProfile.fallbackModelId
+          ? lisekProfile.fallbackModelId
+          : "gemini-flash-lite-latest";
+    const groqModel =
+      lisekProfile.provider === "groq"
+        ? lisekProfile.modelId
+        : lisekProfile.fallbackProvider === "groq" && lisekProfile.fallbackModelId
+          ? lisekProfile.fallbackModelId
+          : "openai/gpt-oss-20b";
 
-    if (gem) {
-      try {
-        const r = await askGemini(gem, messages);
-        if (r) {
+    const tryOrder: Array<"gemini" | "groq"> = isGroqPrimary
+      ? ["groq", ...(lisekProfile.fallbackEnabled && lisekProfile.fallbackProvider === "gemini" ? ["gemini" as const] : [])]
+      : ["gemini", ...(lisekProfile.fallbackEnabled ? ["groq" as const] : [])];
+
+    for (const candidate of tryOrder) {
+      if (candidate === "gemini" && gem) {
+        const res = await askGemini(gem, messages, {
+          modelId: geminiModel,
+          systemPrompt: effectiveSystemPrompt,
+          maxOutputTokens: lisekProfile.maxOutputTokens || 400,
+          temperature: lisekProfile.temperature,
+          timeoutMs: lisekProfile.timeoutMs || 12_000,
+        });
+        if (res.ok) {
+          controlStore.recordUsage({
+            featureId: "lisek",
+            provider: "gemini",
+            modelId: geminiModel,
+            keyDisplayName:
+              lisekProfile.provider === "gemini"
+                ? lisekProfile.primaryBindingName || "GEMINI_API_KEY"
+                : lisekProfile.fallbackBindingName || "GEMINI_API_KEY",
+            quotaGroupId: "gemini_project",
+            inputTokens: res.reply.inputTokens,
+            outputTokens: res.reply.outputTokens,
+            totalTokens: res.reply.totalTokens,
+            latencyMs: res.reply.latencyMs,
+            status: "ok",
+            errorCode: null,
+            dataSource: res.reply.totalTokens !== null ? "provider_actual" : "local_usage",
+            costUsd: null,
+            currency: null,
+            pricingLabel: "free_documented",
+          });
           return wantStream
-            ? buildSseStream(r, "gemini", requestId, rlHeaders)
-            : NextResponse.json({ reply: r, provider: "gemini", requestId }, { headers });
+            ? buildSseStream(res.reply.text, "gemini", requestId, rlHeaders)
+            : NextResponse.json({ reply: res.reply.text, provider: "gemini", requestId }, { headers });
         }
-      } catch {
+        controlStore.recordUsage({
+          featureId: "lisek",
+          provider: "gemini",
+          modelId: geminiModel,
+          keyDisplayName:
+            lisekProfile.provider === "gemini"
+              ? lisekProfile.primaryBindingName || "GEMINI_API_KEY"
+              : lisekProfile.fallbackBindingName || "GEMINI_API_KEY",
+          quotaGroupId: "gemini_project",
+          inputTokens: null,
+          outputTokens: null,
+          totalTokens: null,
+          latencyMs: res.latencyMs,
+          status: res.status,
+          errorCode: res.errorCode,
+          dataSource: "local_usage",
+          costUsd: null,
+          currency: null,
+          pricingLabel: "free_documented",
+        });
         logApiEvent("warn", "/api/ai", requestId, "Gemini provider fallback");
       }
-    }
 
-    if (groq) {
-      try {
-        const r = await askGroq(groq, messages);
-        if (r) {
+      if (candidate === "groq" && groq) {
+        const res = await askGroq(groq, messages, {
+          modelId: groqModel,
+          systemPrompt: effectiveSystemPrompt,
+          maxOutputTokens: Math.max(lisekProfile.maxOutputTokens || 400, 700),
+          temperature: lisekProfile.temperature,
+          timeoutMs: lisekProfile.timeoutMs || 12_000,
+        });
+        if (res.ok) {
+          controlStore.recordUsage({
+            featureId: "lisek",
+            provider: "groq",
+            modelId: groqModel,
+            keyDisplayName:
+              lisekProfile.provider === "groq"
+                ? lisekProfile.primaryBindingName || "GROQ_API_KEY"
+                : lisekProfile.fallbackBindingName || "GROQ_API_KEY",
+            quotaGroupId: "groq_organization",
+            inputTokens: res.reply.inputTokens,
+            outputTokens: res.reply.outputTokens,
+            totalTokens: res.reply.totalTokens,
+            latencyMs: res.reply.latencyMs,
+            status: "ok",
+            errorCode: null,
+            dataSource: res.reply.totalTokens !== null ? "provider_actual" : "local_usage",
+            costUsd: null,
+            currency: null,
+            pricingLabel: "free_documented",
+          });
           return wantStream
-            ? buildSseStream(r, "groq", requestId, rlHeaders)
-            : NextResponse.json({ reply: r, provider: "groq", requestId }, { headers });
+            ? buildSseStream(res.reply.text, "groq", requestId, rlHeaders)
+            : NextResponse.json({ reply: res.reply.text, provider: "groq", requestId }, { headers });
         }
-      } catch {
+        controlStore.recordUsage({
+          featureId: "lisek",
+          provider: "groq",
+          modelId: groqModel,
+          keyDisplayName:
+            lisekProfile.provider === "groq"
+              ? lisekProfile.primaryBindingName || "GROQ_API_KEY"
+              : lisekProfile.fallbackBindingName || "GROQ_API_KEY",
+          quotaGroupId: "groq_organization",
+          inputTokens: null,
+          outputTokens: null,
+          totalTokens: null,
+          latencyMs: res.latencyMs,
+          status: res.status,
+          errorCode: res.errorCode,
+          dataSource: "local_usage",
+          costUsd: null,
+          currency: null,
+          pricingLabel: "free_documented",
+        });
         logApiEvent("warn", "/api/ai", requestId, "Groq provider fallback");
       }
     }

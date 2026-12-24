@@ -261,3 +261,25 @@ W ramach PHASE 22 dodano wielodostepowa Baze wiedzy i pipeline RAG kompatybilny 
 - **Prompt i UI:** sekcja 13 `<knowledge_base>` w `src/lib/assistantPromptBuilder.ts`, panel `src/components/AssistantKnowledgeBasePanel.tsx` w `/asystenci-ai`, zweryfikowane rozwijane cytaty w `src/components/PublicAssistantChatClient.tsx` oraz podglad flag i bindingow w `src/components/AdminAiRuntimeTab.tsx`.
 - **Status wdrozenia:** brak zmian w `wrangler.jsonc` i `firestore.rules`; wymagane reczne utworzenie R2, Vectorize i bindingu AI oraz trwalego repozytorium metadanych Firestore przed wlaczeniem produkcyjnym.
 
+---
+
+## 11. Aktualizacja PHASE 23 - AI Agent Capabilities & Human Handoff (fail-closed)
+
+W ramach PHASE 23 rozszerzono architekture Asystentow AI o kontrolowane narzedzia serwerowe, przechwytywanie leadow i kolejke przekazania spraw czlowiekowi (szczegoly w `docs/PHASE23-AGENT-CAPABILITIES-AND-HANDOFF.md`):
+
+- **Flagi srodowiskowe (domyslnie `false`):** `AI_AGENT_TOOLS_ENABLED`, `AI_LEAD_CAPTURE_ENABLED`, `AI_HUMAN_HANDOFF_ENABLED`, `AI_NOTIFICATIONS_ENABLED`, `AI_AUTOMATIONS_ENABLED`.
+- **Rejestr 7 zatwierdzonych narzedzi (`src/lib/agentToolRegistry.ts`):** 4 narzedzia `READ_ONLY` (`search_knowledge_base`, `get_business_information`, `search_products_and_services`, `get_faq_answer`), 2 narzedzia `INTERNAL_WRITE` wymagajace jawnej zgody i tokenu potwierdzenia (`create_customer_lead`, `request_human_handoff`) oraz `get_handoff_status` z izolacja sesji.
+- **Potwierdzenia jednorazowe i wykonawca (`src/lib/agentConfirmation.ts`, `src/lib/agentToolExecutor.ts`):** kryptograficzny token zwiazany z `sessionHash + assistantId + actionId + payloadHash + expiresAt + nonce`, walidacja schematu i zakazanych kluczy, timeouty, limity oraz audyt samych metadanych.
+- **Magazyn spraw i powiadomienia (`src/lib/agentCaseStore.ts`, `src/lib/agentNotifications.ts`):** statusy leadow (8) i handoff (6 z poczatkowym `waiting_for_human`), flaga `aiSummaryVerified: false`, idempotencja oraz opcjonalne powiadomienia Resend/Telegram (domyslnie wylaczone, z `dead_letter`).
+- **API i UI:** endpointy `/api/ai-assistants/agent/tools`, `/api/ai-assistants/agent/confirm`, `/api/ai-assistants/cases`, `/api/admin/agent-operations`, strona wlasciciela `/asystenci-ai/sprawy` (`noindex, nofollow`), modal swiadomej zgody w `PublicAssistantChatClient.tsx` oraz sekcja kill switchy `AdminAgentOperationsPanel.tsx` w `/admin`.
+
+
+
+
+---
+
+## 12. Aktualizacja PHASE 23.2 - Unified AI Control Center
+
+- Wszystkie moduly AI (Provider Manager, Legacy Lisek Keys, Lisek AI config, Model Catalog, Feature Profiles, Limits, Honest Usage Analytics, Assistant Access/Runtime i Agent Operations) zostaly skupione w jednej sekcji panelu administratora: **`/admin -> Ustawienia systemowe -> Sztuczna inteligencja`** (`src/components/AdminAiControlCenter.tsx`).
+- Zrodlo prawdy dla profili funkcji (`lisek`, `customer_assistants`, `knowledge_embeddings`, `agent_tools`, `admin_testing`), walidacji zgodnosci modeli (`validateModelCompatibility`) i globalnego kill switcha znajduje sie w `src/lib/aiControlCenter.ts` oraz API `/api/admin/ai-control-center`.
+- Pelny raport: `docs/PHASE23-2-UNIFIED-AI-CONTROL-CENTER.md` (status: `CONDITIONAL GO - CENTRAL PANEL READY, EXTERNAL CONFIGURATION REMAINS`).
