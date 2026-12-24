@@ -836,3 +836,61 @@ export async function clearAdminAuditLog(): Promise<number> {
   );
   return removed;
 }
+
+
+/**
+ * Simple email-based access allowlist for /asystenci-ai stored in Firestore `app_settings/assistant_access`.
+ * Uses the existing Firebase Client SDK & published `app_settings` rules (no service account needed).
+ */
+export async function getAssistantAllowedEmails(): Promise<string[]> {
+  const db = await getFirebaseDb();
+  if (!db) return [];
+  try {
+    const { doc, getDoc } = await import("firebase/firestore");
+    const snap = await getDoc(doc(db, "app_settings", "assistant_access"));
+    if (!snap.exists()) return [];
+    const data = snap.data() as { allowedEmails?: unknown };
+    if (!Array.isArray(data.allowedEmails)) return [];
+    return data.allowedEmails
+      .map((e) => (typeof e === "string" ? e.trim().toLowerCase() : ""))
+      .filter((e) => e.includes("@"));
+  } catch {
+    return [];
+  }
+}
+
+export async function saveAssistantAllowedEmails(
+  emails: string[],
+  updatedBy: string
+): Promise<string[]> {
+  const db = await getFirebaseDb();
+  if (!db) throw new Error("Firebase nie jest skonfigurowane.");
+  const normalized = Array.from(
+    new Set(
+      emails
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+    )
+  ).sort();
+  const { doc, setDoc } = await import("firebase/firestore");
+  await setDoc(
+    doc(db, "app_settings", "assistant_access"),
+    {
+      allowedEmails: normalized,
+      updatedAt: new Date().toISOString(),
+      updatedBy: updatedBy.trim().toLowerCase(),
+    },
+    { merge: true }
+  );
+  return normalized;
+}
+
+export async function hasAssistantEmailAccess(
+  email: string | null | undefined
+): Promise<boolean> {
+  if (!email) return false;
+  if (isAdminEmail(email)) return true;
+  const normalized = email.trim().toLowerCase();
+  const allowed = await getAssistantAllowedEmails();
+  return allowed.includes(normalized);
+}

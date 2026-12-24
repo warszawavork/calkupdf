@@ -40,6 +40,7 @@ import {
   signOutUser,
   subscribeAuthState,
 } from "@/lib/firebase";
+import { hasAssistantEmailAccess } from "@/lib/adminConfig";
 
 interface ProfileApiResponse {
   ok: boolean;
@@ -203,17 +204,34 @@ export function AiAssistantsPageClient() {
         const data = (await res.json()) as AiAccessStatusResponse;
         if (!active) return;
 
-        setAccessInfo(data);
-        if (data.firestoreRulesPending) {
+        let effectiveData: AiAccessStatusResponse = data;
+        if (
+          !res.ok ||
+          !data.ok ||
+          (data.access !== "admin_preview" && data.access !== "user_active")
+        ) {
+          const emailAllowed = await hasAssistantEmailAccess(user.email);
+          if (!active) return;
+          if (emailAllowed) {
+            effectiveData = {
+              ...data,
+              ok: true,
+              access: "user_active",
+              error: undefined,
+            };
+          }
+        }
+
+        setAccessInfo(effectiveData);
+        if (effectiveData.firestoreRulesPending) {
           setRulesPendingNotice(
             "Reguly Firestore dla Asystentow AI oczekuja na publikacje przez wlasciciela. Panel zapisu uruchomi sie natychmiast po ich wdrozeniu."
           );
         }
 
         if (
-          res.ok &&
-          data.ok &&
-          (data.access === "admin_preview" || data.access === "user_active")
+          effectiveData.ok &&
+          (effectiveData.access === "admin_preview" || effectiveData.access === "user_active")
         ) {
           await loadUserProfile(user);
         } else {
