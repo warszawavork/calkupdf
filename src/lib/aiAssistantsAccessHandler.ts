@@ -88,7 +88,7 @@ export async function handleAiAssistantsAccessGet(
   });
 
   if (!userAuth.ok) {
-    // Preserve exact 503 unconfigured semantics when server Firebase project/admin config is absent
+    // Distinguish missing server configuration from temporary JWKS outage
     if (userAuth.status === 503) {
       return NextResponse.json(
         {

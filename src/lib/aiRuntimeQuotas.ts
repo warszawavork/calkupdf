@@ -68,7 +68,7 @@ export const DEFAULT_RUNTIME_QUOTA_POLICY: RuntimeQuotaPolicy = {
   keyDailyMessages: {},
   assistantDailyMessages: 100,
   assistantMonthlyMessages: 2_000,
-  visitorDailyMessages: 20,
+  visitorDailyMessages: 25,
   requestsPerMinute: 12,
   maxInputChars: 4_000,
   maxOutputTokens: 1_024,

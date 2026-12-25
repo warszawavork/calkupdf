@@ -69,7 +69,7 @@ NARZĘDZIA CALCUPDF:
 
 ZASADY: Nie udzielaj wiążących porad prawnych ani podatkowych. Nie proś o dane osobowe, PESEL ani numery kart.`;
 
-const DAILY_PER_IP = 20;
+const DAILY_PER_IP = 25;
 const BURST_PER_IP_PER_MIN = 10;
 const MAX_AI_REPLY_CHARS = 2500;
 const MAX_LISEK_UPSTREAM_JSON_BYTES = 64 * 1024;

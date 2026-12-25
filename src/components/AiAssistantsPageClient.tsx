@@ -958,9 +958,10 @@ export function AiAssistantsPageClient() {
           : "AI Assistants - Sign In Free";
 
   const descriptionText = isUnconfigured
-    ? pl
-      ? "Weryfikacja uprawnień po stronie serwera nie jest jeszcze skonfigurowana. Dostęp pozostaje zamknięty w trybie bezpiecznym."
-      : "Server-side access verification is not configured yet. Access remains fail-closed."
+    ? accessInfo?.error ||
+      (pl
+        ? "Weryfikacja uprawnień po stronie serwera jest chwilowo niedostępna. Odśwież stronę za chwilę."
+        : "Server-side access verification is temporarily unavailable. Please retry in a moment.")
     : isSuspended
       ? pl
         ? "Twój dostęp do modułu Asystenci AI został tymczasowo zawieszony przez administratora. Twoja zapisana konfiguracja asystenta pozostaje bezpiecznie zachowana."

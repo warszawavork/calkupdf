@@ -186,12 +186,19 @@ async function fetchGoogleJwks(
     return jwksCache.keysByKid;
   }
 
-  const res = await fetchImpl(FIREBASE_JWKS_URL, {
-    method: "GET",
-    headers: { Accept: "application/json" },
-    redirect: "error",
-    signal: AbortSignal.timeout(JWKS_FETCH_TIMEOUT_MS),
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), JWKS_FETCH_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetchImpl(FIREBASE_JWKS_URL, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      redirect: "follow",
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   if (!res.ok) {
     throw new Error(`JWKS_HTTP_${res.status}`);
