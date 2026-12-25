@@ -53,6 +53,7 @@ const HouseBuildCalculator = dynamic(
 import { InteractiveFoxHero } from "@/components/InteractiveFoxHero";
 import { MyWorkspaceBar } from "@/components/MyWorkspaceBar";
 import { ConfiguratorsSection } from "@/components/ConfiguratorsSection";
+import { HomeAiAssistantsSection } from "@/components/HomeAiAssistantsSection";
 import { AdSlot } from "@/components/AdSlot";
 import { HomeTrustFaqSection } from "@/components/HomeTrustFaqSection";
 import { HomeBlogPreviewSection } from "@/components/HomeBlogPreviewSection";
@@ -812,6 +813,9 @@ export function HomeClient({ initialLang = "pl" }: { initialLang?: Lang }) {
             {(homeCategory === "all" || homeCategory === "construction") && (
               <ConfiguratorsSection lang={lang} />
             )}
+
+            {/* FULL-WIDTH SECTION 5: ASYSTENCI AI - STUDIO BOTA FIRMOWEGO */}
+            <HomeAiAssistantsSection lang={lang} />
 
             {/* 3-Step Visual Workflow ("Jak to działa w 3 krokach") */}
             <section className="mt-10 sm:mt-12 cv-auto rounded-3xl border border-[#20252B]/10 bg-white p-6 sm:p-8 shadow-[0_14px_34px_-24px_rgba(32,37,43,0.12)]">

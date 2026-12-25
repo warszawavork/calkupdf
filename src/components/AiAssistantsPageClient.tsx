@@ -395,6 +395,7 @@ export function AiAssistantsPageClient() {
         });
       }
       setStudioMode("view");
+      setWorkspaceTab("workspace");
       showTempNotice(
         saveMode === "draft"
           ? "Szkic asystenta zostal zapisany na Twoim koncie."
@@ -436,6 +437,7 @@ export function AiAssistantsPageClient() {
       }
       setProfileRecord(data.profile);
       setStudioMode("view");
+      setWorkspaceTab("workspace");
       showTempNotice("Zmiany w profilu asystenta zostaly zapisane.");
     } catch {
       setServerError("Blad sieci podczas zapisywania zmian.");
@@ -525,6 +527,7 @@ export function AiAssistantsPageClient() {
       }
       setProfileRecord(data.profile);
       setStudioMode("view");
+      setWorkspaceTab("workspace");
       showTempNotice(
         "Profil asystenta zostal zarchiwizowany. Limit 1 darmowego asystenta pozostaje wykorzystany."
       );

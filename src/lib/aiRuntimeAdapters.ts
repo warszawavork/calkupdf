@@ -362,7 +362,7 @@ export const geminiRuntimeAdapter: RuntimeProviderAdapter = {
             temperature: Math.max(0, Math.min(1.2, params.temperature)),
           },
         }),
-        redirect: "error",
+        redirect: "follow",
         signal: abort.signal,
       });
 
@@ -521,7 +521,7 @@ export const geminiRuntimeAdapter: RuntimeProviderAdapter = {
             temperature: Math.max(0, Math.min(1.2, params.temperature)),
           },
         }),
-        redirect: "error",
+        redirect: "follow",
         signal: abort.signal,
       });
 
@@ -703,7 +703,7 @@ function createOpenAiCompatAdapter(config: {
               ...params.messages.map((m) => ({ role: m.role, content: m.content })),
             ],
           }),
-          redirect: "error",
+          redirect: "follow",
           signal: abort.signal,
         });
 
@@ -858,7 +858,7 @@ function createOpenAiCompatAdapter(config: {
               ...params.messages.map((m) => ({ role: m.role, content: m.content })),
             ],
           }),
-          redirect: "error",
+          redirect: "follow",
           signal: abort.signal,
         });
 
