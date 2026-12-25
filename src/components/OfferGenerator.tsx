@@ -94,6 +94,7 @@ import { OfferStepHeader } from "./documents/OfferStepHeader";
 import { SaveStatusIndicator } from "./documents/SaveStatusIndicator";
 import { DocumentPreviewPanel } from "./documents/DocumentPreviewPanel";
 import { DocumentActionBar } from "./documents/DocumentActionBar";
+import { DocumentAiReplyAssistant } from "./DocumentAiReplyAssistant";
 
 const SignaturePad = dynamic(
   () => import("./SignaturePad").then((m) => m.SignaturePad),
@@ -3329,8 +3330,8 @@ export function OfferGenerator({
       />
       </div>
 
-      {/* Content Below Workspace: AdSense slot cleanly separated from export controls */}
-      <div className="mx-auto max-w-[1440px] px-4 pt-8 pb-4 sm:px-6">
+      {/* Content Below Workspace: AI Reply Assistant + AdSense slot cleanly separated from export controls */}
+      <div className="mx-auto max-w-[1440px] px-4 pt-6 pb-24 sm:px-6 lg:pb-8">
         {data.items.length > 10 && (
           <div className="mb-6 rounded-2xl border border-amber-200 dark:border-[#E4AB52]/30 bg-amber-50 dark:bg-[#DFB36B]/15 px-4 py-3 text-xs text-amber-900 dark:text-[#F2D59B]">
             Masz już <strong>{data.items.length} pozycji</strong> w ofercie -
@@ -3340,8 +3341,38 @@ export function OfferGenerator({
           </div>
         )}
 
+        {/* Prominent AI Reply Assistant below Offer Generator (sees live offer data) */}
+        <DocumentAiReplyAssistant
+          docType="offer"
+          recipientEmail={data.clientEmail}
+          recipientPhone={data.clientPhone}
+          documentContext={{
+            docTitle: data.docBadge || "Oferta handlowa",
+            docNumber: data.docNumber,
+            sellerName: data.companyName,
+            buyerName: data.clientName,
+            issueDate: data.issueDate,
+            dueDateOrValidity: data.validityText,
+            currency: data.currency,
+            totalNetLabel: formatCurrency(data.currency, offerSummary.totalNet),
+            totalVatLabel: formatCurrency(data.currency, offerSummary.totalVat),
+            totalGrossLabel: formattedLiveTotal,
+            vatExempt: Boolean(data.vatExempt),
+            paymentMethod: "",
+            items: data.items.slice(0, 10).map((it) => ({
+              name: it.title,
+              qty: `${it.quantity} ${it.unit}`.trim(),
+              totalLabel: formatCurrency(
+                data.currency,
+                it.quantity * it.netPrice * (1 - (it.itemDiscountPercent || 0) / 100)
+              ),
+            })),
+            notes: data.notesText,
+          }}
+        />
+
         {/* AdSense-ready Horizontal Slot - generous spacing from interactive buttons per AdSense policy */}
-        <div className="my-4">
+        <div className="my-8">
           <AdSlot variant="leaderboard" slotId="offer-mid-leaderboard" />
         </div>
 

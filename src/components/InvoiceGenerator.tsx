@@ -133,6 +133,7 @@ import { OfferStepHeader } from "./documents/OfferStepHeader";
 import { SaveStatusIndicator } from "./documents/SaveStatusIndicator";
 import { DocumentPreviewPanel } from "./documents/DocumentPreviewPanel";
 import { DocumentActionBar } from "./documents/DocumentActionBar";
+import { DocumentAiReplyAssistant } from "./DocumentAiReplyAssistant";
 
 const SignaturePad = dynamic(
   () => import("./SignaturePad").then((m) => m.SignaturePad),
@@ -3994,6 +3995,38 @@ export function InvoiceGenerator({
               onClick: handleNewInvoice,
             },
           ]}
+        />
+      </div>
+
+      {/* Prominent AI Reply Assistant below Invoice Generator (sees live invoice data) */}
+      <div className="mx-auto max-w-[1440px] px-4 pb-24 sm:px-6 lg:pb-10">
+        <DocumentAiReplyAssistant
+          docType="invoice"
+          documentContext={{
+            docTitle: meta.title,
+            docNumber: data.docNumber,
+            sellerName: data.sellerName,
+            buyerName: data.buyerName,
+            issueDate: data.issueDate,
+            dueDateOrValidity: data.dueDate,
+            currency: data.currency,
+            totalNetLabel: data.showPrices ? formatCurrency(data.currency, summary.totalNet) : "-",
+            totalVatLabel: data.showPrices ? formatCurrency(data.currency, summary.totalVat) : "-",
+            totalGrossLabel: data.showPrices ? formattedLiveTotal : "-",
+            vatExempt: data.isVatExempt,
+            paymentMethod: data.paymentMethod,
+            items: data.items.slice(0, 10).map((it) => ({
+              name: it.name,
+              qty: `${it.qty} ${it.unit}`.trim(),
+              totalLabel: data.showPrices
+                ? formatCurrency(
+                    data.currency,
+                    it.qty * it.netPrice * (1 - (it.itemDiscountPercent || 0) / 100)
+                  )
+                : "",
+            })),
+            notes: data.notes,
+          }}
         />
       </div>
 
