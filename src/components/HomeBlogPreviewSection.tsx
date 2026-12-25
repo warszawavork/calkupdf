@@ -3,16 +3,13 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Calendar, Clock } from "lucide-react";
-import {
-  BLOG_ARTICLES,
-  getBlogArticleCover,
-  getCategoryMeta,
-} from "@/data/blogArticles";
+import type { HomeBlogPreviewPayload } from "@/lib/homeBlogPreview";
 import { BlogCoverImage } from "@/components/BlogCoverImage";
 import { Lang } from "@/lib/i18n";
 
 interface HomeBlogPreviewSectionProps {
   lang: Lang;
+  preview: HomeBlogPreviewPayload;
 }
 
 function formatDate(iso: string, lang: Lang): string {
@@ -29,9 +26,10 @@ function formatDate(iso: string, lang: Lang): string {
  * Editorial Blog & Guides showcase on the homepage.
  * Displays bespoke 16:9 WebP cover photography and original practical guides right on /.
  */
-export function HomeBlogPreviewSection({ lang }: HomeBlogPreviewSectionProps) {
+export function HomeBlogPreviewSection({ lang, preview }: HomeBlogPreviewSectionProps) {
   const pl = lang === "pl";
-  const featured = BLOG_ARTICLES.filter((a) => a.featured).slice(0, 3);
+  const featured = preview.featured;
+  const totalCount = preview.totalCount;
 
   return (
     <section
@@ -54,8 +52,8 @@ export function HomeBlogPreviewSection({ lang }: HomeBlogPreviewSectionProps) {
               <span className="text-xs font-semibold text-[#6B7482] tabular-nums">
                 ·{" "}
                 {pl
-                  ? `${BLOG_ARTICLES.length} autorskich artykułów`
-                  : `${BLOG_ARTICLES.length} original guides`}
+                  ? `${totalCount} autorskich artykułów`
+                  : `${totalCount} original guides`}
               </span>
             </div>
             <p className="mt-1 text-sm text-[#4E5866]">
@@ -76,10 +74,7 @@ export function HomeBlogPreviewSection({ lang }: HomeBlogPreviewSectionProps) {
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
-        {featured.map((article) => {
-          const meta = getCategoryMeta(article.category);
-          const cover = getBlogArticleCover(article.slug, article.category);
-          return (
+        {featured.map((article) => (
             <Link
               key={article.slug}
               href={`/blog/${article.slug}`}
@@ -87,9 +82,9 @@ export function HomeBlogPreviewSection({ lang }: HomeBlogPreviewSectionProps) {
             >
               <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#20252B]">
                 <BlogCoverImage
-                  src={cover.src}
-                  alt={pl ? cover.altPl : cover.altEn}
-                  fallbackLabel={pl ? meta.labelPl : meta.labelEn}
+                  src={article.coverSrc}
+                  alt={pl ? article.coverAltPl : article.coverAltEn}
+                  fallbackLabel={pl ? article.categoryLabelPl : article.categoryLabelEn}
                   className="transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:group-hover:scale-100 motion-reduce:transition-none"
                 />
                 <div
@@ -98,7 +93,7 @@ export function HomeBlogPreviewSection({ lang }: HomeBlogPreviewSectionProps) {
                 />
                 <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-center justify-between text-[11px] font-bold text-white/95">
                   <span className="truncate drop-shadow-sm">
-                    {pl ? meta.labelPl : meta.labelEn}
+                    {pl ? article.categoryLabelPl : article.categoryLabelEn}
                   </span>
                   <span className="inline-flex items-center gap-1 shrink-0 tabular-nums text-[#F5D6B8] drop-shadow-sm">
                     <Clock className="h-3 w-3" />
@@ -129,8 +124,7 @@ export function HomeBlogPreviewSection({ lang }: HomeBlogPreviewSectionProps) {
                 </div>
               </div>
             </Link>
-          );
-        })}
+        ))}
       </div>
     </section>
   );

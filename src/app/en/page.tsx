@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/siteConfig";
+import { getHomeBlogPreviewPayload } from "@/lib/homeBlogPreview";
 import { EnHomeClient } from "./EnHomeClient";
 
 export const metadata: Metadata = {
@@ -86,13 +87,14 @@ const EN_JSON_LD = {
 };
 
 export default function EnHomePage() {
+  const blogPreview = getHomeBlogPreviewPayload();
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(EN_JSON_LD) }}
       />
-      <EnHomeClient />
+      <EnHomeClient blogPreview={blogPreview} />
     </>
   );
 }

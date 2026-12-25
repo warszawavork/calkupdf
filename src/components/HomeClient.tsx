@@ -57,6 +57,7 @@ import { HomeAiAssistantsSection } from "@/components/HomeAiAssistantsSection";
 import { AdSlot } from "@/components/AdSlot";
 import { HomeTrustFaqSection } from "@/components/HomeTrustFaqSection";
 import { HomeBlogPreviewSection } from "@/components/HomeBlogPreviewSection";
+import type { HomeBlogPreviewPayload } from "@/lib/homeBlogPreview";
 import { HomeBusinessToolsStrip } from "@/components/HomeBusinessToolsStrip";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
 import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
@@ -85,7 +86,13 @@ import {
   Sparkles,
 } from "lucide-react";
 
-export function HomeClient({ initialLang = "pl" }: { initialLang?: Lang }) {
+export function HomeClient({
+  initialLang = "pl",
+  blogPreview,
+}: {
+  initialLang?: Lang;
+  blogPreview: HomeBlogPreviewPayload;
+}) {
   const [lang, setLang] = useState<Lang>(initialLang);
   const [section, setSection] = useState<ActiveSection>("home");
   const [offerMode, setOfferMode] = useState<OfferMode>("custom");
@@ -1016,7 +1023,7 @@ export function HomeClient({ initialLang = "pl" }: { initialLang?: Lang }) {
             </section>
 
             {/* Editorial Blog & Guides Showcase (original high-value content) */}
-            <HomeBlogPreviewSection lang={lang} />
+            <HomeBlogPreviewSection lang={lang} preview={blogPreview} />
 
             {/* Editorial E-E-A-T Legal Standards, International Scope & FAQ */}
             <HomeTrustFaqSection lang={lang} />

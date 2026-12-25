@@ -2,9 +2,10 @@
 
 import { useEffect } from "react";
 import { HomeClient } from "@/components/HomeClient";
+import type { HomeBlogPreviewPayload } from "@/lib/homeBlogPreview";
 import { LANG_STORAGE_KEY } from "@/lib/i18n";
 
-export function EnHomeClient() {
+export function EnHomeClient({ blogPreview }: { blogPreview: HomeBlogPreviewPayload }) {
   useEffect(() => {
     const prevLang = document.documentElement.lang;
     document.documentElement.lang = "en";
@@ -19,5 +20,5 @@ export function EnHomeClient() {
     };
   }, []);
 
-  return <HomeClient initialLang="en" />;
+  return <HomeClient initialLang="en" blogPreview={blogPreview} />;
 }

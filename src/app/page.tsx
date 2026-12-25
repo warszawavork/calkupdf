@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HomeClient } from "@/components/HomeClient";
+import { getHomeBlogPreviewPayload } from "@/lib/homeBlogPreview";
 
 export const metadata: Metadata = {
   alternates: {
@@ -13,5 +14,6 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
-  return <HomeClient initialLang="pl" />;
+  const blogPreview = getHomeBlogPreviewPayload();
+  return <HomeClient initialLang="pl" blogPreview={blogPreview} />;
 }

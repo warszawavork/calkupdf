@@ -63,10 +63,10 @@ export function MobileA4PreviewSheet({
 
   return (
     <>
-      {/* Floating mobile trigger (hidden on desktop and in print) */}
+      {/* Floating mobile trigger placed on bottom-left so it never overlaps the bottom-right Fox helper */}
       <div
         data-mobile-preview-trigger
-        className="fixed bottom-20 right-4 z-40 print:hidden lg:hidden"
+        className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-3.5 z-40 print:hidden lg:hidden"
       >
         <button
           ref={triggerRef}

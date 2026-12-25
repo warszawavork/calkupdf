@@ -311,8 +311,8 @@ export function FoxHelperWidget() {
       data-fox-widget
       className={`fixed right-3 z-40 print:hidden sm:right-5 ${
         hasFullWidthDock
-          ? "bottom-[82px] lg:bottom-[96px]"
-          : "bottom-4 sm:bottom-5"
+          ? "bottom-[calc(82px+env(safe-area-inset-bottom))] lg:bottom-[96px]"
+          : "bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-5"
       }`}
     >
       {open && (
@@ -321,8 +321,10 @@ export function FoxHelperWidget() {
           aria-modal="false"
           aria-labelledby={titleId}
           className={`mb-3 flex h-[500px] ${
-            hasFullWidthDock ? "max-h-[min(72vh,calc(100vh-176px))]" : "max-h-[72vh]"
-          } w-[calc(100vw-1.5rem)] max-w-[388px] flex-col overflow-hidden rounded-3xl border border-[#D8D1C6] bg-[#FAF8F4] shadow-2xl animate-fox-chat-enter motion-reduce:animate-none`}
+            hasFullWidthDock
+              ? "max-h-[min(72dvh,calc(100dvh-176px))]"
+              : "max-h-[min(74dvh,calc(100dvh-120px))]"
+          } w-[min(calc(100vw-1.5rem),388px)] flex-col overflow-hidden rounded-3xl border border-[#D8D1C6] bg-[#FAF8F4] shadow-2xl animate-fox-chat-enter motion-reduce:animate-none`}
         >
           <div className="flex items-center justify-between border-b border-white/10 bg-[#20252B] px-4 py-3 text-white">
             <div className="flex items-center gap-2.5 min-w-0">

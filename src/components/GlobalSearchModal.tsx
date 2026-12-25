@@ -17,8 +17,6 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { BLOG_ARTICLES } from "@/data/blogArticles";
-import { POLISH_DOC_TEMPLATES } from "@/data/polishDocuments";
 import { loadContractors } from "@/lib/contractors";
 import { Lang } from "@/lib/i18n";
 import { isFirebaseConfigured, subscribeAuthState } from "@/lib/firebase";
@@ -349,30 +347,48 @@ function buildDynamicUserEntries(lang: Lang): CommandEntry[] {
   return dynamic;
 }
 
-function buildStaticEntries(): CommandEntry[] {
-  const templates: CommandEntry[] = POLISH_DOC_TEMPLATES.map((tpl) => ({
-    id: `tpl-${tpl.slug}`,
-    group: "template",
-    titlePl: tpl.shortTitle,
-    titleEn: tpl.shortTitle,
-    subPl: "Gotowy wzór dokumentu A4 → PDF/JPG",
-    subEn: "Polish A4 legal document template → PDF/JPG",
-    href: `/dokumenty/${tpl.slug}`,
-    keywords: `${tpl.slug} ${tpl.shortTitle} ${tpl.seoTitle}`,
-  }));
+let cachedCatalogEntries: CommandEntry[] | null = null;
+let catalogEntriesPromise: Promise<CommandEntry[]> | null = null;
 
-  const articles: CommandEntry[] = BLOG_ARTICLES.map((a) => ({
-    id: `blog-${a.slug}`,
-    group: "blog",
-    titlePl: a.titlePl,
-    titleEn: a.titleEn,
-    subPl: `Poradnik · ${a.readMinutes} min czytania`,
-    subEn: `Guide · ${a.readMinutes} min read`,
-    href: `/blog/${a.slug}`,
-    keywords: `${a.titlePl} ${a.titleEn} ${a.category} ${a.excerptPl}`,
-  }));
+async function loadLazyCatalogEntries(): Promise<CommandEntry[]> {
+  if (cachedCatalogEntries) return cachedCatalogEntries;
+  if (!catalogEntriesPromise) {
+    catalogEntriesPromise = Promise.all([
+      import("@/data/polishDocuments"),
+      import("@/data/blogArticles"),
+    ])
+      .then(([{ POLISH_DOC_TEMPLATES }, { BLOG_ARTICLES }]) => {
+        const templates: CommandEntry[] = POLISH_DOC_TEMPLATES.map((tpl) => ({
+          id: `tpl-${tpl.slug}`,
+          group: "template",
+          titlePl: tpl.shortTitle,
+          titleEn: tpl.shortTitle,
+          subPl: "Gotowy wzór dokumentu A4 → PDF/JPG",
+          subEn: "Polish A4 legal document template → PDF/JPG",
+          href: `/dokumenty/${tpl.slug}`,
+          keywords: `${tpl.slug} ${tpl.shortTitle} ${tpl.seoTitle}`,
+        }));
 
-  return [...STATIC_ENTRIES, ...templates, ...articles];
+        const articles: CommandEntry[] = BLOG_ARTICLES.map((a) => ({
+          id: `blog-${a.slug}`,
+          group: "blog",
+          titlePl: a.titlePl,
+          titleEn: a.titleEn,
+          subPl: `Poradnik · ${a.readMinutes} min czytania`,
+          subEn: `Guide · ${a.readMinutes} min read`,
+          href: `/blog/${a.slug}`,
+          keywords: `${a.titlePl} ${a.titleEn} ${a.category} ${a.excerptPl}`,
+        }));
+
+        cachedCatalogEntries = [...templates, ...articles];
+        return cachedCatalogEntries;
+      })
+      .catch(() => {
+        catalogEntriesPromise = null;
+        return [];
+      });
+  }
+  return catalogEntriesPromise;
 }
 
 function GroupIcon({
@@ -411,12 +427,28 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
   const [userEntries, setUserEntries] = useState<CommandEntry[]>([]);
+  const [catalogEntries, setCatalogEntries] = useState<CommandEntry[]>(
+    () => cachedCatalogEntries ?? []
+  );
   const inputRef = useRef<HTMLInputElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
   const skipRestoreFocusRef = useRef(false);
   const pl = lang === "pl";
   const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    if (!open || catalogEntries.length > 0) return;
+    let active = true;
+    void loadLazyCatalogEntries().then((loaded) => {
+      if (active && loaded.length > 0) {
+        setCatalogEntries(loaded);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [open, catalogEntries.length]);
 
   useEffect(() => {
     if (!isFirebaseConfigured()) return;
@@ -436,10 +468,10 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
 
   const staticEntries = useMemo(
     () =>
-      buildStaticEntries().filter(
+      [...STATIC_ENTRIES, ...catalogEntries].filter(
         (entry) => signedIn || entry.group !== "configurator"
       ),
-    [signedIn]
+    [signedIn, catalogEntries]
   );
 
   useEffect(() => {
