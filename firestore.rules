@@ -63,16 +63,8 @@ service cloud.firestore {
     function hasActiveAssistantAccess() {
       return isAdmin() || (
         isSignedIn() && (
-          (
-            exists(/databases/$(database)/documents/assistant_access/$(request.auth.uid))
-            && get(/databases/$(database)/documents/assistant_access/$(request.auth.uid)).data.status == "active"
-          )
-          || (
-            !exists(/databases/$(database)/documents/assistant_access/$(request.auth.uid))
-            && exists(/databases/$(database)/documents/user_roles/$(request.auth.uid))
-            && get(/databases/$(database)/documents/user_roles/$(request.auth.uid)).data.status == "active"
-            && get(/databases/$(database)/documents/user_roles/$(request.auth.uid)).data.role in ["OWNER_ADMIN", "ADMIN", "AI_MANAGER", "ASSISTANT_USER"]
-          )
+          !exists(/databases/$(database)/documents/assistant_access/$(request.auth.uid))
+          || get(/databases/$(database)/documents/assistant_access/$(request.auth.uid)).data.status == "active"
         )
       );
     }
