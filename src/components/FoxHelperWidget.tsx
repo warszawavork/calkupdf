@@ -378,6 +378,20 @@ export function FoxHelperWidget() {
             </div>
           </div>
 
+          <div className="flex items-center gap-1.5 border-b border-[#E5E0D8] bg-[#FAF8F4] px-3 py-2">
+            <span className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#20252B] px-2.5 py-1.5 text-[11px] font-extrabold text-white">
+              {pl ? "Lisek AI" : "Fox AI"}
+            </span>
+            <Link
+              href="/asystenci-ai"
+              onClick={() => setOpen(false)}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/15 bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#1F4E4A] transition-colors hover:border-[#1F4E4A]/45 hover:bg-[#DCE8E6]/60"
+            >
+              <span>{pl ? "Mój Asystent" : "My Assistant"}</span>
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          </div>
+
           <div
             ref={listRef}
             role="log"

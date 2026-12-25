@@ -763,12 +763,12 @@ export function AiAssistantsPageClient() {
                 [
                   {
                     id: "workspace",
-                    label: pl ? "Rozmowy i test (Workspace)" : "Conversations Workspace",
+                    label: pl ? "Czat z asystentem" : "Assistant Chat",
                     icon: <MessageSquare className="h-4 w-4" aria-hidden="true" />,
                   },
                   {
                     id: "profile",
-                    label: pl ? "Profil i konfiguracja" : "Profile & Config",
+                    label: pl ? "Ustawienia i profil" : "Settings & Profile",
                     icon: <Settings2 className="h-4 w-4" aria-hidden="true" />,
                   },
                   {
