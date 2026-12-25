@@ -241,7 +241,7 @@ export function createGeminiEmbeddingAdapter(
             outputDimensionality: profile.vectorDimensions,
           })),
         }),
-        redirect: "error",
+        redirect: "follow",
         signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) {

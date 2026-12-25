@@ -228,7 +228,7 @@ export async function dispatchCaseNotifications(
               subject: `[CalcuPDF AI] ${eventLabel}`,
               text: shortText,
             }),
-            redirect: "error",
+            redirect: "follow",
             signal: AbortSignal.timeout(8000),
           });
           if (!resp.ok) {
@@ -361,7 +361,7 @@ export async function dispatchCaseNotifications(
               text: shortText.slice(0, 1000),
               disable_web_page_preview: true,
             }),
-            redirect: "error",
+            redirect: "follow",
             signal: AbortSignal.timeout(8000),
           });
           if (!resp.ok) {

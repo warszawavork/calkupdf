@@ -157,7 +157,7 @@ export class FirestoreRestDocumentClient {
     const res = await this.fetchImpl(url, {
       ...init,
       headers,
-      redirect: "error",
+      redirect: "follow",
       signal: AbortSignal.timeout(10_000),
     });
 

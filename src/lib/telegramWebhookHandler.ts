@@ -136,7 +136,7 @@ async function sendTelegramReply(
       reply_to_message_id: typeof replyToId === "number" ? replyToId : undefined,
       disable_web_page_preview: true,
     }),
-    redirect: "error",
+    redirect: "follow",
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   }).catch(() => {
     /* non-fatal notification reply error */
@@ -539,7 +539,7 @@ export async function handleTelegramWebhookPost(
         "Idempotency-Key": idempotencyKey,
       },
       body: JSON.stringify(canonicalPayload),
-      redirect: "error",
+      redirect: "follow",
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
 

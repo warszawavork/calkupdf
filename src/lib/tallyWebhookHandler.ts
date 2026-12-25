@@ -141,7 +141,7 @@ async function postToFirestoreWithBearer(
       Authorization: `Bearer ${idToken}`,
     },
     body: JSON.stringify(firestoreDocument),
-    redirect: "error",
+    redirect: "follow",
     signal: AbortSignal.timeout(FIRESTORE_TIMEOUT_MS),
   });
 }

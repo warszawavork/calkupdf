@@ -67,6 +67,7 @@ export function FoxHelperWidget() {
   const pathname = usePathname();
   const hasFullWidthDock = routeHasBottomGeneratorBar(pathname);
   const [open, setOpen] = useState(false);
+  const [drawerMode, setDrawerMode] = useState<"lisek" | "assistant">("lisek");
   const [triggerHopTick, setTriggerHopTick] = useState(0);
   const [lang, setLang] = useState<Lang>("pl");
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -379,19 +380,65 @@ export function FoxHelperWidget() {
           </div>
 
           <div className="flex items-center gap-1.5 border-b border-[#E5E0D8] bg-[#FAF8F4] px-3 py-2">
-            <span className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#20252B] px-2.5 py-1.5 text-[11px] font-extrabold text-white">
+            <button
+              type="button"
+              onClick={() => setDrawerMode("lisek")}
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold transition-colors cursor-pointer ${
+                drawerMode === "lisek"
+                  ? "bg-[#20252B] text-white"
+                  : "border border-[#20252B]/15 bg-white text-[#4E5866] hover:bg-[#F6F3EE]"
+              }`}
+            >
               {pl ? "Lisek AI" : "Fox AI"}
-            </span>
-            <Link
-              href="/asystenci-ai"
-              onClick={() => setOpen(false)}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/15 bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#1F4E4A] transition-colors hover:border-[#1F4E4A]/45 hover:bg-[#DCE8E6]/60"
+            </button>
+            <button
+              type="button"
+              onClick={() => setDrawerMode("assistant")}
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold transition-colors cursor-pointer ${
+                drawerMode === "assistant"
+                  ? "bg-[#1F4E4A] text-white"
+                  : "border border-[#20252B]/15 bg-white text-[#1F4E4A] hover:border-[#1F4E4A]/45 hover:bg-[#DCE8E6]/60"
+              }`}
             >
               <span>{pl ? "Mój Asystent" : "My Assistant"}</span>
-              <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </Link>
+            </button>
           </div>
 
+          {drawerMode === "assistant" ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-[#F6F3EE] p-6 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1F4E4A] text-white shadow-sm">
+                <Sparkles className="h-6 w-6 text-[#F5D6B8]" aria-hidden="true" />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="text-sm font-extrabold text-[#20252B]">
+                  {pl ? "Twój firmowy Asystent AI" : "Your Business AI Assistant"}
+                </h3>
+                <p className="text-xs leading-relaxed text-[#4E5866]">
+                  {pl
+                    ? "Otwórz dedykowane okno rozmowy z pełną bazą wiedzy RAG, historią konwersacji i licznikiem limitu."
+                    : "Open the dedicated chat workspace with full RAG knowledge base, history and daily quota counter."}
+                </p>
+              </div>
+              <div className="flex w-full flex-col gap-2">
+                <Link
+                  href="/asystenci-ai"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#1F4E4A]"
+                >
+                  <span>{pl ? "Otwórz Czat z Asystentem" : "Open Assistant Chat"}</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/asystenci-ai/sprawy"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex min-h-[38px] w-full items-center justify-center rounded-xl border border-[#20252B]/15 bg-white px-4 py-1.5 text-xs font-bold text-[#20252B] hover:bg-[#FAF8F4]"
+                >
+                  {pl ? "Skrzynka spraw i leadów" : "Cases & Leads Inbox"}
+                </Link>
+              </div>
+            </div>
+          ) : (
+          <>
           <div
             ref={listRef}
             role="log"
@@ -568,6 +615,8 @@ export function FoxHelperWidget() {
               </>
             )}
           </div>
+          </>
+          )}
         </div>
       )}
 

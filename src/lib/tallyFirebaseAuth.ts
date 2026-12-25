@@ -134,7 +134,7 @@ async function tryRefreshIdToken(
         grant_type: "refresh_token",
         refresh_token: refreshToken,
       }).toString(),
-      redirect: "error",
+      redirect: "follow",
       signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
     });
 
@@ -208,7 +208,7 @@ async function performSignInOrRefresh(
         password: config.password,
         returnSecureToken: true,
       }),
-      redirect: "error",
+      redirect: "follow",
       signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
     });
   } catch {

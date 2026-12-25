@@ -779,7 +779,7 @@ export async function handleTestLisekPost(
               ...(lisekProfile.temperature !== null ? { temperature: lisekProfile.temperature } : {}),
             },
           }),
-          redirect: "error",
+          redirect: "follow",
           signal: AbortSignal.timeout(Math.min(12_000, lisekProfile.timeoutMs)),
         }
       );
@@ -820,7 +820,7 @@ export async function handleTestLisekPost(
           ...(lisekProfile.temperature !== null ? { temperature: lisekProfile.temperature } : {}),
           messages: [{ role: "user", content: prompt }],
         }),
-        redirect: "error",
+        redirect: "follow",
         signal: AbortSignal.timeout(Math.min(12_000, lisekProfile.timeoutMs)),
       });
       httpStatus = res.status;
