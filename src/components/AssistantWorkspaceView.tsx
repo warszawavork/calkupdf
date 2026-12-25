@@ -102,6 +102,7 @@ export interface AssistantWorkspaceViewProps {
   profileRecord: AssistantProfileRecord;
   dailyMessageLimit?: number | null;
   onEditProfile?: () => void;
+  onOpenKnowledge?: () => void;
 }
 
 export function AssistantWorkspaceView({
@@ -109,6 +110,7 @@ export function AssistantWorkspaceView({
   profileRecord,
   dailyMessageLimit = null,
   onEditProfile,
+  onOpenKnowledge,
 }: AssistantWorkspaceViewProps) {
   const [dailyUsedCount, setDailyUsedCount] = useState(0);
 
@@ -496,22 +498,43 @@ export function AssistantWorkspaceView({
     }
   };
 
+  const activeTiles = useMemo(
+    () => (profileRecord.profile.knowledgeTiles ?? []).filter((t) => t.active !== false),
+    [profileRecord.profile.knowledgeTiles]
+  );
+
   const sampleQuestions = useMemo(() => {
+    const questions: string[] = [];
+    if (activeTiles.length > 0) {
+      const latestTile = activeTiles[0];
+      questions.push(
+        `Jakie są aktualne zasady i stawki w temacie: "${latestTile.title}"?`
+      );
+    }
     const fromFaq = profileRecord.profile.faq
       .filter((f) => f.question.trim().length > 4)
       .slice(0, 3)
       .map((f) => f.question.trim());
-    if (fromFaq.length > 0) return fromFaq;
+    for (const q of fromFaq) {
+      if (questions.length < 3) questions.push(q);
+    }
+    if (questions.length >= 3) return questions;
     const presetMatch = ASSISTANT_INDUSTRY_PRESETS.find(
       (p) => p.patch.roleCategory === profileRecord.profile.roleCategory
     );
     const defaults = [
-      presetMatch?.sampleTestQuestion || "Jak wyglada wspolpraca z Wasza firma i co znajduje sie w ofercie?",
+      presetMatch?.sampleTestQuestion ||
+        "Jak wygląda współpraca z Waszą firmą i co znajduje się w ofercie?",
       "Jakie informacje potrzebujesz ode mnie do przygotowania wyceny?",
-      "W jakich godzinach pracujecie i jak moge skontaktowac sie z doradca?",
+      "W jakich godzinach pracujecie i jak mogę skontaktować się z doradcą?",
     ];
-    return defaults;
-  }, [profileRecord]);
+    for (const d of defaults) {
+      if (questions.length < 3 && !questions.includes(d)) {
+        questions.push(d);
+      }
+    }
+    return questions;
+  }, [profileRecord, activeTiles]);
 
   const activeConversationRecord = conversations.find(
     (c) => c.conversationId === activeConversationId
@@ -788,7 +811,7 @@ export function AssistantWorkspaceView({
               <button
                 type="button"
                 onClick={() => setMobileListOpen(true)}
-                aria-label="Otworz liste rozmow"
+                aria-label="Otwórz listę rozmów"
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/15 bg-white text-[#20252B] lg:hidden cursor-pointer"
               >
                 <PanelLeft className="h-4 w-4" aria-hidden="true" />
@@ -809,17 +832,32 @@ export function AssistantWorkspaceView({
                     profileRecord.profile.roleCategory,
                     profileRecord.profile.customRoleTitle
                   )}
-                  {activeStatus === "closed" ? " (Rozmowa zamknieta)" : ""}
+                  {activeStatus === "closed" ? " (Rozmowa zamknięta)" : ""}
                 </p>
               </div>
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {dailyMessageLimit !== null && dailyMessageLimit > 0 && (
+                <span className="inline-flex items-center rounded-lg border border-[#E98636]/35 bg-[#FDF2E7] px-2.5 py-1 text-[10.5px] font-extrabold tabular-nums text-[#A94D0E]">
+                  Dzisiaj: {Math.min(dailyUsedCount, dailyMessageLimit)} / {dailyMessageLimit}
+                </span>
+              )}
               <span
                 className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-[10.5px] font-extrabold ${statusBadge.cls}`}
               >
                 {statusBadge.label}
               </span>
+              {onOpenKnowledge && (
+                <button
+                  type="button"
+                  onClick={onOpenKnowledge}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#1F4E4A]/30 bg-[#DCE8E6] px-3 py-1.5 text-xs font-extrabold text-[#1F4E4A] transition-colors hover:bg-[#CFE1DE] cursor-pointer"
+                >
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Baza wiedzy ({activeTiles.length})</span>
+                </button>
+              )}
               {onEditProfile && (
                 <button
                   type="button"
@@ -835,8 +873,8 @@ export function AssistantWorkspaceView({
           {/* Runtime Disabled Honest Notice */}
           {runtimeStatus && !runtimeStatus.runtimeEnabled && (
             <div className="border-b border-[#A94D0E]/25 bg-[#FDF5EC] px-4 py-2.5 text-xs text-[#7F3609] sm:px-5">
-              <span className="font-extrabold">Silnik AI wylaczony (AI_RUNTIME_ENABLED=false):</span>{" "}
-              mozna przegladac zapisane rozmowy i edytowac konfiguracje, a odpowiedzi na zywo uruchomia sie po wlaczeniu runtime po stronie serwera.
+              <span className="font-extrabold">Silnik AI wyłączony (AI_RUNTIME_ENABLED=false):</span>{" "}
+              można przeglądać zapisane rozmowy i edytować konfigurację, a odpowiedzi na żywo uruchomią się po włączeniu runtime po stronie serwera.
             </div>
           )}
 
@@ -901,7 +939,7 @@ export function AssistantWorkspaceView({
                         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-bold text-[#1F4E4A]">
                           <span className="inline-flex items-center gap-1.5">
                             <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Zrodla z bazy wiedzy ({msg.sources.length})</span>
+                            <span>Źródła z bazy wiedzy ({msg.sources.length})</span>
                           </span>
                           <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                         </summary>
@@ -947,7 +985,7 @@ export function AssistantWorkspaceView({
                   className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#9A2C22]/40 bg-white px-2.5 py-1 text-[11px] font-bold text-[#9A2C22] cursor-pointer"
                 >
                   <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                  <span>Ponow</span>
+                  <span>Ponów</span>
                 </button>
               )}
             </div>
@@ -957,13 +995,13 @@ export function AssistantWorkspaceView({
           <footer className="border-t border-[#20252B]/12 bg-white px-4 py-3 sm:px-5">
             {isReadOnlyCustomerThread ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#20252B]/12 bg-[#FAF8F4] px-3.5 py-2.5 text-xs text-[#4E5866]">
-                <span>Podglad rozmowy klienta (tylko do odczytu).</span>
+                <span>Podgląd rozmowy klienta (tylko do odczytu).</span>
                 <button
                   type="button"
                   onClick={handleNewConversation}
                   className="font-extrabold text-[#A94D0E] hover:underline cursor-pointer"
                 >
-                  Przejdz do nowej rozmowy testowej
+                  Przejdź do nowej rozmowy testowej
                 </button>
               </div>
             ) : (
@@ -975,7 +1013,7 @@ export function AssistantWorkspaceView({
                 className="flex items-end gap-2"
               >
                 <label htmlFor="workspace-chat-input" className="sr-only">
-                  Napisz wiadomosc testowa do asystenta
+                  Napisz wiadomość testową do asystenta
                 </label>
                 <textarea
                   id="workspace-chat-input"
@@ -992,8 +1030,8 @@ export function AssistantWorkspaceView({
                   disabled={sending || (runtimeStatus !== null && !runtimeStatus.runtimeEnabled)}
                   placeholder={
                     runtimeStatus && !runtimeStatus.runtimeEnabled
-                      ? "Silnik AI_RUNTIME_ENABLED jest wylaczony po stronie serwera..."
-                      : "Napisz pytanie testowe (Enter = wyslij, Shift+Enter = nowa linia)..."
+                      ? "Silnik AI_RUNTIME_ENABLED jest wyłączony po stronie serwera..."
+                      : "Napisz pytanie testowe (Enter = wyślij, Shift+Enter = nowa linia)..."
                   }
                   className="min-h-[48px] max-h-36 flex-1 resize-none rounded-2xl border border-[#20252B]/18 bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#20252B] placeholder:text-[#6B7380] focus:border-[#A94D0E] focus:bg-white focus:outline-none disabled:opacity-60"
                 />
@@ -1015,10 +1053,10 @@ export function AssistantWorkspaceView({
                       (runtimeStatus !== null && !runtimeStatus.runtimeEnabled)
                     }
                     className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-[#20252B] px-4 py-2.5 text-xs font-extrabold text-white transition-colors hover:bg-[#A94D0E] disabled:opacity-40 cursor-pointer"
-                    aria-label="Wyslij wiadomosc"
+                    aria-label="Wyślij wiadomość"
                   >
                     <Send className="h-4 w-4" aria-hidden="true" />
-                    <span className="hidden sm:inline">Wyslij</span>
+                    <span className="hidden sm:inline">Wyślij</span>
                   </button>
                 )}
               </form>

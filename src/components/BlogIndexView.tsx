@@ -425,11 +425,9 @@ export function BlogIndexView() {
                         {pl ? leadArticle.excerptPl : leadArticle.excerptEn}
                       </p>
 
-                      {leadArticle.workedExample && (
+                      {pl && leadArticle.workedExample && (
                         <div className="mt-4 rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] px-3.5 py-2.5 text-xs text-[#3C444F]">
-                          <span className="font-bold text-[#20252B]">
-                            {pl ? "W środku:" : "Inside:"}{" "}
-                          </span>
+                          <span className="font-bold text-[#20252B]">W środku: </span>
                           {leadArticle.workedExample.title}
                         </div>
                       )}

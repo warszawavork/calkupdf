@@ -476,15 +476,15 @@ export function OwnerCasesInboxClient() {
           </div>
           <div>
             <p className="text-[11px] font-bold uppercase tracking-widest text-[#A94D0E]">
-              Strefa wlasciciela - noindex
+              Strefa właściciela
             </p>
             <h1 className="text-xl font-extrabold text-[#20252B]">
-              Centrum spraw i leadow AI
+              Centrum spraw i leadów AI
             </h1>
           </div>
         </div>
         <p className="text-sm text-[#5B6470]">
-          Zaloguj sie kontem Google, aby przegladac zapytania klientow (leady), kolejke przekazanych spraw (handoff), status powiadomien oraz uprawnienia narzedzi swojego asystenta.
+          Zaloguj się kontem Google, aby przeglądać zapytania klientów (leady), kolejkę przekazanych spraw (handoff), status powiadomień oraz uprawnienia narzędzi swojego asystenta.
         </p>
         {errorMsg && (
           <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-900">
@@ -499,14 +499,14 @@ export function OwnerCasesInboxClient() {
             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#20252B] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#A94D0E] disabled:opacity-50 cursor-pointer"
           >
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            Zaloguj sie przez Google
+            Zaloguj się przez Google
           </button>
           <Link
             href="/asystenci-ai"
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#20252B]/18 bg-[#FAF8F4] px-4 py-2.5 text-sm font-bold text-[#20252B] hover:border-[#A94D0E]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Wroc do Studia
+            Wróć do Studia
           </Link>
         </div>
       </section>
@@ -532,10 +532,10 @@ export function OwnerCasesInboxClient() {
               <span>Centrum spraw i automatyzacji</span>
             </div>
             <h1 className="mt-1 text-xl font-extrabold tracking-tight text-white sm:text-2xl">
-              {data?.assistantName ? `Sprawy: ${data.assistantName}` : "Centrum spraw i leadow AI"}
+              {data?.assistantName ? `Sprawy: ${data.assistantName}` : "Centrum spraw i leadów AI"}
             </h1>
             <p className="mt-1 text-xs text-[#C6CDD6]">
-              Zgloszenia klientow wymagaja jawnej zgody. Podsumowania AI sa zawsze oznaczane jako niezweryfikowane.
+              Zgłoszenia klientów wymagają jawnej zgody. Podsumowania AI są zawsze oznaczane jako niezweryfikowane.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

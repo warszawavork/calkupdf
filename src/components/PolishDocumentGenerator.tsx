@@ -1225,7 +1225,7 @@ export function PolishDocumentGenerator({ slug }: PolishDocumentGeneratorProps) 
             ? ""
             : builtDoc.partyBLines[0]?.replace(/^[^:]+:\s*/, "") || "",
           issueDate: builtDoc.date || "",
-          dueDateOrValidity: builtDoc.city || "",
+          dueDateOrValidity: "",
           currency: "PLN",
           totalNetLabel: "",
           totalVatLabel: "",
@@ -1245,12 +1245,13 @@ export function PolishDocumentGenerator({ slug }: PolishDocumentGeneratorProps) 
               totalLabel: (values[f.key] || "").trim().slice(0, 60),
             }))
             .filter((item) => item.totalLabel.length > 0),
-          notes: builtDoc.docSubtitle || "",
+          notes: [builtDoc.city, builtDoc.docSubtitle].filter(Boolean).join(" - "),
         }}
       />
 
       {/* Desktop Sticky Action Bar */}
       <DocumentActionBar
+        lang={pl ? "pl" : "en"}
         totalLabel={pl ? "Postęp" : "Progress"}
         totalValue={`${completedSteps}/${steps.length}`}
         saveStatus={saveStatus}

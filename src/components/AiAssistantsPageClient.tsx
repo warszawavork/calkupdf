@@ -28,12 +28,14 @@ import {
 } from "lucide-react";
 import { AiAssistantWizardPreview } from "@/components/AiAssistantWizardPreview";
 import { AssistantKnowledgeBasePanel } from "@/components/AssistantKnowledgeBasePanel";
+import { AssistantKnowledgeTilesPanel } from "@/components/AssistantKnowledgeTilesPanel";
 import { AssistantOwnerRuntimePanel } from "@/components/AssistantOwnerRuntimePanel";
 import { AssistantProfileView } from "@/components/AssistantProfileView";
 import { AssistantStudioWizard } from "@/components/AssistantStudioWizard";
 import { AssistantWorkspaceView } from "@/components/AssistantWorkspaceView";
 import type { AiAccessStatusResponse } from "@/lib/aiAssistantsContracts";
 import type {
+  AssistantKnowledgeTile,
   AssistantProfileConfig,
   AssistantProfileRecord,
   BusinessProfileConfig,
@@ -438,9 +440,52 @@ export function AiAssistantsPageClient() {
       setProfileRecord(data.profile);
       setStudioMode("view");
       setWorkspaceTab("workspace");
-      showTempNotice("Zmiany w profilu asystenta zostaly zapisane.");
+      showTempNotice("Zmiany w profilu asystenta zostały zapisane.");
     } catch {
-      setServerError("Blad sieci podczas zapisywania zmian.");
+      setServerError("Błąd sieci podczas zapisywania zmian.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveKnowledgeTiles = async (
+    nextTiles: AssistantKnowledgeTile[],
+    noticeMsg: string
+  ): Promise<boolean> => {
+    if (!user || !profileRecord) return false;
+    setSaving(true);
+    setServerError(null);
+    try {
+      const idToken = await user.getIdToken();
+      const saveMode: "draft" | "testing" | "active" =
+        profileRecord.status === "active" || profileRecord.status === "testing"
+          ? profileRecord.status
+          : "draft";
+      const res = await fetch("/api/ai-assistants/profile", {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          mode: saveMode,
+          profile: {
+            ...profileRecord.profile,
+            knowledgeTiles: nextTiles,
+          },
+        }),
+      });
+      const data = (await res.json()) as ProfileApiResponse;
+      if (!res.ok || !data.ok || !data.profile) {
+        setServerError(data.error || "Nie udało się zapisać bazy wiedzy asystenta.");
+        return false;
+      }
+      setProfileRecord(data.profile);
+      showTempNotice(noticeMsg);
+      return true;
+    } catch {
+      setServerError("Błąd sieci podczas zapisywania kafelków bazy wiedzy.");
+      return false;
     } finally {
       setSaving(false);
     }
@@ -646,7 +691,7 @@ export function AiAssistantsPageClient() {
             >
               <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
-                {pl ? "Centrum spraw i leadow" : "Cases & Leads"}
+                {pl ? "Centrum spraw i leadów" : "Cases & Leads"}
                 {unreadInboxCount > 0 ? ` (${unreadInboxCount})` : ""}
               </span>
             </Link>
@@ -659,7 +704,7 @@ export function AiAssistantsPageClient() {
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20 cursor-pointer"
                 >
                   <Layers className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
-                  <span>{showFoundationTab ? "Wroc do Studia" : "Architektura"}</span>
+                  <span>{showFoundationTab ? "Wróć do Studia" : "Architektura"}</span>
                 </button>
                 <Link
                   href="/admin"
@@ -769,18 +814,20 @@ export function AiAssistantsPageClient() {
                     icon: <MessageSquare className="h-4 w-4" aria-hidden="true" />,
                   },
                   {
+                    id: "knowledge",
+                    label: pl
+                      ? `Baza wiedzy (${(profileRecord.profile.knowledgeTiles ?? []).filter((t) => t.active !== false).length})`
+                      : `Knowledge Base (${(profileRecord.profile.knowledgeTiles ?? []).filter((t) => t.active !== false).length})`,
+                    icon: <BookOpen className="h-4 w-4" aria-hidden="true" />,
+                  },
+                  {
                     id: "profile",
                     label: pl ? "Ustawienia i profil" : "Settings & Profile",
                     icon: <Settings2 className="h-4 w-4" aria-hidden="true" />,
                   },
                   {
-                    id: "knowledge",
-                    label: pl ? "Baza wiedzy (RAG)" : "Knowledge Base",
-                    icon: <BookOpen className="h-4 w-4" aria-hidden="true" />,
-                  },
-                  {
                     id: "publish",
-                    label: pl ? "Publikacja i zuzycie" : "Publishing & Usage",
+                    label: pl ? "Publikacja i zużycie" : "Publishing & Usage",
                     icon: <Globe className="h-4 w-4" aria-hidden="true" />,
                   },
                 ] as const
@@ -808,6 +855,7 @@ export function AiAssistantsPageClient() {
                 user={user}
                 profileRecord={profileRecord}
                 dailyMessageLimit={isAdminSession ? null : (accessInfo.dailyMessageLimit ?? null)}
+                onOpenKnowledge={() => setWorkspaceTab("knowledge")}
                 onEditProfile={
                   profileRecord.status !== "archived"
                     ? () => {
@@ -838,7 +886,28 @@ export function AiAssistantsPageClient() {
               />
             )}
 
-            {workspaceTab === "knowledge" && <AssistantKnowledgeBasePanel user={user} />}
+            {workspaceTab === "knowledge" && (
+              <div className="space-y-5">
+                <AssistantKnowledgeTilesPanel
+                  mode="workspace"
+                  tiles={profileRecord.profile.knowledgeTiles ?? []}
+                  roleCategory={profileRecord.profile.roleCategory}
+                  saving={saving}
+                  onSaveTiles={handleSaveKnowledgeTiles}
+                  onOpenChat={() => setWorkspaceTab("workspace")}
+                />
+                {isAdminSession && (
+                  <details className="rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-4">
+                    <summary className="cursor-pointer text-xs font-bold text-[#4E5866] hover:text-[#20252B]">
+                      Zaawansowane (tylko admin): zewnętrzne pliki PDF/DOCX (Cloudflare R2 / Vectorize)
+                    </summary>
+                    <div className="mt-4">
+                      <AssistantKnowledgeBasePanel user={user} />
+                    </div>
+                  </details>
+                )}
+              </div>
+            )}
 
             {workspaceTab === "publish" && (
               <AssistantOwnerRuntimePanel user={user} assistantStatus={profileRecord.status} />
@@ -858,29 +927,29 @@ export function AiAssistantsPageClient() {
                     <span>1 darmowy asystent na konto</span>
                   </div>
                   <h2 className="text-2xl font-extrabold tracking-tight text-[#20252B] sm:text-3xl">
-                    Stworz swojego pierwszego asystenta AI
+                    Stwórz swojego pierwszego asystenta AI
                   </h2>
                   <p className="text-sm leading-relaxed text-[#4E5866]">
-                    W 8 prostych krokach wybierzesz gotowy profil branzowy lub ustawisz od zera role,
-                    12 parametrow stylu komunikacji, wiedze o firmie, dokumenty RAG oraz zasady bezpieczenstwa.
+                    W 8 prostych krokach wybierzesz gotowy profil branżowy lub ustawisz od zera rolę,
+                    12 parametrów stylu komunikacji, kafelki bazy wiedzy (cennik, dostawa, oferty) oraz zasady bezpieczeństwa.
                   </p>
                   <div className="grid grid-cols-1 gap-3 text-left sm:grid-cols-3 pt-2">
                     <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">
                       <p className="text-xs font-extrabold text-[#20252B]">1. Prowadzony kreator</p>
                       <p className="mt-1 text-xs leading-relaxed text-[#4E5866]">
-                        Gotowe presety zadan, cech stylu, pytan FAQ i regul bezpieczenstwa.
+                        Gotowe presety zadań, cech stylu, pytań FAQ i reguł bezpieczeństwa.
                       </p>
                     </div>
                     <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">
-                      <p className="text-xs font-extrabold text-[#20252B]">2. Pelna edycja</p>
+                      <p className="text-xs font-extrabold text-[#20252B]">2. Żywa baza wiedzy</p>
                       <p className="mt-1 text-xs leading-relaxed text-[#4E5866]">
-                        Zapisany profil mozesz wielokrotnie edytowac bez utraty swojego miejsca.
+                        W każdej chwili dopiszesz nowe kafelki i aktualizacje z datą (np. koszt dostawy), a bot od razu się ich nauczy.
                       </p>
                     </div>
                     <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">
                       <p className="text-xs font-extrabold text-[#20252B]">3. Bezpieczny zapis</p>
                       <p className="mt-1 text-xs leading-relaxed text-[#4E5866]">
-                        Profil jest przypisany wylacznie do Twojego konta Firebase UID.
+                        Profil jest przypisany wyłącznie do Twojego konta Google i dostępny z każdego urządzenia.
                       </p>
                     </div>
                   </div>
@@ -905,11 +974,11 @@ export function AiAssistantsPageClient() {
                     <span>Limit darmowego konta wykorzystany</span>
                   </div>
                   <h2 className="text-2xl font-extrabold tracking-tight text-[#20252B]">
-                    Darmowe miejsce na asystenta zostalo juz wykorzystane
+                    Darmowe miejsce na asystenta zostało już wykorzystane
                   </h2>
                   <p className="text-sm leading-relaxed text-[#4E5866]">
-                    Kazde uprawnione konto obejmuje 1 darmowego asystenta AI. Jesli Twoj poprzedni
-                    profil zostal zarchiwizowany i potrzebujesz nowego miejsca, skontaktuj sie z
+                    Każde uprawnione konto obejmuje 1 darmowego asystenta AI. Jeśli Twój poprzedni
+                    profil został zarchiwizowany i potrzebujesz nowego miejsca, skontaktuj się z
                     administratorem.
                   </p>
                 </>
@@ -942,7 +1011,7 @@ export function AiAssistantsPageClient() {
       : isGuest
         ? pl
           ? "Darmowe konto - 1 asystent i 100 odpowiedzi dziennie"
-          : "Free Account - 1 Assistant & 25 Daily Replies"
+          : "Free Account - 1 Assistant & 100 Daily Replies"
         : pl
           ? "Dostęp kontrolowany przez administratora"
           : "Administrator-Controlled Access";

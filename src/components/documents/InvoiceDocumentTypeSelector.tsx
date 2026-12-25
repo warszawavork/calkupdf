@@ -25,7 +25,7 @@ const SUBTYPE_EN_TITLES: Record<string, string> = {
   receipt: "Receipt / Payment Proof",
   "purchase-order": "Purchase Order (PO)",
   "packing-slip": "Packing Slip / WZ",
-  "custom-doc": "Universal Custom PDF",
+  "custom-doc": "Custom PDF",
 };
 
 const SUBTYPE_ICONS: Record<string, React.ReactNode> = {

@@ -954,7 +954,7 @@ export function AdminDashboardClient() {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-60 transition-colors cursor-pointer"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${serverAuthChecking ? "animate-spin" : ""}`} />
-                  Sprawdz ponownie
+                  Sprawdź ponownie
                 </button>
               )}
               <button
@@ -969,7 +969,7 @@ export function AdminDashboardClient() {
                 className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-2.5 text-xs font-bold text-white hover:bg-amber-600 transition-colors cursor-pointer"
               >
                 <LogIn className="h-4 w-4 text-amber-400" />
-                {user ? "Przelacz konto Google" : "Zaloguj sie przez Google"}
+                {user ? "Przełącz konto Google" : "Zaloguj się przez Google"}
               </button>
               {user && (
                 <button

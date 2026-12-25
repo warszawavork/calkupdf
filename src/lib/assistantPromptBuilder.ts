@@ -22,6 +22,7 @@ import {
   FORMALITY_OPTIONS,
   getRoleLabel,
   GUARDRAIL_PRESET_OPTIONS,
+  KNOWLEDGE_TILE_CATEGORY_OPTIONS,
   LANGUAGE_OPTIONS,
   PERSONALITY_TRAIT_OPTIONS,
   TASK_PRESET_OPTIONS,
@@ -343,6 +344,26 @@ export function buildAssistantSystemPrompt(
   }
   if (profile.serviceArea.trim()) {
     knowledgeParts.push(`Obszar dzialania: ${sanitizePromptDataBlock(profile.serviceArea, 400)}`);
+  }
+
+  const activeTiles = (profile.knowledgeTiles ?? [])
+    .filter((t) => t && t.active !== false && t.title.trim() && t.content.trim())
+    .slice(0, 30);
+
+  if (activeTiles.length > 0) {
+    knowledgeParts.push(
+      "AKTUALNE KAFELKI BAZY WIEDZY FIRMY (nadrzedne wobec starszych opisow - zawsze sprawdzaj date aktualizacji):"
+    );
+    for (const tile of activeTiles) {
+      const catLabel =
+        KNOWLEDGE_TILE_CATEGORY_OPTIONS.find((c) => c.id === tile.category)?.label ?? "Inne";
+      const safeTitle = sanitizePromptDataBlock(tile.title, 100);
+      const safeContent = sanitizePromptDataBlock(tile.content, 1_600);
+      const dateNote = tile.validAsOf ? ` | aktualne na dzien: ${tile.validAsOf}` : "";
+      knowledgeParts.push(
+        `[${catLabel.toUpperCase()}] ${safeTitle}${dateNote}\n${safeContent}`
+      );
+    }
   }
 
   const faqLines = profile.faq

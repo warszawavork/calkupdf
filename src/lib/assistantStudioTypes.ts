@@ -19,8 +19,10 @@ import {
 } from "./aiProviderManagerTypes";
 
 export const ASSISTANT_SCHEMA_VERSION = 1;
-export const MAX_ASSISTANT_PAYLOAD_BYTES = 32 * 1024;
+export const MAX_ASSISTANT_PAYLOAD_BYTES = 64 * 1024;
 export const MAX_FAQ_ITEMS = 20;
+export const MAX_KNOWLEDGE_TILES = 30;
+export const MAX_KNOWLEDGE_TILE_CONTENT_CHARS = 1600;
 
 export type AssistantAccessStatus =
   | "not_granted"
@@ -94,6 +96,82 @@ export interface AssistantFaqItem {
   answer: string;
 }
 
+export type KnowledgeTileCategory =
+  | "cennik"
+  | "dostawa"
+  | "biuro"
+  | "produkcja"
+  | "oferty"
+  | "zasady"
+  | "inne";
+
+export interface AssistantKnowledgeTile {
+  id: string;
+  title: string;
+  category: KnowledgeTileCategory;
+  content: string;
+  /** Effective date ("Aktualne na dzien") in YYYY-MM-DD format, optional. */
+  validAsOf: string;
+  /** Allows pausing seasonal rules/promos without deleting them. */
+  active: boolean;
+  updatedAt: string;
+}
+
+export const KNOWLEDGE_TILE_CATEGORY_OPTIONS: readonly {
+  id: KnowledgeTileCategory;
+  label: string;
+  placeholderTitle: string;
+  placeholderContent: string;
+}[] = [
+  {
+    id: "cennik",
+    label: "Cennik",
+    placeholderTitle: "Cennik usług i produktów",
+    placeholderContent: "Np. Stawka podstawowa: 250 zł netto/h. Wyjazd serwisowy: 150 zł.",
+  },
+  {
+    id: "dostawa",
+    label: "Dostawa",
+    placeholderTitle: "Dostawa i transport",
+    placeholderContent:
+      "Np. Koszt dostawy za km: 15 zł (aktualne na 25.12.2026). Darmowa dostawa powyżej 5 000 zł.",
+  },
+  {
+    id: "biuro",
+    label: "Biuro",
+    placeholderTitle: "Biuro, godziny i kontakt",
+    placeholderContent:
+      "Np. Biuro czynne pn-pt 8:00-17:00, ul. Przykładowa 12. Telefon do obsługi: +48 ...",
+  },
+  {
+    id: "produkcja",
+    label: "Produkcja",
+    placeholderTitle: "Produkcja i terminy realizacji",
+    placeholderContent:
+      "Np. Standardowy czas produkcji to 7-10 dni roboczych od akceptacji projektu i zaliczki.",
+  },
+  {
+    id: "oferty",
+    label: "Oferty",
+    placeholderTitle: "Aktualne oferty i promocje",
+    placeholderContent:
+      "Np. Promocja zimowa: -10% na pakiet montaż + transport przy zamówieniu do końca miesiąca.",
+  },
+  {
+    id: "zasady",
+    label: "Zasady",
+    placeholderTitle: "Zasady współpracy, zwroty i gwarancja",
+    placeholderContent:
+      "Np. Gwarancja 24 miesiące. Płatność: 30% zaliczki, 70% po odbiorze prac.",
+  },
+  {
+    id: "inne",
+    label: "Własna kategoria",
+    placeholderTitle: "Nowy kafelek wiedzy",
+    placeholderContent: "Wpisz dowolne zasady, fakty lub aktualizacje, z których ma korzystać bot.",
+  },
+];
+
 export interface AssistantStyleSettings {
   formality: "formal" | "neutral" | "casual";
   warmth: "warm" | "balanced" | "cool";
@@ -162,6 +240,7 @@ export interface AssistantProfileConfig {
   serviceArea: string;
   businessHours?: string;
   faq: AssistantFaqItem[];
+  knowledgeTiles?: AssistantKnowledgeTile[];
   linkedDocumentIds?: string[] | null;
 
   // Step 5 - Guardrails & Greeting
@@ -434,6 +513,7 @@ const VALID_FORMALITY = new Set<string>(FORMALITY_OPTIONS.map((o) => o.id));
 const VALID_LANGUAGES = new Set<string>(LANGUAGE_OPTIONS.map((o) => o.id));
 const VALID_GUARDRAILS = new Set<string>(GUARDRAIL_PRESET_OPTIONS.map((o) => o.id));
 const VALID_AVATAR_TONES = new Set<string>(AVATAR_TONE_OPTIONS.map((o) => o.id));
+const VALID_TILE_CATEGORIES = new Set<string>(KNOWLEDGE_TILE_CATEGORY_OPTIONS.map((o) => o.id));
 
 /**
  * Privilege & internal fields that clients are NEVER permitted to submit.
@@ -493,6 +573,7 @@ export function createDefaultAssistantProfileConfig(): AssistantProfileConfig {
     serviceArea: "",
     businessHours: "",
     faq: [],
+    knowledgeTiles: [],
     linkedDocumentIds: null,
     greeting:
       "Dzien dobry! Jestem asystentem obslugi klienta. Chetnie odpowiem na pytania dotyczace naszej oferty.",
@@ -829,6 +910,57 @@ export function validateAssistantProfileConfig(
     faq.push({ id, question: q, answer: a });
   }
 
+  // Living Knowledge Tiles (optional, backward-compatible)
+  const rawTiles = Array.isArray(obj.knowledgeTiles) ? obj.knowledgeTiles : [];
+  if (rawTiles.length > MAX_KNOWLEDGE_TILES) {
+    return {
+      ok: false,
+      field: "knowledgeTiles",
+      error: `Maksymalna liczba kafelków bazy wiedzy wynosi ${MAX_KNOWLEDGE_TILES}.`,
+    };
+  }
+  const knowledgeTiles: AssistantKnowledgeTile[] = [];
+  for (let i = 0; i < rawTiles.length; i++) {
+    const entry = rawTiles[i];
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      return {
+        ok: false,
+        field: "knowledgeTiles",
+        error: `Nieprawidłowy kafelek bazy wiedzy #${i + 1}.`,
+      };
+    }
+    const rec = entry as Record<string, unknown>;
+    const title = sanitizePlainText(rec.title, 100);
+    const content = sanitizePlainText(rec.content, MAX_KNOWLEDGE_TILE_CONTENT_CHARS);
+    if (!title && !content) continue;
+    if (title.length < 2 || content.length < 2) {
+      return {
+        ok: false,
+        field: "knowledgeTiles",
+        error: `Kafelek wiedzy #${i + 1} wymaga tytułu i treści (min. 2 znaki).`,
+      };
+    }
+    const catRaw = sanitizePlainText(rec.category, 24).toLowerCase();
+    const category: KnowledgeTileCategory = VALID_TILE_CATEGORIES.has(catRaw)
+      ? (catRaw as KnowledgeTileCategory)
+      : "inne";
+    const validAsOfRaw = sanitizePlainText(rec.validAsOf, 20);
+    const validAsOf = /^\d{4}-\d{2}-\d{2}$/.test(validAsOfRaw) ? validAsOfRaw : "";
+    const updatedAtRaw = sanitizePlainText(rec.updatedAt, 40);
+    const updatedAt = updatedAtRaw || new Date().toISOString();
+    const id =
+      sanitizePlainText(rec.id, 48).replace(/[^a-zA-Z0-9_-]/g, "") || `tile_${i + 1}`;
+    knowledgeTiles.push({
+      id,
+      title,
+      category,
+      content,
+      validAsOf,
+      active: rec.active !== false,
+      updatedAt,
+    });
+  }
+
   // Step 5 - Rules & Greeting
   const greeting = sanitizePlainText(obj.greeting, 400);
   if (!isDraft && greeting.length < 5) {
@@ -935,6 +1067,7 @@ export function validateAssistantProfileConfig(
       serviceArea,
       businessHours,
       faq,
+      knowledgeTiles,
       linkedDocumentIds,
       greeting,
       guardrails,

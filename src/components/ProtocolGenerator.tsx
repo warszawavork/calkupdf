@@ -474,7 +474,7 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <h2 className="text-sm font-extrabold tracking-tight text-[#20252B]">
-                  {step.label}
+                  {step.label.replace(/^\d+\.\s*/, "")}
                 </h2>
                 <span className="text-[11px] font-medium text-[#626C7A] truncate">
                   {step.summary}

@@ -19,7 +19,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  APPROVED_PUBLIC_MODELS,
   AUDIENCE_PRESET_OPTIONS,
   AVATAR_TONE_OPTIONS,
   FORMALITY_OPTIONS,
@@ -72,9 +71,9 @@ export function AssistantProfileView({
   const toneMeta =
     AVATAR_TONE_OPTIONS.find((t) => t.id === profile.avatarTone) ?? AVATAR_TONE_OPTIONS[0];
   const roleLabel = getRoleLabel(profile.roleCategory, profile.customRoleTitle);
-  const modelMeta = profile.preferredModelId
-    ? APPROVED_PUBLIC_MODELS.find((m) => m.modelId === profile.preferredModelId)
-    : null;
+  const activeTilesCount = (profile.knowledgeTiles ?? []).filter(
+    (t) => t.active !== false
+  ).length;
 
   const statusMeta =
     record.status === "published"
@@ -308,8 +307,8 @@ export function AssistantProfileView({
               {LANGUAGE_OPTIONS.find((l) => l.id === profile.language)?.label}
             </p>
             <p className="text-xs text-[#4E5866]">
-              <span className="font-bold text-[#20252B]">Preferowany model AI: </span>
-              {modelMeta ? modelMeta.displayName : "Domyslny routing platformy"}
+              <span className="font-bold text-[#20252B]">Silnik AI: </span>
+              Zarządzany automatycznie przez CalcuPDF
             </p>
           </div>
 
@@ -337,7 +336,7 @@ export function AssistantProfileView({
             )}
             {profile.productsAndServices && (
               <p className="text-xs leading-relaxed text-[#20252B]">
-                <span className="font-bold">Produkty i uslugi: </span>
+                <span className="font-bold">Produkty i usługi: </span>
                 {profile.productsAndServices}
               </p>
             )}
@@ -360,11 +359,9 @@ export function AssistantProfileView({
               </p>
             )}
             <p className="text-xs text-[#4E5866]">
-              Zapisane pary FAQ: <strong className="text-[#20252B]">{profile.faq.length}</strong> · Dokumenty RAG:{" "}
+              Zapisane pary FAQ: <strong className="text-[#20252B]">{profile.faq.length}</strong> · Kafelki bazy wiedzy:{" "}
               <strong className="text-[#20252B]">
-                {Array.isArray(profile.linkedDocumentIds)
-                  ? `wybrane (${profile.linkedDocumentIds.length})`
-                  : "wszystkie aktywne"}
+                {activeTilesCount} aktywnych
               </strong>
             </p>
           </div>

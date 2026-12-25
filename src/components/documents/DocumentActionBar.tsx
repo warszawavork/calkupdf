@@ -23,6 +23,7 @@ export interface DocumentActionMenuItem {
 }
 
 interface DocumentActionBarProps {
+  lang?: "pl" | "en";
   totalLabel?: string;
   totalValue?: string;
   saveStatus: DocumentSaveStatus;
@@ -44,6 +45,7 @@ interface DocumentActionBarProps {
  * and a collapsible "Więcej" menu so secondary actions never compete visually.
  */
 export function DocumentActionBar({
+  lang = "pl",
   totalLabel = "Razem brutto",
   totalValue,
   saveStatus,
@@ -58,6 +60,7 @@ export function DocumentActionBar({
   saveButtonTestId,
   previewButtonTestId,
 }: DocumentActionBarProps) {
+  const pl = lang === "pl";
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -94,7 +97,7 @@ export function DocumentActionBar({
               </span>
             </div>
           )}
-          <SaveStatusIndicator status={saveStatus} />
+          <SaveStatusIndicator status={saveStatus} lang={lang} />
         </div>
 
         {/* Right: Focused Actions (Save, Preview, Print, More, Primary PDF) */}
@@ -110,7 +113,9 @@ export function DocumentActionBar({
             ) : (
               <Save className="h-3.5 w-3.5 text-[#A94D0E] shrink-0" aria-hidden="true" />
             )}
-            <span>{savedJustNow ? "Zapisano" : "Zapisz"}</span>
+            <span>
+              {savedJustNow ? (pl ? "Zapisano" : "Saved") : pl ? "Zapisz" : "Save"}
+            </span>
           </button>
 
           {onPreview && (
@@ -121,18 +126,18 @@ export function DocumentActionBar({
               className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-white px-3.5 text-xs font-semibold text-[#20252B] transition-colors duration-150 hover:bg-[#F6F3EE] whitespace-nowrap cursor-pointer"
             >
               <Eye className="h-3.5 w-3.5 text-[#4E5866] shrink-0" aria-hidden="true" />
-              <span>Podgląd</span>
+              <span>{pl ? "Podgląd" : "Preview"}</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={onPrint}
-            aria-label="Drukuj dokument"
+            aria-label={pl ? "Drukuj dokument" : "Print document"}
             className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-white px-3.5 text-xs font-semibold text-[#20252B] transition-colors duration-150 hover:bg-[#F6F3EE] whitespace-nowrap cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5 text-[#4E5866] shrink-0" aria-hidden="true" />
-            <span>Drukuj</span>
+            <span>{pl ? "Drukuj" : "Print"}</span>
           </button>
 
           <div className="relative" ref={menuRef}>
@@ -141,7 +146,7 @@ export function DocumentActionBar({
               onClick={() => setMenuOpen((v) => !v)}
               aria-expanded={menuOpen}
               aria-haspopup="menu"
-              aria-label="Więcej akcji dokumentu"
+              aria-label={pl ? "Więcej akcji dokumentu" : "More document actions"}
               className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                 menuOpen
                   ? "border-[#20252B] bg-[#EFEBE3] text-[#20252B]"
@@ -149,7 +154,7 @@ export function DocumentActionBar({
               }`}
             >
               <MoreHorizontal className="h-4 w-4 text-[#4E5866]" aria-hidden="true" />
-              <span>Więcej</span>
+              <span>{pl ? "Więcej" : "More"}</span>
               <ChevronDown
                 className={`h-3 w-3 text-[#626C7A] transition-transform duration-150 ${
                   menuOpen ? "rotate-180" : ""
@@ -199,7 +204,13 @@ export function DocumentActionBar({
             className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl bg-[#20252B] px-5 text-xs font-bold text-white shadow-[0_10px_22px_-10px_rgba(32,37,43,0.55)] transition-transform duration-150 ease-out hover:-translate-y-px hover:bg-[#2E353E] disabled:opacity-55 whitespace-nowrap cursor-pointer"
           >
             <Download className="h-3.5 w-3.5 text-[#E98636] shrink-0" aria-hidden="true" />
-            <span>{exporting === "pdf" ? "Generuję PDF..." : primaryLabel}</span>
+            <span>
+              {exporting === "pdf"
+                ? pl
+                  ? "Generuję PDF..."
+                  : "Generating PDF..."
+                : primaryLabel}
+            </span>
           </button>
         </div>
       </div>

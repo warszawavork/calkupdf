@@ -25,7 +25,7 @@ import {
   X,
 } from "lucide-react";
 import type { User } from "firebase/auth";
-import { AssistantKnowledgeBasePanel } from "@/components/AssistantKnowledgeBasePanel";
+import { AssistantKnowledgeTilesPanel } from "@/components/AssistantKnowledgeTilesPanel";
 import { AssistantMarkdownMessage } from "@/components/AssistantMarkdownMessage";
 import {
   ASSISTANT_INDUSTRY_PRESETS,
@@ -79,7 +79,7 @@ const STEPS = [
   { id: 3, title: "Rola i zakres zadan", shortLabel: "3. Rola" },
   { id: 4, title: "Charakter i 12 ustawien stylu", shortLabel: "4. Styl" },
   { id: 5, title: "Informacje o firmie i FAQ", shortLabel: "5. Firma" },
-  { id: 6, title: "Baza wiedzy i dokumenty (RAG)", shortLabel: "6. Wiedza" },
+  { id: 6, title: "Baza wiedzy bota (kafelki i reguły)", shortLabel: "6. Baza wiedzy" },
   { id: 7, title: "Podglad promptu i test odpowiedzi", shortLabel: "7. Test" },
   { id: 8, title: "Zasady, publikacja i zapis", shortLabel: "8. Publikacja" },
 ] as const;
@@ -1508,17 +1508,24 @@ export function AssistantStudioWizard({
           </div>
         )}
 
-        {/* ================= STEP 6: KNOWLEDGE BASE (RAG) ================= */}
+        {/* ================= STEP 6: LIVING KNOWLEDGE BASE (TILES) ================= */}
         {step === 6 && (
           <div className="space-y-6">
             <div>
               <h3 className="text-base font-extrabold text-[#20252B]">
-                Krok 6 - Baza wiedzy i dokumenty firmy (RAG)
+                Krok 6 - Baza wiedzy bota (kafelki wiedzy i reguły)
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-[#4E5866] sm:text-sm">
-                Dodaj dokumenty firmy (TXT, MD, CSV, DOCX lub PDF z warstwa tekstowa), z ktorych asystent bedzie cytowac konkretne fragmenty podczas odpowiedzi. Brak skanow OCR bez tekstu - system poinformuje o tym wprost.
+                Dodaj uporządkowane kafelki wiedzy (np. Cennik, Dostawa, Biuro, Produkcja, Oferty). Pierwsza konfiguracja nie jest ostateczna - w każdej chwili po utworzeniu bota możesz dopisywać nowe kafelki oraz aktualizacje z datą (np. koszt dostawy za km), a asystent od razu zacznie z nich korzystać.
               </p>
             </div>
+
+            <AssistantKnowledgeTilesPanel
+              mode="wizard"
+              tiles={config.knowledgeTiles ?? []}
+              roleCategory={config.roleCategory}
+              onChangeTiles={(next) => updateField("knowledgeTiles", next)}
+            />
 
             {kbDocsLoaded && kbDocs.length > 0 && (
               <div className="space-y-3 rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-4">
@@ -1558,14 +1565,6 @@ export function AssistantStudioWizard({
                     );
                   })}
                 </div>
-              </div>
-            )}
-
-            {user ? (
-              <AssistantKnowledgeBasePanel user={user} />
-            ) : (
-              <div className="rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-4 text-xs text-[#4E5866]">
-                Zaloguj sie, aby przesylac i indeksowac dokumenty bazy wiedzy.
               </div>
             )}
           </div>

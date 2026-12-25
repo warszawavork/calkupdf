@@ -728,7 +728,9 @@ export function CompanySettingsStudio() {
                       className="h-full w-full object-contain"
                     />
                   ) : (
-                    <span className="text-xs font-bold text-slate-400">Brak</span>
+                    <span className="text-xs font-bold text-slate-400">
+                      {pl ? "Brak" : "None"}
+                    </span>
                   )}
                 </div>
                 <div className="space-y-1.5">
@@ -745,7 +747,7 @@ export function CompanySettingsStudio() {
                     className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
                   >
                     <Upload className="h-3.5 w-3.5" />
-                    Wgraj logo
+                    {pl ? "Wgraj logo" : "Upload logo"}
                   </button>
                   {style.logoDataUrl && (
                     <button
@@ -753,14 +755,16 @@ export function CompanySettingsStudio() {
                       onClick={() => setStyle((prev) => ({ ...prev, logoDataUrl: null }))}
                       className="block text-[11px] font-semibold text-red-600 hover:underline cursor-pointer"
                     >
-                      Usuń logo
+                      {pl ? "Usuń logo" : "Remove logo"}
                     </button>
                   )}
                 </div>
               </div>
             </div>
             <p className="mt-3 text-[11px] text-slate-500">
-              Automatycznie kompresowane do lekkiego formatu dla błyskawicznego generowania PDF.
+              {pl
+                ? "Automatycznie kompresowane do lekkiego formatu dla błyskawicznego generowania PDF."
+                : "Automatically compressed to a lightweight format for instant PDF generation."}
             </p>
           </div>
 
