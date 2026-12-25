@@ -236,7 +236,7 @@ describe("MASTER PROMPT 3/3 - Security, RBAC, Agent Publish & Runtime QA", () =>
       dailyMessageLimit?: number | null;
     };
     assert.equal(plainJson.planTier, "free_25_daily");
-    assert.equal(plainJson.dailyMessageLimit, 25);
+    assert.equal(plainJson.dailyMessageLimit, 100);
 
     const unverifiedRes = await handleAssistantProfileGet(
       new Request(`${BASE_URL}/api/ai-assistants/profile`, {

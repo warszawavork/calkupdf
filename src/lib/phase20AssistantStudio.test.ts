@@ -245,7 +245,7 @@ test("PHASE 20 Auth: signed-in user without grant gets free_25_daily (200, limit
   assert.equal(freeBody.access, "user_active");
   assert.equal(freeBody.accessStatus, "active");
   assert.equal(freeBody.planTier, "free_25_daily");
-  assert.equal(freeBody.dailyMessageLimit, 25);
+  assert.equal(freeBody.dailyMessageLimit, 100);
   assert.equal(freeBody.isAdmin, false);
 
   // 2) Admin grants invited access by Firebase UID

@@ -578,18 +578,20 @@ export function AiAssistantsPageClient() {
 
     const isFreePlan =
       !isAdminSession &&
-      (accessInfo.planTier === "free_25_daily" || accessInfo.dailyMessageLimit === 25);
+      (accessInfo.planTier === "free_25_daily" ||
+        accessInfo.dailyMessageLimit === 100 ||
+        accessInfo.dailyMessageLimit === 25);
     const planLabel = isAdminSession
       ? pl
         ? "Plan administratora"
         : "Admin access"
       : isFreePlan
         ? pl
-          ? "Plan darmowy: 25 odpowiedzi AI / dzień"
-          : "Free plan: 25 AI replies / day"
+          ? "Plan darmowy: 100 odpowiedzi AI / dzień"
+          : "Free plan: 100 AI replies / day"
         : pl
           ? "Konto zaproszone: bez limitu dziennego planu"
-          : "Invited account: no 25/day cap";
+          : "Invited account: no 100/day cap";
 
     return (
       <div className="space-y-6">
@@ -939,7 +941,7 @@ export function AiAssistantsPageClient() {
         : "Access Revoked by Administrator"
       : isGuest
         ? pl
-          ? "Darmowe konto - 1 asystent i 25 odpowiedzi dziennie"
+          ? "Darmowe konto - 1 asystent i 100 odpowiedzi dziennie"
           : "Free Account - 1 Assistant & 25 Daily Replies"
         : pl
           ? "Dostęp kontrolowany przez administratora"
@@ -979,8 +981,8 @@ export function AiAssistantsPageClient() {
             ? `Konto ${user?.email || ""} jest zalogowane, ale serwer nie potwierdził aktywnego dostępu. Możesz odświeżyć stronę lub przekazać administratorowi swój identyfikator Firebase UID poniżej.`
             : `Account ${user?.email || ""} is signed in, but server access verification did not complete. Refresh or share your Firebase UID below.`
           : pl
-            ? "Twórz własnego asystenta AI dopasowanego do Twojej firmy w 8 prostych krokach. Każdy zalogowany użytkownik otrzymuje 1 darmowego asystenta oraz 25 odpowiedzi AI dziennie."
-            : "Create your own company AI assistant in 8 guided steps. Every signed-in user gets 1 free assistant and 25 AI replies per day.";
+            ? "Twórz własnego asystenta AI dopasowanego do Twojej firmy w 8 prostych krokach. Każdy zalogowany użytkownik otrzymuje 1 darmowego asystenta oraz 100 odpowiedzi AI dziennie."
+            : "Create your own company AI assistant in 8 guided steps. Every signed-in user gets 1 free assistant and 100 AI replies per day.";
 
   return (
     <div className="mx-auto max-w-2xl py-8 sm:py-14">
@@ -1061,14 +1063,14 @@ export function AiAssistantsPageClient() {
                 <ShieldCheck className="h-4 w-4 text-[#1F4E4A]" aria-hidden="true" />
                 <span>
                   {pl
-                    ? "1 asystent + 25 odpowiedzi dziennie"
-                    : "1 Assistant + 25 Replies / Day"}
+                    ? "1 asystent + 100 odpowiedzi dziennie"
+                    : "1 Assistant + 100 Replies / Day"}
                 </span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
                 {pl
-                  ? "Pełna izolacja danych konta, klucze API wyłącznie po stronie serwera oraz możliwość edycji własnego profilu. Konta zaproszone e-mail działają bez limitu 25/dzień."
-                  : "Full tenant data isolation, server-only API keys, and profile edits. Email-invited accounts run without the 25/day cap."}
+                  ? "Pełna izolacja danych konta, klucze API wyłącznie po stronie serwera oraz możliwość edycji własnego profilu. Konta zaproszone e-mail działają bez limitu 100/dzień."
+                  : "Full tenant data isolation, server-only API keys, and profile edits. Email-invited accounts run without the 100/day cap."}
               </p>
             </div>
           </div>

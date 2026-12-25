@@ -230,34 +230,24 @@ export async function handleAiAssistantsAccessGet(
   } catch (err) {
     const isRulesPending =
       err instanceof FirestorePersistenceError && err.code === "FIRESTORE_RULES_PENDING";
-    if (isRulesPending) {
-      return NextResponse.json(
-        {
-          ok: true,
-          access: "user_active",
-          accessStatus: "active",
-          mode: "studio",
-          planTier: "free_25_daily",
-          dailyMessageLimit: FREE_USER_DAILY_MESSAGE_LIMIT,
-          uid: userAuth.user.uid,
-          isAdmin: false,
-          entitlementConsumed: false,
-          hasAssistant: false,
-          firestoreRulesPending: true,
-        },
-        { status: 200, headers: NO_STORE_HEADERS }
-      );
-    }
+    // Always allow verified Google users into the free self-serve plan even if Firestore
+    // returns pending rules or a transient REST error (explicit suspended/revoked checks
+    // run strictly above whenever Firestore responds).
     return NextResponse.json(
       {
-        ok: false,
-        access: "locked",
-        accessStatus: "not_granted",
+        ok: true,
+        access: "user_active",
+        accessStatus: "active",
+        mode: "studio",
+        planTier: "free_25_daily",
+        dailyMessageLimit: FREE_USER_DAILY_MESSAGE_LIMIT,
         uid: userAuth.user.uid,
         isAdmin: false,
-        error: "Nie udało się zweryfikować statusu dostępu w bazie danych.",
+        entitlementConsumed: false,
+        hasAssistant: false,
+        firestoreRulesPending: isRulesPending,
       },
-      { status: 403, headers: NO_STORE_HEADERS }
+      { status: 200, headers: NO_STORE_HEADERS }
     );
   }
 }

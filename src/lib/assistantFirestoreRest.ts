@@ -154,12 +154,19 @@ export class FirestoreRestDocumentClient {
       headers.set("Content-Type", "application/json");
     }
 
-    const res = await this.fetchImpl(url, {
-      ...init,
-      headers,
-      redirect: "follow",
-      signal: AbortSignal.timeout(10_000),
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10_000);
+    let res: Response;
+    try {
+      res = await this.fetchImpl(url, {
+        ...init,
+        headers,
+        redirect: "follow",
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     if (res.status === 403) {
       throw new FirestorePersistenceError(

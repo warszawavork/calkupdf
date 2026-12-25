@@ -387,7 +387,7 @@ export const AI_ASSISTANT_PREVIEW_PRESETS: readonly AssistantPresetTemplate[] = 
 ] as const;
 
 export const FREE_USER_ASSISTANT_LIMIT = 1;
-export const FREE_USER_DAILY_MESSAGE_LIMIT = 25;
+export const FREE_USER_DAILY_MESSAGE_LIMIT = 100;
 
 export type AssistantPlanTier = "admin" | "invited_unlimited" | "free_25_daily";
 
