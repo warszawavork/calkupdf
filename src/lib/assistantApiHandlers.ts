@@ -29,6 +29,7 @@ import {
 } from "./apiSecurity";
 import {
   buildDefaultNotGrantedAccess,
+  buildFreeStandardAccess,
   buildImplicitAdminAccess,
   executeAdminAccessMutation,
   executeAtomicProfileArchive,
@@ -36,6 +37,7 @@ import {
   executeAtomicProfileUpdate,
   type AssistantDataStore,
 } from "./assistantEntitlement";
+import { FREE_USER_DAILY_MESSAGE_LIMIT } from "./aiAssistantsContracts";
 import {
   FirestorePersistenceError,
   FirestoreRestAssistantStore,
@@ -189,16 +191,20 @@ export async function handleAssistantProfileGet(
 
   try {
     const rawAccess = await store.getAccess(auth.user.uid);
-    const rbacEffective =
-      auth.rbacStudioAuthorized && (!rawAccess || rawAccess.status === "not_granted")
-        ? {
-            ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email, nowIso)),
-            status: "active" as const,
-          }
-        : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email, nowIso);
+    const isInvitedUnlimited =
+      rawAccess?.status === "active" || auth.rbacStudioAuthorized;
+    const isBlockedExplicitly =
+      rawAccess?.status === "suspended" || rawAccess?.status === "revoked";
     const effectiveAccess = auth.isAdmin
       ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess, nowIso)
-      : rbacEffective;
+      : isBlockedExplicitly
+        ? rawAccess!
+        : isInvitedUnlimited
+          ? {
+              ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email, nowIso)),
+              status: "active" as const,
+            }
+          : buildFreeStandardAccess(auth.user.uid, auth.user.email, rawAccess, nowIso);
 
     if (!auth.isAdmin && effectiveAccess.status !== "active") {
       return NextResponse.json(
@@ -208,15 +214,23 @@ export async function handleAssistantProfileGet(
           accessStatus: effectiveAccess.status,
           error:
             effectiveAccess.status === "suspended"
-              ? "Dostep do modulu Asystenci AI jest tymczasowo zawieszony."
+              ? "Dostęp do modułu Asystenci AI jest tymczasowo zawieszony."
               : effectiveAccess.status === "revoked"
-                ? "Dostep do modulu Asystenci AI zostal cofniety."
-                : "Konto nie posiada jeszcze przyznanego dostepu do modulu Asystenci AI.",
+                ? "Dostęp do modułu Asystenci AI został cofnięty."
+                : "Konto nie posiada jeszcze przyznanego dostępu do modułu Asystenci AI.",
           requestId,
         },
         { status: 403, headers }
       );
     }
+
+    const planTier = auth.isAdmin
+      ? "admin"
+      : isInvitedUnlimited
+        ? "invited_unlimited"
+        : "free_25_daily";
+    const dailyMessageLimit =
+      planTier === "free_25_daily" ? FREE_USER_DAILY_MESSAGE_LIMIT : null;
 
     const [profile, businessProfile] = await Promise.all([
       store.getProfile(auth.user.uid),
@@ -230,6 +244,8 @@ export async function handleAssistantProfileGet(
         ok: true,
         uid: auth.user.uid,
         isAdmin: auth.isAdmin,
+        planTier,
+        dailyMessageLimit,
         access: {
           status: effectiveAccess.status,
           entitlementSlots: effectiveAccess.entitlementSlots,

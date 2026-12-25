@@ -61,6 +61,19 @@ describe("Phase 16 / 16.1 Pre-Release Security, Indexing, Assets & Typography Ga
       "assets/blog/blog-fleet-fuel.webp",
       "assets/blog/blog-b2b-finance.webp",
       "assets/blog/blog-contracts-legal.webp",
+      "assets/blog/oferta-bez-vat.webp",
+      "assets/blog/faktura-proforma.webp",
+      "assets/blog/wezwanie-do-zaplaty.webp",
+      "assets/blog/leasing-kredyt.webp",
+      "assets/blog/umowa-zlecenie.webp",
+      "assets/blog/najem-okazjonalny.webp",
+      "assets/blog/reklamacja-towaru.webp",
+      "assets/blog/faktura-korygujaca.webp",
+      "assets/blog/faktura-zaliczkowa.webp",
+      "assets/blog/zadatek-zaliczka.webp",
+      "assets/blog/pelnomocnictwo-urzad.webp",
+      "assets/blog/protokol-mieszkania.webp",
+      "assets/blog/stawka-godzinowa-b2b.webp",
     ]);
 
     const actual = walkFiles(publicDir)

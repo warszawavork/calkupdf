@@ -386,11 +386,18 @@ export const AI_ASSISTANT_PREVIEW_PRESETS: readonly AssistantPresetTemplate[] = 
   },
 ] as const;
 
+export const FREE_USER_ASSISTANT_LIMIT = 1;
+export const FREE_USER_DAILY_MESSAGE_LIMIT = 25;
+
+export type AssistantPlanTier = "admin" | "invited_unlimited" | "free_25_daily";
+
 export interface AiAccessStatusResponse {
   ok: boolean;
   access: "admin_preview" | "user_active" | "locked" | "unconfigured";
   accessStatus?: "not_granted" | "active" | "suspended" | "revoked";
   mode?: "preview" | "studio";
+  planTier?: AssistantPlanTier;
+  dailyMessageLimit?: number | null;
   uid?: string;
   isAdmin?: boolean;
   matchedBy?: "uid" | "email";

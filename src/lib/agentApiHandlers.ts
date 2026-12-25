@@ -188,7 +188,14 @@ async function resolveOwnerProfile(
           ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
           status: "active" as const,
         }
-      : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
+      : rawAccess && (rawAccess.status === "suspended" || rawAccess.status === "revoked")
+        ? rawAccess
+        : rawAccess?.status === "active"
+          ? rawAccess
+          : {
+              ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
+              status: "active" as const,
+            };
   const effective = auth.isAdmin
     ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess)
     : rbacEffective;
@@ -203,7 +210,7 @@ async function resolveOwnerProfile(
           : effective.status === "revoked"
             ? "ACCESS_REVOKED"
             : "ACCESS_DENIED",
-      error: "Brak aktywnego dostepu do modulu Asystenci AI.",
+      error: "Brak aktywnego dostępu do modułu Asystenci AI.",
     };
   }
 

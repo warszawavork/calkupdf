@@ -1926,7 +1926,20 @@ type BlogCoverKey =
   | "finanse"
   | "b2bFinance"
   | "nieruchomosci"
-  | "contractsLegal";
+  | "contractsLegal"
+  | "ofertaBezVat"
+  | "fakturaProforma"
+  | "wezwanieDoZaplaty"
+  | "leasingKredyt"
+  | "umowaZlecenie"
+  | "najemOkazjonalny"
+  | "reklamacjaTowaru"
+  | "fakturaKorygujaca"
+  | "fakturaZaliczkowa"
+  | "zadatekZaliczka"
+  | "pelnomocnictwoUrzad"
+  | "protokolMieszkania"
+  | "stawkaGodzinowaB2b";
 
 const BLOG_COVER_LIBRARY: Record<BlogCoverKey, BlogArticleCover> = {
   heroStudio: BLOG_HERO_COVER,
@@ -2007,6 +2020,97 @@ const BLOG_COVER_LIBRARY: Record<BlogCoverKey, BlogArticleCover> = {
     captionPl: "Redakcja CalcuPDF · Umowy cywilnoprawne, prawo pracy i prawa konsumenta",
     captionEn: "CalcuPDF Editorial · Civil contracts, labor law & consumer rights",
   },
+  ofertaBezVat: {
+    src: "/assets/blog/oferta-bez-vat.webp",
+    altPl: "Dwie eleganckie teczki ofertowe z bawełnianego papieru, mosiężna tacka i filiżanka espresso na trawertynowym stole",
+    altEn: "Two linen presentation folders, brass tray, charcoal pen, and espresso on sunlit travertine desk",
+    captionPl: "Redakcja CalcuPDF · Oferty handlowe bez VAT i zwolnienie podmiotowe",
+    captionEn: "CalcuPDF Editorial · VAT-exempt commercial quotes and documentation",
+  },
+  fakturaProforma: {
+    src: "/assets/blog/faktura-proforma.webp",
+    altPl: "Minimalistyczne dębowe biurko z kalkulatorem, stosem papieru archiwalnego, piórem i lampą gabinetową",
+    altEn: "Oak executive desk with brushed metal calculator, archival sheets, brass pen, and matte lamp",
+    captionPl: "Redakcja CalcuPDF · Faktura proforma i poprawne dokumentowanie przedpłat",
+    captionEn: "CalcuPDF Editorial · Proforma invoices and pre-payment workflows",
+  },
+  wezwanieDoZaplaty: {
+    src: "/assets/blog/wezwanie-do-zaplaty.webp",
+    altPl: "Ciemny kamienny blat z elegancką kopertą z pieczęcią lakową, nożykiem do listów i skórzaną teczką",
+    altEn: "Dark travertine desk with sealed ivory envelope, brass letter opener, and leather folio",
+    captionPl: "Redakcja CalcuPDF · Wezwania do zapłaty, terminy i odsetki ustawowe",
+    captionEn: "CalcuPDF Editorial · Formal payment demands, deadlines & statutory interest",
+  },
+  leasingKredyt: {
+    src: "/assets/blog/leasing-kredyt.webp",
+    altPl: "Grafitowy sedan biznesowy w nowoczesnym pawilonie z trawertynu i drewna w świetle zachodzącego słońca",
+    altEn: "Graphite business sedan inside minimalist sunlit concrete and timber showroom pavilion",
+    captionPl: "Redakcja CalcuPDF · Leasing, kredyt firmowy i rozliczenia podatkowe pojazdu",
+    captionEn: "CalcuPDF Editorial · Business leasing, auto loans & tax deductions",
+  },
+  umowaZlecenie: {
+    src: "/assets/blog/umowa-zlecenie.webp",
+    altPl: "Dwa lniane notatniki, dwa pióra wieczne i mosiężna suwmiarka na jasnym kamiennym stole pracowni",
+    altEn: "Two parallel linen notebooks with fountain pens and brass caliper on pale limestone workbench",
+    captionPl: "Redakcja CalcuPDF · Umowa zlecenie, umowa o dzieło, składki ZUS i PIT",
+    captionEn: "CalcuPDF Editorial · Mandate vs task contracts, social contributions & taxes",
+  },
+  najemOkazjonalny: {
+    src: "/assets/blog/najem-okazjonalny.webp",
+    altPl: "Sala notarialna z trawertynowym stołem, księgą w zielonej skórze, mosiężną pieczęcią i kluczami",
+    altEn: "Sunlit notary table with green leather deed folio, brass seal stamp, and house keys",
+    captionPl: "Redakcja CalcuPDF · Najem okazjonalny, oświadczenia i formalności u notariusza",
+    captionEn: "CalcuPDF Editorial · Occasional lease package and notarial requirements",
+  },
+  reklamacjaTowaru: {
+    src: "/assets/blog/reklamacja-towaru.webp",
+    altPl: "Lniane pudełko z towarem, mosiężna lupa kontrolna i notatnik z terakotową tacką na betonowym stole",
+    altEn: "Open linen inspection box with brass magnifying glass and slate notebook on studio bench",
+    captionPl: "Redakcja CalcuPDF · Reklamacje towaru, rękojmia i prawa kupującego",
+    captionEn: "CalcuPDF Editorial · Consumer claims, statutory warranty & inspection checklist",
+  },
+  fakturaKorygujaca: {
+    src: "/assets/blog/faktura-korygujaca.webp",
+    altPl: "Dwie precyzyjnie ułożone teczki z papieru, terakotowy ołówek kreślarski, mosiężna linijka i gumka",
+    altEn: "Layered archival folios with terracotta pencil, brass ruler, and slate eraser on oak desk",
+    captionPl: "Redakcja CalcuPDF · Faktury korygujące, korekty w KSeF i opis zmian",
+    captionEn: "CalcuPDF Editorial · Credit notes, KSeF corrections & adjustment records",
+  },
+  fakturaZaliczkowa: {
+    src: "/assets/blog/faktura-zaliczkowa.webp",
+    altPl: "Trzy rosnące stosy bawełnianego papieru symbolizujące etapy rozliczeń z brązowym przyciskiem i piórem",
+    altEn: "Three stepped stacks of cotton paper with bronze cube paperweight and black fountain pen",
+    captionPl: "Redakcja CalcuPDF · Faktury zaliczkowe, częściowe i rozliczenie końcowe VAT",
+    captionEn: "CalcuPDF Editorial · Advance, milestone & final VAT invoice settlement",
+  },
+  zadatekZaliczka: {
+    src: "/assets/blog/zadatek-zaliczka.webp",
+    altPl: "Kremowa koperta przewiązana ciemną wstążką, mosiężny przycisk, kałamarz i pióro w popołudniowym świetle",
+    altEn: "Cream envelope tied with charcoal ribbon, brass paperweight, ceramic inkwell, and walnut pen",
+    captionPl: "Redakcja CalcuPDF · Różnice między zadatkiem a zaliczką oraz pokwitowanie KW",
+    captionEn: "CalcuPDF Editorial · Deposit vs advance payment rules and cash receipts",
+  },
+  pelnomocnictwoUrzad: {
+    src: "/assets/blog/pelnomocnictwo-urzad.webp",
+    altPl: "Skórzane etui na dokumenty pojazdu, nowoczesny kluczyk, kremowa koperta i mosiężne pióro na trawertynie",
+    altEn: "Charcoal leather document wallet, car key fob, cream envelope, and brass pen on stone counter",
+    captionPl: "Redakcja CalcuPDF · Pełnomocnictwo do wydziału komunikacji i spraw urzędowych",
+    captionEn: "CalcuPDF Editorial · Power of attorney for vehicle registration and offices",
+  },
+  protokolMieszkania: {
+    src: "/assets/blog/protokol-mieszkania.webp",
+    altPl: "Jasny przedpokój mieszkania z kluczami na skórzanym breloku, podkładką z papierem i miarką zwijaną",
+    altEn: "Modern apartment foyer console with brass keys, matte clipboard, and tape measure",
+    captionPl: "Redakcja CalcuPDF · Protokół zdawczo-odbiorczy, stany liczników i rozliczenie kaucji",
+    captionEn: "CalcuPDF Editorial · Apartment handover protocol, meter readings & deposit return",
+  },
+  stawkaGodzinowaB2b: {
+    src: "/assets/blog/stawka-godzinowa-b2b.webp",
+    altPl: "Minimalistyczny aluminiowy zegar biurkowy, otwarty lniany planer, pióro i kubek kawy na dębowym biurku",
+    altEn: "Minimalist brushed aluminum desk clock, open linen planner, pen, and coffee on oak desk",
+    captionPl: "Redakcja CalcuPDF · Kalkulacja stawki godzinowej B2B z uwzględnieniem ZUS i urlopu",
+    captionEn: "CalcuPDF Editorial · Calculating sustainable B2B hourly rates and reserves",
+  },
 };
 
 const SLUG_COVER_KEY: Record<string, BlogCoverKey> = {
@@ -2016,24 +2120,24 @@ const SLUG_COVER_KEY: Record<string, BlogCoverKey> = {
   "ile-plytek-farby-i-paneli-kupic-zapas-na-docinki": "tilesInterior",
   "umowa-kupna-sprzedazy-samochodu-pcc3-rejestracja-2026": "samochod",
   "wynagrodzenie-uop-zlecenie-dzielo-b2b-jak-liczyc-2026": "b2bFinance",
-  "oferta-handlowa-bez-vat-zwolnienie-2026": "heroStudio",
+  "oferta-handlowa-bez-vat-zwolnienie-2026": "ofertaBezVat",
   "protokol-odbioru-prac-budowlanych-remontu-wzor-2026": "budowa",
   "ile-kosztuje-budowa-domu-2026-etapy-kosztorys": "homeBlueprint",
   "umowa-najmu-mieszkania-2026-kaucja-wypowiedzenie-wzor": "nieruchomosci",
-  "faktura-proforma-a-faktura-vat-kiedy-wystawic-2026": "heroStudio",
-  "wezwanie-do-zaplaty-wzor-pdf-odsetki-termin-2026": "b2bFinance",
+  "faktura-proforma-a-faktura-vat-kiedy-wystawic-2026": "fakturaProforma",
+  "wezwanie-do-zaplaty-wzor-pdf-odsetki-termin-2026": "wezwanieDoZaplaty",
   "spalanie-auta-i-kilometrowka-2026-jak-liczyc-koszt-trasy": "fleetFuel",
-  "leasing-czy-kredyt-na-firme-2026-koszty-vat-pit": "fleetFuel",
+  "leasing-czy-kredyt-na-firme-2026-koszty-vat-pit": "leasingKredyt",
   "wypowiedzenie-umowy-o-prace-2026-okresy-wzor-pdf": "contractsLegal",
-  "umowa-zlecenie-a-umowa-o-dzielo-2026-zus-podatki-wzor": "contractsLegal",
-  "najem-okazjonalny-2026-jak-zrobic-koszt-notariusza-pakiet": "contractsLegal",
-  "jak-napisac-reklamacje-towaru-rekojmia-2026-wzor-pdf": "contractsLegal",
-  "faktura-korygujaca-2026-kiedy-wystawic-ksef-wzor": "ksef",
-  "faktura-zaliczkowa-i-koncowa-2026-rozliczenie-vat": "ksef",
-  "zadatek-a-zaliczka-2026-roznice-pokwitowanie-kw": "finanse",
-  "pelnomocnictwo-wydzial-komunikacji-poczta-2026-oplata-17-zl": "samochod",
-  "protokol-zdawczo-odbiorczy-mieszkania-2026-liczniki-kaucja": "nieruchomosci",
-  "stawka-godzinowa-b2b-2026-jak-wyliczyc-zus-urlop": "b2bFinance",
+  "umowa-zlecenie-a-umowa-o-dzielo-2026-zus-podatki-wzor": "umowaZlecenie",
+  "najem-okazjonalny-2026-jak-zrobic-koszt-notariusza-pakiet": "najemOkazjonalny",
+  "jak-napisac-reklamacje-towaru-rekojmia-2026-wzor-pdf": "reklamacjaTowaru",
+  "faktura-korygujaca-2026-kiedy-wystawic-ksef-wzor": "fakturaKorygujaca",
+  "faktura-zaliczkowa-i-koncowa-2026-rozliczenie-vat": "fakturaZaliczkowa",
+  "zadatek-a-zaliczka-2026-roznice-pokwitowanie-kw": "zadatekZaliczka",
+  "pelnomocnictwo-wydzial-komunikacji-poczta-2026-oplata-17-zl": "pelnomocnictwoUrzad",
+  "protokol-zdawczo-odbiorczy-mieszkania-2026-liczniki-kaucja": "protokolMieszkania",
+  "stawka-godzinowa-b2b-2026-jak-wyliczyc-zus-urlop": "stawkaGodzinowaB2b",
 };
 
 export function getBlogArticleCover(

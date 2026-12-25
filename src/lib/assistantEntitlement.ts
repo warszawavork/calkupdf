@@ -189,12 +189,34 @@ export type EntitlementOpResult<T> =
       error: string;
     };
 
+export function buildFreeStandardAccess(
+  uid: string,
+  email: string | null,
+  existing: AssistantAccessRecord | null,
+  nowIso = new Date().toISOString()
+): AssistantAccessRecord {
+  if (existing && (existing.status === "suspended" || existing.status === "revoked")) {
+    return existing;
+  }
+  return {
+    ...(existing ?? buildDefaultNotGrantedAccess(uid, email, nowIso)),
+    uid: existing?.uid || uid,
+    email: existing?.email ?? email,
+    status: "active",
+    entitlementSlots: 1,
+    reason:
+      existing?.reason ||
+      "Darmowy dostep dla zalogowanych (1 asystent, 25 odpowiedzi AI dziennie)",
+  };
+}
+
 function checkActiveAccess(
   access: AssistantAccessRecord | null,
   isAdmin: boolean,
   rbacStudioAuthorized = false,
   callerUid = "",
-  callerEmail: string | null = null
+  callerEmail: string | null = null,
+  allowFreeSelfServe = true
 ):
   | { ok: true; effective: AssistantAccessRecord }
   | Extract<EntitlementOpResult<never>, { ok: false }> {
@@ -213,7 +235,7 @@ function checkActiveAccess(
       ok: false,
       status: 403,
       code: "ACCESS_SUSPENDED",
-      error: "Dostep do modulu Asystenci AI jest tymczasowo zawieszony. Dane profilu pozostaja zachowane.",
+      error: "Dostęp do modułu Asystenci AI jest tymczasowo zawieszony. Dane profilu pozostają zachowane.",
     };
   }
   if (access?.status === "revoked") {
@@ -221,7 +243,7 @@ function checkActiveAccess(
       ok: false,
       status: 403,
       code: "ACCESS_REVOKED",
-      error: "Dostep do modulu Asystenci AI zostal cofniety przez administratora.",
+      error: "Dostęp do modułu Asystenci AI został cofnięty przez administratora.",
     };
   }
   if ((!access || access.status === "not_granted") && rbacStudioAuthorized) {
@@ -233,8 +255,14 @@ function checkActiveAccess(
         uid: base.uid || callerUid,
         email: base.email ?? callerEmail,
         status: "active",
-        reason: base.reason || "Dostep nadany przez role RBAC",
+        reason: base.reason || "Dostęp nadany przez rolę RBAC",
       },
+    };
+  }
+  if ((!access || access.status === "not_granted") && allowFreeSelfServe && callerUid) {
+    return {
+      ok: true,
+      effective: buildFreeStandardAccess(callerUid, callerEmail, access),
     };
   }
   if (!access || access.status === "not_granted") {
@@ -242,7 +270,7 @@ function checkActiveAccess(
       ok: false,
       status: 403,
       code: "ACCESS_NOT_GRANTED",
-      error: "Konto nie posiada aktywnego dostepu do modulu Asystenci AI.",
+      error: "Konto nie posiada aktywnego dostępu do modułu Asystenci AI.",
     };
   }
   return { ok: true, effective: access };

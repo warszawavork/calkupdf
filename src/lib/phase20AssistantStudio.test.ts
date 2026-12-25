@@ -218,26 +218,37 @@ test("PHASE 20 Auth: unverified email is denied (403) even with valid JWT signat
   assert.equal(body.code, "EMAIL_NOT_VERIFIED");
 });
 
-test("PHASE 20 Auth: signed-in user without grant gets not_granted (403); active user gets 200; admin gets admin_preview", async () => {
+test("PHASE 20 Auth: signed-in user without grant gets free_25_daily (200, limit 25); invited user gets invited_unlimited; admin gets admin_preview", async () => {
   const store = new InMemoryAssistantStore();
   const deps = { env: BASE_ENV, jwksOverride: [PUBLIC_JWK], store };
   const userToken = signTestFirebaseJwt({ uid: USER_A_UID, email: "alpha@example.com" });
   const adminToken = signTestFirebaseJwt({ uid: ADMIN_UID, email: "owner@example.com" });
 
-  // 1) Not granted
-  const deniedAccess = await handleAiAssistantsAccessGet(
+  // 1) Self-serve signed-in verified user gets automatic free access (1 assistant, 25 daily replies)
+  const freeAccess = await handleAiAssistantsAccessGet(
     makeRequest("https://calcupdf.com/api/ai-assistants/access", {
       token: userToken,
       ip: "198.51.100.12",
     }),
     deps
   );
-  assert.equal(deniedAccess.status, 403);
-  const deniedBody = (await deniedAccess.json()) as { accessStatus?: string; ok: boolean };
-  assert.equal(deniedBody.ok, false);
-  assert.equal(deniedBody.accessStatus, "not_granted");
+  assert.equal(freeAccess.status, 200);
+  const freeBody = (await freeAccess.json()) as {
+    ok: boolean;
+    access: string;
+    accessStatus: string;
+    planTier?: string;
+    dailyMessageLimit?: number | null;
+    isAdmin: boolean;
+  };
+  assert.equal(freeBody.ok, true);
+  assert.equal(freeBody.access, "user_active");
+  assert.equal(freeBody.accessStatus, "active");
+  assert.equal(freeBody.planTier, "free_25_daily");
+  assert.equal(freeBody.dailyMessageLimit, 25);
+  assert.equal(freeBody.isAdmin, false);
 
-  // 2) Admin grants access by Firebase UID
+  // 2) Admin grants invited access by Firebase UID
   const grantRes = await handleAdminAssistantAccessPost(
     makeRequest("https://calcupdf.com/api/admin/assistants/access", {
       method: "POST",
@@ -254,7 +265,7 @@ test("PHASE 20 Auth: signed-in user without grant gets not_granted (403); active
   );
   assert.equal(grantRes.status, 200);
 
-  // 3) User now gets user_active (200)
+  // 3) User now gets invited_unlimited (200, no 25/day cap)
   const grantedAccess = await handleAiAssistantsAccessGet(
     makeRequest("https://calcupdf.com/api/ai-assistants/access", {
       token: userToken,
@@ -267,11 +278,15 @@ test("PHASE 20 Auth: signed-in user without grant gets not_granted (403); active
     ok: boolean;
     access: string;
     accessStatus: string;
+    planTier?: string;
+    dailyMessageLimit?: number | null;
     isAdmin: boolean;
   };
   assert.equal(grantedBody.ok, true);
   assert.equal(grantedBody.access, "user_active");
   assert.equal(grantedBody.accessStatus, "active");
+  assert.equal(grantedBody.planTier, "invited_unlimited");
+  assert.equal(grantedBody.dailyMessageLimit, null);
   assert.equal(grantedBody.isAdmin, false);
 
   // 4) Admin gets admin_preview (200)

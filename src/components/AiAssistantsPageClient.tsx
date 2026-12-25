@@ -573,6 +573,21 @@ export function AiAssistantsPageClient() {
           ? "Darmowy slot: 1 / 1 wolne miejsce"
           : "Free slot: 1 / 1 available";
 
+    const isFreePlan =
+      !isAdminSession &&
+      (accessInfo.planTier === "free_25_daily" || accessInfo.dailyMessageLimit === 25);
+    const planLabel = isAdminSession
+      ? pl
+        ? "Plan administratora"
+        : "Admin access"
+      : isFreePlan
+        ? pl
+          ? "Plan darmowy: 25 odpowiedzi AI / dzień"
+          : "Free plan: 25 AI replies / day"
+        : pl
+          ? "Konto zaproszone: bez limitu dziennego planu"
+          : "Invited account: no 25/day cap";
+
     return (
       <div className="space-y-6">
         {/* Studio Header */}
@@ -590,14 +605,14 @@ export function AiAssistantsPageClient() {
                 <span>
                   {isAdminSession
                     ? pl
-                      ? "Dostep administratora zweryfikowany"
+                      ? "Dostęp administratora zweryfikowany"
                       : "Admin Access Verified"
                     : pl
-                      ? "Dostep uzytkownika aktywny"
+                      ? "Dostęp użytkownika aktywny"
                       : "User Access Active"}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>ASSISTANT STUDIO</span>
+                <span>{planLabel}</span>
               </div>
               <h1 className="mt-0.5 text-xl font-extrabold tracking-tight text-white sm:text-2xl">
                 {pl ? "Asystenci AI - Studio Kreatora" : "AI Assistants - Creator Studio"}
@@ -680,7 +695,7 @@ export function AiAssistantsPageClient() {
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#A94D0E]" aria-hidden="true" />
             <div className="space-y-1">
-              <p className="font-extrabold">Oczekiwanie na publikacje regul Firestore</p>
+              <p className="font-extrabold">Oczekiwanie na publikację reguł Firestore</p>
               <p>{rulesPendingNotice}</p>
             </div>
           </div>
@@ -901,68 +916,77 @@ export function AiAssistantsPageClient() {
   }
 
   // ============================================================================
-  // LOCKED STATES: GUEST, NOT_GRANTED, SUSPENDED, REVOKED, UNCONFIGURED
+  // GUEST SIGN-IN & LOCKED STATES: SUSPENDED, REVOKED, UNCONFIGURED
   // ============================================================================
   const accessStatus = accessInfo?.accessStatus ?? "not_granted";
   const isUnconfigured = accessInfo?.access === "unconfigured";
   const isSuspended = Boolean(user) && accessStatus === "suspended";
   const isRevoked = Boolean(user) && accessStatus === "revoked";
   const isNotGranted = Boolean(user) && !isSuspended && !isRevoked && !isUnconfigured;
+  const isGuest = !user && !isUnconfigured;
 
   const badgeText = isSuspended
     ? pl
-      ? "Dostep tymczasowo zawieszony"
+      ? "Dostęp tymczasowo zawieszony"
       : "Access Temporarily Suspended"
     : isRevoked
       ? pl
-        ? "Dostep cofniety przez administratora"
+        ? "Dostęp cofnięty przez administratora"
         : "Access Revoked by Administrator"
-      : pl
-        ? "Dostep przyznawany przez administratora"
-        : "Administrator-Controlled Access";
+      : isGuest
+        ? pl
+          ? "Darmowe konto - 1 asystent i 25 odpowiedzi dziennie"
+          : "Free Account - 1 Assistant & 25 Daily Replies"
+        : pl
+          ? "Dostęp kontrolowany przez administratora"
+          : "Administrator-Controlled Access";
 
   const headingText = isSuspended
     ? pl
-      ? "Dostep do Asystentow AI jest zawieszony"
+      ? "Dostęp do Asystentów AI jest zawieszony"
       : "AI Assistants Access Suspended"
     : isRevoked
       ? pl
-        ? "Dostep do Asystentow AI zostal cofniety"
+        ? "Dostęp do Asystentów AI został cofnięty"
         : "AI Assistants Access Revoked"
       : isNotGranted
         ? pl
-          ? "Oczekiwanie na przyznanie dostepu"
-          : "Access Approval Required"
+          ? "Nie udało się potwierdzić dostępu"
+          : "Access Verification Required"
         : pl
-          ? "Asystenci AI - strefa zamknieta"
-          : "AI Assistants - Restricted Studio";
+          ? "Asystenci AI - zaloguj się za darmo"
+          : "AI Assistants - Sign In Free";
 
   const descriptionText = isUnconfigured
     ? pl
-      ? "Weryfikacja uprawnien po stronie serwera nie jest jeszcze skonfigurowana. Dostep pozostaje zamkniety w trybie bezpiecznym."
+      ? "Weryfikacja uprawnień po stronie serwera nie jest jeszcze skonfigurowana. Dostęp pozostaje zamknięty w trybie bezpiecznym."
       : "Server-side access verification is not configured yet. Access remains fail-closed."
     : isSuspended
       ? pl
-        ? "Twoj dostep do modulu Asystenci AI zostal tymczasowo zawieszony przez administratora. Twoja zapisana konfiguracja asystenta pozostaje bezpiecznie zachowana."
+        ? "Twój dostęp do modułu Asystenci AI został tymczasowo zawieszony przez administratora. Twoja zapisana konfiguracja asystenta pozostaje bezpiecznie zachowana."
         : "Your AI Assistants access is temporarily suspended by the administrator. Your saved assistant profile remains safely preserved."
       : isRevoked
         ? pl
-          ? "Twoj dostep do modulu Asystenci AI zostal cofniety. Zapisane dane nie zostaly utracone i moga zostac przywrocone przez administratora."
+          ? "Twój dostęp do modułu Asystenci AI został cofnięty. Zapisane dane nie zostały utracone i mogą zostać przywrócone przez administratora."
           : "Your AI Assistants access has been revoked. Saved profile data is preserved until restored by an administrator."
         : isNotGranted
           ? pl
-            ? `Konto ${user?.email || ""} jest zalogowane, ale nie ma jeszcze aktywnego dostepu do Assistant Studio. Przekaz administratorowi swoj identyfikator Firebase UID ponizej.`
-            : `Account ${user?.email || ""} is signed in, but does not have Assistant Studio access yet. Share your Firebase UID below with the administrator.`
+            ? `Konto ${user?.email || ""} jest zalogowane, ale serwer nie potwierdził aktywnego dostępu. Możesz odświeżyć stronę lub przekazać administratorowi swój identyfikator Firebase UID poniżej.`
+            : `Account ${user?.email || ""} is signed in, but server access verification did not complete. Refresh or share your Firebase UID below.`
           : pl
-            ? "Tworz wlasnego asystenta AI dopasowanego do Twojej firmy w 8 prostych krokach. Modul jest udostepniany wybranym uzytkownikom po zalogowaniu przez Google."
-            : "Create your own company AI assistant in 8 guided steps. Available to approved users after signing in with Google.";
+            ? "Twórz własnego asystenta AI dopasowanego do Twojej firmy w 8 prostych krokach. Każdy zalogowany użytkownik otrzymuje 1 darmowego asystenta oraz 25 odpowiedzi AI dziennie."
+            : "Create your own company AI assistant in 8 guided steps. Every signed-in user gets 1 free assistant and 25 AI replies per day.";
 
   return (
     <div className="mx-auto max-w-2xl py-8 sm:py-14">
       <div className="overflow-hidden rounded-3xl border border-[#20252B]/14 bg-white shadow-[0_24px_60px_-30px_rgba(32,37,43,0.2)]">
         <div className="bg-[#20252B] px-6 py-9 text-center text-white sm:px-10">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#E98636]/40 bg-[#E98636]/15 text-[#E98636]">
-            <Lock className="h-7 w-7" aria-hidden="true" />
+            {isGuest ? (
+              <Bot className="h-7 w-7" aria-hidden="true" />
+            ) : (
+              <Lock className="h-7 w-7" aria-hidden="true" />
+            )}
           </div>
 
           <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#E98636]/35 bg-[#E98636]/12 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#F5D6B8]">
@@ -980,12 +1004,12 @@ export function AiAssistantsPageClient() {
         </div>
 
         <div className="space-y-5 p-6 sm:p-8">
-          {/* Show Firebase UID box for signed-in users waiting for access */}
+          {/* Show Firebase UID box only for suspended/revoked or unverified access states */}
           {user && (
             <div className="rounded-2xl border border-[#20252B]/14 bg-[#FAF8F4] p-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#4E5866]">
-                  Twoj identyfikator Firebase UID
+                  Twój identyfikator Firebase UID
                 </span>
                 <button
                   type="button"
@@ -1009,33 +1033,37 @@ export function AiAssistantsPageClient() {
                 {user.uid}
               </p>
               <p className="text-[11px] text-[#4E5866]">
-                Administrator moze dodac zaproszenie e-mail (aktywowane po weryfikacji konta i powiazaniu z UID) lub przyznac dostep bezposrednio na podstawie identyfikatora Firebase UID.
+                Administrator może dodać zaproszenie e-mail (bez limitu dziennego planu) lub zarządzać dostępem na podstawie identyfikatora Firebase UID.
               </p>
             </div>
           )}
 
-          {/* Honest preview of product scope without fake chat */}
+          {/* Honest preview of product scope */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">
               <div className="flex items-center gap-2 text-xs font-extrabold text-[#20252B]">
                 <Sparkles className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
-                <span>{pl ? "8-etapowy kreator + 7 presetow" : "8-Step Creator + 7 Presets"}</span>
+                <span>{pl ? "8-etapowy kreator + 7 presetów" : "8-Step Creator + 7 Presets"}</span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
                 {pl
-                  ? "Definiowanie roli, branzy, 12 parametrow stylu komunikacji, wiedzy firmowej RAG i zasad bezpieczenstwa bez prompt engineeringu."
+                  ? "Definiowanie roli, branży, 12 parametrów stylu komunikacji, wiedzy firmowej RAG i zasad bezpieczeństwa bez prompt engineeringu."
                   : "Define role, industry, 12 communication style settings, company RAG knowledge, and guardrails in a guided 8-step flow."}
               </p>
             </div>
             <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">
               <div className="flex items-center gap-2 text-xs font-extrabold text-[#20252B]">
                 <ShieldCheck className="h-4 w-4 text-[#1F4E4A]" aria-hidden="true" />
-                <span>{pl ? "1 darmowy asystent na konto" : "1 Free Assistant Per Account"}</span>
+                <span>
+                  {pl
+                    ? "1 asystent + 25 odpowiedzi dziennie"
+                    : "1 Assistant + 25 Replies / Day"}
+                </span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
                 {pl
-                  ? "Pelna izolacja danych konta, klucze API wylacznie po stronie serwera oraz mozliwosc edycji wlasnego profilu."
-                  : "Full tenant data isolation, server-only API keys, and unlimited edits to your profile."}
+                  ? "Pełna izolacja danych konta, klucze API wyłącznie po stronie serwera oraz możliwość edycji własnego profilu. Konta zaproszone e-mail działają bez limitu 25/dzień."
+                  : "Full tenant data isolation, server-only API keys, and profile edits. Email-invited accounts run without the 25/day cap."}
               </p>
             </div>
           </div>
@@ -1064,8 +1092,8 @@ export function AiAssistantsPageClient() {
                     ? "Logowanie..."
                     : "Signing in..."
                   : pl
-                    ? "Zaloguj sie przez Google, aby sprawdzic dostep"
-                    : "Sign in with Google to check access"}
+                    ? "Zaloguj się przez Google (za darmo)"
+                    : "Sign in with Google (Free)"}
               </span>
             </button>
           ) : (
@@ -1077,7 +1105,7 @@ export function AiAssistantsPageClient() {
             >
               <LogOut className="h-4 w-4 text-[#E98636]" aria-hidden="true" />
               <span>
-                {pl ? "Wyloguj i przelacz konto Google" : "Sign out and switch account"}
+                {pl ? "Wyloguj i przełącz konto Google" : "Sign out and switch account"}
               </span>
             </button>
           )}
@@ -1088,14 +1116,14 @@ export function AiAssistantsPageClient() {
               className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-white px-4 py-2 text-xs font-bold text-[#20252B] transition-colors hover:bg-[#FAF8F4]"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{pl ? "Wroc na strone glowna" : "Back to Home"}</span>
+              <span>{pl ? "Wróć na stronę główną" : "Back to Home"}</span>
             </Link>
             <Link
               href="/blog"
               className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-4 py-2 text-xs font-bold text-[#20252B] transition-colors hover:border-[#A94D0E]"
             >
               <BookOpen className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
-              <span>{pl ? "Przejdz do Bloga i Poradnikow" : "Explore Blog & Guides"}</span>
+              <span>{pl ? "Przejdź do Bloga i Poradników" : "Explore Blog & Guides"}</span>
             </Link>
           </div>
         </div>

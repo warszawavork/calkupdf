@@ -4,9 +4,9 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { OwnerCasesInboxClient } from "@/components/OwnerCasesInboxClient";
 
 export const metadata: Metadata = {
-  title: "Centrum spraw i leadow AI - Strefa zamknieta | CalcuPDF",
+  title: "Centrum spraw i leadów AI | CalcuPDF",
   description:
-    "Prywatna skrzynka zapytan (leadow), przekazanych spraw handoff, powiadomien i uprawnien narzedzi asystenta AI.",
+    "Prywatna skrzynka zapytań (leadów), przekazanych spraw handoff, powiadomień i uprawnień narzędzi asystenta AI.",
   robots: {
     index: false,
     follow: false,

@@ -11,7 +11,10 @@ import {
   FirestorePersistenceError,
   FirestoreRestAssistantStore,
 } from "@/lib/assistantFirestoreRest";
-import type { AiAccessStatusResponse } from "@/lib/aiAssistantsContracts";
+import {
+  FREE_USER_DAILY_MESSAGE_LIMIT,
+  type AiAccessStatusResponse,
+} from "@/lib/aiAssistantsContracts";
 
 export interface AiAccessHandlerDeps extends AdminAuthOptions {
   verifyAdmin?: (req: Request) => Promise<AdminAuthResult>;
@@ -165,7 +168,9 @@ export async function handleAiAssistantsAccessGet(
     }
   }
 
-  // Non-admin verified Firebase user: check server-controlled `assistant_access/{uid}`
+  // Non-admin verified Firebase user: preserve explicit suspended/revoked blocks,
+  // grant unlimited access to invited/active RBAC users, and automatically grant
+  // free self-serve access (1 assistant, 25 daily AI replies) to everyone else.
   const store: AssistantDataStore =
     deps.store ??
     new FirestoreRestAssistantStore({
@@ -180,25 +185,19 @@ export async function handleAiAssistantsAccessGet(
       store.getProfile(userAuth.user.uid).catch(() => null),
     ]);
 
-    const rbacActiveAssistantUser =
-      principalRes.ok &&
-      (principalRes.principal.role === "ASSISTANT_USER" || principalRes.principal.role === "AI_MANAGER") &&
-      (!accessRec || accessRec.status === "not_granted");
-    const status = rbacActiveAssistantUser ? "active" : (accessRec?.status ?? "not_granted");
+    const explicitStatus = accessRec?.status ?? "not_granted";
 
-    if (status !== "active") {
+    if (explicitStatus === "suspended" || explicitStatus === "revoked") {
       const errorMsg =
-        status === "suspended"
-          ? "Dostep do modulu Asystenci AI jest tymczasowo zawieszony. Dane Twojego profilu pozostaja zachowane."
-          : status === "revoked"
-            ? "Dostep do modulu Asystenci AI zostal cofniety przez administratora."
-            : "Twoje konto nie posiada jeszcze przyznanego dostepu do modulu Asystenci AI.";
+        explicitStatus === "suspended"
+          ? "Dostęp do modułu Asystenci AI jest tymczasowo zawieszony. Dane Twojego profilu pozostają zachowane."
+          : "Dostęp do modułu Asystenci AI został cofnięty przez administratora.";
 
       return NextResponse.json(
         {
           ok: false,
           access: "locked",
-          accessStatus: status,
+          accessStatus: explicitStatus,
           uid: userAuth.user.uid,
           isAdmin: false,
           error: errorMsg,
@@ -207,12 +206,20 @@ export async function handleAiAssistantsAccessGet(
       );
     }
 
+    const isInvitedUnlimited =
+      explicitStatus === "active" ||
+      (principalRes.ok &&
+        (principalRes.principal.role === "ASSISTANT_USER" ||
+          principalRes.principal.role === "AI_MANAGER"));
+
     return NextResponse.json(
       {
         ok: true,
         access: "user_active",
         accessStatus: "active",
         mode: "studio",
+        planTier: isInvitedUnlimited ? "invited_unlimited" : "free_25_daily",
+        dailyMessageLimit: isInvitedUnlimited ? null : FREE_USER_DAILY_MESSAGE_LIMIT,
         uid: userAuth.user.uid,
         isAdmin: false,
         entitlementConsumed: Boolean(accessRec?.entitlementConsumed || profileRec),
@@ -223,6 +230,24 @@ export async function handleAiAssistantsAccessGet(
   } catch (err) {
     const isRulesPending =
       err instanceof FirestorePersistenceError && err.code === "FIRESTORE_RULES_PENDING";
+    if (isRulesPending) {
+      return NextResponse.json(
+        {
+          ok: true,
+          access: "user_active",
+          accessStatus: "active",
+          mode: "studio",
+          planTier: "free_25_daily",
+          dailyMessageLimit: FREE_USER_DAILY_MESSAGE_LIMIT,
+          uid: userAuth.user.uid,
+          isAdmin: false,
+          entitlementConsumed: false,
+          hasAssistant: false,
+          firestoreRulesPending: true,
+        },
+        { status: 200, headers: NO_STORE_HEADERS }
+      );
+    }
     return NextResponse.json(
       {
         ok: false,
@@ -230,10 +255,7 @@ export async function handleAiAssistantsAccessGet(
         accessStatus: "not_granted",
         uid: userAuth.user.uid,
         isAdmin: false,
-        firestoreRulesPending: isRulesPending,
-        error: isRulesPending
-          ? "Dostep zamkniety: reguly Firestore dla Assistant Studio oczekuja na publikacje przez wlasciciela."
-          : "Nie udalo sie zweryfikowac statusu dostepu w bazie danych.",
+        error: "Nie udało się zweryfikować statusu dostępu w bazie danych.",
       },
       { status: 403, headers: NO_STORE_HEADERS }
     );

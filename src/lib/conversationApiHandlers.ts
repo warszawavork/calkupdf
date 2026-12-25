@@ -169,15 +169,22 @@ async function resolveVerifiedConversationOwner(
   const effective = isPrivilegedRole
     ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess)
     : rbacActiveAssistantUser
-    ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess)
-    : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
+      ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess)
+      : rawAccess && (rawAccess.status === "suspended" || rawAccess.status === "revoked")
+        ? rawAccess
+        : rawAccess?.status === "active"
+          ? rawAccess
+          : {
+              ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
+              status: "active" as const,
+            };
 
   if (!isPrivilegedRole && effective.status !== "active") {
     return {
       ok: false as const,
       status: 403,
       code: "ACCESS_DENIED",
-      error: "Brak aktywnego dostepu do modulu Asystenci AI.",
+      error: "Brak aktywnego dostępu do modułu Asystenci AI.",
     };
   }
 

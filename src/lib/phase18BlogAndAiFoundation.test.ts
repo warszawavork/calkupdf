@@ -20,6 +20,7 @@ describe("Phase 18 - Premium Blog & AI Assistants Product Foundation", () => {
     assert.equal(BLOG_ARTICLES.length, 24);
     const root = process.cwd();
     const seenSlugs = new Set<string>();
+    const seenCovers = new Set<string>([BLOG_HERO_COVER.src]);
 
     // Verify hero cover exists on disk and is lightweight WebP
     const heroPath = path.join(root, "public", BLOG_HERO_COVER.src.replace(/^\//, ""));
@@ -41,6 +42,8 @@ describe("Phase 18 - Premium Blog & AI Assistants Product Foundation", () => {
 
       const cover = getBlogArticleCover(article.slug, article.category);
       assert.ok(cover.src.endsWith(".webp"), `Cover must be optimized WebP on ${article.slug}`);
+      assert.equal(seenCovers.has(cover.src), false, `Duplicate blog cover image ${cover.src} on ${article.slug}`);
+      seenCovers.add(cover.src);
       assert.ok(cover.altPl.length >= 15, `Cover altPl too short on ${article.slug}`);
       const coverDiskPath = path.join(root, "public", cover.src.replace(/^\//, ""));
       assert.ok(fs.existsSync(coverDiskPath), `Cover missing on disk: ${coverDiskPath}`);

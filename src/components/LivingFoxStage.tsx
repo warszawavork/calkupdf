@@ -231,7 +231,7 @@ export function LivingFoxStage({ lang }: LivingFoxStageProps) {
       {/* Subtle warm editorial halo behind Lisek (compositor-only, reduced-motion safe) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-3 -z-10 rounded-[2.5rem] bg-radial from-[#E98636]/14 via-[#DCE8E6]/12 to-transparent blur-2xl motion-safe:animate-[pulse_8s_ease-in-out_infinite] motion-reduce:animate-none dark:from-[#DFA44C]/20 dark:via-[#DFA44C]/6"
+        className="pointer-events-none absolute -inset-3 rounded-[2.5rem] bg-radial from-[#E98636]/10 via-[#DCE8E6]/8 to-transparent blur-2xl motion-safe:animate-[pulse_8s_ease-in-out_infinite] motion-reduce:animate-none dark:from-[#DFA44C]/20 dark:via-[#DFA44C]/6"
       />
 
       {/* Editorial speech bubble placed cleanly above the desk corner, never covering Lisek's face */}
@@ -265,7 +265,7 @@ export function LivingFoxStage({ lang }: LivingFoxStageProps) {
         </div>
       )}
 
-      {/* Interactive whole-scene wrapper: damped spring 3D perspective tilt */}
+      {/* Interactive whole-scene wrapper: damped spring 3D perspective tilt with seamless backdrop multiply */}
       <button
         type="button"
         onClick={handleFoxClick}
@@ -274,14 +274,14 @@ export function LivingFoxStage({ lang }: LivingFoxStageProps) {
             ? "Lisek CalcuPDF przy biurku - kliknij, żeby przywitać się z Liskiem"
             : "CalcuPDF Fox at his desk - click to say hello to the Fox"
         }
-        className="block w-full cursor-pointer rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E98636] focus-visible:ring-offset-4 focus-visible:ring-offset-[#F6F3EE]"
+        className="relative block w-full cursor-pointer rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E98636] focus-visible:ring-offset-4 focus-visible:ring-offset-[#F6F3EE]"
       >
         <div
           ref={tiltLayerRef}
-          className="relative aspect-[934/754] w-full will-change-transform motion-reduce:!transform-none"
+          className="relative aspect-[934/754] w-full mix-blend-multiply will-change-transform motion-reduce:!transform-none"
         >
           <div
-            className={`relative h-full w-full mix-blend-multiply motion-reduce:animate-none ${
+            className={`relative h-full w-full motion-reduce:animate-none ${
               hopTick > 0
                 ? hopTick % 2 === 1
                   ? "animate-fox-click-hop"
@@ -302,7 +302,7 @@ export function LivingFoxStage({ lang }: LivingFoxStageProps) {
               fetchPriority="high"
               decoding="async"
               referrerPolicy="no-referrer"
-              className="h-full w-full object-contain drop-shadow-[0_18px_28px_rgba(32,37,43,0.08)]"
+              className="h-full w-full object-contain"
             />
           </div>
         </div>

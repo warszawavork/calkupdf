@@ -223,14 +223,20 @@ describe("MASTER PROMPT 3/3 - Security, RBAC, Agent Publish & Runtime QA", () =>
       false
     );
 
-    // 1a. Plain USER & unverified email are rejected
+    // 1a. Plain verified USER gets free_25_daily (200, limit 25); unverified email is rejected (403)
     const plainProfile = await handleAssistantProfileGet(
       new Request(`${BASE_URL}/api/ai-assistants/profile`, {
         headers: { Authorization: `Bearer ${plainToken}` },
       }),
       { env, nowMs: NOW_MS, jwksOverride: [publicJwk], store: assistantStore, accessStore }
     );
-    assert.equal(plainProfile.status, 403);
+    assert.equal(plainProfile.status, 200);
+    const plainJson = (await plainProfile.json()) as {
+      planTier?: string;
+      dailyMessageLimit?: number | null;
+    };
+    assert.equal(plainJson.planTier, "free_25_daily");
+    assert.equal(plainJson.dailyMessageLimit, 25);
 
     const unverifiedRes = await handleAssistantProfileGet(
       new Request(`${BASE_URL}/api/ai-assistants/profile`, {
@@ -240,7 +246,7 @@ describe("MASTER PROMPT 3/3 - Security, RBAC, Agent Publish & Runtime QA", () =>
     );
     assert.equal(unverifiedRes.status, 403);
 
-    // 1b. Invited ASSISTANT_USER unlocks access endpoint AND creates profile
+    // 1b. Invited ASSISTANT_USER unlocks access endpoint with invited_unlimited AND creates profile
     const accessRes = await handleAiAssistantsAccessGet(
       new Request(`${BASE_URL}/api/ai-assistants/access`, {
         headers: { Authorization: `Bearer ${userToken}` },
@@ -248,8 +254,14 @@ describe("MASTER PROMPT 3/3 - Security, RBAC, Agent Publish & Runtime QA", () =>
       { env, nowMs: NOW_MS, jwksOverride: [publicJwk], store: assistantStore, accessStore }
     );
     assert.equal(accessRes.status, 200);
-    const accessJson = (await accessRes.json()) as { access: string };
+    const accessJson = (await accessRes.json()) as {
+      access: string;
+      planTier?: string;
+      dailyMessageLimit?: number | null;
+    };
     assert.equal(accessJson.access, "user_active");
+    assert.equal(accessJson.planTier, "invited_unlimited");
+    assert.equal(accessJson.dailyMessageLimit, null);
 
     const createRes = await handleAssistantProfilePost(
       new Request(`${BASE_URL}/api/ai-assistants/profile`, {

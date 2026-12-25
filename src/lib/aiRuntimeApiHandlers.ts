@@ -60,7 +60,13 @@ import {
   readReleaseGateOverrides,
 } from "./aiRuntimeFlags";
 import { resolveAssistantStudioActor } from "./assistantAuth";
-import { buildDefaultNotGrantedAccess, buildImplicitAdminAccess, type AssistantDataStore } from "./assistantEntitlement";
+import { FREE_USER_DAILY_MESSAGE_LIMIT } from "./aiAssistantsContracts";
+import {
+  buildDefaultNotGrantedAccess,
+  buildFreeStandardAccess,
+  buildImplicitAdminAccess,
+  type AssistantDataStore,
+} from "./assistantEntitlement";
 import { FirestoreRestAssistantStore } from "./assistantFirestoreRest";
 import {
   createDefaultAssistantProfileConfig,
@@ -425,27 +431,39 @@ export async function handleAssistantPublishGet(
 
   try {
     const rawAccess = await store.getAccess(auth.user.uid);
-    const rbacEffective =
-      auth.rbacStudioAuthorized && (!rawAccess || rawAccess.status === "not_granted")
-        ? {
-            ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
-            status: "active" as const,
-          }
-        : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
+    const isInvitedUnlimited =
+      rawAccess?.status === "active" || auth.rbacStudioAuthorized;
+    const isBlockedExplicitly =
+      rawAccess?.status === "suspended" || rawAccess?.status === "revoked";
     const effective = auth.isAdmin
       ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess)
-      : rbacEffective;
+      : isBlockedExplicitly
+        ? rawAccess!
+        : isInvitedUnlimited
+          ? {
+              ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
+              status: "active" as const,
+            }
+          : buildFreeStandardAccess(auth.user.uid, auth.user.email, rawAccess);
 
     if (!auth.isAdmin && effective.status !== "active") {
       return NextResponse.json(
-        { ok: false, code: "ACCESS_DENIED", error: "Brak aktywnego dostepu.", requestId },
+        { ok: false, code: "ACCESS_DENIED", error: "Brak aktywnego dostępu.", requestId },
         { status: 403, headers }
       );
     }
 
     const profile = await store.getProfile(auth.user.uid);
     const flags = readAiRuntimeFlags(env);
-    const policy = runtimeStore.getPolicy();
+    const basePolicy = runtimeStore.getPolicy();
+    const isFreeTier = !auth.isAdmin && !isInvitedUnlimited;
+    const policy = isFreeTier
+      ? {
+          ...basePolicy,
+          assistantDailyMessages: Math.min(basePolicy.assistantDailyMessages, FREE_USER_DAILY_MESSAGE_LIMIT),
+          visitorDailyMessages: Math.min(basePolicy.visitorDailyMessages, FREE_USER_DAILY_MESSAGE_LIMIT),
+        }
+      : basePolicy;
     const { keys } = await buildEnvFallbackKeyRecords({ processEnv: env });
     const hasConfiguredProvider = keys.length > 0 || Boolean(deps?.adapters);
 
@@ -578,20 +596,24 @@ export async function handleAssistantPublishPost(
 
   try {
     const rawAccess = await store.getAccess(auth.user.uid);
-    const rbacEffective =
-      auth.rbacStudioAuthorized && (!rawAccess || rawAccess.status === "not_granted")
-        ? {
-            ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
-            status: "active" as const,
-          }
-        : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
+    const isInvitedUnlimited =
+      rawAccess?.status === "active" || auth.rbacStudioAuthorized;
+    const isBlockedExplicitly =
+      rawAccess?.status === "suspended" || rawAccess?.status === "revoked";
     const effective = auth.isAdmin
       ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess)
-      : rbacEffective;
+      : isBlockedExplicitly
+        ? rawAccess!
+        : isInvitedUnlimited
+          ? {
+              ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
+              status: "active" as const,
+            }
+          : buildFreeStandardAccess(auth.user.uid, auth.user.email, rawAccess);
 
     if (!auth.isAdmin && effective.status !== "active") {
       return NextResponse.json(
-        { ok: false, code: "ACCESS_DENIED", error: "Brak aktywnego dostepu.", requestId },
+        { ok: false, code: "ACCESS_DENIED", error: "Brak aktywnego dostępu.", requestId },
         { status: 403, headers }
       );
     }
@@ -910,6 +932,7 @@ export async function handleAssistantChatPost(
 
   const wantsStream = body.stream === true && flags.AI_STREAMING_ENABLED;
   const publicId = sanitizeSingleLine(body.publicId, 80);
+  let effectiveChatPolicy = policy;
   let targetProfile: AssistantProfileRecord | null = null;
   let retentionMode: ConversationRetentionMode = "ephemeral";
   let isOwnerMode = false;
@@ -1020,28 +1043,40 @@ export async function handleAssistantChatPost(
 
     const store = resolveAssistantStore(deps, auth.projectId, auth.token);
     const rawAccess = await store.getAccess(auth.user.uid);
-    const rbacEffective =
-      auth.rbacStudioAuthorized && (!rawAccess || rawAccess.status === "not_granted")
-        ? {
-            ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
-            status: "active" as const,
-          }
-        : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
+    const isInvitedUnlimited =
+      rawAccess?.status === "active" || auth.rbacStudioAuthorized;
+    const isBlockedExplicitly =
+      rawAccess?.status === "suspended" || rawAccess?.status === "revoked";
     const effective = auth.isAdmin
       ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess)
-      : rbacEffective;
+      : isBlockedExplicitly
+        ? rawAccess!
+        : isInvitedUnlimited
+          ? {
+              ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
+              status: "active" as const,
+            }
+          : buildFreeStandardAccess(auth.user.uid, auth.user.email, rawAccess);
 
     if (!auth.isAdmin && effective.status !== "active") {
       return NextResponse.json(
-        { ok: false, code: "ACCESS_DENIED", error: "Brak aktywnego dostepu.", requestId },
+        { ok: false, code: "ACCESS_DENIED", error: "Brak aktywnego dostępu.", requestId },
         { status: 403, headers: noIndexHeaders(requestId) }
       );
+    }
+
+    if (!auth.isAdmin && !isInvitedUnlimited) {
+      effectiveChatPolicy = {
+        ...policy,
+        assistantDailyMessages: Math.min(policy.assistantDailyMessages, FREE_USER_DAILY_MESSAGE_LIMIT),
+        visitorDailyMessages: Math.min(policy.visitorDailyMessages, FREE_USER_DAILY_MESSAGE_LIMIT),
+      };
     }
 
     targetProfile = await store.getProfile(auth.user.uid);
     if (!targetProfile) {
       return NextResponse.json(
-        { ok: false, error: "Najpierw utworz profil asystenta.", requestId },
+        { ok: false, error: "Najpierw utwórz profil asystenta.", requestId },
         { status: 404, headers: noIndexHeaders(requestId) }
       );
     }
@@ -1107,7 +1142,7 @@ export async function handleAssistantChatPost(
             conversationId,
             visitorKey: isOwnerMode ? `owner:${targetProfile!.ownerUid}` : `sess:${sessionHash.slice(0, 16)}`,
             visitorSessionHash: sessionHash.slice(0, 16),
-            quotaPolicy: policy,
+            quotaPolicy: effectiveChatPolicy,
             quotaStore: runtimeStore.quotaStore,
             adapters: deps?.adapters,
             envSources: { processEnv: env },
@@ -1201,7 +1236,7 @@ export async function handleAssistantChatPost(
     conversationId,
     visitorKey: isOwnerMode ? `owner:${targetProfile.ownerUid}` : `sess:${sessionHash.slice(0, 16)}`,
     visitorSessionHash: sessionHash.slice(0, 16),
-    quotaPolicy: policy,
+    quotaPolicy: effectiveChatPolicy,
     quotaStore: runtimeStore.quotaStore,
     adapters: deps?.adapters,
     envSources: { processEnv: env },
