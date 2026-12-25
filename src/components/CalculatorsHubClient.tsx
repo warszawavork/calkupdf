@@ -242,7 +242,7 @@ export function CalculatorsHubClient() {
         </div>
 
         <Link
-          href={pl ? "/#moje-biurko" : "/en"}
+          href={pl ? "/#moje-biurko" : "/en#moje-biurko"}
           className="inline-flex min-h-[42px] w-fit shrink-0 items-center gap-2 rounded-xl border border-[#20252B]/14 bg-white px-4 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FDF1E5] whitespace-nowrap"
         >
           <FolderOpen className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />

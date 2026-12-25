@@ -180,7 +180,7 @@ export function HouseBuildCalculator({
         saved={savedNotice}
         onExportJPG={handleExportJPG}
         onExportPDF={handleExportPDF}
-        pdfLabel="Pobierz Budżet PDF"
+        pdfLabel="Pobierz PDF A4"
         exporting={exporting}
       />
 
@@ -337,30 +337,47 @@ export function HouseBuildCalculator({
               </div>
             </div>
 
-            {/* Per-stage mini bars */}
+            {/* Per-stage mini bars (largest-remainder rounded so visible integers always sum to 100%) */}
             <div className="mt-5 space-y-2.5 border-t border-white/12 pt-4">
-              {stages.map((st) => {
-                const sum = items
-                  .filter((i) => i.stage === st && i.enabled)
-                  .reduce((a, b) => a + Math.max(0, Number(b.cost) || 0), 0);
-                const pct = baseTotal > 0 ? (sum / baseTotal) * 100 : 0;
-                return (
-                  <div key={st}>
-                    <div className="flex justify-between text-[11px] text-white/80 mb-1">
-                      <span className="truncate pr-2">{st}</span>
-                      <span className="font-bold text-white tabular-nums">
-                        {pct.toFixed(0)}%
-                      </span>
+              {(() => {
+                const rawStages = stages.map((st) => {
+                  const sum = items
+                    .filter((i) => i.stage === st && i.enabled)
+                    .reduce((a, b) => a + Math.max(0, Number(b.cost) || 0), 0);
+                  const exact = baseTotal > 0 ? (sum / baseTotal) * 100 : 0;
+                  const floor = Math.floor(exact);
+                  return { st, exact, floor, rem: exact - floor };
+                });
+                const totalFloor = rawStages.reduce((acc, s) => acc + s.floor, 0);
+                let deficit = baseTotal > 0 ? Math.max(0, 100 - totalFloor) : 0;
+                const sortedIdx = rawStages
+                  .map((s, idx) => ({ idx, rem: s.rem }))
+                  .sort((a, b) => b.rem - a.rem);
+                const roundedPcts = rawStages.map((s) => s.floor);
+                for (let k = 0; k < sortedIdx.length && deficit > 0; k += 1) {
+                  roundedPcts[sortedIdx[k].idx] += 1;
+                  deficit -= 1;
+                }
+                return rawStages.map((entry, idx) => {
+                  const pct = roundedPcts[idx];
+                  return (
+                    <div key={entry.st}>
+                      <div className="flex justify-between text-[11px] text-white/80 mb-1">
+                        <span className="truncate pr-2">{entry.st}</span>
+                        <span className="font-bold text-white tabular-nums">
+                          {pct}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/12">
+                        <div
+                          style={{ width: `${entry.exact}%` }}
+                          className="h-full rounded-full bg-[#E98636] transition-all duration-300"
+                        />
+                      </div>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/12">
-                      <div
-                        style={{ width: `${pct}%` }}
-                        className="h-full rounded-full bg-[#E98636] transition-all duration-300"
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                });
+              })()}
             </div>
 
             <button

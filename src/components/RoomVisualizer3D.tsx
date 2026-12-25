@@ -54,7 +54,7 @@ export function RoomVisualizer3D({
 
   const areaLabel = (s: RoomSurface | null) => {
     if (!s) return "-";
-    return `${computeSurfaceNetM2(s).toFixed(1)} m²`;
+    return `${computeSurfaceNetM2(s).toFixed(1).replace(".", ",")} m²`;
   };
 
   const renderCutawayWall = (wall: WallVisual) => {
@@ -62,9 +62,9 @@ export function RoomVisualizer3D({
     const { quad } = wall;
     const pillW = 86;
     const pillH = 19;
-    const xShift = wall.role === "front-left" ? -12 : 12;
-    const pillX = Math.max(10, Math.min(400 - pillW - 10, quad.center.x - pillW / 2 + xShift));
-    const pillY = Math.max(22, Math.min(208, quad.center.y + 6));
+    const xShift = wall.role === "front-left" ? -30 : 30;
+    const pillX = Math.max(8, Math.min(400 - pillW - 8, quad.center.x - pillW / 2 + xShift));
+    const pillY = Math.max(22, Math.min(226, quad.center.y + 22));
 
     return (
       <g
@@ -297,7 +297,7 @@ export function RoomVisualizer3D({
                   />
                   <text
                     x={geom.floor.quad.center.x}
-                    y={geom.floor.quad.center.y - 3}
+                    y={geom.floor.quad.center.y - 9}
                     textAnchor="middle"
                     fill="#FFFFFF"
                     fontSize="10"
@@ -307,7 +307,7 @@ export function RoomVisualizer3D({
                   </text>
                   <text
                     x={geom.floor.quad.center.x}
-                    y={geom.floor.quad.center.y + 11}
+                    y={geom.floor.quad.center.y + 4}
                     textAnchor="middle"
                     fill="#F3BA83"
                     fontSize="9"
@@ -622,8 +622,8 @@ export function RoomVisualizer3D({
         </div>
         <span className="font-mono text-white/85 tabular-nums">
           {activeSurface
-            ? `${activeSurface.name}: ${activeSurface.widthM}×${activeSurface.heightM} m (${areaLabel(activeSurface)})`
-            : `Suma netto: ${geom.totalNetM2.toFixed(1)} m²`}
+            ? `${activeSurface.name}: ${String(activeSurface.widthM).replace(".", ",")}×${String(activeSurface.heightM).replace(".", ",")} m (${areaLabel(activeSurface)})`
+            : `Suma netto: ${geom.totalNetM2.toFixed(1).replace(".", ",")} m²`}
         </span>
       </div>
     </div>

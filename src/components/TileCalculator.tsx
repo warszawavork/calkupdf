@@ -205,7 +205,7 @@ export function TileCalculator({
         onExportJPG={handleExportJPG}
         jpgLabel="Pobierz JPG"
         onExportPDF={handleExportPDF}
-        pdfLabel="Pobierz PDF"
+        pdfLabel="Pobierz PDF A4"
         exporting={exporting}
       />
 
@@ -350,7 +350,7 @@ export function TileCalculator({
                     />
                   </div>
                   <div className="pb-2 text-right text-xs font-extrabold text-[#20252B] tabular-nums">
-                    {s.net.toFixed(2)} m²
+                    {s.net.toFixed(2).replace(".", ",")} m²
                   </div>
                   <button
                     type="button"
@@ -546,7 +546,7 @@ export function TileCalculator({
                 <span className="text-lg font-bold text-[#A94D0E]">paczek</span>
               </div>
               <div className="mt-1 text-xs text-[#4E5866] tabular-nums">
-                łącznie <strong className="text-[#20252B]">{calc.purchasedM2.toFixed(2)} m²</strong> (w tym zapas{" "}
+                łącznie <strong className="text-[#20252B]">{calc.purchasedM2.toFixed(2).replace(".", ",")} m²</strong> (w tym zapas{" "}
                 {wastePercent}%)
               </div>
             </div>
@@ -554,11 +554,11 @@ export function TileCalculator({
             <div className="space-y-2.5 text-sm border-b border-[#20252B]/10 pb-4 mb-4 tabular-nums">
               <div className="flex justify-between">
                 <span className="text-[#4E5866]">Powierzchnia netto:</span>
-                <strong className="text-[#20252B]">{calc.totalNetM2.toFixed(2)} m²</strong>
+                <strong className="text-[#20252B]">{calc.totalNetM2.toFixed(2).replace(".", ",")} m²</strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-[#4E5866]">Z odpadem (+{wastePercent}%):</span>
-                <strong className="text-[#20252B]">{calc.totalWithWasteM2.toFixed(2)} m²</strong>
+                <strong className="text-[#20252B]">{calc.totalWithWasteM2.toFixed(2).replace(".", ",")} m²</strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-[#4E5866]">Liczba płytek:</span>
@@ -699,7 +699,7 @@ export function TileCalculator({
                   {calc.boxesNeeded} paczek
                 </div>
                 <div style={{ fontSize: "11px", color: "#4E5866" }}>
-                  ({calc.purchasedM2.toFixed(2)} m² łącznie)
+                  ({calc.purchasedM2.toFixed(2).replace(".", ",")} m² łącznie)
                 </div>
               </div>
 
@@ -773,7 +773,7 @@ export function TileCalculator({
                         -{s.deductM2} m²
                       </td>
                       <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 700 }}>
-                        {s.net.toFixed(2)} m²
+                        {s.net.toFixed(2).replace(".", ",")} m²
                       </td>
                     </tr>
                   ))}
@@ -795,7 +795,7 @@ export function TileCalculator({
                 }}
               >
                 <span style={{ fontSize: "13px", fontWeight: 700, color: "#1F4E4A" }}>
-                  Szacowany koszt zakupu płytek ({calc.purchasedM2.toFixed(2)} m² × {pricePerM2} zł):
+                  Szacowany koszt zakupu płytek ({calc.purchasedM2.toFixed(2).replace(".", ",")} m² × {pricePerM2} zł):
                 </span>
                 <span style={{ fontSize: "18px", fontWeight: 800, color: "#1F4E4A" }}>
                   {fmtIntPln(calc.estimatedCost)}

@@ -26,13 +26,13 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
                 <Lock className="h-3 w-3 text-amber-700" />
-                {pl ? "BETA · Dostęp po zalogowaniu Google" : "BETA · Google Login Access"}
+                {pl ? "BETA · 100 odp./dzień po zalogowaniu Google" : "BETA · 100 replies/day with Google Login"}
               </span>
             </div>
             <p className="mt-1 text-sm text-slate-600">
               {pl
-                ? "Utwórz własnego Asystenta AI dla swojej firmy: baza wiedzy PDF/TXT, czat dla klientów 24/7 i skrzynka spraw."
-                : "Create your own company AI Assistant: PDF/TXT knowledge base, 24/7 customer chat and cases inbox."}
+                ? "Utwórz własnego Asystenta AI dla swojej firmy (7 presetów branżowych): baza wiedzy RAG PDF/TXT, czat 24/7 i skrzynka spraw."
+                : "Create your own company AI Assistant (7 industry presets): PDF/TXT RAG knowledge base, 24/7 customer chat and cases inbox."}
             </p>
           </div>
         </div>

@@ -206,7 +206,7 @@ export function buildFreeStandardAccess(
     entitlementSlots: 1,
     reason:
       existing?.reason ||
-      "Darmowy dostep dla zalogowanych (1 asystent, 25 odpowiedzi AI dziennie)",
+      "Darmowy dostęp dla zalogowanych (1 asystent, 100 odpowiedzi AI dziennie)",
   };
 }
 

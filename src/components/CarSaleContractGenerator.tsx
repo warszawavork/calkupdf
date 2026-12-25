@@ -27,6 +27,7 @@ import { ScaledA4Preview } from "@/components/ScaledA4Preview";
 import { DocumentPreviewPanel } from "@/components/documents/DocumentPreviewPanel";
 import { SaveStatusIndicator } from "@/components/documents/SaveStatusIndicator";
 import { WorkspaceQuickGuide } from "@/components/ui/WorkspaceQuickGuide";
+import { DocumentAiReplyAssistant } from "@/components/DocumentAiReplyAssistant";
 import { type DocumentSaveStatus } from "@/lib/documentStudio";
 import {
   exportElementToJpg,
@@ -68,12 +69,12 @@ export function CarSaleContractGenerator({
 
   const [sellerName, setSellerName] = useState<string>(DEMO_PERSON_SELLER.fullName);
   const [sellerAddress, setSellerAddress] = useState<string>(DEMO_PERSON_SELLER.address);
-  const [sellerPesel, setSellerPesel] = useState<string>(DEMO_PERSON_SELLER.peselSyntheticInvalid);
+  const [sellerPesel, setSellerPesel] = useState<string>("");
   const [sellerIdCard, setSellerIdCard] = useState<string>(DEMO_PERSON_SELLER.idCardPlaceholder);
 
   const [buyerName, setBuyerName] = useState<string>(DEMO_PERSON_BUYER.fullName);
   const [buyerAddress, setBuyerAddress] = useState<string>(DEMO_PERSON_BUYER.address);
-  const [buyerPesel, setBuyerPesel] = useState<string>(DEMO_PERSON_BUYER.peselSyntheticInvalid);
+  const [buyerPesel, setBuyerPesel] = useState<string>("");
   const [buyerIdCard, setBuyerIdCard] = useState<string>(DEMO_PERSON_BUYER.idCardPlaceholder);
 
   const [carBrandModel, setCarBrandModel] = useState(
@@ -1486,6 +1487,32 @@ export function CarSaleContractGenerator({
             </ScaledA4Preview>
           </DocumentPreviewPanel>
         </div>
+      </div>
+
+      {/* Prominent Mini AI Reply Assistant (sees live vehicle contract summary - never PESEL or ID card) */}
+      <div className="pb-20 lg:pb-6">
+        <DocumentAiReplyAssistant
+          docType="car_contract"
+          documentContext={{
+            docTitle: "Umowa kupna-sprzedaży samochodu",
+            docNumber: carPlate || "-",
+            sellerName: fillMode === "blank-all" ? "" : sellerName,
+            buyerName: fillMode === "full" ? buyerName : "",
+            issueDate: date || "",
+            dueDateOrValidity: `${city || ""}${!leaveTimeBlank && handoverTime ? `, godz. ${handoverTime}` : ""}`,
+            currency: "PLN",
+            totalNetLabel: "",
+            totalVatLabel: "",
+            totalGrossLabel: showPriceBlank ? "Cena do wpisania" : `${pricePln.toLocaleString("pl-PL")} zł`,
+            vatExempt: false,
+            paymentMethod: paymentMethod || "",
+            items: [
+              { name: `Pojazd: ${carBrandModel}`, qty: `Rocznik ${carYear}`, totalLabel: carMileage },
+              { name: `Kolor: ${carColor}`, qty: `Kluczyki: ${keysCount} szt.`, totalLabel: "" },
+            ].filter((x) => x.name.trim().length > 0),
+            notes: knownDefects || "",
+          }}
+        />
       </div>
 
       {/* Off-screen A4 Legal Car Sale Contract & Companion Notice */}

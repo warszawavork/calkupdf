@@ -11,7 +11,6 @@ import {
   ChevronRight,
   Download,
   FileCheck2,
-  Globe,
   Image as ImageIcon,
   Layers,
   PenLine,
@@ -30,6 +29,7 @@ import {
 } from "@/components/documents/DocumentActionBar";
 import { DocumentPreviewPanel } from "@/components/documents/DocumentPreviewPanel";
 import { SaveStatusIndicator } from "@/components/documents/SaveStatusIndicator";
+import { DocumentAiReplyAssistant } from "@/components/DocumentAiReplyAssistant";
 import {
   buildPolishDocument,
   BuiltPolishDocument,
@@ -785,12 +785,16 @@ export function PolishDocumentGenerator({ slug }: PolishDocumentGeneratorProps) 
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {/* Document Output Language Switcher (PL / EN) */}
+          {/* Document Output Language Switcher (A4 print language, independent of UI language) */}
           <div
-            className="inline-flex items-center rounded-xl border border-[#20252B]/14 bg-white p-0.5"
-            title={pl ? "Język wydruku dokumentu A4" : "A4 document output language"}
+            role="group"
+            aria-label={pl ? "Język wydruku dokumentu A4" : "A4 document output language"}
+            className="inline-flex items-center gap-1 rounded-xl border border-[#20252B]/14 bg-white p-0.5 pl-2.5"
+            title={pl ? "Język wydruku dokumentu A4 (niezależny od języka strony)" : "A4 PDF print language (independent from site UI)"}
           >
-            <Globe className="ml-2 mr-1 h-3.5 w-3.5 text-[#626C7A]" aria-hidden="true" />
+            <span className="text-[11px] font-bold text-[#626C7A] whitespace-nowrap">
+              {pl ? "Język PDF:" : "PDF:"}
+            </span>
             <button
               type="button"
               aria-pressed={docLang === "pl"}
@@ -1193,7 +1197,7 @@ export function PolishDocumentGenerator({ slug }: PolishDocumentGeneratorProps) 
               },
             ]}
             onExpand={() => setFullscreenOpen(true)}
-            expandLabel={pl ? "Podgląd A4" : "A4 Preview"}
+            expandLabel={pl ? "Powiększ A4" : "Expand A4"}
           >
             <div data-testid="polish-doc-a4-preview">
               <ScaledA4Preview>
@@ -1208,6 +1212,42 @@ export function PolishDocumentGenerator({ slug }: PolishDocumentGeneratorProps) 
           <p className="mt-2 text-center text-[11px] text-[#626C7A]">{legal.compact}</p>
         </div>
       </div>
+
+      {/* Prominent Mini AI Reply Assistant (sees non-sensitive document summary - never PESEL/ID/IBAN) */}
+      <DocumentAiReplyAssistant
+        docType="legal_doc"
+        lang={pl ? "pl" : "en"}
+        documentContext={{
+          docTitle: pl ? template.title : enMeta.title,
+          docNumber: builtDoc.docNumber || "-",
+          sellerName: builtDoc.partyALines[0]?.replace(/^[^:]+:\s*/, "") || "",
+          buyerName: blankPartyB
+            ? ""
+            : builtDoc.partyBLines[0]?.replace(/^[^:]+:\s*/, "") || "",
+          issueDate: builtDoc.date || "",
+          dueDateOrValidity: builtDoc.city || "",
+          currency: "PLN",
+          totalNetLabel: "",
+          totalVatLabel: "",
+          totalGrossLabel: "",
+          vatExempt: false,
+          paymentMethod: "",
+          items: template.fields
+            .filter(
+              (f) =>
+                (f.group === "amounts" || f.group === "details") &&
+                !/pesel|dow[oó]d|iban|konto|nr\s*rachunku|bank/i.test(`${f.key} ${f.label}`)
+            )
+            .slice(0, 6)
+            .map((f) => ({
+              name: pl ? f.label : enMeta.fields[f.key] ?? f.label,
+              qty: "",
+              totalLabel: (values[f.key] || "").trim().slice(0, 60),
+            }))
+            .filter((item) => item.totalLabel.length > 0),
+          notes: builtDoc.docSubtitle || "",
+        }}
+      />
 
       {/* Desktop Sticky Action Bar */}
       <DocumentActionBar

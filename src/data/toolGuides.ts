@@ -18,9 +18,9 @@ export const TOOL_GUIDES: Record<string, ToolGuideItem> = {
   },
   "generator-faktur": {
     title: "Jak wystawić fakturę VAT, Proformę lub rachunek w CalcuPDF?",
-    subtitle: "Zgodny układ z art. 106e ustawy o VAT, automatyczna kwota słownie i 6 typów dokumentów.",
+    subtitle: "Zgodny układ z art. 106e ustawy o VAT, automatyczna kwota słownie, KSeF FA(3) i 9 typów dokumentów.",
     steps: [
-      { title: "Wybierz typ dokumentu", desc: "Przełącz między Fakturą VAT, Proformą, Rachunkiem (Receipt), Zamówieniem PO, WZ lub Uniwersalnym PDF." },
+      { title: "Wybierz typ dokumentu", desc: "Przełącz między 9 typami: Faktura VAT, Korygująca (106j), Zaliczkowa (106f), VAT Marża, Proforma, Rachunek, Zamówienie PO, WZ i Uniwersalny PDF." },
       { title: "Uzupełnij NIP i pozycje", desc: "Wpisz dane sprzedawcy i nabywcy, dodaj pozycje ze stawkami 23%, 8%, 5%, 0%, zw. lub np. - tabela VAT policzy się sama." },
       { title: "Dobierz kolor i pobierz A4", desc: "Wybierz styl dokumentu, sprawdź kwotę słownie i eksportuj gotowy plik PDF lub JPG." },
     ],

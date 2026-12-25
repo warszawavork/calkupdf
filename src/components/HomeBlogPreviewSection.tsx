@@ -22,6 +22,16 @@ function formatDate(iso: string, lang: Lang): string {
   }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
+function formatPolishArticlesLabel(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (count === 1) return "1 autorski artykuł";
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return `${count} autorskie artykuły`;
+  }
+  return `${count} autorskich artykułów`;
+}
+
 /**
  * Editorial Blog & Guides showcase on the homepage.
  * Displays bespoke 16:9 WebP cover photography and original practical guides right on /.
@@ -44,7 +54,7 @@ export function HomeBlogPreviewSection({ lang, preview }: HomeBlogPreviewSection
           <div>
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
               <span className="text-xs font-bold text-[#A94D0E] tabular-nums">
-                05.
+                06.
               </span>
               <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#20252B]">
                 {pl ? "Blog, Poradniki i Aktualizacje" : "Blog, Guides & Updates"}
@@ -52,7 +62,7 @@ export function HomeBlogPreviewSection({ lang, preview }: HomeBlogPreviewSection
               <span className="text-xs font-semibold text-[#6B7482] tabular-nums">
                 ·{" "}
                 {pl
-                  ? `${totalCount} autorskich artykułów`
+                  ? formatPolishArticlesLabel(totalCount)
                   : `${totalCount} original guides`}
               </span>
             </div>

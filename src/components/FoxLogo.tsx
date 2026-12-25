@@ -1,13 +1,15 @@
 import React from "react";
+import type { Lang } from "@/lib/i18n";
 
 interface FoxLogoProps {
   className?: string;
+  lang?: Lang;
 }
 
 /**
  * CalcuPDF Iconic Clickable 3D Fox Logo - used in every page header.
  */
-export function FoxLogo({ className = "h-11 w-11" }: FoxLogoProps) {
+export function FoxLogo({ className = "h-11 w-11", lang = "pl" }: FoxLogoProps) {
   return (
     <div className={`relative shrink-0 ${className}`}>
       <div
@@ -18,7 +20,7 @@ export function FoxLogo({ className = "h-11 w-11" }: FoxLogoProps) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/fox-logo-clickable.webp"
-          alt="CalcuPDF - maskotka Lisek 3D"
+          alt={lang === "en" ? "CalcuPDF 3D Fox Logo" : "CalcuPDF - maskotka Lisek 3D"}
           width={64}
           height={64}
           decoding="async"

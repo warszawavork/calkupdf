@@ -35,6 +35,7 @@ import {
 } from "@/components/documents/DocumentActionBar";
 import { DocumentPreviewPanel } from "@/components/documents/DocumentPreviewPanel";
 import { SaveStatusIndicator } from "@/components/documents/SaveStatusIndicator";
+import { DocumentAiReplyAssistant } from "@/components/DocumentAiReplyAssistant";
 import { computeCmrLoadMetrics, getCmrComplianceIssues } from "@/lib/cmrMath";
 import {
   DocumentSaveStatus,
@@ -2270,12 +2271,43 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
               },
             ]}
             onExpand={() => setFullscreenOpen(true)}
-            expandLabel="Podgląd A4"
+            expandLabel="Powiększ A4"
           >
             <ScaledA4Preview>{renderCmrSheet(copyType)}</ScaledA4Preview>
           </DocumentPreviewPanel>
         </div>
       </div>
+
+      {/* Prominent Mini AI Reply Assistant (sees live CMR details) */}
+      <DocumentAiReplyAssistant
+        docType="cmr"
+        documentContext={{
+          docTitle: `List przewozowy CMR (${CMR_COPY_STYLES[copyType].shortLabel})`,
+          docNumber: cmrNumber || "-",
+          sellerName: sender.split("\n")[0]?.trim() || "",
+          buyerName: consignee.split("\n")[0]?.trim() || "",
+          issueDate: establishedIn || "",
+          dueDateOrValidity: `${loadingPlaceDate}${deliveryPlace ? ` -> ${deliveryPlace}` : ""}`,
+          currency: "PLN",
+          totalNetLabel: `${loadMetrics.eurPallets} palet EUR · ${loadMetrics.ldm.toFixed(1).replace(".", ",")} LDM`,
+          totalVatLabel: "",
+          totalGrossLabel: `${totalWeight.toLocaleString("pl-PL")} kg brutto`,
+          vatExempt: false,
+          paymentMethod: paymentTerms || "",
+          items: cargoRows.slice(0, 6).map((row) => ({
+            name: `${row.nature || "Ładunek"}${row.packing ? ` (${row.packing})` : ""}`,
+            qty: row.packages || "-",
+            totalLabel: `${row.weightKg.toLocaleString("pl-PL")} kg`,
+          })),
+          notes: [
+            carrier ? `Przewoźnik: ${carrier.split("\n")[0]}` : "",
+            tractorPlate ? `Pojazd: ${tractorPlate}${trailerPlate ? ` / ${trailerPlate}` : ""}` : "",
+            instructions || "",
+          ]
+            .filter(Boolean)
+            .join(" | "),
+        }}
+      />
 
       {/* Desktop Sticky Action Bar */}
       <DocumentActionBar

@@ -28,6 +28,7 @@ import {
 } from "@/components/documents/DocumentActionBar";
 import { DocumentPreviewPanel } from "@/components/documents/DocumentPreviewPanel";
 import { SaveStatusIndicator } from "@/components/documents/SaveStatusIndicator";
+import { DocumentAiReplyAssistant } from "@/components/DocumentAiReplyAssistant";
 import {
   DocumentSaveStatus,
   DocumentStepState,
@@ -1507,12 +1508,48 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
               },
             ]}
             onExpand={() => setFullscreenOpen(true)}
-            expandLabel="Podgląd A4"
+            expandLabel="Powiększ A4"
           >
             <ScaledA4Preview>{renderProtocolSheet()}</ScaledA4Preview>
           </DocumentPreviewPanel>
         </div>
       </div>
+
+      {/* Prominent Mini AI Reply Assistant (sees live Protocol details) */}
+      <DocumentAiReplyAssistant
+        docType="protocol"
+        documentContext={{
+          docTitle: PROTOCOL_TYPE_META[protocolType].docTitle,
+          docNumber: protocolNo || "-",
+          sellerName: contractor.split(",")[0]?.trim() || contractor,
+          buyerName: client.trim(),
+          issueDate: date || "",
+          dueDateOrValidity: warrantyMonths ? `Gwarancja: ${warrantyMonths}` : "",
+          currency: "PLN",
+          totalNetLabel: "",
+          totalVatLabel: "",
+          totalGrossLabel: settlementAmount.trim() || `${checkedCount}/${checklist.length} pkt odbioru`,
+          vatExempt: false,
+          paymentMethod: status || "",
+          items: scope
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .slice(0, 6)
+            .map((line) => ({
+              name: line.replace(/^\d+\.\s*/, ""),
+              qty: "",
+              totalLabel: "",
+            })),
+          notes: [
+            location ? `Miejsce: ${location}` : "",
+            contractRef ? `Podstawa: ${contractRef}` : "",
+            remarks || "",
+          ]
+            .filter(Boolean)
+            .join(" | "),
+        }}
+      />
 
       {/* Desktop Sticky Action Bar */}
       <DocumentActionBar

@@ -336,7 +336,7 @@ export function FoxHelperWidget() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/assets/fox-logo-clickable.webp"
-                  alt="Lisek AI"
+                  alt={pl ? "Lisek AI" : "Fox AI"}
                   width={40}
                   height={40}
                   loading="lazy"
@@ -647,7 +647,7 @@ export function FoxHelperWidget() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/assets/fox-logo-clickable.webp"
-            alt="Lisek AI"
+            alt={pl ? "Lisek AI" : "Fox AI"}
             width={44}
             height={44}
             loading="lazy"

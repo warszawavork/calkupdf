@@ -79,27 +79,27 @@ export function OfferStepHeader({
         />
       </div>
 
-      {/* Stepper items - horizontally scrollable on narrow phones, grid on desktop */}
+      {/* Stepper items - horizontally scrollable on phones & small tablets, grid on md+ */}
       <ol
-        className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:grid sm:gap-2 sm:overflow-visible ${
+        className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 md:grid md:gap-2 md:overflow-visible ${
           steps.length === 3
-            ? "sm:grid-cols-3"
+            ? "md:grid-cols-3"
             : steps.length === 4
-              ? "sm:grid-cols-4"
-              : "sm:grid-cols-5"
+              ? "md:grid-cols-4"
+              : "md:grid-cols-5"
         }`}
       >
         {steps.map((step) => {
           const isOpen = openSections[step.key];
           const isCurrent = activeKey === step.key;
           return (
-            <li key={step.key} className="shrink-0 sm:min-w-0">
+            <li key={step.key} className="shrink-0 md:min-w-0">
               <button
                 type="button"
                 onClick={() => onSelectStep(step.key)}
                 aria-current={isCurrent ? "step" : undefined}
                 aria-expanded={isOpen}
-                className={`group flex w-full min-h-[44px] sm:min-h-[40px] items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left transition-colors duration-150 cursor-pointer whitespace-nowrap sm:whitespace-normal ${
+                className={`group flex w-full min-h-[44px] md:min-h-[40px] items-center gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors duration-150 cursor-pointer whitespace-nowrap md:whitespace-normal ${
                   isCurrent
                     ? "border-[#20252B] bg-[#20252B] text-white"
                     : isOpen
@@ -124,7 +124,7 @@ export function OfferStepHeader({
                     step.number
                   )}
                 </span>
-                <span className="truncate text-xs font-semibold">
+                <span className="text-xs font-semibold md:truncate">
                   {step.shortLabel}
                 </span>
               </button>

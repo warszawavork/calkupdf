@@ -82,7 +82,7 @@ export function FoxMascot({ lang }: FoxMascotProps) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/assets/fox-logo-clickable.webp"
-                alt="Logo 3D Lisek CalcuPDF"
+                alt={pl ? "Logo 3D Lisek CalcuPDF" : "CalcuPDF 3D Fox Logo"}
                 width={96}
                 height={96}
                 loading="lazy"

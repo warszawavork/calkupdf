@@ -129,7 +129,7 @@ export function SiteNavbar() {
       />
       <div className="mx-auto flex h-14 sm:h-[72px] max-w-[1440px] items-center justify-between gap-1.5 sm:gap-3 lg:gap-5 px-2.5 sm:px-6 lg:px-8">
         <Link href={routes.home} className="flex items-center gap-1.5 sm:gap-2.5 text-left group shrink-0">
-          <FoxLogo className="h-8 w-8 sm:h-10 sm:w-10 transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none" />
+          <FoxLogo lang={lang} className="h-8 w-8 sm:h-10 sm:w-10 transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none" />
           <span className="text-base sm:text-xl font-extrabold tracking-tight text-[#20252B] whitespace-nowrap shrink-0">
             Calcu<span className="text-[#A94D0E]">PDF</span>
           </span>

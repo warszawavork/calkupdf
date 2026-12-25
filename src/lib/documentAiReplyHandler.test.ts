@@ -134,4 +134,34 @@ test("document-reply: produces clean fallback drafts for email_long, whatsapp_sh
     "utf8"
   );
   assert.equal(/[\u2013\u2014]/.test(source), false);
+  const componentSource = fs.readFileSync(
+    path.join(process.cwd(), "src/components/DocumentAiReplyAssistant.tsx"),
+    "utf8"
+  );
+  assert.equal(/[\u2013\u2014]/.test(componentSource), false);
+});
+
+test("document-reply: supports cmr, protocol, car_contract, and legal_doc in PL and EN", async () => {
+  resetRateLimitBucketsForTest();
+  const types = ["cmr", "protocol", "car_contract", "legal_doc"] as const;
+  for (const docType of types) {
+    for (const lang of ["pl", "en"] as const) {
+      const draft = buildFallbackDocumentReply({
+        docType,
+        channel: "email_long",
+        tone: "formal",
+        lang,
+        documentContext: {
+          ...SAMPLE_INVOICE_CTX,
+          docTitle: `Test ${docType}`,
+          docNumber: `DOC-${docType.toUpperCase()}-1`,
+        },
+        clientMessage: "",
+        extraInstruction: "",
+      });
+      assert.ok(draft.subject.includes(`DOC-${docType.toUpperCase()}-1`));
+      assert.ok(draft.reply.includes(`DOC-${docType.toUpperCase()}-1`));
+      assert.equal(/[\u2013\u2014]/.test(draft.subject + draft.reply), false);
+    }
+  }
 });

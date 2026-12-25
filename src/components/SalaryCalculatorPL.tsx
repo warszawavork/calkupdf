@@ -285,7 +285,7 @@ export function SalaryCalculatorPL({ onBack }: SalaryCalculatorPLProps) {
                     </div>
                     <div className="flex items-baseline gap-3 tabular-nums">
                       <span className="text-[11px] font-medium text-[#4E5866]">
-                        Zostaje: <strong className="text-[#20252B]">{row.retentionPct.toFixed(1)}%</strong>
+                        Zostaje: <strong className="text-[#20252B]">{row.retentionPct.toFixed(1).replace(".", ",")}%</strong>
                       </span>
                       <span className="text-base font-extrabold text-[#1F4E4A]">
                         {formatCurrency("PLN", row.netTakeHome, { alwaysTwoDecimals: false })} netto
@@ -319,7 +319,7 @@ export function SalaryCalculatorPL({ onBack }: SalaryCalculatorPLProps) {
           <span className="text-white/80 tabular-nums">
             Na rękę:{" "}
             <strong className="text-[#B8DCD7]">
-              {fmtPln(res.netSalary)} ({netPct.toFixed(1)}%)
+              {fmtPln(res.netSalary)} ({netPct.toFixed(1).replace(".", ",")}%)
             </strong>
           </span>
         </div>
@@ -672,7 +672,7 @@ export function SalaryCalculatorPL({ onBack }: SalaryCalculatorPLProps) {
             viewMode === "compare"
               ? comparisonRows.map((row) => ({
                   label: row.label,
-                  detail: `${row.subtitle} · zostaje ${row.retentionPct.toFixed(1)}% budżetu`,
+                  detail: `${row.subtitle} · zostaje ${row.retentionPct.toFixed(1).replace(".", ",")}% budżetu`,
                   value: `${formatCurrency("PLN", row.netTakeHome, { alwaysTwoDecimals: false })} netto`,
                   strong: row.netTakeHome === maxCompNet,
                 }))
@@ -691,7 +691,7 @@ export function SalaryCalculatorPL({ onBack }: SalaryCalculatorPLProps) {
                     : []),
                   {
                     label: "Wynagrodzenie netto do wypłaty",
-                    detail: `Stanowi ${netPct.toFixed(1)}% kwoty brutto`,
+                    detail: `Stanowi ${netPct.toFixed(1).replace(".", ",")}% kwoty brutto`,
                     value: fmtPln(res.netSalary),
                     strong: true,
                   },

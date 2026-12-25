@@ -225,7 +225,7 @@ export function HomeBusinessToolsStrip({ lang }: { lang: Lang }) {
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="text-xs font-bold text-[#A94D0E] tabular-nums">
-                04.
+                05.
               </span>
               <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[#20252B]">
                 {pl

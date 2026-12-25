@@ -554,7 +554,7 @@ export function AiAssistantsPageClient() {
           </div>
           <p className="text-sm font-bold text-[#20252B]">
             {pl
-              ? "Weryfikuje uprawnienia dostepu po stronie serwera..."
+              ? "Weryfikuję uprawnienia dostępu po stronie serwera..."
               : "Verifying server-side access permissions..."}
           </p>
         </div>

@@ -33,7 +33,6 @@ import {
 } from "@/lib/assistantRolePresets";
 import { buildAssistantSystemPrompt } from "@/lib/assistantPromptBuilder";
 import {
-  APPROVED_PUBLIC_MODELS,
   AUDIENCE_PRESET_OPTIONS,
   AVATAR_TONE_OPTIONS,
   createDefaultAssistantProfileConfig,
@@ -1765,27 +1764,18 @@ export function AssistantStudioWizard({
                   maxLength={500}
                   value={config.customRestrictions}
                   onChange={(e) => updateField("customRestrictions", e.target.value)}
-                  placeholder="np. Nie porownuj nas z konkretnymi markami konkurencji"
+                  placeholder="np. Nie porównuj nas z konkretnymi markami konkurencji"
                   className={INPUT_CLS}
                 />
               </div>
-              <div>
-                <label htmlFor="asst-model-pref" className={LABEL_CLS}>
-                  Preferowany model AI (opcjonalnie)
-                </label>
-                <select
-                  id="asst-model-pref"
-                  value={config.preferredModelId ?? ""}
-                  onChange={(e) => updateField("preferredModelId", e.target.value || null)}
-                  className={INPUT_CLS}
-                >
-                  <option value="">Domyslny wybor platformy CalcuPDF (zalecane)</option>
-                  {APPROVED_PUBLIC_MODELS.map((m) => (
-                    <option key={m.modelId} value={m.modelId}>
-                      {m.displayName}
-                    </option>
-                  ))}
-                </select>
+              <div className="flex flex-col justify-center rounded-2xl border border-[#1F4E4A]/18 bg-[#DCE8E6]/35 px-4 py-3 text-xs text-[#20252B]">
+                <span className="font-extrabold text-[#1F4E4A]">
+                  Silnik AI zarządzany automatycznie przez CalcuPDF
+                </span>
+                <span className="mt-1 leading-relaxed text-[#4E5866]">
+                  Nie musisz wybierać modelu ani konfiguracji technicznej - dobieramy najszybszy i
+                  najstabilniejszy silnik po stronie serwera.
+                </span>
               </div>
             </div>
 

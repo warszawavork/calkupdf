@@ -3244,7 +3244,7 @@ export function OfferGenerator({
               data.docNumber ||
               "Nowa oferta handlowa"
             }
-            subtitle={`Podglad A4 - ${data.docNumber || "Oferta handlowa"}`}
+            subtitle={`Podgląd A4 - ${data.docNumber || "Oferta handlowa"}`}
             onExpand={() => setShowPdfPreviewModal(true)}
             expandLabel="Powiększ A4"
             metrics={[

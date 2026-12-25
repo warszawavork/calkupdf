@@ -49,6 +49,9 @@
   "keep_vars": true,
   "vars": {
     "NEXT_PUBLIC_SITE_URL": "https://calcupdf.com",
-    "FIREBASE_PROJECT_ID": "calcupdf-d0a22"
+    "FIREBASE_PROJECT_ID": "calcupdf-d0a22",
+    "AI_RUNTIME_ENABLED": "true",
+    "AI_PUBLIC_CHAT_ENABLED": "true",
+    "AI_CONVERSATION_PERSISTENCE_ENABLED": "true"
   }
 }

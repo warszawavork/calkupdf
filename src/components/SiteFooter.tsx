@@ -73,8 +73,8 @@ export function SiteFooter() {
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-12">
           {/* Column 1: Brand & Local-First Promise */}
           <div className="lg:col-span-4 space-y-3.5">
-            <Link href={routes.home} className="inline-flex items-center gap-2.5">
-              <FoxLogo className="h-9 w-9" />
+            <Link href={routes.home} prefetch={false} className="inline-flex items-center gap-2.5">
+              <FoxLogo lang={lang} className="h-9 w-9" />
               <span className="text-lg font-extrabold tracking-tight text-[#20252B]">
                 Calcu<span className="text-[#A94D0E]">PDF</span>
               </span>
@@ -101,32 +101,32 @@ export function SiteFooter() {
             </h3>
             <ul className="space-y-2">
               <li>
-                <Link href="/dokumenty" className={linkClass}>
+                <Link href="/dokumenty" prefetch={false} className={linkClass}>
                   {pl ? "Centrum Dokumentów (14 wzorów)" : "Document Center (14 templates)"}
                 </Link>
               </li>
               <li>
-                <Link href="/generator-ofert" className={linkClass}>
+                <Link href="/generator-ofert" prefetch={false} className={linkClass}>
                   {pl ? "Generator Ofert PDF" : "Offer Generator"}
                 </Link>
               </li>
               <li>
-                <Link href="/generator-faktur" className={linkClass}>
+                <Link href="/generator-faktur" prefetch={false} className={linkClass}>
                   {pl ? "Generator Faktur VAT + KSeF" : "VAT Invoice + KSeF"}
                 </Link>
               </li>
               <li>
-                <Link href="/generator-cmr" className={linkClass}>
+                <Link href="/generator-cmr" prefetch={false} className={linkClass}>
                   {pl ? "Generator CMR (TSL)" : "CMR Freight Generator"}
                 </Link>
               </li>
               <li>
-                <Link href="/protokol-odbioru" className={linkClass}>
+                <Link href="/protokol-odbioru" prefetch={false} className={linkClass}>
                   {pl ? "Protokół Odbioru Prac" : "Work Handover Protocol"}
                 </Link>
               </li>
               <li>
-                <Link href="/umowa-kupna-sprzedazy-samochodu" className={linkClass}>
+                <Link href="/umowa-kupna-sprzedazy-samochodu" prefetch={false} className={linkClass}>
                   {pl ? "Umowa Kupna-Sprzedaży Auta" : "Car Sale Agreement"}
                 </Link>
               </li>
@@ -140,35 +140,36 @@ export function SiteFooter() {
             </h3>
             <ul className="space-y-2">
               <li>
-                <Link href="/kalkulatory" className={linkClass}>
+                <Link href="/kalkulatory" prefetch={false} className={linkClass}>
                   {pl ? "Wszystkie Kalkulatory" : "All Calculators"}
                 </Link>
               </li>
               {signedIn && (
                 <li>
-                  <Link href="/konfiguratory" className={linkClass}>
+                  <Link href="/konfiguratory" prefetch={false} className={linkClass}>
                     {pl ? "Konfiguratory Branżowe 3D" : "3D Industry Configurators"}
                   </Link>
                 </li>
               )}
               <li>
-                <Link href="/kalkulator-plytek" className={linkClass}>
+                <Link href="/kalkulator-plytek" prefetch={false} className={linkClass}>
                   {pl ? "Kalkulator Płytek 3D" : "3D Tile Calculator"}
                 </Link>
               </li>
               <li>
-                <Link href="/kalkulator-wynagrodzen" className={linkClass}>
+                <Link href="/kalkulator-wynagrodzen" prefetch={false} className={linkClass}>
                   {pl ? "Kalkulator Wynagrodzeń 2026" : "Poland 2026 Salary Calculator"}
                 </Link>
               </li>
               <li>
-                <Link href="/asystenci-ai" className={linkClass}>
+                <Link href="/asystenci-ai" prefetch={false} className={linkClass}>
                   {pl ? "Asystenci AI (Beta)" : "AI Assistants (Beta)"}
                 </Link>
               </li>
               <li>
                 <Link
                   href="/blog"
+                  prefetch={false}
                   className="text-xs sm:text-[13px] font-semibold text-[#A94D0E] hover:text-[#20252B] transition-colors"
                 >
                   {pl ? "Blog i Poradniki" : "Blog & Guides"}
@@ -184,17 +185,17 @@ export function SiteFooter() {
             </h3>
             <ul className="space-y-2">
               <li>
-                <Link href={routes.privacy} className={linkClass}>
+                <Link href={routes.privacy} prefetch={false} className={linkClass}>
                   {pl ? "Polityka Prywatności" : "Privacy Policy"}
                 </Link>
               </li>
               <li>
-                <Link href={routes.terms} className={linkClass}>
+                <Link href={routes.terms} prefetch={false} className={linkClass}>
                   {pl ? "Regulamin" : "Terms of Use"}
                 </Link>
               </li>
               <li>
-                <Link href={routes.contact} className={linkClass}>
+                <Link href={routes.contact} prefetch={false} className={linkClass}>
                   {pl ? "Kontakt" : "Contact"}
                 </Link>
               </li>

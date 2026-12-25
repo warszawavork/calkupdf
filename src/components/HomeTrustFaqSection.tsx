@@ -103,11 +103,11 @@ export function HomeTrustFaqSection({ lang }: HomeTrustFaqSectionProps) {
         <div className="lg:col-span-5 flex flex-col justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#A94D0E] tabular-nums">
-              06. {pl ? "Najczęstsze pytania · RODO · Standardy UE" : "FAQ · GDPR · EU Standards"}
+              07. {pl ? "Najczęstsze pytania · RODO · Standardy UE" : "FAQ · GDPR · EU Standards"}
             </p>
             <h2 className="mt-1.5 text-xl sm:text-2xl font-extrabold tracking-tight text-[#20252B]">
               {pl
-                ? "Najczęczęstsze pytania, prawo i bezpieczeństwo danych".replace("Najczęczęstsze", "Najczęstsze")
+                ? "Najczęstsze pytania, prawo i bezpieczeństwo danych"
                 : "Frequently Asked Questions & Legal Scope"}
             </h2>
             <p className="mt-2 text-sm text-[#4E5866] leading-relaxed">

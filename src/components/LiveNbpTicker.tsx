@@ -162,7 +162,7 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
               <span className="mt-0.5 font-mono text-[13px] font-bold tracking-tight text-[#20252B] tabular-nums whitespace-nowrap">
                 {r.rate.toFixed(4).replace(".", pl ? "," : ".")}{" "}
                 <span className="font-sans text-[11px] font-semibold text-[#626C7A]">
-                  zł
+                  {pl ? "zł" : "PLN"}
                 </span>
               </span>
             </button>

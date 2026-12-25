@@ -1654,10 +1654,10 @@ export function InvoiceGenerator({
                 <button
                   type="button"
                   onClick={() => handleConvertDocument("proforma")}
-                  title="Utwórz Fakturę Pro Forma na podstawie bieżących pozycji"
+                  title="Utwórz Fakturę Proforma na podstawie bieżących pozycji"
                   className="inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100 transition-colors touch-manipulation cursor-pointer"
                 >
-                  Utwórz Pro Formę
+                  Utwórz Proformę
                 </button>
               )}
 
@@ -1665,7 +1665,7 @@ export function InvoiceGenerator({
                 <button
                   type="button"
                   onClick={() => handleConvertDocument("vat-invoice")}
-                  title="Zamień tę Pro Formę na pełną Fakturę VAT (1 klik)"
+                  title="Zamień tę Proformę na pełną Fakturę VAT (1 klik)"
                   className="inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100 transition-colors touch-manipulation cursor-pointer"
                 >
                   Zamień na Fakturę VAT

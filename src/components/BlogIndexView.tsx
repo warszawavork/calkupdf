@@ -74,6 +74,14 @@ const QUICK_TOOL_LINKS = [
   },
 ] as const;
 
+function formatPolishGuidesNoun(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (count === 1) return "poradnik";
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "poradniki";
+  return "poradników";
+}
+
 export function BlogIndexView() {
   const [lang, setLang] = useState<Lang>("pl");
   const [activeCategory, setActiveCategory] = useState<"all" | BlogCategory>("all");
@@ -187,7 +195,7 @@ export function BlogIndexView() {
                 <span>{pl ? "Redakcja CalcuPDF" : "CalcuPDF Editorial"}</span>
                 <span aria-hidden="true">-</span>
                 <span className="tabular-nums">
-                  {BLOG_ARTICLES.length} {pl ? "poradników" : "guides"}
+                  {BLOG_ARTICLES.length} {pl ? formatPolishGuidesNoun(BLOG_ARTICLES.length) : "guides"}
                 </span>
                 <span aria-hidden="true">-</span>
                 <span>{pl ? "Przykłady i checklisty 2026" : "2026 Examples & Checklists"}</span>
