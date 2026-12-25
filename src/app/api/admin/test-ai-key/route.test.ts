@@ -402,7 +402,7 @@ test("12 & 13. Valid admin provider test succeeds with mocked fetch and NEVER le
   console.error = (...args: unknown[]) => capturedLogs.push(args.map(String).join(" "));
 
   try {
-    // 13a. Successful Gemini test — key must go via x-goog-api-key header, NOT URL query string, redirect=error
+    // 13a. Successful Gemini test - key must go via x-goog-api-key header, NOT URL query string, Cloudflare-safe redirect=follow
     let capturedUrl = "";
     let capturedInit: RequestInit | undefined;
     const okRes = await handleAdminTestAiKeyPost(
@@ -431,7 +431,7 @@ test("12 & 13. Valid admin provider test succeeds with mocked fetch and NEVER le
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent"
     );
     assert.equal(capturedUrl.includes("AIzaSy"), false);
-    assert.equal(capturedInit?.redirect, "error");
+    assert.equal(capturedInit?.redirect, "follow");
     assert.equal(
       (capturedInit?.headers as Record<string, string>)["x-goog-api-key"],
       BASE_ENV.GEMINI_API_KEY

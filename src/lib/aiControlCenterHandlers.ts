@@ -11,6 +11,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { fetchWithTimeout } from "./cloudflareFetch";
 import { parseAdminAllowlist, requireRoleAuth, type AdminAuthOptions } from "./adminAuth";
 import { getSharedAgentCaseStore } from "./agentCaseStore";
 import { readAgentFeatureFlags } from "./agentTypes";
@@ -762,7 +763,7 @@ export async function handleTestLisekPost(
     let httpStatus = 0;
 
     if (lisekProfile.provider === "gemini") {
-      const res = await fetchImpl(
+      const res = await fetchWithTimeout(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
           lisekProfile.modelId
         )}:generateContent`,
@@ -779,9 +780,9 @@ export async function handleTestLisekPost(
               ...(lisekProfile.temperature !== null ? { temperature: lisekProfile.temperature } : {}),
             },
           }),
-          redirect: "follow",
-          signal: AbortSignal.timeout(Math.min(12_000, lisekProfile.timeoutMs)),
-        }
+          timeoutMs: Math.min(12_000, lisekProfile.timeoutMs),
+        },
+        fetchImpl
       );
       httpStatus = res.status;
       if (res.ok) {
@@ -808,21 +809,24 @@ export async function handleTestLisekPost(
         lisekProfile.provider === "groq"
           ? "https://api.groq.com/openai/v1/chat/completions"
           : "https://openrouter.ai/api/v1/chat/completions";
-      const res = await fetchImpl(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${secretValue}`,
+      const res = await fetchWithTimeout(
+        endpoint,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${secretValue}`,
+          },
+          body: JSON.stringify({
+            model: lisekProfile.modelId,
+            max_tokens: Math.min(200, Math.max(32, lisekProfile.maxOutputTokens)),
+            ...(lisekProfile.temperature !== null ? { temperature: lisekProfile.temperature } : {}),
+            messages: [{ role: "user", content: prompt }],
+          }),
+          timeoutMs: Math.min(12_000, lisekProfile.timeoutMs),
         },
-        body: JSON.stringify({
-          model: lisekProfile.modelId,
-          max_tokens: Math.min(200, Math.max(32, lisekProfile.maxOutputTokens)),
-          ...(lisekProfile.temperature !== null ? { temperature: lisekProfile.temperature } : {}),
-          messages: [{ role: "user", content: prompt }],
-        }),
-        redirect: "follow",
-        signal: AbortSignal.timeout(Math.min(12_000, lisekProfile.timeoutMs)),
-      });
+        fetchImpl
+      );
       httpStatus = res.status;
       if (res.ok) {
         const body = await readStreamBoundedResponseJson<{

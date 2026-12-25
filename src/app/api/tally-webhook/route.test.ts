@@ -556,21 +556,21 @@ test("15. Valid end-to-end signed Tally webhook -> Bearer ID Token write with ex
   assert.equal(json.formId, "wL2aB9");
   assert.equal(json.duplicate, false);
 
-  // Verify Firebase Auth used x-goog-api-key header (NOT query string key=) and redirect: error
+  // Verify Firebase Auth used x-goog-api-key header (NOT query string key=) and Cloudflare-safe redirect: follow
   assert.equal(authCalls.length, 1);
   assert.equal(authCalls[0].url, "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword");
   assert.equal(authCalls[0].url.includes("key="), false);
   assert.equal(new Headers(authCalls[0].init?.headers).get("x-goog-api-key"), TEST_API_KEY);
-  assert.equal(authCalls[0].init?.redirect, "error");
+  assert.equal(authCalls[0].init?.redirect, "follow");
 
-  // Verify Firestore REST create used Bearer token, redirect: error, and exact 13 fields
+  // Verify Firestore REST create used Bearer token, Cloudflare-safe redirect: follow, and exact 13 fields
   assert.equal(fsCalls.length, 1);
   assert.equal(
     fsCalls[0].url,
     `https://firestore.googleapis.com/v1/projects/${TEST_PROJECT_ID}/databases/(default)/documents/tally_submissions?documentId=resp_001_xyz`
   );
   assert.equal(new Headers(fsCalls[0].init?.headers).get("authorization"), "Bearer fresh-id-token-001");
-  assert.equal(fsCalls[0].init?.redirect, "error");
+  assert.equal(fsCalls[0].init?.redirect, "follow");
 
   const sentDoc = JSON.parse(String(fsCalls[0].init?.body)) as {
     fields: Record<string, { stringValue?: string; arrayValue?: { values: unknown[] } }>;

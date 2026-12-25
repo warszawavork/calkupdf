@@ -12,6 +12,7 @@ import {
 import { normalizeNbpDate } from "@/lib/nbp";
 import { identifyPolishBank } from "@/lib/polishBanks";
 import { vatServerCache } from "@/lib/serverCache";
+import { fetchWithTimeout } from "@/lib/cloudflareFetch";
 import {
   cleanNipForMf,
   cleanNrbForMf,
@@ -86,10 +87,9 @@ export async function GET(req: Request) {
         : `https://wykazpodatnikowvat.mf.gov.pl/api/search/bank-account/${account}?date=${checkDate}`;
 
   try {
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       headers: { Accept: "application/json" },
-      redirect: "error",
-      signal: AbortSignal.timeout(8000),
+      timeoutMs: 8000,
     });
 
     if (res.status === 404 || res.status === 400) {

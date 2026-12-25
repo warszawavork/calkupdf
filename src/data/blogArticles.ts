@@ -1880,6 +1880,696 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
   },
+  {
+    slug: "biala-lista-vat-i-split-payment-mpp-2026",
+    category: "prawo-i-faktury",
+    titlePl:
+      "Biała Lista VAT i Split Payment (MPP) w 2026 roku - jak sprawdzić rachunek przed przelewem",
+    titleEn:
+      "Polish VAT White List & Split Payment (MPP) in 2026 - Pre-Payment Verification Guide",
+    excerptPl:
+      "Kiedy weryfikacja rachunku bankowego na Białej Liście MF jest obowiązkowa, jak działa próg 15 000 zł brutto, kogo dotyczy mechanizm podzielonej płatności (załącznik nr 15) i jak złożyć ZAW-NR w razie pomyłki.",
+    excerptEn:
+      "When checking a bank account on the Polish Ministry of Finance VAT White List is mandatory, how the 15,000 PLN threshold and Split Payment (MPP) work, and how ZAW-NR prevents tax sanctions.",
+    publishedAt: "2026-12-25",
+    updatedAt: "2026-12-25",
+    readMinutes: 7,
+    author: "Redakcja CalcuPDF",
+    featured: true,
+    relatedTool: {
+      href: "/generator-faktur",
+      labelPl: "Otwórz Generator Faktur VAT + Biała Lista",
+      labelEn: "Open VAT Invoice Generator",
+      descPl:
+        "Zweryfikuj status kontrahenta na Białej Liście VAT MF, sprawdź rachunek NRB (MOD-97) i wygeneruj fakturę A4 z oznaczeniem MPP.",
+      descEn:
+        "Verify Polish VAT White List status, validate NRB checksums, and issue A4 VAT invoices with Split Payment notes.",
+    },
+    secondaryTool: {
+      href: "/kalkulator-marzy-vat",
+      labelPl: "Kalkulator Marży i VAT",
+    },
+    sources: [
+      "Ustawa z dnia 11 marca 2004 r. o podatku od towarów i usług (art. 96b, art. 108a, załącznik nr 15)",
+      "Ustawa o podatku dochodowym od osób fizycznych (art. 22p) i osób prawnych (art. 15d)",
+      "Wykaz podmiotów zarejestrowanych jako podatnicy VAT (Biała Lista Ministerstwa Finansów)",
+    ],
+    keyTakeaways: [
+      "Przelewy B2B przekraczające 15 000 zł brutto na rzecz czynnego podatnika VAT należy wykonywać wyłącznie na rachunek figurujący na Białej Liście MF w dniu zlecenia przelewu.",
+      "Mechanizm podzielonej płatności (MPP / Split Payment) jest obowiązkowy powyżej 15 000 zł brutto, gdy choć jedna pozycja na fakturze pochodzi z załącznika nr 15 ustawy o VAT.",
+      "Zarchiwizowanie identyfikatora sprawdzenia (Request ID / Search ID) z dnia przelewu stanowi podstawowy dowód należytej staranności w razie kontroli.",
+      "W przypadku omyłkowego przelewu na rachunek spoza listy sankcje kosztowe i solidarność VAT można wyłączyć przez złożenie zawiadomienia ZAW-NR w ciągu 7 dni.",
+    ],
+    keyTakeawaysEn: [
+      "B2B transfers above 15,000 PLN gross to active Polish VAT payers must go to a bank account listed on the MF VAT White List on the exact day of payment.",
+      "Mandatory Split Payment (MPP) applies above 15,000 PLN gross whenever at least one invoice line covers Annex 15 goods or services.",
+      "Archiving the MF lookup Request ID from the payment date documents due diligence during tax audits.",
+      "Filing form ZAW-NR within 7 days of an accidental transfer to an unlisted account protects cost deductibility and removes joint VAT liability.",
+    ],
+    sections: [
+      {
+        heading: "1. Kiedy sprawdzenie Białej Listy VAT jest obowiązkowe?",
+        paragraphs: [
+          "Biała Lista Podatników VAT (art. 96b ustawy o VAT) to publiczny rejestr prowadzony przez Szefa Krajowej Administracji Skarbowej, w którym można w kilka sekund potwierdzić status podatnika (czynny, zwolniony, niezarejestrowany) oraz listę zgłoszonych rachunków rozliczeniowych firmy.",
+          "Kluczowy jest próg transakcji jednorazowej o wartości przekraczającej 15 000 zł brutto (niezależnie od liczby pojedynczych przelewów składających się na zapłatę za tę samą umowę lub zamówienie). Zapłata powyżej tego progu na rachunek spoza wykazu może skutkować wyłączeniem wydatku z kosztów uzyskania przychodu (PIT/CIT) oraz odpowiedzialnością solidarną za niezapłacony VAT sprzedawcy.",
+        ],
+        table: {
+          headers: ["Sytuacja płatnicza", "Biała Lista MF", "Obowiązkowy MPP (Split Payment)"],
+          rows: [
+            [
+              "Faktura B2B do 15 000 zł brutto",
+              "Zalecana (dobra praktyka należytej staranności)",
+              "Dobrowolny (nieobowiązkowy)",
+            ],
+            [
+              "Faktura B2B powyżej 15 000 zł brutto (poza zał. nr 15)",
+              "Obowiązkowa w dniu zlecenia przelewu",
+              "Dobrowolny (chroni przed sankcją na Białej Liście)",
+            ],
+            [
+              "Faktura B2B powyżej 15 000 zł brutto (towary/usługi z zał. nr 15)",
+              "Obowiązkowa w dniu zlecenia przelewu",
+              "Obowiązkowy (przelew MPP + adnotacja na fakturze)",
+            ],
+          ],
+        },
+      },
+      {
+        heading: "2. Jak działa Split Payment (MPP) w przelewie bankowym?",
+        paragraphs: [
+          "Mechanizm podzielonej płatności polega na tym, że bank automatycznie rozdziela przelew na dwie części: wartość netto trafia na zwykły rachunek rozliczeniowy sprzedawcy, natomiast kwota podatku VAT jest kierowana na wydzielony rachunek VAT dostawcy.",
+          "W formularzu bankowym dla przelewu MPP należy wpisać cztery obowiązkowe elementy: kwotę brutto (lub płaconą część), kwotę podatku VAT odpowiadającą tej płatności, numer faktury oraz NIP dostawcy. Warto pamiętać, że dobrowolne wykonanie przelewu w trybie MPP dodatkowo zabezpiecza nabywcę przed solidarną odpowiedzialnością za VAT nawet przy problemach z wykazem rachunków.",
+        ],
+        callout: {
+          title: "Uwaga na faktury walutowe przy obowiązkowym MPP",
+          body: "Jeżeli faktura z załącznika nr 15 powyżej równowartości 15 000 zł została wystawiona w EUR lub USD, kwotę podatku VAT przeliczoną na PLN należy uregulować przelewem podzielonej płatności w złotych na rachunek PLN sprzedawcy, natomiast samą wartość netto można rozliczyć w walucie obcej.",
+        },
+      },
+      {
+        heading: "3. Pomyłkowy przelew spoza wykazu - procedura ratunkowa ZAW-NR",
+        paragraphs: [
+          "Jeżeli po wysłaniu przelewu powyżej 15 000 zł zorientujesz się, że rachunek nie widniał na Białej Liście w dniu zlecenia płatności, przepisy przewidują jasną ścieżkę uniknięcia sankcji podatkowych.",
+          "Należy złożyć zawiadomienie ZAW-NR do naczelnika urzędu skarbowego właściwego dla nabywcy (obecnie termin wynosi 7 dni od dnia zlecenia przelewu). Zawiadomienie składa się tylko przy pierwszym przelewie na dany niezgłoszony rachunek konkretnego kontrahenta.",
+        ],
+        bullets: [
+          "Zawsze sprawdzaj wykaz MF w dniu zlecenia przelewu, a nie w dniu otrzymania faktury sprzed 14 dni.",
+          "Przechowuj identyfikator zapytania MF (Search ID / PDF z weryfikacji) w folderze księgowym miesiąca.",
+          "Przy rachunkach wirtualnych (np. telekomy, leasing, media) upewnij się, że wyszukiwarka MF potwierdza powiązanie z rachunkiem rozliczeniowym podatnika.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "kurs-nbp-na-fakturze-walutowej-eur-usd-2026",
+    category: "prawo-i-faktury",
+    titlePl:
+      "Kurs NBP na fakturze w EUR i USD w 2026 roku - zasady przeliczania VAT i różnic kursowych",
+    titleEn:
+      "NBP Exchange Rate on EUR & USD Invoices in 2026 - VAT Conversion & FX Differences Guide",
+    excerptPl:
+      "Z którego dnia pobrać średni kurs z tabeli A NBP przy fakturze walutowej, kiedy podatek VAT musi być wykazany w PLN, jak cofać datę przez weekendy i czym różni się przeliczenie dla VAT od PIT/CIT.",
+    excerptEn:
+      "Which NBP Table A date to use on foreign-currency invoices, when VAT must be displayed in PLN, weekend date rollbacks, and VAT vs income-tax FX rules.",
+    publishedAt: "2026-12-25",
+    updatedAt: "2026-12-25",
+    readMinutes: 6,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/generator-faktur",
+      labelPl: "Otwórz Generator Faktur z kursem NBP",
+      labelEn: "Open Invoice Generator with NBP Rates",
+      descPl:
+        "Pobierz oficjalny kurs z tabeli A NBP (w tym dla dat historycznych) i automatycznie wylicz kwotę VAT w PLN na fakturze walutowej.",
+      descEn:
+        "Fetch official NBP Table A rates (including historical dates) and convert VAT to PLN automatically.",
+    },
+    secondaryTool: {
+      href: "/kalkulator-marzy-vat",
+      labelPl: "Kalkulator Marży i VAT",
+    },
+    sources: [
+      "Ustawa z dnia 11 marca 2004 r. o podatku od towarów i usług (art. 31a, art. 106e ust. 11)",
+      "Narodowy Bank Polski - zasady publikacji Tabeli A kursów średnich walut obcych",
+      "Dokumentacja struktury KSeF FA(3) - pola KodWaluty oraz KursWaluty",
+    ],
+    keyTakeaways: [
+      "Dla VAT standardem jest średni kurs z tabeli A NBP z ostatniego dnia roboczego poprzedzającego dzień powstania obowiązku podatkowego (lub dzień wystawienia faktury, jeśli wystawiono ją wcześniej).",
+      "Na fakturze w EUR, USD, GBP lub CHF wystawianej z polskim VAT kwota samego podatku VAT musi być wykazana w złotych (PLN).",
+      "Jeśli dzień poprzedzający wypada w sobotę, niedzielę lub święto, cofamy się do ostatniej opublikowanej tabeli A z dnia roboczego.",
+      "W opisie faktury oraz pliku KSeF FA(3) warto zawsze umieścić dokładny numer tabeli NBP i datę jej publikacji.",
+    ],
+    keyTakeawaysEn: [
+      "For Polish VAT, use the NBP Table A average rate from the last business day preceding the tax point (or invoice issue date if issued earlier).",
+      "Foreign-currency invoices charging Polish VAT must always state the VAT amount in PLN as well.",
+      "When the preceding day falls on a weekend or public holiday, roll back to the latest published NBP Table A business day.",
+      "Always include the exact NBP table number and publication date on the PDF and in KSeF FA(3) fields.",
+    ],
+    sections: [
+      {
+        heading: "1. Z którego dnia pobrać kurs NBP według art. 31a ustawy o VAT?",
+        paragraphs: [
+          "Wystawienie faktury w euro lub dolarach wymaga precyzyjnego wskazania kursu przeliczeniowego. Art. 31a ustawy o VAT wprowadza dwie proste reguły zależne od tego, czy faktura powstała przed czy po dacie sprzedaży (powstania obowiązku podatkowego).",
+          "W praktyce najczęstszy błąd to użycie tabeli z samego dnia wystawienia dokumentu. Tabela A NBP jest publikowana między godziną 11:45 a 12:15 w dni robocze, dlatego przepisy konsekwentnie wskazują ostatni dzień roboczy poprzedzający zdarzenie.",
+        ],
+        table: {
+          headers: ["Scenariusz wystawienia faktury", "Właściwy kurs średni NBP (Tabela A)", "Przykład"],
+          rows: [
+            [
+              "Faktura wystawiona w dniu sprzedaży lub po sprzedaży",
+              "Ostatni dzień roboczy przed dniem sprzedaży (obowiązku podatkowego)",
+              "Usługa w poniedziałek 18.05 -> kurs z piątku 15.05",
+            ],
+            [
+              "Faktura wystawiona przed wykonaniem usługi / dostawą",
+              "Ostatni dzień roboczy przed dniem wystawienia faktury",
+              "Faktura wystawiona w środę 13.05 -> kurs z wtorku 12.05",
+            ],
+            [
+              "Wspólny kurs dla VAT i PIT/CIT (art. 31a ust. 2a)",
+              "Zasady właściwe dla podatku dochodowego (minimum 12 miesięcy)",
+              "Jednolity kurs w całej księgowości bez podwójnych przeliczeń",
+            ],
+          ],
+        },
+      },
+      {
+        heading: "2. Obowiązek wykazania podatku VAT w złotych (art. 106e ust. 11)",
+        paragraphs: [
+          "Strony transakcji w Polsce mogą umówić się na rozliczenie w walucie obcej (np. EUR w transporcie międzynarodowym, usługach IT lub najmie komercyjnym). Nie zwalnia to jednak wystawcy z wykazania kwoty podatku VAT w walucie polskiej, jeśli transakcja podlega opodatkowaniu krajową stawką VAT (23%, 8%, 5%).",
+          "Przeliczenie na PLN powinno być wyraźnie widoczne w podsumowaniu dokumentu obok kwot w walucie głównej - najlepiej razem z numerem tabeli (np. „Tabela nr 094/A/NBP/2026 z dnia 2026-05-15, kurs 1 EUR = 4,2815 PLN”).",
+        ],
+      },
+      {
+        heading: "3. Różnice kursowe po opłaceniu faktury przez kontrahenta",
+        paragraphs: [
+          "Prawidłowy kurs na fakturze to pierwszy etap rozliczenia. Drugi następuje w dniu rzeczywistego wpływu środków na rachunek walutowy lub przewalutowania przez bank. Różnica między kursem z faktury a kursem faktycznego otrzymania zapłaty tworzy w podatku dochodowym (PIT/CIT) dodatnie lub ujemne różnice kursowe.",
+          "Aby ułatwić pracę księgowości i uniknąć pomyłek, zachowuj potwierdzenie przelewu bankowego razem z fakturą walutową oraz numerem tabeli NBP użytej w dniu wystawienia dokumentu.",
+        ],
+        bullets: [
+          "Korzystaj wyłącznie z oficjalnej Tabeli A NBP (lub kursu EBC) - nigdy z tabel kantorów internetowych.",
+          "Sprawdzaj, czy dzień poprzedzający nie był dniem ustawowo wolnym od pracy (np. 1 maja, 3 maja, Boże Ciało, 15 sierpnia).",
+          "Przy fakturze korygującej in minus lub in plus dotyczącej pierwotnego błędu stosuj co do zasady pierwotny kurs historyczny.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "koszt-transportu-ladunku-ldm-europalety-2026",
+    category: "transport-i-umowy",
+    titlePl:
+      "Koszt transportu i metry ładunkowe LDM w 2026 roku - jak liczyć stawkę za km i miejsce paletowe",
+    titleEn:
+      "Freight Cost & Loading Meters (LDM) in 2026 - How to Price Per-Km & Pallet Loads",
+    excerptPl:
+      "Jak przeliczać europalety (120x80) i palety przemysłowe (120x100) na metry ładunkowe LDM, kiedy o cenie frachtu decyduje waga przeliczeniowa oraz jak skalkulować opłacalną stawkę za kilometr.",
+    excerptEn:
+      "How to convert euro-pallets and industrial pallets to loading meters (LDM), when chargeable weight overrides space, and how to build profitable per-km freight quotes.",
+    publishedAt: "2026-12-25",
+    updatedAt: "2026-12-25",
+    readMinutes: 6,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/kalkulator-transportu",
+      labelPl: "Otwórz Kalkulator Transportu i LDM",
+      labelEn: "Open Freight & LDM Calculator",
+      descPl:
+        "Policz zajętość naczepy 13,6 LDM, wagę ładunku, koszt paliwa, opłaty drogowe i bezpieczną stawkę za km z marżą.",
+      descEn:
+        "Calculate 13.6 LDM trailer utilization, fuel cost, tolls, and safe per-km freight rates with margin.",
+    },
+    secondaryTool: {
+      href: "/generator-cmr",
+      labelPl: "Generator Listu Przewozowego CMR",
+    },
+    sources: [
+      "Standardowe wymiary naczep plandekowych 13,6 m (EN 12642 XL) i normy europalet EPAL (1200 x 800 mm)",
+      "Praktyka spedycyjna LTL/FTL w transporcie drogowym w Polsce i Unii Europejskiej",
+    ],
+    keyTakeaways: [
+      "1 metr ładunkowy (LDM) odpowiada 1 metrowi długości podłogi standardowej naczepy o szerokości 2,4 m (2,4 m2).",
+      "Standardowa europaleta 120 x 80 cm zajmuje 0,4 LDM (naczepa 13,6 m mieści 33 europalety), a paleta przemysłowa 120 x 100 cm zajmuje 0,5 LDM.",
+      "O wycenie transportu częściowego (LTL) zawsze decyduje większy ze wskaźników: udział powierzchniowy (LDM) albo udział wagowy (ok. 1 750 kg / 1 LDM).",
+      "Realna stawka za km musi obejmować nie tylko paliwo, ale też puste kilometry dojazdu, myto (e-TOLL/Maut), wynagrodzenie kierowcy, leasing, OCP i amortyzację.",
+    ],
+    keyTakeawaysEn: [
+      "1 loading meter (LDM) equals 1 linear meter of a standard 2.4 m wide trailer floor (2.4 m2).",
+      "One 120x80 cm euro-pallet uses 0.4 LDM (33 pallets per 13.6 m trailer); one 120x100 cm industrial pallet uses 0.5 LDM.",
+      "Partial-load (LTL) pricing always follows whichever is higher: floor-space share (LDM) or weight share (~1,750 kg per LDM).",
+      "A sustainable per-km rate must cover deadhead miles, road tolls, driver payroll, leasing, cargo insurance, and maintenance.",
+    ],
+    sections: [
+      {
+        heading: "1. Wzór na metry ładunkowe LDM i tabela najpopularniejszych palet",
+        paragraphs: [
+          "W transporcie drogowym LTL (częściowym) oraz przy planowaniu załadunków FTL (całopojazdowych) podstawową jednostką rozliczeniową przestrzeni jest metr ładunkowy (LDM - Loading Meter). Pozwala on szybko określić, jaką część standardowej naczepy o wymiarach wewnętrznych 13,6 m długości i 2,4 m szerokości zajmie dany towar.",
+          "Podstawowy wzór dla ładunków niepiętrowalnych to: LDM = (długość w m x szerokość w m) / 2,4. Jeżeli ładunek można bezpiecznie piętrować w dwóch warstwach, wynik dzielimy przez 2 (z uwzględnieniem limitu wysokości naczepy, zwykle 2,70-2,75 m lub 3,00 m w naczepie typu Mega).",
+        ],
+        table: {
+          headers: ["Typ nośnika / palety", "Wymiary podstawy", "Zajętość (niepiętrowalna)", "Maks. w naczepie 13,6 m"],
+          rows: [
+            ["Europaleta (EPAL / EUR)", "120 x 80 cm", "0,40 LDM", "33 szt."],
+            ["Paleta przemysłowa (ISO / UK)", "120 x 100 cm", "0,50 LDM", "26 szt."],
+            ["Półpaleta (Düsseldorfer)", "80 x 60 cm", "0,20 LDM", "66 szt."],
+            ["Skrzynia / maszyna szer. > 1,6 m", "Brak możliwości doładunku obok", "Równa pełnej długości w m", "Zależnie od długości"],
+          ],
+        },
+      },
+      {
+        heading: "2. Kiedy waga przeliczeniowa przebija metry ładunkowe?",
+        paragraphs: [
+          "Częstą pułapką przy wycenie ciężkich towarów (np. płytki ceramiczne, stal, napoje, papier) jest liczenie ceny wyłącznie po liczbie palet. Standardowy zestaw 40 t ma dopuszczalną ładowność ok. 24 000 kg przy długości 13,6 LDM - oznacza to ok. 1 765 kg na każdy 1 LDM.",
+          "Jeżeli klient zleca przewóz 6 europalet (teoretycznie tylko 2,4 LDM), ale każda paleta waży 1 600 kg (razem 9 600 kg), ładunek zużywa aż 40% dopuszczalnej ładowności ciężarówki. W takim przypadku prawidłowa wycena bazuje na ekwiwalencie ok. 5,4 LDM (wagowych), a nie 2,4 LDM powierzchniowych.",
+        ],
+      },
+      {
+        heading: "3. Jak policzyć bezpieczną stawkę za km w 2026 roku?",
+        paragraphs: [
+          "Wielu przewoźników ocenia opłacalność zlecenia wyłącznie przez porównanie frachtu do kosztu oleju napędowego. Tymczasem paliwo stanowi zwykle jedynie 30-38% pełnego kosztu kilometra. Pominięcie pustych kilometrów dojazdu na załadunek oraz powrotu z mało atrakcyjnego regionu potrafi całkowicie wyzerować marżę.",
+        ],
+        bullets: [
+          "Koszty zmienne (za km): paliwo + AdBlue, opłaty drogowe (e-TOLL, niemiecki Maut, winiety), zużycie opon i serwisy przeglądowe.",
+          "Koszty stałe rozłożone na miesięczny przebieg (np. 10 000-11 500 km): rata leasingu ciągnika i naczepy, OC/AC/OCP, wynagrodzenie kierowcy z delegacjami, telematyka i koszty biura.",
+          "Bufor operacyjny: puste kilometry (zwykle 8-15% trasy), czas oczekiwania na rampach oraz docelowa marża netto przewoźnika.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "umowa-uzyczenia-samochodu-i-sprzetu-2026-wzor-podatki",
+    category: "transport-i-umowy",
+    titlePl:
+      "Umowa użyczenia samochodu lub sprzętu firmowego 2026 - kiedy bez podatku i co wpisać",
+    titleEn:
+      "Vehicle & Equipment Free Loan Agreement (Umowa Użyczenia) in Poland 2026 - Tax & Clauses",
+    excerptPl:
+      "Kiedy bezpłatne użyczenie samochodu, laptopa lub lokalu w rodzinie nie powoduje podatku PIT ani PCC, jakie pola są niezbędne według art. 710 KC i jak bezpiecznie rozliczać koszty paliwa w firmie.",
+    excerptEn:
+      "When lending a car or equipment free of charge avoids PIT and PCC taxes in Poland, mandatory Civil Code Art. 710 clauses, and operating-cost deduction rules.",
+    publishedAt: "2026-12-25",
+    updatedAt: "2026-12-25",
+    readMinutes: 6,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/dokumenty",
+      labelPl: "Otwórz Generator Dokumentów i Umów A4",
+      labelEn: "Open A4 Documents & Contracts Studio",
+      descPl:
+        "Przygotuj gotowe polskie umowy, pełnomocnictwa i protokoły A4 PDF lokalnie w przeglądarce z automatycznym zapisem kopii.",
+      descEn:
+        "Prepare structured Polish legal contracts, powers of attorney, and handover protocols locally in PDF.",
+    },
+    secondaryTool: {
+      href: "/umowa-kupna-sprzedazy-samochodu",
+      labelPl: "Umowa Kupna-Sprzedaży Samochodu",
+    },
+    sources: [
+      "Ustawa z dnia 23 kwietnia 1964 r. - Kodeks cywilny (art. 710-719: umowa użyczenia)",
+      "Ustawa o PIT (art. 21 ust. 1 pkt 125 - zwolnienie dla I i II grupy podatkowej)",
+      "Ustawa o podatku od spadków i darowizn (art. 14 - podział na grupy podatkowe)",
+    ],
+    keyTakeaways: [
+      "Umowa użyczenia (art. 710 KC) jest z definicji bezpłatna - wpisanie jakiegokolwiek czynszu przekształca ją w najem.",
+      "Nieodpłatne użyczenie samochodu lub sprzętu w firmie od osoby z I lub II grupy podatkowej (np. małżonek, rodzice, dzieci, rodzeństwo) korzysta ze zwolnienia z PIT.",
+      "Użyczenie od osoby niespokrewnionej (III grupa podatkowa) generuje po stronie przedsiębiorcy przychód z nieodpłatnych świadczeń wyceniany po stawkach rynkowych najmu.",
+      "Umowa użyczenia nie podlega podatkowi PCC, ale dla celów dowodowych i ubezpieczeniowych powinna mieć formę pisemną z protokołem stanu i przebiegu.",
+    ],
+    keyTakeawaysEn: [
+      "A gratuitous loan (Art. 710 Polish Civil Code) is strictly free of charge - adding any rent turns it into a lease.",
+      "Borrowing a vehicle or equipment for a business from Group I or II relatives is exempt from PIT imputed-income tax.",
+      "Borrowing from unrelated persons triggers taxable imputed income based on market rental rates.",
+      "Gratuitous loan contracts are exempt from PCC tax, yet written form with mileage and condition notes protects both parties.",
+    ],
+    sections: [
+      {
+        heading: "1. Istota umowy użyczenia i różnica względem najmu (art. 710-719 KC)",
+        paragraphs: [
+          "Przez umowę użyczenia użyczający zobowiązuje się zezwolić biorącemu, przez czas oznaczony lub nieoznaczony, na bezpłatne używanie oddanej mu w tym celu rzeczy. Najczęściej stosuje się ją w praktyce przy udostępnianiu samochodu w rodzinie, sprzętu komputerowego, maszyn budowlanych lub lokalu na siedzibę jednoosobowej działalności.",
+          "Biorący w użyczenie ponosi zwykłe koszty utrzymania rzeczy (np. paliwo, płyny eksploatacyjne, bieżący serwis), ale nie może oddać przedmiotu osobie trzeciej bez zgody użyczającego. Odpowiada również za utratę lub uszkodzenie rzeczy, jeśli używa jej niezgodnie z przeznaczeniem lub umową.",
+        ],
+      },
+      {
+        heading: "2. Skutki podatkowe PIT i PCC - kluczowa rola grupy podatkowej",
+        paragraphs: [
+          "Sama umowa użyczenia nie podlega podatkowi od czynności cywilnoprawnych (PCC). Inaczej wygląda jednak kwestia podatku dochodowego (PIT), gdy z użyczonego samochodu lub sprzętu korzysta przedsiębiorca w swojej działalności gospodarczej.",
+        ],
+        table: {
+          headers: ["Relacja stron umowy użyczenia", "Przychód w PIT u biorącego (JDG)", "Rozliczenie paliwa i eksploatacji"],
+          rows: [
+            [
+              "I grupa (małżonek, rodzice, dzieci, wnuki, rodzeństwo, teściowie)",
+              "Zwolnione z PIT (art. 21 ust. 1 pkt 125)",
+              "Możliwe (zgodnie z limitami dla aut osobowych, np. 75% KUP)",
+            ],
+            [
+              "II grupa (m.in. zstępni rodzeństwa, rodzeństwo rodziców)",
+              "Zwolnione z PIT (art. 21 ust. 1 pkt 125)",
+              "Możliwe (na zasadach ogólnych dla auta w użytku mieszanym)",
+            ],
+            [
+              "III grupa (osoba obca, partner bez ślubu, znajomy, spółka)",
+              "Opodatkowany przychód wg cen rynkowych najmu",
+              "Wymaga ostrożnej analizy - czasem bezpieczniejszy jest najem",
+            ],
+          ],
+        },
+      },
+      {
+        heading: "3. Co bezwzględnie wpisać w pisemnej umowie użyczenia pojazdu lub sprzętu?",
+        paragraphs: [
+          "Choć Kodeks cywilny nie zastrzega dla użyczenia formy pisemnej pod rygorem nieważności, w obrocie gospodarczym i podczas kontroli drogowej lub skarbowej dokument na papierze (lub PDF) eliminuje nieporozumienia.",
+        ],
+        bullets: [
+          "Dokładne dane obu stron (imię, nazwisko, adres, PESEL lub NIP firmy oraz wskazanie stopnia pokrewieństwa, jeśli dotyczy zwolnienia z PIT).",
+          "Jednoznaczną identyfikację rzeczy: dla pojazdu marka, model, rok produkcji, numer rejestracyjny, 17-znakowy VIN i aktualny przebieg; dla sprzętu numer seryjny i wartość szacunkowa.",
+          "Zapis o bezpłatnym charakterze korzystania, okresie obowiązywania (oznaczonym lub nieoznaczonym) i terminie wypowiedzenia.",
+          "Zasady pokrywania kosztów eksploatacji, polis OC/AC, mandatów oraz ewentualnych napraw wykraczających poza zwykłe zużycie.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "kosztorys-remontu-mieszkania-2026-jak-policzyc-budzet",
+    category: "budowa-i-wyceny",
+    titlePl:
+      "Kosztorys remontu mieszkania 2026 - jak policzyć materiały, robociznę i rezerwę budżetową",
+    titleEn:
+      "Apartment Renovation Cost Estimate 2026 - Materials, Labor & Contingency Planning",
+    excerptPl:
+      "Jak ułożyć czytelny kosztorys wykończenia lub generalnego remontu mieszkania, jakie ukryte koszty najczęściej rozsadzają budżet (chemia budowlana, transport, wylewki) i jak porównywać wyceny ekip.",
+    excerptEn:
+      "How to structure an apartment renovation budget, avoid hidden costs like adhesives and leveling screeds, and compare contractor bids apples-to-apples.",
+    publishedAt: "2026-12-25",
+    updatedAt: "2026-12-25",
+    readMinutes: 7,
+    author: "Redakcja CalcuPDF",
+    featured: true,
+    relatedTool: {
+      href: "/kalkulator-plytek",
+      labelPl: "Otwórz Kalkulator Płytek i Materiałów",
+      labelEn: "Open Tile & Materials Calculator",
+      descPl:
+        "Policz dokładną liczbę m2, paczek i zapas na docinki płytek, paneli lub farby, a potem złóż kompletny kosztorys w Generatorze Ofert.",
+      descEn:
+        "Compute exact m2, boxes, and waste margins for tiles, flooring, and paint, then assemble a clean A4 estimate.",
+    },
+    secondaryTool: {
+      href: "/generator-ofert",
+      labelPl: "Generator Ofert i Kosztorysów PDF",
+    },
+    sources: [
+      "Praktyka kosztorysowania robót wykończeniowych w budownictwie mieszkaniowym w Polsce",
+      "Warunki techniczne wykonania i odbioru robót budowlano-montażowych (ITB)",
+    ],
+    keyTakeaways: [
+      "Zamiast polegać na jednym szacunku „zł za m2”, podziel budżet na 5 koszyków: prace brudne, łazienka, podłogi/drzwi, kuchnia/zabudowy oraz oświetlenie/rezerwa.",
+      "Chemia budowlana (kleje, grunty, hydroizolacja, fugi, silikony, masy szpachlowe) to często 12-18% kosztów materiałowych, o których inwestorzy zapominają.",
+      "Zawsze rezerwuj 10-15% budżetu w mieszkaniu deweloperskim i 15-25% na rynku wtórnym na nieprzewidziane poprawki podłoża i instalacji.",
+      "Płatności dla ekipy remontowej dziel na 3-4 etapy powiązane z krótkim pisemnym protokołem odbioru.",
+    ],
+    keyTakeawaysEn: [
+      "Split your renovation budget into 5 clear buckets instead of relying on a single per-m2 guess.",
+      "Setting materials (adhesives, primers, waterproofing, grout, fillers) regularly consume 12-18% of material spend.",
+      "Hold a 10-15% contingency for new builds and 15-25% for older apartments.",
+      "Tie contractor milestone payments to written stage handover sign-offs.",
+    ],
+    sections: [
+      {
+        heading: "1. Pięć filarów profesjonalnego kosztorysu wykończenia mieszkania",
+        paragraphs: [
+          "Najczęstsza przyczyna przekroczenia budżetu remontowego o 25-40% to brak spójnego podziału na kategorie i mieszanie materiałów widocznych (płytki, panele, armatura) z materiałami pomocniczymi oraz kosztami logistyki.",
+          "Uporządkowany kosztorys powinien osobno zestawiać obmiar (m2, mb, szt., punkty), materiały wykończeniowe z zapasem, chemię budowlaną oraz robociznę z jasną stawką VAT (w budownictwie mieszkaniowym usługa z materiałem wykonawcy często podlega 8% VAT, a sam zakup materiałów w sklepie przez osobę prywatną to 23% VAT).",
+        ],
+        table: {
+          headers: ["Koszyk budżetowy", "Główne pozycje", "Typowy udział w wykończeniu"],
+          rows: [
+            ["1. Prace brudne i przygotowanie", "Przeróbki elektryki/hydrauliki, gładzie, wylewki, malowanie", "20-25%"],
+            ["2. Łazienka (najdroższe m2)", "Hydroizolacja, płytki, stelaż WC, kabina, armatura, meble", "20-25%"],
+            ["3. Podłogi i stolarka", "Panele/deska, podkład, listwy przypodłogowe, drzwi z montażem", "15-20%"],
+            ["4. Kuchnia i zabudowy na wymiar", "Meble kuchenne, blat, AGD, szafa w przedpokoju", "25-30%"],
+            ["5. Logistyka, oświetlenie i rezerwa", "Lampy, karnisze, transport z wniesieniem, gruz, bufor 15%", "10-15%"],
+          ],
+        },
+      },
+      {
+        heading: "2. Ukryte pozycje, które najczęściej zaskakują w trakcie remontu",
+        paragraphs: [
+          "Nawet dokładnie policzony metraż płytek i paneli nie uchroni przed dopłatami, jeśli w tabeli zabraknie pozycji technicznych i logistycznych. Warto wpisać je do arkusza już na samym początku rozmów z wykonawcą.",
+        ],
+        bullets: [
+          "Transport z wniesieniem na piętro (płytki wielkoformatowe i worki z klejem potrafią ważyć ponad 1,5 tony).",
+          "Wywóz gruzu i odpadów poremontowych (worek big-bag lub kontener, szczególnie na rynku wtórnym).",
+          "Chemia budowlana: grunty, folia w płynie, taśmy uszczelniające w narożnikach, kleje elastyczne C2TE S1, krzyżyki/system poziomowania, fugi epoksydowe i silikony.",
+          "Osprzęt elektroinstalacyjny (ramki, gniazdka, łączniki) oraz drobna hydraulika (syfony, zaworki kątowe, wężyki).",
+        ],
+      },
+      {
+        heading: "3. Jak uczciwie porównać 3 oferty ekip remontowych?",
+        paragraphs: [
+          "Dwie wyceny różniące się o 30% prawie nigdy nie obejmują dokładnie tego samego zakresu. Tańsza oferta często pomija gruntowanie, akrylowanie narożników, silikonowanie łazienki, montaż listew czy zabezpieczenie okien i drzwi wejściowych folią.",
+          "Najlepiej wysłać wszystkim wykonawcom ten sam ślepy kosztorys (listę pozycji z obmiarem) oraz poprosić o rozpisanie cen jednostkowych i harmonogramu transz płatności powiązanych z protokołami odbioru.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "ile-farby-i-gruntu-na-sciany-sufity-2026-przelicznik",
+    category: "budowa-i-wyceny",
+    titlePl:
+      "Ile farby i gruntu na m2 w 2026 roku - wydajność, liczba warstw i unikanie smug",
+    titleEn:
+      "How Much Paint & Primer Per m2 in 2026 - Coverage, Coats & Streak-Free Guide",
+    excerptPl:
+      "Jak dokładnie policzyć powierzchnię ścian i sufitów, dlaczego etykieta na wiadrze podaje wydajność dla jednej warstwy, kiedy gruntowanie jest obowiązkowe i jak kupić farbę z jednej partii bez dopłat.",
+    excerptEn:
+      "How to measure wall and ceiling surfaces accurately, interpret label coverage per coat, decide when primer is required, and buy from one batch without overpaying.",
+    publishedAt: "2026-12-25",
+    updatedAt: "2026-12-25",
+    readMinutes: 5,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/kalkulator-farby",
+      labelPl: "Otwórz Kalkulator Farby",
+      labelEn: "Open Paint Calculator",
+      descPl:
+        "Wpisz wymiary pomieszczenia, odejmij okna i drzwi, ustaw liczbę warstw i wydajność z puszki - wynik w litrach w 20 sekund.",
+      descEn:
+        "Enter room dimensions, subtract openings, pick coats and label coverage for an instant liter estimate.",
+    },
+    secondaryTool: {
+      href: "/kalkulator-paneli",
+      labelPl: "Kalkulator Paneli Podłogowych",
+    },
+    sources: [
+      "Karty techniczne farb emulsyjnych, lateksowych, ceramicznych oraz gruntów głęboko penetrujących",
+      "Wytyczne wykonawcze dla robót malarskich w pomieszczeniach mieszkalnych",
+    ],
+    keyTakeaways: [
+      "Powierzchnia ścian do malowania wynosi zwykle 2,5-3,2 razy więcej niż metraż podłogi mieszkania - nigdy nie kupuj farby „na metraż podłogi”.",
+      "Wydajność z puszki (np. 12-14 m2/l) zawsze dotyczy JEDNEJ warstwy na gładkim, zagruntowanym podłożu - dla 2 warstw dzielisz wynik przez połowę.",
+      "Świeże gładzie gipsowe, tynki cementowo-wapienne i płyty G-K wymagają obowiązkowego gruntowania, aby uniknąć plam i nadmiernego zużycia farby.",
+      "Dolicz 10% zapasu i kupuj jedno większe opakowanie z tej samej partii produkcyjnej (szczególnie przy kolorach z mieszalnika).",
+    ],
+    keyTakeawaysEn: [
+      "Paintable wall area is typically 2.5-3.2x the floor area - never estimate paint from floor m2 alone.",
+      "Can-label coverage (e.g. 12-14 m2/l) applies to ONE coat on primed smooth drywall - multiply required surface by coat count.",
+      "Fresh gypsum skim coats, plasters, and drywall must be primed to equalize absorption and prevent flashing.",
+      "Add a 10% margin and purchase from a single tinting batch to avoid shade shifts.",
+    ],
+    sections: [
+      {
+        heading: "1. Jak szybko i dokładnie obliczyć powierzchnię do malowania?",
+        paragraphs: [
+          "Podstawowy wzór dla pokoju o ścianach prostokątnych to: Powierzchnia ścian = 2 x (długość + szerokość) x wysokość pomieszczenia. Od otrzymanego wyniku odejmujemy większe otwory (okna balkonowe, duże drzwi), ale przy niewielkich oknach warto zostawić ok. 0,5-1 m2 zapasu na malowanie ościeży (glifów).",
+          "Sufit liczymy osobno (długość x szerokość), ponieważ zazwyczaj stosuje się na nim osobną białą farbę głęboko matową (antirefleksyjną), która lepiej maskuje nierówności przy bocznym świetle z okna niż farby satynowe czy półmatowe.",
+        ],
+        table: {
+          headers: ["Rodzaj preparatu / farby", "Typowa wydajność (1 warstwa)", "Zalecana liczba warstw"],
+          rows: [
+            ["Grunt głęboko penetrujący (na gładź / G-K)", "8-12 m2/l", "1 warstwa (do nasycenia, bez szkliwienia)"],
+            ["Farba podkładowa / gruntująca biała", "8-10 m2/l", "1 warstwa (wyrównanie koloru i chłonności)"],
+            ["Farba lateksowa / ceramiczna na ściany", "10-14 m2/l", "2 warstwy (3 przy intensywnych kolorach)"],
+            ["Farba głęboko matowa na sufit", "10-12 m2/l", "2 warstwy (ostatnia w kierunku padania światła)"],
+          ],
+        },
+      },
+      {
+        heading: "2. Dlaczego nie wolno przesadzić z ilością gruntu (efekt szkliwienia)?",
+        paragraphs: [
+          "Gruntowanie wyrównuje chłonność podłoża i wiąże pył po szlifowaniu gładzi. Równie szkodliwy jak brak gruntu bywa jednak jego nadmiar: zbyt gruba warstwa gruntu polimerowego tworzy błyszczącą, śliską powłokę („zeszklenie”), z której farba nawierzchniowa spływa lub łuszczy się przy odklejaniu taśmy malarskiej.",
+          "Dobrym testem po wyschnięciu gruntu jest przejechanie dłonią po ścianie (nie może brudzić na biało) oraz sprawdzenie pod kątem światła, czy ściana pozostała matowa.",
+        ],
+      },
+      {
+        heading: "3. Jak dobrać wałek i uniknąć smug przy dużych oknach?",
+        paragraphs: [
+          "Na gładkich ścianach po gładzi najlepiej sprawdza się wałek z mikrofibry o runie 8-10 mm, natomiast na tynkach o drobnej fakturze (np. cementowo-wapiennych) runo 12-14 mm. Maluj metodą „mokro na mokro” pas przy pasie od okna w głąb pokoju, bez powracania suchym wałkiem na podsychającą powierzchnię.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "przychod-dochod-marza-w-jednoosobowej-firmie-2026",
+    category: "finanse-i-b2b",
+    titlePl:
+      "Przychód, dochód i zysk w JDG 2026 - jak liczyć realną rentowność zlecenia po podatkach i ZUS",
+    titleEn:
+      "Revenue, Income & Net Profit in Polish Sole Proprietorships (JDG) 2026 - Margin Guide",
+    excerptPl:
+      "Dlaczego kwota brutto na fakturze potrafi być myląca, jak w 3 krokach policzyć realny zysk ze zlecenia po VAT, kosztach stałych, ZUS i PIT oraz jak subkonto podatkowe chroni płynność firmy.",
+    excerptEn:
+      "Why gross invoice totals mislead solo founders, how to compute real job net profit after VAT, fixed overhead, ZUS, and PIT, and how a tax sub-account protects cash flow.",
+    publishedAt: "2026-12-25",
+    updatedAt: "2026-12-25",
+    readMinutes: 7,
+    author: "Redakcja CalcuPDF",
+    featured: true,
+    relatedTool: {
+      href: "/kalkulator-marzy-vat",
+      labelPl: "Otwórz Kalkulator Marży, Narzutu i VAT",
+      labelEn: "Open Margin, Markup & VAT Calculator",
+      descPl:
+        "Sprawdź natychmiast różnicę między marżą a narzutem, przelicz netto na brutto i oblicz zysk ze sprzedaży.",
+      descEn:
+        "Compare margin vs markup instantly, convert net to gross VAT, and check true per-order profit.",
+    },
+    secondaryTool: {
+      href: "/kalkulator-stawki-godzinowej",
+      labelPl: "Kalkulator Stawki Godzinowej B2B",
+    },
+    sources: [
+      "Podstawy rachunkowości zarządczej dla mikroprzedsiębiorstw i jednoosobowych działalności (JDG)",
+      "Ustawy podatkowe w Polsce: VAT, PIT (skala, podatek liniowy, ryczałt ewidencjonowany) oraz ZUS",
+    ],
+    keyTakeaways: [
+      "Wpływ brutto na konto firmowe to nie Twój zysk - podatek VAT jest pieniędzmi powierzonymi przejściowo do rozliczenia z urzędem skarbowym.",
+      "Różnica między marżą a narzutem decyduje o błędach w rabatach: przy 25% marży udzielenie 10% rabatu od ceny sprzedaży zabiera aż 40% zysku ze zlecenia.",
+      "Do każdego zlecenia doliczaj nie tylko koszty materiałów i podwykonawców, ale też narzut na koszty stałe (ZUS, księgowość, sprzęt, przestoje).",
+      "Przelewanie VAT i szacowanej rezerwy podatkowej na osobne subkonto natychmiast po otrzymaniu płatności eliminuje stres 20. i 25. dnia miesiąca.",
+    ],
+    keyTakeawaysEn: [
+      "Gross cash landing in your business account is not profit - collected VAT belongs to the tax office.",
+      "Confusing margin with markup breaks discounting: at 25% margin, a 10% discount wipes out 40% of gross profit.",
+      "Every job price must absorb both direct costs and a fair share of monthly fixed overhead (ZUS, accounting, equipment).",
+      "Sweeping VAT and estimated PIT/ZUS reserves into a separate sub-account on every payment prevents cash-flow crunches.",
+    ],
+    sections: [
+      {
+        heading: "1. Cztery poziomy wyniku w jednoosobowej firmie (JDG)",
+        paragraphs: [
+          "Wielu początkujących przedsiębiorców patrzy na saldo rachunku firmowego i ma wrażenie wysokiej rentowności, aż do kumulacji płatności ZUS, PIT i VAT w drugiej połowie miesiąca. Kluczem do spokojnego prowadzenia firmy jest rozróżnienie czterech liczb na każdym zleceniu.",
+        ],
+        table: {
+          headers: ["Poziom finansowy", "Co dokładnie oznacza?", "Dla kogo / do czego służy?"],
+          rows: [
+            ["Kwota brutto (z VAT)", "Pieniądze wpływające od klienta na konto", "Płynność bieżąca - nigdy nie traktuj całości jako zysku"],
+            ["Przychód netto (bez VAT)", "Wartość sprzedaży bez należnego VAT", "Podstawa opodatkowania na ryczałcie i limitu zwolnienia VAT"],
+            ["Dochód (brutto podatkowe)", "Przychód netto minus koszty uzyskania przychodu", "Podstawa dla skali podatkowej i podatku liniowego"],
+            ["Realny zysk „na rękę”", "Dochód minus ZUS, zdrowotna i PIT", "Kwota, którą bezpiecznie wypłacasz na wydatki prywatne"],
+          ],
+        },
+      },
+      {
+        heading: "2. Pułapka rabatów: ile naprawdę kosztuje „drobne 10% zniżki”?",
+        paragraphs: [
+          "Jeżeli sprzedajesz towar lub usługę z materiałem za 1 000 zł netto przy bezpośrednim koszcie 750 zł netto, Twoja marża wynosi 250 zł (25%). Gdy w trakcie negocjacji zgadzasz się na pozornie niewielki rabat 10% (obniżając cenę do 900 zł netto), koszt zakupu nadal wynosi 750 zł.",
+          "Twój zysk spada wtedy z 250 zł do 150 zł - czyli oddałeś klientowi aż 40% całego zarobku ze zlecenia. Aby odrobić ten sam zysk w złotówkach, musiałbyś sprzedać o 67% większy wolumen. Dlatego każdą zniżkę warto najpierw sprawdzić w kalkulatorze marży.",
+        ],
+      },
+      {
+        heading: "3. Prosty system 2 subkont, który chroni płynność mikrofirmy",
+        paragraphs: [
+          "Najprostszy nawyk finansowy w JDG to otwarcie w banku darmowego subkonta podatkowego i wykonywanie krótkiego podziału raz w tygodniu lub po każdej większej fakturze opłaconej przez klienta:",
+        ],
+        bullets: [
+          "100% podatku VAT z faktury sprzedaży (pomniejszone o już zaksięgowane zakupy VAT) przelewaj od razu na subkonto podatkowe (lub pozostawiaj na koncie VAT przy MPP).",
+          "Odkładaj stały procent od przychodu netto na PIT i składkę zdrowotną (np. stawkę ryczałtu + rezerwę na zdrowotną albo 20-25% dochodu na podatku liniowym).",
+          "Pozostała kwota po pokryciu ZUS i kosztów stałych stanowi realny budżet rozwojowy firmy oraz Twoje wynagrodzenie.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "oferta-handlowa-pdf-jak-wygrac-zlecenie-b2b-2026",
+    category: "finanse-i-b2b",
+    titlePl:
+      "Oferta handlowa PDF, która sprzedaje - struktura, warianty cenowe i termin ważności w 2026",
+    titleEn:
+      "Winning B2B Commercial Quote PDF in 2026 - Structure, Pricing Tiers & Validity",
+    excerptPl:
+      "Dlaczego uporządkowany dokument A4 PDF wygrywa z wyceną wpisaną w treści e-maila, jak skonstruować 6 sekcji idealnej oferty B2B, jak dodać warianty cenowe oraz jakie klauzule chronią wykonawcę.",
+    excerptEn:
+      "Why a crisp A4 quote PDF outperforms inline email pricing, the 6 essential B2B quote sections, pricing options, and clauses that protect contractors from scope creep.",
+    publishedAt: "2026-12-25",
+    updatedAt: "2026-12-25",
+    readMinutes: 6,
+    author: "Redakcja CalcuPDF",
+    relatedTool: {
+      href: "/generator-ofert",
+      labelPl: "Otwórz Generator Ofert i Wycen PDF",
+      labelEn: "Open Quote & Proposal PDF Generator",
+      descPl:
+        "Zbuduj estetyczną ofertę A4 z logo, tabelą pozycji netto/VAT/brutto i warunkami płatności, a po akceptacji zamień ją 1 kliknięciem w fakturę.",
+      descEn:
+        "Build a clean A4 quote with your logo, net/VAT/gross line items, and payment terms, then convert to an invoice in one click.",
+    },
+    secondaryTool: {
+      href: "/protokol-odbioru",
+      labelPl: "Generator Protokołu Odbioru",
+    },
+    sources: [
+      "Ustawa z dnia 23 kwietnia 1964 r. - Kodeks cywilny (art. 66-70: oferta i jej przyjęcie)",
+      "Dobre praktyki sprzedaży B2B oraz dokumentowania wycen usługowych i wykonawczych",
+    ],
+    keyTakeaways: [
+      "Estetyczny plik A4 PDF ułatwia klientowi wewnętrzne zatwierdzenie budżetu u wspólnika, zarządu lub księgowości bez przepisywania maila.",
+      "Rozbicie ceny na przejrzyste pozycje z ilością, jednostką, stawką netto, VAT i sumą brutto buduje zaufanie i ogranicza agresywne zbijanie ceny.",
+      "Każda oferta powinna mieć unikalny numer, datę wystawienia, wyraźny termin ważności (np. 14 dni) oraz listę wyłączeń (czego cena NIE obejmuje).",
+      "Zamknięcie oferty konkretnym następnym krokiem (zaliczka, termin startu, podpis lub e-mail z akceptacją) wyraźnie przyspiesza decyzję klienta.",
+    ],
+    keyTakeawaysEn: [
+      "A clean A4 PDF lets buyers forward your proposal straight to partners or accounting for approval.",
+      "Itemized tables with quantities, units, net prices, VAT, and gross totals build trust and reduce arbitrary haggling.",
+      "Every quote should carry a unique ID, issue date, clear validity deadline (e.g. 14 days), and scope exclusions.",
+      "Ending with a single clear acceptance step speeds up client sign-off.",
+    ],
+    sections: [
+      {
+        heading: "1. Sześć elementów skutecznej oferty handlowej A4 w 2026 roku",
+        paragraphs: [
+          "W sprzedaży B2B oraz usługach wykonawczych (remonty, montaż, transport, IT, produkcja na zamówienie) oferta handlowa jest często pierwszym namacalnym dowodem tego, jak pracujesz. Jeśli dokument jest chaotyczny lub brakuje w nim informacji o VAT i terminie realizacji, klient podświadomie obawia się podobnego chaosu przy realizacji zlecenia.",
+        ],
+        table: {
+          headers: ["Sekcja oferty PDF", "Co powinno się w niej znaleźć?", "Dlaczego zwiększa szanse wygranej?"],
+          rows: [
+            ["1. Nagłówek i identyfikacja", "Logo, dane firmy (NIP, telefon), numer oferty, data i ważność", "Porządek archiwalny i profesjonalne pierwsze wrażenie"],
+            ["2. Podsumowanie celu", "2-3 zdania opisu problemu klienta i oczekiwanego efektu", "Pokazuje, że dokładnie wysłuchałeś potrzeb zamawiającego"],
+            ["3. Tabela pozycji i cen", "Nazwa, ilość, jednostka, cena netto, VAT, wartość brutto", "Pełna przejrzystość - koniec pytań „czy to z VAT?”"],
+            ["4. Wariant / opcje dodatkowe", "Opcjonalne rozszerzenia wycenione osobno pod główną tabelą", "Pozwala klientowi dopasować budżet bez odrzucania oferty"],
+            ["5. Założenia i wyłączenia", "Co wchodzi w cenę, czego nie obejmuje, gwarancja i termin", "Chroni marżę przed niepłatnymi pracami dodatkowymi"],
+            ["6. Warunki płatności i CTA", "Harmonogram transz (np. 40% / 60%) i prosty sposób akceptacji", "Usuwa tarcie i przyspiesza decyzję „Tak, ruszamy”"],
+          ],
+        },
+      },
+      {
+        heading: "2. Termin ważności i klauzula zakresu - ochrona przed stratą",
+        paragraphs: [
+          "Zgodnie z art. 66 Kodeksu cywilnego precyzyjna oferta może wiązać składającego przez czas w niej oznaczony (a bez terminu - przez okres zwykłego oczekiwania na odpowiedź). Brak daty ważności sprawia, że klient może wrócić po kwartale, gdy ceny materiałów lub obłożenie ekipy uległy zmianie.",
+          "Równie istotne są krótkie „Założenia i wyłączenia” umieszczone pod tabelą wyceny (np. „Wycena zakłada swobodny dostęp do miejsca prac w godzinach 8:00-16:00 oraz nie obejmuje prac dodatkowych ujawnionych po demontażu”). Takie 3 zdania oszczędzają dziesiątki godzin sporów w trakcie realizacji.",
+        ],
+      },
+      {
+        heading: "3. Od zaakceptowanej oferty do faktury i protokołu w jednym przepływie",
+        paragraphs: [
+          "Największą oszczędnością czasu w małej firmie jest zachowanie spójności danych od pierwszego kontaktu do końcowego rozliczenia. Gdy pozycje, ilości i stawki VAT są zapisane w uporządkowanej ofercie, po akceptacji klienta nie trzeba przepisywać ich ręcznie ani na fakturę zaliczkową/końcową, ani na protokół odbioru prac.",
+        ],
+        bullets: [
+          "Stosuj czytelną numerację ofert (np. OF/2026/05/014) ułatwiającą odwołanie się w treści faktury i korespondencji.",
+          "Wysyłaj plik PDF o przyjaznej nazwie (np. Oferta-OF-2026-014-Nazwa-Klienta.pdf) zamiast „dokument(1).pdf”.",
+          "Po 2-3 dniach roboczych wyślij krótkie, uprzejme przypomnienie z pytaniem, czy wszystko w kosztorysie jest jasne.",
+        ],
+      },
+    ],
+  },
 ];
 
 export const BLOG_ARTICLES: BlogArticle[] = RAW_BLOG_ARTICLES.map((article) => {
@@ -1887,7 +2577,7 @@ export const BLOG_ARTICLES: BlogArticle[] = RAW_BLOG_ARTICLES.map((article) => {
   if (!enrichment) return article;
   return {
     ...article,
-    updatedAt: "2026-12-24",
+    updatedAt: "2026-12-25",
     readMinutes: Math.max(article.readMinutes, article.readMinutes + 1),
     mostUseful: enrichment.mostUseful ?? article.mostUseful,
     workedExample: enrichment.workedExample,
@@ -1939,7 +2629,15 @@ type BlogCoverKey =
   | "zadatekZaliczka"
   | "pelnomocnictwoUrzad"
   | "protokolMieszkania"
-  | "stawkaGodzinowaB2b";
+  | "stawkaGodzinowaB2b"
+  | "bialaListaVat"
+  | "kursNbpWaluty"
+  | "kosztTransportuLdm"
+  | "umowaUzyczenia"
+  | "kosztorysRemontu"
+  | "ileFarbyGruntu"
+  | "rentownoscJdg"
+  | "ofertaHandlowaPdf";
 
 const BLOG_COVER_LIBRARY: Record<BlogCoverKey, BlogArticleCover> = {
   heroStudio: BLOG_HERO_COVER,
@@ -2111,6 +2809,62 @@ const BLOG_COVER_LIBRARY: Record<BlogCoverKey, BlogArticleCover> = {
     captionPl: "Redakcja CalcuPDF · Kalkulacja stawki godzinowej B2B z uwzględnieniem ZUS i urlopu",
     captionEn: "CalcuPDF Editorial · Calculating sustainable B2B hourly rates and reserves",
   },
+  bialaListaVat: {
+    src: "/assets/blog/biala-lista-vat.webp",
+    altPl: "Stanowisko z księgą rachunkową, mosiężnym etui i dokumentami weryfikacji Białej Listy VAT",
+    altEn: "Travertine studio desk with dark green ledger, brass card holder, and VAT verification sheets",
+    captionPl: "Redakcja CalcuPDF · Biała Lista VAT i Split Payment (MPP)",
+    captionEn: "CalcuPDF Editorial · Polish VAT White List & Split Payment (MPP)",
+  },
+  kursNbpWaluty: {
+    src: "/assets/blog/kurs-nbp-waluty.webp",
+    altPl: "Dębowe biurko z mosiężnym odważnikiem, kopertami i przyrządami do rozliczeń walutowych NBP",
+    altEn: "Pale oak desk with brass scale weight, linen envelopes, and drafting compass for NBP FX conversion",
+    captionPl: "Redakcja CalcuPDF · Kursy walut NBP, EUR/USD i przeliczanie VAT na PLN",
+    captionEn: "CalcuPDF Editorial · NBP exchange rates, EUR/USD & PLN VAT conversion",
+  },
+  kosztTransportuLdm: {
+    src: "/assets/blog/koszt-transportu-ldm.webp",
+    altPl: "Jasna hala logistyczna z geometrycznie ułożonymi europaletami brzozowymi w dziennym świetle",
+    altEn: "Sunlit minimalist logistics studio with neatly stacked birch euro-pallets on concrete floor",
+    captionPl: "Redakcja CalcuPDF · Metry ładunkowe LDM, europalety i stawki transportowe",
+    captionEn: "CalcuPDF Editorial · Loading meters (LDM), euro-pallets & freight pricing",
+  },
+  umowaUzyczenia: {
+    src: "/assets/blog/umowa-uzyczenia.webp",
+    altPl: "Trawertynowa konsola ze skórzanym etui na kluczyk, laptopem i związaną teczką umowy użyczenia",
+    altEn: "Travertine console table with leather car key pouch, brushed laptop, and linen archival folder",
+    captionPl: "Redakcja CalcuPDF · Umowa użyczenia pojazdu lub sprzętu i zasady podatkowe",
+    captionEn: "CalcuPDF Editorial · Vehicle & equipment loan agreement and tax rules",
+  },
+  kosztorysRemontu: {
+    src: "/assets/blog/kosztorys-remontu.webp",
+    altPl: "Kamienny stół pracowni wnętrz z próbkami dębowych paneli, płytek terakotowych, miarką i planami",
+    altEn: "Limestone interior studio bench with oak planks, terracotta tiles, brass tape measure, and tracing paper",
+    captionPl: "Redakcja CalcuPDF · Kosztorys remontu mieszkania, materiały i rezerwa budżetowa",
+    captionEn: "CalcuPDF Editorial · Apartment renovation budget, materials & contingency",
+  },
+  ileFarbyGruntu: {
+    src: "/assets/blog/ile-farby-gruntu.webp",
+    altPl: "Próbki matowych kolorów farb, pędzel z naturalnego włosia i biała kuweta na dębowym stole",
+    altEn: "Matte ceramic paint swatches, wooden bristle brush, and white roller tray on pale oak table",
+    captionPl: "Redakcja CalcuPDF · Kalkulacja farby, gruntu, wydajności i liczby warstw",
+    captionEn: "CalcuPDF Editorial · Paint & primer coverage, coats & surface calculations",
+  },
+  rentownoscJdg: {
+    src: "/assets/blog/rentownosc-jdg.webp",
+    altPl: "Dębowe biurko menedżerskie z trzema mosiężnymi walcami marży, notatnikiem i piórem",
+    altEn: "Oak executive desk with stone paperweight, three graduated brass margin cylinders, and linen notebook",
+    captionPl: "Redakcja CalcuPDF · Przychód, dochód, marża i płynność finansowa w JDG",
+    captionEn: "CalcuPDF Editorial · Revenue, income, margin & cash flow in sole proprietorships",
+  },
+  ofertaHandlowaPdf: {
+    src: "/assets/blog/oferta-handlowa-pdf.webp",
+    altPl: "Grafitowa teczka ofertowa, arkusze bawełnianego papieru i terakotowy ołówek na trawertynowym blacie",
+    altEn: "Charcoal linen presentation folder with cream cotton paper, brass clip dish, and terracotta pencil",
+    captionPl: "Redakcja CalcuPDF · Struktura skutecznej oferty handlowej B2B w PDF",
+    captionEn: "CalcuPDF Editorial · Structure of a winning B2B commercial quote PDF",
+  },
 };
 
 const SLUG_COVER_KEY: Record<string, BlogCoverKey> = {
@@ -2138,6 +2892,14 @@ const SLUG_COVER_KEY: Record<string, BlogCoverKey> = {
   "pelnomocnictwo-wydzial-komunikacji-poczta-2026-oplata-17-zl": "pelnomocnictwoUrzad",
   "protokol-zdawczo-odbiorczy-mieszkania-2026-liczniki-kaucja": "protokolMieszkania",
   "stawka-godzinowa-b2b-2026-jak-wyliczyc-zus-urlop": "stawkaGodzinowaB2b",
+  "biala-lista-vat-i-split-payment-mpp-2026": "bialaListaVat",
+  "kurs-nbp-na-fakturze-walutowej-eur-usd-2026": "kursNbpWaluty",
+  "koszt-transportu-ladunku-ldm-europalety-2026": "kosztTransportuLdm",
+  "umowa-uzyczenia-samochodu-i-sprzetu-2026-wzor-podatki": "umowaUzyczenia",
+  "kosztorys-remontu-mieszkania-2026-jak-policzyc-budzet": "kosztorysRemontu",
+  "ile-farby-i-gruntu-na-sciany-sufity-2026-przelicznik": "ileFarbyGruntu",
+  "przychod-dochod-marza-w-jednoosobowej-firmie-2026": "rentownoscJdg",
+  "oferta-handlowa-pdf-jak-wygrac-zlecenie-b2b-2026": "ofertaHandlowaPdf",
 };
 
 export function getBlogArticleCover(

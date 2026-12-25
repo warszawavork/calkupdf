@@ -12,6 +12,7 @@
  */
 
 import { isValidEmail } from "./apiSecurity";
+import { fetchWithTimeout } from "./cloudflareFetch";
 
 export const TALLY_UID_PLACEHOLDER = "REPLACE_WITH_TALLY_WEBHOOK_UID";
 
@@ -124,19 +125,22 @@ async function tryRefreshIdToken(
   nowMs: number
 ): Promise<CachedTokenEntry | null> {
   try {
-    const res = await fetchImpl(REFRESH_TOKEN_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "x-goog-api-key": config.apiKey,
+    const res = await fetchWithTimeout(
+      REFRESH_TOKEN_URL,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "x-goog-api-key": config.apiKey,
+        },
+        body: new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: refreshToken,
+        }).toString(),
+        timeoutMs: AUTH_TIMEOUT_MS,
       },
-      body: new URLSearchParams({
-        grant_type: "refresh_token",
-        refresh_token: refreshToken,
-      }).toString(),
-      redirect: "follow",
-      signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
-    });
+      fetchImpl
+    );
 
     if (!res.ok) return null;
     const data = (await res.json()) as {
@@ -197,20 +201,23 @@ async function performSignInOrRefresh(
   // Full signInWithPassword via Firebase Authentication REST API
   let res: Response;
   try {
-    res = await fetchImpl(SIGN_IN_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": config.apiKey,
+    res = await fetchWithTimeout(
+      SIGN_IN_URL,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": config.apiKey,
+        },
+        body: JSON.stringify({
+          email: config.email,
+          password: config.password,
+          returnSecureToken: true,
+        }),
+        timeoutMs: AUTH_TIMEOUT_MS,
       },
-      body: JSON.stringify({
-        email: config.email,
-        password: config.password,
-        returnSecureToken: true,
-      }),
-      redirect: "follow",
-      signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
-    });
+      fetchImpl
+    );
   } catch {
     return {
       ok: false,

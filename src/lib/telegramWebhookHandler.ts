@@ -20,6 +20,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { fetchWithTimeout } from "./cloudflareFetch";
 import {
   isValidTelegramBotToken,
   isValidTelegramChatId,
@@ -127,18 +128,21 @@ async function sendTelegramReply(
   );
   if (!urlCheck.ok) return;
 
-  await fetchImpl(urlCheck.url.toString(), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: chatId,
-      text: text.slice(0, 4000),
-      reply_to_message_id: typeof replyToId === "number" ? replyToId : undefined,
-      disable_web_page_preview: true,
-    }),
-    redirect: "follow",
-    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-  }).catch(() => {
+  await fetchWithTimeout(
+    urlCheck.url.toString(),
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: text.slice(0, 4000),
+        reply_to_message_id: typeof replyToId === "number" ? replyToId : undefined,
+        disable_web_page_preview: true,
+      }),
+      timeoutMs: UPSTREAM_TIMEOUT_MS,
+    },
+    fetchImpl
+  ).catch(() => {
     /* non-fatal notification reply error */
   });
 }
@@ -531,17 +535,20 @@ export async function handleTelegramWebhookPost(
   // 18. Send email via Resend OUTSIDE any SQLite transaction using deterministic Idempotency-Key
   const expectedAttempt = claimResult.attemptCount;
   try {
-    const res = await fetchImpl(RESEND_API_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        "Content-Type": "application/json",
-        "Idempotency-Key": idempotencyKey,
+    const res = await fetchWithTimeout(
+      RESEND_API_URL,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
+        body: JSON.stringify(canonicalPayload),
+        timeoutMs: UPSTREAM_TIMEOUT_MS,
       },
-      body: JSON.stringify(canonicalPayload),
-      redirect: "follow",
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    });
+      fetchImpl
+    );
 
     let parsedBody: unknown = null;
     try {

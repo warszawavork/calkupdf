@@ -90,8 +90,10 @@ test("All fox components reuse canonical assets with zero recolor/stylization fi
   }
 });
 
-test("LivingFoxStage and FoxHelperWidget use safe whole-asset motion with reduced-motion guards", () => {
-  const css = fs.readFileSync(path.join(ROOT, "src/app/globals.css"), "utf8");
+test("LivingFoxStage stays static and FoxHelperWidget uses safe whole-asset motion with reduced-motion guards", () => {
+  const css = fs
+    .readFileSync(path.join(ROOT, "src/app/globals.css"), "utf8")
+    .replace(/\r\n/g, "\n");
   const requiredClasses = [
     ".animate-fox-float",
     ".animate-fox-idle-sway",
@@ -117,9 +119,8 @@ test("LivingFoxStage and FoxHelperWidget use safe whole-asset motion with reduce
 
   const stage = fs.readFileSync(path.join(ROOT, "src/components/LivingFoxStage.tsx"), "utf8");
   assert.ok(stage.includes('src="/assets/fox-hero-exact.webp"'));
-  assert.ok(stage.includes("stepSpringValue"));
-  assert.ok(stage.includes("computeDocsProximity"));
-  assert.ok(stage.includes("motion-reduce:animate-none"));
+  assert.equal(stage.includes("animate-fox-idle-sway"), false);
+  assert.equal(stage.includes("animate-fox-click-hop"), false);
 
   const helper = fs.readFileSync(path.join(ROOT, "src/components/FoxHelperWidget.tsx"), "utf8");
   assert.ok(helper.includes('src="/assets/fox-logo-clickable.webp"'));

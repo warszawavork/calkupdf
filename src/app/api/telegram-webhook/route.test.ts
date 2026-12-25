@@ -567,7 +567,7 @@ test("15. Valid customer reply (contact form & group email) sends escaped HTML v
     });
 
     assert.equal(res.status, 200);
-    assert.equal(resendRedirectMode, "error");
+    assert.equal(resendRedirectMode, "follow");
     assert.equal(resendIdempotencyHeader, "calcupdf:telegram-reply:v1:700001");
     assert.ok(sentResendPayload);
     const payload = sentResendPayload as Record<string, unknown>;

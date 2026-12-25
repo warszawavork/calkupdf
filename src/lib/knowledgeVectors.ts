@@ -23,6 +23,7 @@ import {
   OFFICIAL_EMBEDDING_PROFILES,
 } from "./knowledgeBaseTypes";
 import { readStreamBoundedResponseJson } from "./apiSecurity";
+import { fetchWithTimeout } from "./cloudflareFetch";
 
 const MAX_EMBEDDING_RESPONSE_BYTES = 512 * 1024;
 
@@ -228,22 +229,25 @@ export function createGeminiEmbeddingAdapter(
       }
       const fetchFn = options?.fetchImpl ?? fetch;
       const url = `${base}/v1beta/models/${encodeURIComponent(profile.embeddingModel)}:batchEmbedContents`;
-      const res = await fetchFn(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": key,
+      const res = await fetchWithTimeout(
+        url,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": key,
+          },
+          body: JSON.stringify({
+            requests: texts.map((text) => ({
+              model: `models/${profile.embeddingModel}`,
+              content: { parts: [{ text }] },
+              outputDimensionality: profile.vectorDimensions,
+            })),
+          }),
+          timeoutMs: 15_000,
         },
-        body: JSON.stringify({
-          requests: texts.map((text) => ({
-            model: `models/${profile.embeddingModel}`,
-            content: { parts: [{ text }] },
-            outputDimensionality: profile.vectorDimensions,
-          })),
-        }),
-        redirect: "follow",
-        signal: AbortSignal.timeout(15_000),
-      });
+        fetchFn
+      );
       if (!res.ok) {
         throw new Error(`Blad embeddingow Gemini (HTTP ${res.status}).`);
       }

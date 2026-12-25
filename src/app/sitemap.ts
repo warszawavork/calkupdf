@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/siteConfig";
 import { POLISH_DOC_TEMPLATES } from "@/data/polishDocuments";
 import { BLOG_ARTICLES } from "@/data/blogArticles";
 
-const LAST_MODIFIED = new Date("2026-12-24T00:00:00Z");
+const LAST_MODIFIED = new Date("2026-12-25T00:00:00Z");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = SITE_URL;

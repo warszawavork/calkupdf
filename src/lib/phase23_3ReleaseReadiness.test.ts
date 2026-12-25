@@ -429,7 +429,7 @@ test("saveConversation refuses cross-session conversationId overwrite (IDOR guar
   assert.equal(ownerUpdate, true);
 });
 
-test("runtime adapters and gemini embedding adapter enforce redirect: error and bounded JSON", async () => {
+test("runtime adapters and gemini embedding adapter enforce Cloudflare-safe redirect: follow and bounded JSON", async () => {
   let seenGeminiRedirect: string | undefined;
   const gemBigRes = await geminiRuntimeAdapter.generate({
     provider: "gemini",
@@ -449,7 +449,7 @@ test("runtime adapters and gemini embedding adapter enforce redirect: error and 
       });
     },
   });
-  assert.equal(seenGeminiRedirect, "error");
+  assert.equal(seenGeminiRedirect, "follow");
   assert.equal(gemBigRes.ok, false);
   if (!gemBigRes.ok) {
     assert.equal(gemBigRes.errorCode, "UPSTREAM_PAYLOAD_TOO_LARGE");
@@ -474,7 +474,7 @@ test("runtime adapters and gemini embedding adapter enforce redirect: error and 
       });
     },
   });
-  assert.equal(seenGroqRedirect, "error");
+  assert.equal(seenGroqRedirect, "follow");
   assert.equal(groqBigRes.ok, false);
   if (!groqBigRes.ok) {
     assert.equal(groqBigRes.errorCode, "UPSTREAM_PAYLOAD_TOO_LARGE");
@@ -493,7 +493,7 @@ test("runtime adapters and gemini embedding adapter enforce redirect: error and 
     },
   });
   await assert.rejects(() => embAdapter.embedTexts(["hello"]), /rozmiar/);
-  assert.equal(seenEmbRedirect, "error");
+  assert.equal(seenEmbRedirect, "follow");
   assert.equal(hasEmbSignal, true);
 });
 

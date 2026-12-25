@@ -135,20 +135,6 @@ export function AssistantWorkspaceView({
   const [activeChannel, setActiveChannel] = useState<"owner_test" | "customer">("owner_test");
   const [activeStatus, setActiveStatus] = useState<"active" | "closed">("active");
   const [messages, setMessages] = useState<WorkspaceMessage[]>([]);
-
-  useEffect(() => {
-    if (!dailyMessageLimit) return;
-    const userMsgCount = messages.filter((m) => m.role === "user").length;
-    if (userMsgCount > dailyUsedCount) {
-      setDailyUsedCount(userMsgCount);
-      try {
-        const todayKey = `calcupdf_asst_daily_${user.uid}_${new Date().toISOString().slice(0, 10)}`;
-        localStorage.setItem(todayKey, String(userMsgCount));
-      } catch {
-        /* ignore */
-      }
-    }
-  }, [dailyMessageLimit, dailyUsedCount, messages, user.uid]);
   const [loadingThread, setLoadingThread] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [sending, setSending] = useState(false);
@@ -486,6 +472,18 @@ export function AssistantWorkspaceView({
           sources: Array.isArray(data.sources) && data.sources.length > 0 ? data.sources : undefined,
         },
       ]);
+      if (dailyMessageLimit) {
+        setDailyUsedCount((prev) => {
+          const next = prev + 1;
+          try {
+            const todayKey = `calcupdf_asst_daily_${user.uid}_${new Date().toISOString().slice(0, 10)}`;
+            localStorage.setItem(todayKey, String(next));
+          } catch {
+            /* ignore */
+          }
+          return next;
+        });
+      }
       void loadConversations();
     } catch (err) {
       if (!(err instanceof DOMException && err.name === "AbortError")) {

@@ -657,8 +657,8 @@ describe("Mega Rebuild Phase 2 - Security, Persistence, Routing, Studio, Markdow
     assert.ok(types.includes("code"));
   });
 
-  it("All 24 blog articles have at least 3 structured sections and zero U+2013/U+2014 dashes", () => {
-    assert.equal(BLOG_ARTICLES.length, 24);
+  it("All 32 blog articles have at least 3 structured sections and zero U+2013/U+2014 dashes", () => {
+    assert.equal(BLOG_ARTICLES.length, 32);
     for (const article of BLOG_ARTICLES) {
       assert.ok(
         article.sections.length >= 3,

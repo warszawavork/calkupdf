@@ -228,7 +228,7 @@ test("/api/ai: enforces Content-Type, stream size limit, and valid JSON", async 
   assert.equal((await aiPost(badJson)).status, 400);
 });
 
-test("/api/ai: sends Gemini key via x-goog-api-key header, redirect:error, falls back to Groq, never leaks secrets", async () => {
+test("/api/ai: sends Gemini key via x-goog-api-key header, Cloudflare-safe redirect:follow, falls back to Groq, never leaks secrets", async () => {
   resetAll();
   const secretGem = "AIzaSy-TEST-GEMINI-SECRET-111";
   const secretGroq = "gsk_TEST-GROQ-SECRET-222";
@@ -267,8 +267,8 @@ test("/api/ai: sends Gemini key via x-goog-api-key header, redirect:error, falls
   assert.equal(calls.length, 2);
   assert.ok(!calls[0].url.includes(secretGem), "Gemini key MUST NOT appear in URL");
   assert.equal(calls[0].headers.get("x-goog-api-key"), secretGem);
-  assert.equal(calls[0].redirect, "error");
-  assert.equal(calls[1].redirect, "error");
+  assert.equal(calls[0].redirect, "follow");
+  assert.equal(calls[1].redirect, "follow");
 });
 
 test("/api/ai: rejects oversized upstream AI response and blocks x-forwarded-for rate-limit bypass", async () => {
@@ -387,7 +387,7 @@ test("/api/contact: rejects 405, 415, 413, invalid inputs, and handles honeypot 
   assert.equal(fetchCalled, false);
 });
 
-test("/api/contact: validates Telegram token format, sets redirect:error and Resend Idempotency-Key, fails closed 503 when unconfigured", async () => {
+test("/api/contact: validates Telegram token format, sets Cloudflare-safe redirect:follow and Resend Idempotency-Key, fails closed 503 when unconfigured", async () => {
   resetAll();
   await withEnv(
     {
@@ -447,7 +447,7 @@ test("/api/contact: validates Telegram token format, sets redirect:error and Res
   );
   assert.equal(seenCalls.length, 1);
   assert.equal(seenCalls[0].url, "https://api.resend.com/emails");
-  assert.equal(seenCalls[0].redirect, "error");
+  assert.equal(seenCalls[0].redirect, "follow");
   assert.ok(seenCalls[0].headers.get("idempotency-key")?.startsWith("contact-"));
 });
 
@@ -512,7 +512,7 @@ test("/api/contact: enforces per-CF-IP rate limit (5 / 10 min)", async () => {
 // /api/nbp
 // ---------------------------------------------------------------------------
 
-test("/api/nbp: rejects 405, invalid params with security headers, uses redirect:error, caches, caps upstream size", async () => {
+test("/api/nbp: rejects 405, invalid params with security headers, uses Cloudflare-safe redirect:follow, caches, caps upstream size", async () => {
   resetAll();
   assert.equal(nbpPost().status, 405);
   assert.equal(nbpPost().headers.get("allow"), "GET, HEAD");
@@ -553,7 +553,7 @@ test("/api/nbp: rejects 405, invalid params with security headers, uses redirect
     assert.equal(r2.status, 200);
     assert.equal(r2.headers.get("x-cache"), "HIT");
   });
-  assert.equal(redirectMode, "error");
+  assert.equal(redirectMode, "follow");
   assert.equal(fetchCount, 1);
 
   nbpServerCache.clear();
@@ -573,7 +573,7 @@ test("/api/nbp: rejects 405, invalid params with security headers, uses redirect
 // /api/vat-check
 // ---------------------------------------------------------------------------
 
-test("/api/vat-check: rejects 405, invalid NIP, distinguishes 404/502/504/200, enforces redirect:error & no NIP logging", async () => {
+test("/api/vat-check: rejects 405, invalid NIP, distinguishes 404/502/504/200, enforces Cloudflare-safe redirect:follow & no NIP logging", async () => {
   resetAll();
   assert.equal(vatPost().status, 405);
   assert.equal(vatPost().headers.get("allow"), "GET, HEAD");
@@ -593,7 +593,7 @@ test("/api/vat-check: rejects 405, invalid NIP, distinguishes 404/502/504/200, e
   console.error = (...args) => logs.push(args.join(" "));
   try {
     await withMockFetch(async (_input, init) => {
-      assert.equal(init?.redirect, "error");
+      assert.equal(init?.redirect, "follow");
       return new Response("down", { status: 503 });
     }, async () => {
       const r502 = await vatGet(

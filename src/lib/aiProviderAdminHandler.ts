@@ -12,6 +12,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { fetchWithTimeout } from "./cloudflareFetch";
 import { requireRoleAuth, type AdminAuthOptions } from "./adminAuth";
 
 async function requireProviderManagerAuth(req: Request, options: AdminAuthOptions) {
@@ -451,12 +452,15 @@ export async function handleAdminProviderTestPost(
   }
 
   try {
-    const upstreamRes = await providerFetch(urlCheck.url.toString(), {
-      method: "GET",
-      headers: outboundHeaders,
-      redirect: "follow",
-      signal: AbortSignal.timeout(PROVIDER_TEST_TIMEOUT_MS),
-    });
+    const upstreamRes = await fetchWithTimeout(
+      urlCheck.url.toString(),
+      {
+        method: "GET",
+        headers: outboundHeaders,
+        timeoutMs: PROVIDER_TEST_TIMEOUT_MS,
+      },
+      providerFetch
+    );
     const latencyMs = Date.now() - startedAt;
 
     if (!upstreamRes.ok) {

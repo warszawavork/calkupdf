@@ -11,7 +11,7 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
   return (
     <section
       id="asystenci-ai"
-      className="mt-10 sm:mt-12 scroll-mt-32 sm:scroll-mt-24 card-3d rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8"
+      className="mt-10 sm:mt-12 scroll-mt-32 sm:scroll-mt-24 rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm transition-shadow hover:shadow-md"
     >
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
         <div className="flex items-center gap-3.5">
@@ -26,12 +26,12 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
                 <Lock className="h-3 w-3 text-amber-700" />
-                {pl ? "BETA · Dostep po zalogowaniu Google" : "BETA · Google Login Access"}
+                {pl ? "BETA · Dostęp po zalogowaniu Google" : "BETA · Google Login Access"}
               </span>
             </div>
             <p className="mt-1 text-sm text-slate-600">
               {pl
-                ? "Utworz wlasnego Asystenta AI dla swojej firmy: baza wiedzy PDF/TXT, czat dla klientow 24/7 i skrzynka spraw."
+                ? "Utwórz własnego Asystenta AI dla swojej firmy: baza wiedzy PDF/TXT, czat dla klientów 24/7 i skrzynka spraw."
                 : "Create your own company AI Assistant: PDF/TXT knowledge base, 24/7 customer chat and cases inbox."}
             </p>
           </div>
@@ -50,7 +50,7 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-amber-600 whitespace-nowrap shrink-0"
           >
             <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-            <span>{pl ? "Otworz Studio Asystenta AI" : "Open AI Assistant Studio"}</span>
+            <span>{pl ? "Otwórz Studio Asystenta AI" : "Open AI Assistant Studio"}</span>
             <ArrowRight className="h-3.5 w-3.5 text-amber-400" />
           </Link>
         </div>
@@ -69,7 +69,7 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
             {pl
-              ? "Ustaw nazwe bota, opis firmy, zasady odpowiedzi i opublikuj wlasny link czatu dla klientow."
+              ? "Ustaw nazwę bota, opis firmy, zasady odpowiedzi i opublikuj własny link czatu dla klientów."
               : "Set bot name, company profile, reply rules and publish a public chat link."}
           </p>
         </Link>
@@ -86,7 +86,7 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
             {pl
-              ? "Wgraj cenniki, oferty i regulaminy - asystent bedzie odpowiadal klientom na podstawie Twoich dokumentow."
+              ? "Wgraj cenniki, oferty i regulaminy - asystent będzie odpowiadał klientom na podstawie Twoich dokumentów."
               : "Upload price lists, offers and terms - your assistant answers using your own docs."}
           </p>
         </Link>
@@ -103,7 +103,7 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
             {pl
-              ? "Klient rozmawia z botem przez link /a/... i zostawia zgloszenie prosto do Twojej skrzynki spraw."
+              ? "Klient rozmawia z botem przez link /a/... i zostawia zgłoszenie prosto do Twojej skrzynki spraw."
               : "Customers chat via /a/... link and submit leads directly into your inbox."}
           </p>
         </Link>

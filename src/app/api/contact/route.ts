@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isValidTelegramBotToken, isValidTelegramChatId } from "@/lib/aiProviderGuard";
+import { fetchWithTimeout } from "@/lib/cloudflareFetch";
 import {
   apiSecurityHeaders,
   checkRateLimit,
@@ -144,7 +145,7 @@ export async function POST(req: Request) {
         message,
       ].join("\n");
 
-      const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+      const tgRes = await fetchWithTimeout(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -152,8 +153,7 @@ export async function POST(req: Request) {
           text: tgText.slice(0, 4000),
           disable_web_page_preview: true,
         }),
-        redirect: "error",
-        signal: AbortSignal.timeout(8000),
+        timeoutMs: 8000,
       });
 
       if (tgRes.ok) {
@@ -182,7 +182,7 @@ export async function POST(req: Request) {
 
   if (resendConfigured && resendKey) {
     try {
-      const mailRes = await fetch("https://api.resend.com/emails", {
+      const mailRes = await fetchWithTimeout("https://api.resend.com/emails", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${resendKey}`,
@@ -196,8 +196,7 @@ export async function POST(req: Request) {
           subject: `[CalcuPDF / ${topic}] ${name}`,
           text: `Temat: ${topic}\nNadawca: ${name} <${email}>\nID: ${requestId}\n\n${message}`,
         }),
-        redirect: "error",
-        signal: AbortSignal.timeout(8000),
+        timeoutMs: 8000,
       });
 
       if (mailRes.ok) {

@@ -20,6 +20,7 @@ import {
   stepBackCalendarDate,
 } from "@/lib/nbp";
 import { nbpServerCache } from "@/lib/serverCache";
+import { fetchWithTimeout } from "@/lib/cloudflareFetch";
 
 const NBP_CACHE_TTL_MS = 60 * 60_000; // 1 hour for latest rates
 const NBP_HISTORICAL_TTL_MS = 24 * 60 * 60_000; // 24 hours for historical tables
@@ -50,11 +51,10 @@ async function fetchSingleRate(
 
     const upstreamUrl = buildNbpApiUrl(currency, probeDate);
     try {
-      const res = await fetch(upstreamUrl, {
+      const res = await fetchWithTimeout(upstreamUrl, {
         headers: { Accept: "application/json" },
-        redirect: "error",
         next: { revalidate: 3600 },
-        signal: AbortSignal.timeout(7000),
+        timeoutMs: 7000,
       });
 
       if (res.status === 404) {

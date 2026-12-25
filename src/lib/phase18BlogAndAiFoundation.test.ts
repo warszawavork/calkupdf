@@ -16,8 +16,8 @@ import {
 import { handleAiAssistantsAccessGet } from "@/lib/aiAssistantsAccessHandler";
 
 describe("Phase 18 - Premium Blog & AI Assistants Product Foundation", () => {
-  it("All 24 blog articles are substantively enriched with worked examples, common mistakes, checklists, FAQ, and valid WebP covers on disk", () => {
-    assert.equal(BLOG_ARTICLES.length, 24);
+  it("All 32 blog articles are substantively enriched with worked examples, common mistakes, checklists, FAQ, and valid WebP covers on disk", () => {
+    assert.equal(BLOG_ARTICLES.length, 32);
     const root = process.cwd();
     const seenSlugs = new Set<string>();
     const seenCovers = new Set<string>([BLOG_HERO_COVER.src]);
@@ -32,7 +32,7 @@ describe("Phase 18 - Premium Blog & AI Assistants Product Foundation", () => {
       assert.equal(seenSlugs.has(article.slug), false, `Duplicate slug: ${article.slug}`);
       seenSlugs.add(article.slug);
 
-      assert.equal(article.updatedAt, "2026-12-24", `Expected updatedAt 2026-12-24 on ${article.slug}`);
+      assert.equal(article.updatedAt, "2026-12-25", `Expected updatedAt 2026-12-25 on ${article.slug}`);
       assert.ok(article.publishedAt.length === 10, `Invalid publishedAt on ${article.slug}`);
       assert.ok(article.workedExample && article.workedExample.steps.length >= 2, `Missing workedExample on ${article.slug}`);
       assert.ok(article.commonMistakes && article.commonMistakes.length >= 3, `Missing commonMistakes on ${article.slug}`);

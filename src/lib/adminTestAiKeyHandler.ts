@@ -4,13 +4,14 @@
  * Protections enforced:
  * - Mandatory Firebase ID Token cryptographic verification + server-only admin allowlist (FAIL CLOSED).
  * - Strict provider allowlist (`custom` provider and arbitrary `baseUrl` overrides completely disabled).
- * - Defense-in-depth SSRF URL guard + `redirect: "error"` on every outbound fetch.
+ * - Defense-in-depth SSRF URL guard + explicit AbortController timeouts on every outbound fetch.
  * - Strict Content-Type validation (`application/json`), 4 KB body cap, safe timeouts (8 s).
  * - Per-admin UID and Cloudflare `cf-connecting-ip` rate limiting (isolate-scoped; documented).
  * - Zero secret values, raw provider error bodies, or tokens returned in responses or written to logs.
  */
 
 import { NextResponse } from "next/server";
+import { fetchWithTimeout } from "./cloudflareFetch";
 import {
   AdminAuthOptions,
   requireRoleAuth,
@@ -330,17 +331,20 @@ export async function handleAdminTestAiKeyPost(
 
     const started = Date.now();
     try {
-      const setRes = await providerFetch(setUrlCheck.url.toString(), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: webhookUrl,
-          secret_token: webhookSecret,
-          allowed_updates: ["message"],
-        }),
-        redirect: "follow",
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-      });
+      const setRes = await fetchWithTimeout(
+        setUrlCheck.url.toString(),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url: webhookUrl,
+            secret_token: webhookSecret,
+            allowed_updates: ["message"],
+          }),
+          timeoutMs: PROVIDER_TIMEOUT_MS,
+        },
+        providerFetch
+      );
       const latencyMs = Date.now() - started;
 
       if (!setRes.ok) {
@@ -367,11 +371,14 @@ export async function handleAdminTestAiKeyPost(
       const setJson = (await setRes.json().catch(() => ({}))) as { ok?: boolean };
       let pendingCount: number | null = null;
       try {
-        const infoRes = await providerFetch(infoUrlCheck.url.toString(), {
-          method: "GET",
-          redirect: "follow",
-          signal: AbortSignal.timeout(WEBHOOK_INFO_TIMEOUT_MS),
-        });
+        const infoRes = await fetchWithTimeout(
+          infoUrlCheck.url.toString(),
+          {
+            method: "GET",
+            timeoutMs: WEBHOOK_INFO_TIMEOUT_MS,
+          },
+          providerFetch
+        );
         if (infoRes.ok) {
           const infoJson = (await infoRes.json().catch(() => ({}))) as {
             result?: { pending_update_count?: unknown };
@@ -466,17 +473,20 @@ export async function handleAdminTestAiKeyPost(
 
     const started = Date.now();
     try {
-      const tgRes = await providerFetch(sendUrlCheck.url.toString(), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: tgChatId,
-          text: `✅ Test z Panelu Admina CalcuPDF (${new Date(nowMs).toLocaleTimeString("pl-PL")})\nPołączenie z botem Telegram działa poprawnie!`,
-          disable_web_page_preview: true,
-        }),
-        redirect: "follow",
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-      });
+      const tgRes = await fetchWithTimeout(
+        sendUrlCheck.url.toString(),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: tgChatId,
+            text: `✅ Test z Panelu Admina CalcuPDF (${new Date(nowMs).toLocaleTimeString("pl-PL")})\nPołączenie z botem Telegram działa poprawnie!`,
+            disable_web_page_preview: true,
+          }),
+          timeoutMs: PROVIDER_TIMEOUT_MS,
+        },
+        providerFetch
+      );
       const latencyMs = Date.now() - started;
 
       if (!tgRes.ok) {
@@ -630,13 +640,16 @@ export async function handleAdminTestAiKeyPost(
       );
     }
 
-    const res = await providerFetch(urlCheck.url.toString(), {
-      method: "POST",
-      headers: fetchHeaders,
-      body: JSON.stringify(fetchBody),
-      redirect: "follow",
-      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-    });
+    const res = await fetchWithTimeout(
+      urlCheck.url.toString(),
+      {
+        method: "POST",
+        headers: fetchHeaders,
+        body: JSON.stringify(fetchBody),
+        timeoutMs: PROVIDER_TIMEOUT_MS,
+      },
+      providerFetch
+    );
 
     const latencyMs = Date.now() - startedAt;
 

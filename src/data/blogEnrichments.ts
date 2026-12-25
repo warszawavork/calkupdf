@@ -1039,4 +1039,388 @@ export const BLOG_ARTICLE_ENRICHMENTS: Record<string, BlogArticleEnrichment> = {
     coverCaptionPl: "Stawka godzinowa B2B - dniówka netto z uwzględnieniem ZUS, podatku i urlopu",
     coverCaptionEn: "B2B hourly rate - sustainable net hourly and daily fee with ZUS and leave",
   },
+  "biala-lista-vat-i-split-payment-mpp-2026": {
+    mostUseful: true,
+    workedExample: {
+      title: "Przykład praktyczny: opłacenie faktury na 18 450 zł brutto z Białą Listą i MPP",
+      scenario:
+        "Firma budowlana otrzymuje fakturę na 15 000 zł netto + 3 450 zł VAT (18 450 zł brutto) za roboty objęte załącznikiem nr 15 ustawy o VAT. Przed zleceniem przelewu księgowość weryfikuje rachunek sprzedawcy.",
+      steps: [
+        "Weryfikujemy NIP wystawcy i 26-cyfrowy numer rachunku NRB na Białej Liście Podatników VAT (wykazpodatnikowvat.mf.gov.pl) dokładnie na dzień planowanego przelewu.",
+        "Zapisujemy identyfikator zapytania MF (Search ID) w archiwum firmy jako dowód należytej staranności.",
+        "Ponieważ kwota brutto przekracza 15 000 zł i dotyczy załącznika nr 15, wybieramy w banku przelew MPP (Split Payment): kwota brutto 18 450,00 zł, kwota VAT 3 450,00 zł, numer faktury oraz NIP dostawcy.",
+      ],
+      result:
+        "Wydatek pozostaje bezpiecznie w kosztach uzyskania przychodu (PIT/CIT), a nabywca unika odpowiedzialności solidarnej za VAT sprzedawcy.",
+    },
+    commonMistakes: [
+      "Weryfikacja rachunku na Białej Liście w dniu otrzymania faktury zamiast w dniu zlecenia przelewu bankowego.",
+      "Przelanie faktury powyżej 15 000 zł brutto na prywatny ROR kontrahenta (nieujęty w wykazie MF) bez złożenia zawiadomienia ZAW-NR w terminie 7 dni.",
+      "Pominięcie przelewu podzielonej płatności (MPP) przy fakturze zawierającej choć jedną pozycję z załącznika nr 15 i kwotę ogółem powyżej 15 000 zł brutto.",
+      "Brak archiwizacji numeru potwierdzenia wyszukania (Request ID) z wykazu Ministerstwa Finansów.",
+    ],
+    checklist: [
+      "Sprawdź status kontrahenta („Czynny” / „Zwolniony”) po NIP na Białej Liście MF w dniu przelewu.",
+      "Zweryfikuj, czy 26-cyfrowy numer NRB na fakturze figuruje w wykazie rachunków rozliczeniowych firmy.",
+      "Sprawdź, czy wartość faktury przekracza 15 000 zł brutto i czy towar/usługa należy do załącznika nr 15.",
+      "Zarchiwizuj potwierdzenie sprawdzenia (data + identyfikator zapytania MF) razem z fakturą PDF.",
+      "Jeśli przez pomyłkę wysłałeś przelew na rachunek spoza listy, złóż ZAW-NR do urzędu skarbowego w ciągu 7 dni.",
+    ],
+    whenToUseTool:
+      "Otwórz Generator Faktur VAT w CalcuPDF, aby przed wystawieniem lub opłaceniem dokumentu sprawdzić status kontrahenta na Białej Liście VAT MF, zweryfikować sumę kontrolną rachunku NRB (MOD-97) oraz dodać właściwą adnotację MPP.",
+    faq: [
+      {
+        q: "Czy przy każdej fakturze powyżej 15 000 zł brutto muszę użyć Split Payment (MPP)?",
+        a: "Obowiązkowy MPP dotyczy faktur powyżej 15 000 zł brutto obejmujących towary lub usługi wrażliwe z załącznika nr 15 do ustawy o VAT (m.in. roboty budowlane, stal, elektronikę, paliwa, części samochodowe). Dobrowolnie MPP można stosować także dla niższych kwot i innych branż.",
+      },
+      {
+        q: "Co zrobić, gdy rachunek jest rachunkiem wirtualnym (np. u operatora telekomunikacyjnego lub w hurtowni)?",
+        a: "Wyszukiwarka Białej Listy MF automatycznie rozpoznaje rachunki wirtualne powiązane z rachunkiem rozliczeniowym podatnika i wyświetla komunikat potwierdzający ich przypisanie do danego NIP.",
+      },
+      {
+        q: "Ile dni mam na złożenie zawiadomienia ZAW-NR po przelewie na rachunek spoza Białej Listy?",
+        a: "Zgodnie z Ordynacją podatkową i ustawami o PIT/CIT zawiadomienie ZAW-NR należy złożyć do naczelnika urzędu skarbowego właściwego dla nabywcy w terminie 7 dni od dnia zlecenia przelewu.",
+      },
+    ],
+    coverAltPl: "Stanowisko z księgą rachunkową, mosiężnym etui i dokumentami weryfikacji Białej Listy VAT",
+    coverAltEn: "Travertine studio desk with dark green ledger, brass card holder, and VAT verification sheets",
+    coverCaptionPl: "Biała Lista VAT i Split Payment (MPP) - bezpieczna weryfikacja rachunku przed przelewem",
+    coverCaptionEn: "Polish VAT White List & Split Payment (MPP) - pre-transfer account verification",
+  },
+  "kurs-nbp-na-fakturze-walutowej-eur-usd-2026": {
+    mostUseful: true,
+    workedExample: {
+      title: "Przykład praktyczny: faktura 1 500 EUR wystawiona 2 dni po wykonaniu usługi",
+      scenario:
+        "Polski wykonawca kończy usługę doradczą dla firmy z Polski 14 maja, a fakturę w EUR wystawia 16 maja. Stawka VAT wynosi 23%.",
+      steps: [
+        "Ponieważ faktura została wystawiona po powstaniu obowiązku podatkowego (14 maja), właściwy dla VAT jest średni kurs NBP z ostatniego dnia roboczego poprzedzającego 14 maja (tj. z 13 maja).",
+        "Przy przykładowym kursie z tabeli A NBP wynoszącym 4,2800 PLN/EUR wartość netto 1 500,00 EUR daje VAT 345,00 EUR x 4,2800 = 1 476,60 PLN.",
+        "Na fakturze wpisujemy kwoty w EUR, oddzielnie wykazujemy kwotę VAT w PLN (1 476,60 zł) oraz dopisujemy numer tabeli NBP i datę publikacji kursu.",
+      ],
+      result:
+        "Obie strony rozliczają VAT po identycznym kursie bez ryzyka korekty deklaracji JPK_V7, a po wpływie przelewu księgowość łatwo wylicza ewentualne różnice kursowe dla PIT/CIT.",
+    },
+    commonMistakes: [
+      "Użycie kursu NBP z dnia wystawienia faktury zamiast z ostatniego dnia roboczego poprzedzającego datę sprzedaży lub wystawienia.",
+      "Brak przeliczenia kwoty podatku VAT na PLN na fakturze walutowej wystawianej dla polskiego kontrahenta.",
+      "Stosowanie kursu sprzedaży banku komercyjnego zamiast oficjalnego średniego kursu z tabeli A NBP (lub kursu EBC).",
+      "Pominięcie numeru tabeli NBP i daty kursu w stopce lub uwagach dokumentu PDF oraz polu KursWaluty w KSeF FA(3).",
+    ],
+    checklist: [
+      "Ustal datę powstania obowiązku podatkowego (data dostawy/usługi lub data wcześniejszej faktury).",
+      "Pobierz oficjalny średni kurs z tabeli A NBP z ostatniego dnia roboczego przed właściwą datą.",
+      "Przelicz kwotę VAT na PLN (obowiązkowe na fakturach krajowych w walucie obcej wg art. 106e ust. 11).",
+      "Dopisz numer tabeli i datę kursu NBP w uwagach na fakturze oraz w szkicu KSeF FA(3).",
+      "Zachowaj potwierdzenie kursu przy rozliczaniu różnic kursowych w dniu otrzymania płatności.",
+    ],
+    whenToUseTool:
+      "Skorzystaj z Generatora Faktur VAT w CalcuPDF, który automatycznie pobiera oficjalny kurs z tabeli A NBP (w tym dla dat historycznych z cofaniem przez weekendy i święta) i przelicza VAT na PLN.",
+    faq: [
+      {
+        q: "Jaki kurs NBP wybrać, jeśli dzień poprzedzający sprzedaż wypada w niedzielę lub święto?",
+        a: "Zawsze cofasz się do ostatniego dnia roboczego, w którym Narodowy Bank Polski opublikował tabelę A (np. dla poniedziałku jest to tabela z piątku, a po długim weekendzie - ostatni roboczy dzień przed świętami).",
+      },
+      {
+        q: "Czy przy fakturze dla klienta z Niemiec (eksport usług / NP) też trzeba przeliczać VAT na PLN?",
+        a: "Gdy na fakturze nie występuje polski podatek VAT (np. odwrotne obciążenie NP dla podatnika z UE), nie ma kwoty VAT do wykazania w PLN na dokumencie dla klienta - kurs NBP służy jednak nadal do przeliczenia przychodu w ewidencji księgowej.",
+      },
+      {
+        q: "Czy można stosować wspólny kurs przeliczeniowy dla VAT i podatku dochodowego?",
+        a: "Tak - art. 31a ust. 2a ustawy o VAT dopuszcza wybór zasad przeliczania stosowanych w podatku dochodowym (PIT/CIT), pod warunkiem konsekwentnego stosowania tej metody przez co najmniej 12 kolejnych miesięcy.",
+      },
+    ],
+    coverAltPl: "Dębowe biurko z mosiężnym odważnikiem, kopertami i przyrządami do rozliczeń walutowych NBP",
+    coverAltEn: "Pale oak desk with brass scale weight, linen envelopes, and drafting compass for NBP FX conversion",
+    coverCaptionPl: "Faktura w EUR i USD - zasady doboru kursu tabeli A NBP i przeliczania VAT na PLN",
+    coverCaptionEn: "EUR & USD invoices - NBP Table A exchange rate rules and PLN VAT conversion",
+  },
+  "koszt-transportu-ladunku-ldm-europalety-2026": {
+    mostUseful: false,
+    workedExample: {
+      title: "Przykład praktyczny: wycena ładunku częściowego 10 europalet na trasie 650 km",
+      scenario:
+        "Spedytor wycenia transport 10 niepiętrowalnych europalet (120 x 80 cm) o łącznej wadze 4 800 kg na trasie 650 km przy stawce referencyjnej za pełną naczepę (13,6 LDM) wynoszącej przykładowo 6,20 zł netto/km.",
+      steps: [
+        "Przeliczamy metry ładunkowe (LDM): 10 palet x 0,4 LDM = 4,0 LDM (standardowa naczepa mieści 33 europalety = 13,6 LDM).",
+        "Udział powierzchni ładunkowej to 4,0 / 13,6 = ok. 29,4% naczepy; sprawdzamy także udział wagowy: 4 800 / 24 000 kg = 20% (decyduje wyższy wskaźnik, czyli LDM).",
+        "Koszt referencyjny pełnego auta to 650 km x 6,20 zł = 4 030 zł; udział proporcjonalny (29,4%) daje ~1 185 zł, a po doliczeniu narzutu konsolidacyjnego za doładunek/przeładunki (+20-30%) bezpieczna oferta dla klienta wynosi ok. 1 450-1 550 zł netto.",
+      ],
+      result:
+        "Przewoźnik nie wycenia doładunku poniżej realnych kosztów postoju i manipulacji, a klient dostaje przejrzyste uzasadnienie w metrach ładunkowych LDM.",
+    },
+    commonMistakes: [
+      "Mnożenie liczby palet niestandardowych (np. przemysłowych 120 x 100 cm) przez współczynnik 0,4 LDM właściwy tylko dla europalety 120 x 80 cm.",
+      "Brak weryfikacji dopuszczalnej ładowności - ciężki towar na 6 paletach może wyczerpać limit tonażowy mimo małej liczby LDM.",
+      "Pominięcie w wycenie pustych kilometrów dojazdu na załadunek, opłat drogowych (e-TOLL / Maut) oraz kosztów postoju przy załadunku/rozładunku.",
+      "Niesprawdzenie, czy palety można piętrować - zakaz piętrowania podwaja zapotrzebowanie na LDM.",
+    ],
+    checklist: [
+      "Zbierz dokładne wymiary podstawy (długość x szerokość), wysokość i wagę brutto każdej jednostki ładunkowej.",
+      "Ustal, czy ładunek jest piętrowalny (stackable) oraz czy wymaga ładowania tyłem, bokiem lub górą.",
+      "Przelicz zarówno metry ładunkowe (LDM), jak i udział wagowy w maksymalnej ładowności pojazdu.",
+      "Dolicz opłaty drogowe, przeprawy promowe/tunele, puste kilometry oraz rezerwę na czas załadunku.",
+      "Przenieś zweryfikowane parametry palet i masy bezpośrednio do zlecenia i listu przewozowego CMR.",
+    ],
+    whenToUseTool:
+      "Użyj Kalkulatora Transportu w CalcuPDF, aby natychmiast policzyć metry ładunkowe LDM, zajętość naczepy 13,6 m, koszt całkowity trasy oraz minimalną stawkę za km z uwzględnieniem myta i marży.",
+    faq: [
+      {
+        q: "Ile wynosi 1 metr ładunkowy (LDM) w transporcie drogowym?",
+        a: "1 LDM oznacza 1 metr bieżący długości podłogi standardowej naczepy o szerokości wewnętrznej 2,4 m (czyli 2,4 m2 powierzchni). Standardowa naczepa 13,6 m ma 13,6 LDM i mieści 33 europalety ustawione ciasno.",
+      },
+      {
+        q: "Jak obliczyć LDM dla palety przemysłowej 120 x 100 cm?",
+        a: "Wzór ogólny to (długość w m x szerokość w m) / 2,4. Dla palety 1,2 x 1,0 m daje to 0,5 LDM na jedną paletę (o ile nie jest piętrowalna).",
+      },
+      {
+        q: "Czy ciężar towaru może podnieść koszt transportu bardziej niż LDM?",
+        a: "Tak - w transporcie drogowym obowiązuje tzw. waga przeliczeniowa (zwykle 1 LDM odpowiada ok. 1 750-1 850 kg). Jeśli 4 palety ważą 10 ton, przewoźnik rozlicza ładunek według udziału w dopuszczalnej ładowności, a nie samej powierzchni.",
+      },
+    ],
+    coverAltPl: "Jasna hala logistyczna z geometrycznie ułożonymi europaletami brzozowymi w dziennym świetle",
+    coverAltEn: "Sunlit minimalist logistics studio with neatly stacked birch euro-pallets on concrete floor",
+    coverCaptionPl: "Metry ładunkowe LDM i koszt transportu - przelicznik europalet, masy i stawki za km",
+    coverCaptionEn: "Loading meters (LDM) and freight pricing - euro-pallets, weight ratio & per-km rates",
+  },
+  "umowa-uzyczenia-samochodu-i-sprzetu-2026-wzor-podatki": {
+    mostUseful: false,
+    workedExample: {
+      title: "Przykład praktyczny: użyczenie samochodu od małżonka do jednoosobowej działalności",
+      scenario:
+        "Przedsiębiorca na JDG korzysta nieodpłatnie z prywatnego samochodu żony (z którą nie ma wspólności majątkowej) do wyjazdów służbowych. Strony podpisują pisemną umowę użyczenia.",
+      steps: [
+        "W umowie wskazujemy dane użyczającego i biorącego w użyczenie, markę, numer rejestracyjny, VIN, stan licznika oraz cel (korzystanie nieodpłatne bez czynszu).",
+        "Sprawdzamy stopień pokrewieństwa: małżonek należy do I grupy podatkowej (art. 14 ustawy o podatku od spadków i darowizn), więc nieodpłatne świadczenie korzysta ze zwolnienia z PIT u przedsiębiorcy (art. 21 ust. 1 pkt 125 ustawy o PIT).",
+        "Przedsiębiorca dokumentuje wydatki eksploatacyjne (paliwo, naprawy bieżące) fakturami na swoją firmę zgodnie z limitami dla aut używanych w trybie mieszanym (np. 75% KUP i 50% VAT).",
+      ],
+      result:
+        "Umowa zabezpiecza odpowiedzialność za pojazd i pozwala legalnie rozliczać bieżące koszty eksploatacji bez generowania przychodu z nieodpłatnych świadczeń.",
+    },
+    commonMistakes: [
+      "Podpisanie umowy użyczenia z osobą niespokrewnioną (np. wspólnikiem, znajomym lub partnerem bez ślubu) bez uwzględnienia przychodu z nieodpłatnego świadczenia w PIT.",
+      "Wpisanie w umowie opłaty za korzystanie - wprowadzenie choćby symbolicznego czynszu zmienia użyczenie w najem lub dzierżawę.",
+      "Brak protokołu stanu technicznego, przebiegu (km) i wykazu wyposażenia, co rodzi spory przy zwrocie pojazdu lub sprzętu.",
+      "Nieokreślenie, kto opłaca polisy OC/AC, przeglądy okresowe oraz mandaty i szkody parkingowe w trakcie użyczenia.",
+    ],
+    checklist: [
+      "Zweryfikuj stopień pokrewieństwa stron (I lub II grupa podatkowa dla zwolnienia z PIT w JDG).",
+      "Opisz dokładnie przedmiot użyczenia (VIN, numer rejestracyjny, numer seryjny laptopa/maszyny).",
+      "Wyraźnie zapisz nieodpłatny charakter umowy (art. 710 Kodeksu cywilnego) oraz czas trwania lub zasady wypowiedzenia.",
+      "Wskaż podział kosztów zwykłego utrzymania (paliwo, materiały eksploatacyjne) i napraw nadzwyczajnych.",
+      "Dołącz krótki protokół wydania ze stanem licznika i podpisami obu stron.",
+    ],
+    whenToUseTool:
+      "Otwórz dział Dokumenty A4 w CalcuPDF, aby przygotować przejrzysty dokument PDF z kompletem danych stron, opisem przedmiotu i miejscem na podpisy, bez zakładania konta i bez wysyłania danych na zewnętrzne serwery.",
+    faq: [
+      {
+        q: "Czym różni się umowa użyczenia od umowy najmu?",
+        a: "Umowa użyczenia (art. 710 KC) jest zawsze bezpłatna - użyczający oddaje rzecz do używania bez wynagrodzenia. Najem (art. 659 KC) ma charakter odpłatny i wiąże się z obowiązkiem zapłaty czynszu.",
+      },
+      {
+        q: "Czy od umowy użyczenia trzeba zapłacić podatek PCC?",
+        a: "Nie - umowa użyczenia nie znajduje się w zamkniętym katalogu czynności podlegających podatkowi od czynności cywilnoprawnych (PCC). Skutki podatkowe mogą natomiast pojawić się w PIT/CIT po stronie biorącego, jeśli strony nie należą do I lub II grupy podatkowej.",
+      },
+      {
+        q: "Czy przy użyczeniu auta w rodzinie trzeba robić wpis w dowodzie rejestracyjnym?",
+        a: "Nie ma obowiązku zmiany dowodu rejestracyjnego - wystarczy pisemna umowa użyczenia (szczególnie pomocna przy wyjazdach zagranicznych, szkodach ubezpieczeniowych oraz kontroli księgowej w firmie).",
+      },
+    ],
+    coverAltPl: "Trawertynowa konsola ze skórzanym etui na kluczyk, laptopem i związaną teczką umowy użyczenia",
+    coverAltEn: "Travertine console table with leather car key pouch, brushed laptop, and linen archival folder",
+    coverCaptionPl: "Umowa użyczenia auta lub sprzętu - art. 710 KC, grupy podatkowe i rozliczanie kosztów",
+    coverCaptionEn: "Vehicle & equipment gratuitous loan agreement - Polish Civil Code Art. 710 & tax rules",
+  },
+  "kosztorys-remontu-mieszkania-2026-jak-policzyc-budzet": {
+    mostUseful: true,
+    workedExample: {
+      title: "Przykład praktyczny: kosztorys generalnego wykończenia mieszkania 52 m2",
+      scenario:
+        "Właściciel planuje wykończenie mieszkania w stanie deweloperskim o powierzchni 52 m2 (łazienka 5,5 m2, salon z aneksem 24 m2, sypialnia 13 m2, przedpokój 9,5 m2).",
+      steps: [
+        "Dzielimy kosztorys na 5 koszyków: (1) prace mokre i gładzie/malowanie, (2) łazienka (hydroizolacja, płytki, armatura), (3) podłogi i drzwi wewnętrzne, (4) zabudowa kuchenna + AGD, (5) oświetlenie i drobny osprzęt.",
+        "Oddzielnie liczymy materiały z zapasem na docinki (+10-15% na płytki/panele) oraz robociznę według obmiaru w m2 i punktach (elektryka/hydraulika).",
+        "Do sumy materiałów i robocizny dodajemy obowiązkową rezerwę budżetową 15% na korekty podłoża (wylewka samopoziomująca), transport z wniesieniem oraz nieprzewidziane przeróbki instalacji.",
+      ],
+      result:
+        "Zamiast jednego ogólnego szacunku „za m2” inwestor ma przejrzystą tabelę pozycji, którą może bezpośrednio porównać z wycenami 2-3 ekip remontowych.",
+    },
+    commonMistakes: [
+      "Porównywanie ofert wykonawców wyłącznie po cenie końcowej bez sprawdzenia, czy obejmują materiały pomocnicze (kleje, grunty, folie w płynie, silikony).",
+      "Brak rezerwy 15% na prace ukryte - krzywe ściany, wyrównanie posadzki czy dodatkowe punkty elektryczne.",
+      "Zakup płytek i paneli „na styk” co do metra kwadratowego bez zapasu na docinki i różnicę odcieni między partiami produkcyjnymi.",
+      "Rozliczanie całej robocizny z góry bez powiązania transz płatności z pisemnym odbiorem etapów prac.",
+    ],
+    checklist: [
+      "Wykonaj dokładny obmiar każdego pomieszczenia (powierzchnia podłóg, ścian, sufitów oraz obwód na listwy).",
+      "Rozdziel w kosztorysie materiały wykończeniowe, chemię budowlaną, robociznę oraz koszty transportu i wywozu gruzu.",
+      "Dolicz zapas materiałowy (10% układ prosty, 15% jodełka/karo lub duże formaty płytek).",
+      "Zapisz w umowie z wykonawcą zakres prac w cenie oraz stawki za ewentualne prace dodatkowe.",
+      "Po każdym etapie (instalacje, płytki, malowanie) podpisuj krótki protokół odbioru przed wypłatą kolejnej transzy.",
+    ],
+    whenToUseTool:
+      "Połącz Kalkulator Płytek, Kalkulator Farby i Kalkulator Paneli w CalcuPDF z Generatorem Ofert i Kosztorysów PDF, aby szybko policzyć ilości materiałów z zapasem i zapisać kompletny budżet remontu w jednym pliku A4.",
+    faq: [
+      {
+        q: "Ile procent rezerwy warto założyć w budżecie remontu mieszkania?",
+        a: "W stanie deweloperskim bezpiecznym minimum jest 10-15% rezerwy. W mieszkaniach z rynku wtórnego (szczególnie w kamienicach i starszym budownictwie) zaleca się 15-25% rezerwy na niespodzianki po skuciu tynków i starych instalacji.",
+      },
+      {
+        q: "Czy tzw. chemia budowlana naprawdę stanowi duży udział w budżecie remontu?",
+        a: "Tak - kleje klasy C2TE S1, hydroizolacje, grunty, masy szpachlowe, wylewki samopoziomujące, fugi i silikony potrafią pochłonąć 12-18% budżetu materiałowego i często są pomijane we wstępnych kalkulacjach.",
+      },
+      {
+        q: "Jak porównać dwie wyceny od różnych ekip remontowych?",
+        a: "Poproś każdą ekipę o wypełnienie tej samej listy pozycji (obmiar w m2, punktach elektrycznych/hydraulicznych, mb listew) i wyraźne zaznaczenie, kto dostarcza chemię budowlaną oraz kto odpowiada za wywóz odpadów.",
+      },
+    ],
+    coverAltPl: "Kamienny stół pracowni wnętrz z próbkami dębowych paneli, płytek terakotowych, miarką i planami",
+    coverAltEn: "Limestone interior studio bench with oak planks, terracotta tiles, brass tape measure, and tracing paper",
+    coverCaptionPl: "Kosztorys remontu mieszkania - obmiar materiałów, robocizna i rezerwa 15%",
+    coverCaptionEn: "Apartment renovation budget - material takeoffs, labor scope, and 15% contingency",
+  },
+  "ile-farby-i-gruntu-na-sciany-sufity-2026-przelicznik": {
+    mostUseful: false,
+    workedExample: {
+      title: "Przykład praktyczny: obliczenie gruntu i farby do salonu 22 m2 (wysokość 2,7 m)",
+      scenario:
+        "Pokój prostokątny o wymiarach 5,5 m x 4,0 m i wysokości 2,7 m ma 1 okno (2,0 x 1,5 m = 3,0 m2) oraz 1 drzwi (0,9 x 2,05 m = 1,85 m2). Malujemy ściany na jasny odcień (2 warstwy) farbą o wydajności z etykiety 12 m2/l.",
+      steps: [
+        "Obwód ścian: 2 x (5,5 + 4,0) = 19,0 mb; powierzchnia brutto ścian: 19,0 x 2,7 = 51,3 m2.",
+        "Odejmujemy otwory (okno + drzwi = 4,85 m2): powierzchnia netto ścian wynosi 46,45 m2 (sufit osobno: 22,0 m2).",
+        "Dla 2 warstw farby na ścianach: (46,45 x 2) / 12 m2/l = 7,74 l; dodajemy 10% zapasu na chłonność i poprawki = 8,5 l (wybieramy wiadro 10 l zamiast 2 x 2,5 l + 5 l).",
+      ],
+      result:
+        "Kupując od razu wiadro 10 l z jednej partii produkcyjnej, oszczędzasz ok. 15-25% ceny litra i eliminujesz ryzyko różnicy odcienia na ostatniej ścianie.",
+    },
+    commonMistakes: [
+      "Mnożenie metrażu podłogi (np. 50 m2) zamiast realnej powierzchni ścian i sufitów - ściany mają zwykle 2,5-3,2 razy większą powierzchnię niż podłoga.",
+      "Pomijanie gruntowania świeżych gładzi gipsowych lub chłonnych tynków, co drastycznie zwiększa zużycie farby nawierzchniowej i powoduje smugi.",
+      "Traktowanie wydajności z etykiety („do 14 m2/l”) jako stałej dla 2 warstw - producenci podają wydajność dla 1 warstwy na idealnym podłożu.",
+      "Malowanie ciemnej ściany jasnym kolorem bez warstwy farby podkładowej (często kończy się koniecznością nałożenia 3-4 warstw).",
+    ],
+    checklist: [
+      "Zmierz obwód pomieszczenia oraz wysokość i policz osobno sufit oraz ściany.",
+      "Odejmij duże otwory okienne i drzwiowe (powyżej 1,5 m2), zachowując margines na glify/ościeża.",
+      "Sprawdź na karcie technicznej realną wydajność (m2/l) dla jednej warstwy i pomnóż przez liczbę warstw (zwykle 2).",
+      "Dolicz 10% zapasu na chłonność podłoża, wałek i przyszłe drobne poprawki po montażu mebli.",
+      "Przy kolorach z mieszalnika zamawiaj całość z jednej partii i zapisz dokładny kod koloru (NCS/RAL).",
+    ],
+    whenToUseTool:
+      "Otwórz Kalkulator Farby w CalcuPDF, aby w 20 sekund wpisać wymiary pomieszczeń, odliczyć okna i drzwi, ustawić wydajność z etykiety oraz liczbę warstw i otrzymać gotową listę zakupów w litrach i wiadrach.",
+    faq: [
+      {
+        q: "Czy zawsze trzeba gruntować ściany przed malowaniem?",
+        a: "Świeże tynki, nowe gładzie gipsowe, płyty G-K oraz stare ściany pylące wymagają gruntowania preparatem głęboko penetrującym lub farbą podkładową. Jeśli ściana była wcześniej malowana dobrą farbą lateksową i powłoka nie kreduje, wystarczy ją umyć mydłem malarskim.",
+      },
+      {
+        q: "Ile litrów farby potrzeba średnio na 100 m2 ścian przy dwukrotnym malowaniu?",
+        a: "Przy typowej wydajności 10-12 m2/l na jedną warstwę dwukrotne malowanie 100 m2 powierzchni wymaga ok. 17-20 litrów farby (plus 10% zapasu na straty i poprawki).",
+      },
+      {
+        q: "Jak uniknąć widocznych pasów i smug na suficie w świetle dziennym?",
+        a: "Użyj farby głęboko matowej (antirefleksyjnej), maluj metodą „mokro na mokro” bez przesychania pasów, a ostatnią warstwę prowadź równolegle do kierunku padania głównego światła z okna.",
+      },
+    ],
+    coverAltPl: "Próbki matowych kolorów farb, pędzel z naturalnego włosia i biała kuweta na dębowym stole",
+    coverAltEn: "Matte ceramic paint swatches, wooden bristle brush, and white roller tray on pale oak table",
+    coverCaptionPl: "Kalkulator farby i gruntu - jak dokładnie policzyć metraż ścian, warstwy i zapas",
+    coverCaptionEn: "Paint & primer calculator - wall surface measurement, coats, and coverage guide",
+  },
+  "przychod-dochod-marza-w-jednoosobowej-firmie-2026": {
+    mostUseful: true,
+    workedExample: {
+      title: "Przykład praktyczny: ile realnie zostaje w kieszeni ze zlecenia na 12 300 zł brutto?",
+      scenario:
+        "Czynny podatnik VAT na podatku liniowym (19% + składka zdrowotna 4,9%) wystawia fakturę na 10 000 zł netto (12 300 zł brutto z 23% VAT). Bezpośrednie koszty materiałów i podwykonawców dla tego zlecenia wynoszą 3 500 zł netto.",
+      steps: [
+        "Oddzielamy VAT: 2 300 zł VAT ze sprzedaży nie jest przychodem firmy (pomniejszamy je o VAT z faktur kosztowych, np. 805 zł -> do urzędu trafia 1 495 zł VAT).",
+        "Obliczamy marżę brutto zlecenia (przed kosztami stałymi firmy): 10 000 zł - 3 500 zł = 6 500 zł dochodu ze zlecenia (marża 65%).",
+        "Uwzględniamy proporcjonalną część kosztów stałych (np. ZUS społeczny, księgowość, biuro/auto: przykładowo 2 200 zł) -> zostaje 4 300 zł przed podatkiem dochodowym i składką zdrowotną; po odłożeniu ok. 23,9% na PIT + zdrowotną realny zysk netto do prywatnego budżetu to ok. 3 270 zł.",
+      ],
+      result:
+        "Z przelewu 12 300 zł na koncie firmowym realny „wolny” zysk przedsiębiorcy wyniósł ok. 3 270 zł - oddzielenie VAT i podatków od pierwszego dnia chroni firmę przed zatorami płatniczymi.",
+    },
+    commonMistakes: [
+      "Traktowanie pełnej kwoty brutto wpływającej na konto firmowe jako własnych pieniędzy do wydania (szczególnie przed terminem płatności VAT 25. dnia miesiąca).",
+      "Mylenie narzutu (dodawanego do kosztu zakupu) z marżą (liczoną od ceny sprzedaży) - narzut 30% daje zaledwie 23,1% marży.",
+      "Niewliczanie do wycen zleceń kosztów stałych firmy (ZUS, księgowość, paliwo, amortyzacja sprzętu, czas na przygotowanie oferty).",
+      "Brak oddzielnego subkonta podatkowego do odkładania VAT, PIT i składek ZUS po każdym opłaconym przelewie od klienta.",
+    ],
+    checklist: [
+      "Zawsze analizuj wyceny i rentowność zleceń w kwotach netto (bez podatku VAT).",
+      "Policz zarówno koszty bezpośrednie zlecenia (towar, podwykonawca), jak i udział miesięcznych kosztów stałych.",
+      "Sprawdź marżę procentową [(cena sprzedaży netto - koszt netto) / cena sprzedaży netto], a nie sam narzut.",
+      "Po każdym wpływie od klienta przelewaj podatek VAT oraz szacowaną rezerwę na PIT i ZUS na osobne subkonto.",
+      "Raz w miesiącu porównuj realny czas pracy nad zleceniem z osiągniętym zyskiem na godzinę.",
+    ],
+    whenToUseTool:
+      "Skorzystaj z Kalkulatora Marży i VAT oraz Kalkulatora Stawki Godzinowej B2B w CalcuPDF, aby natychmiast sprawdzić różnicę między marżą a narzutem i wyliczyć minimalną cenę zapewniającą bezpieczny zysk netto.",
+    faq: [
+      {
+        q: "Czym różni się przychód od dochodu w jednoosobowej działalności gospodarczej (JDG)?",
+        a: "Przychód to łączna wartość netto wystawionych faktur sprzedaży (na ryczałcie podatek płacisz właśnie od przychodu). Dochód to przychód pomniejszony o udokumentowane koszty uzyskania przychodu (podstawa opodatkowania na skali i podatku liniowym).",
+      },
+      {
+        q: "Dlaczego marża nigdy nie może przekroczyć 100%, a narzut może wynosić 200%?",
+        a: "Marża określa udział zysku w cenie sprzedaży (nawet przy koszcie równym 0 marża wynosi maksymalnie 100%). Narzut odnosi się do kosztu zakupu - jeśli kupisz produkt za 100 zł i sprzedasz za 300 zł, narzut wynosi 200%, a marża 66,7%.",
+      },
+      {
+        q: "Czy ryczałt zawsze opłaca się bardziej niż podatek liniowy lub skala?",
+        a: "Nie - ryczałt nie pozwala odliczać kosztów firmowych. Zwykle wygrywa w usługach o niskich kosztach (np. IT, doradztwo), natomiast w handlu, transporcie czy usługach budowlanych z zakupem materiałów korzystniejsza bywa skala lub podatek liniowy.",
+      },
+    ],
+    coverAltPl: "Dębowe biurko menedżerskie z trzema mosiężnymi walcami marży, notatnikiem i piórem",
+    coverAltEn: "Oak executive desk with stone paperweight, three graduated brass margin cylinders, and linen notebook",
+    coverCaptionPl: "Przychód, dochód i marża w JDG - jak policzyć realny zysk zlecenia po VAT, ZUS i PIT",
+    coverCaptionEn: "Revenue, income & margin in sole proprietorships - real net profit after VAT, ZUS & PIT",
+  },
+  "oferta-handlowa-pdf-jak-wygrac-zlecenie-b2b-2026": {
+    mostUseful: false,
+    workedExample: {
+      title: "Przykład praktyczny: oferta wariantowa (Standard vs Rozszerzony) zwiększająca konwersję",
+      scenario:
+        "Firma usługowa przygotowuje wycenę modernizacji oświetlenia i instalacji dla biura. Zamiast jednej suchej kwoty w treści maila wysyła uporządkowany dokument A4 PDF z dwoma wariantami.",
+      steps: [
+        "Na górze dokumentu umieszcza dane kontaktowe, numer oferty, datę wystawienia i jasny termin ważności (14 dni).",
+        "W tabeli pozycji rozbija zakres na konkretne elementy z jednostkami (szt., m2, kpl.), stawkami netto, stawką VAT oraz podsumowaniem brutto - klient dokładnie widzi, za co płaci.",
+        "Dodaje sekcję „Założenia i wyłączenia” (np. prace w godzinach roboczych, gwarancja 24 miesiące, płatność 40% zaliczki / 60% po protokole odbioru) oraz jedno wyraźne wezwanie do akceptacji.",
+      ],
+      result:
+        "Decydent może od razu przekazać estetyczny PDF do księgowości lub zarządu bez dopytywania o VAT, termin realizacji i warunki płatności, co wyraźnie skraca czas decyzji.",
+    },
+    commonMistakes: [
+      "Wysyłanie wyceny jako jednej liczby w wiadomości SMS lub mailu bez rozbicia zakresu i bez wskazania, czy kwota jest netto czy brutto.",
+      "Brak terminu ważności oferty - po 3 miesiącach klient wraca i oczekuje starych cen materiałów mimo podwyżek w hurtowni.",
+      "Pominięcie listy wyłączeń (czego cena NIE obejmuje), co prowadzi do sporów o „darmowe” prace dodatkowe w trakcie realizacji.",
+      "Brak spójnej numeracji ofert i archiwum PDF, przez co w trakcie negocjacji strony omawiają różne wersje pliku.",
+    ],
+    checklist: [
+      "Nadaj ofercie unikalny numer (np. OF/2026/042), datę wystawienia i wyraźną datę ważności.",
+      "Wskaż pełne dane swojej firmy (NIP, kontakt do opiekuna) oraz dane odbiorcy oferty.",
+      "Rozbij kosztorys na przejrzyste pozycje z ilością, jednostką, ceną jednostkową netto, VAT i sumą brutto.",
+      "Określ termin realizacji, harmonogram płatności (zaliczka / etapy / termin przelewu) oraz okres gwarancji.",
+      "Wyeksportuj czysty, lekki plik A4 PDF i zapisz kopię roboczą do szybkiej zamiany na fakturę po akceptacji.",
+    ],
+    whenToUseTool:
+      "Otwórz Generator Ofert i Wycen PDF w CalcuPDF, aby w 2 minuty ułożyć profesjonalny kosztorys A4 z własnym logo, tabelą netto/VAT/brutto, warunkami płatności i jednym kliknięciem przekształcić zaakceptowaną ofertę w fakturę.",
+    faq: [
+      {
+        q: "Czy oferta handlowa PDF jest wiążąca prawnie w rozumieniu Kodeksu cywilnego?",
+        a: "Zgodnie z art. 66 Kodeksu cywilnego oświadczenie określające istotne postanowienia umowy może stanowić wiążącą ofertę. Jeśli dokument ma charakter wstępnego szacunku, warto wyraźnie wpisać termin ważności lub zastrzeżenie „kalkulacja wstępna - wymaga potwierdzenia po wizji lokalnej”.",
+      },
+      {
+        q: "Jak długi termin ważności oferty najlepiej ustawić?",
+        a: "W usługach i pracach z zakupem materiałów standardem jest 7-14 dni kalendarzowych (lub do 30 dni przy stabilnych stawkach usługowych). Chroni to wykonawcę przed zmianami cen u dostawców.",
+      },
+      {
+        q: "Czy w ofercie B2B lepiej pokazywać kwoty netto czy brutto?",
+        a: "W ofercie dla firm (B2B) eksponuj ceny jednostkowe netto, ale w podsumowaniu zawsze pokaż wszystkie trzy wartości: sumę netto, kwotę podatku VAT oraz łączną kwotę brutto do zapłaty (dla klientów prywatnych B2C najważniejsza jest cena brutto).",
+      },
+    ],
+    coverAltPl: "Grafitowa teczka ofertowa, arkusze bawełnianego papieru i terakotowy ołówek na trawertynowym blacie",
+    coverAltEn: "Charcoal linen presentation folder with cream cotton paper, brass clip dish, and terracotta pencil",
+    coverCaptionPl: "Oferta handlowa PDF - struktura kosztorysu B2B, warunki płatności i termin ważności",
+    coverCaptionEn: "Commercial B2B quote PDF - structured line items, payment terms & validity date",
+  },
 };

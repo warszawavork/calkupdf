@@ -74,6 +74,14 @@ describe("Phase 16 / 16.1 Pre-Release Security, Indexing, Assets & Typography Ga
       "assets/blog/pelnomocnictwo-urzad.webp",
       "assets/blog/protokol-mieszkania.webp",
       "assets/blog/stawka-godzinowa-b2b.webp",
+      "assets/blog/biala-lista-vat.webp",
+      "assets/blog/kurs-nbp-waluty.webp",
+      "assets/blog/koszt-transportu-ldm.webp",
+      "assets/blog/umowa-uzyczenia.webp",
+      "assets/blog/kosztorys-remontu.webp",
+      "assets/blog/ile-farby-gruntu.webp",
+      "assets/blog/rentownosc-jdg.webp",
+      "assets/blog/oferta-handlowa-pdf.webp",
     ]);
 
     const actual = walkFiles(publicDir)
@@ -174,11 +182,11 @@ describe("Phase 16 / 16.1 Pre-Release Security, Indexing, Assets & Typography Ga
     );
   });
 
-  it("Sitemap has 58 unique public indexable URLs with x-default on all 4 bilingual pairs and zero private/settings routes", () => {
+  it("Sitemap has 66 unique public indexable URLs with x-default on all 4 bilingual pairs and zero private/settings routes", () => {
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
     assert.equal(new Set(urls).size, urls.length, "Sitemap must not contain duplicate URLs");
-    assert.equal(urls.length, 58, "Expected 58 public indexable URLs in sitemap");
+    assert.equal(urls.length, 66, "Expected 66 public indexable URLs in sitemap");
 
     for (const url of urls) {
       assert.ok(url.startsWith("https://calcupdf.com"), `Sitemap URL must use canonical origin: ${url}`);

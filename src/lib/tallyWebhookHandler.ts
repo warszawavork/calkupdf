@@ -16,6 +16,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { fetchWithTimeout } from "./cloudflareFetch";
 import {
   apiSecurityHeaders,
   checkRateLimit,
@@ -134,16 +135,19 @@ async function postToFirestoreWithBearer(
     projectId
   )}/databases/(default)/documents/tally_submissions?documentId=${encodeURIComponent(documentId)}`;
 
-  return firestoreFetch(firestoreUrl, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${idToken}`,
+  return fetchWithTimeout(
+    firestoreUrl,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify(firestoreDocument),
+      timeoutMs: FIRESTORE_TIMEOUT_MS,
     },
-    body: JSON.stringify(firestoreDocument),
-    redirect: "follow",
-    signal: AbortSignal.timeout(FIRESTORE_TIMEOUT_MS),
-  });
+    firestoreFetch
+  );
 }
 
 export async function handleTallyWebhookPost(

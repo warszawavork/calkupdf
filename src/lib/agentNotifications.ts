@@ -11,10 +11,11 @@
  * - Never sends full customer conversations; sends minimal summary + link to `/asystenci-ai/sprawy`.
  * - Idempotency key deduplicates duplicate sends across retries.
  * - Bounded retry loop (max 3 attempts) transitioning to `dead_letter` on exhaustion.
- * - All outbound fetches use fixed HTTPS endpoints, `redirect: "error"`, and strict timeouts.
+ * - All outbound fetches use fixed HTTPS endpoints and explicit AbortController timeouts.
  */
 
 import type { AgentCaseStore } from "./agentCaseStore";
+import { fetchWithTimeout } from "./cloudflareFetch";
 import type {
   AgentAdminPolicy,
   AgentFeatureFlags,
@@ -215,22 +216,25 @@ export async function dispatchCaseNotifications(
         );
       } else {
         const res = await sendWithBoundedRetry(maxAttempts, async () => {
-          const resp = await fetchFn("https://api.resend.com/emails", {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${resendKey}`,
-              "Content-Type": "application/json",
-              "Idempotency-Key": emailIdem.slice(0, 120),
+          const resp = await fetchWithTimeout(
+            "https://api.resend.com/emails",
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${resendKey}`,
+                "Content-Type": "application/json",
+                "Idempotency-Key": emailIdem.slice(0, 120),
+              },
+              body: JSON.stringify({
+                from: fromEmail,
+                to: [recipient],
+                subject: `[CalcuPDF AI] ${eventLabel}`,
+                text: shortText,
+              }),
+              timeoutMs: 8000,
             },
-            body: JSON.stringify({
-              from: fromEmail,
-              to: [recipient],
-              subject: `[CalcuPDF AI] ${eventLabel}`,
-              text: shortText,
-            }),
-            redirect: "follow",
-            signal: AbortSignal.timeout(8000),
-          });
+            fetchFn
+          );
           if (!resp.ok) {
             throw new Error(`RESEND_HTTP_${resp.status}`);
           }
@@ -353,17 +357,20 @@ export async function dispatchCaseNotifications(
         );
       } else {
         const res = await sendWithBoundedRetry(maxAttempts, async () => {
-          const resp = await fetchFn(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              chat_id: chatId,
-              text: shortText.slice(0, 1000),
-              disable_web_page_preview: true,
-            }),
-            redirect: "follow",
-            signal: AbortSignal.timeout(8000),
-          });
+          const resp = await fetchWithTimeout(
+            `https://api.telegram.org/bot${tgToken}/sendMessage`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                chat_id: chatId,
+                text: shortText.slice(0, 1000),
+                disable_web_page_preview: true,
+              }),
+              timeoutMs: 8000,
+            },
+            fetchFn
+          );
           if (!resp.ok) {
             throw new Error(`TELEGRAM_HTTP_${resp.status}`);
           }
