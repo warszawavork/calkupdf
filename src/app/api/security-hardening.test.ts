@@ -256,7 +256,8 @@ test("/api/ai: sends Gemini key via x-goog-api-key header, redirect:error, falls
       );
       assert.equal(res.status, 200);
       const body = await res.json();
-      assert.equal(body.provider, "groq");
+      assert.equal(body.provider, undefined);
+      assert.equal(body.source, "ai");
       assert.equal(body.reply, "Użyj /generator-faktur.");
       assert.ok(!JSON.stringify(body).includes(secretGem));
       assert.ok(!JSON.stringify(body).includes(secretGroq));
@@ -290,7 +291,9 @@ test("/api/ai: rejects oversized upstream AI response and blocks x-forwarded-for
       );
       assert.equal(res.status, 200);
       const body = await res.json();
-      assert.equal(body.tired, true);
+      assert.equal(body.source, "fallback");
+      assert.equal(body.fallback, true);
+      assert.equal(body.tired, false);
     });
   });
 
@@ -323,7 +326,8 @@ test("/api/ai: blocks prompt injection cleanly", async () => {
   );
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.equal(body.provider, "guard");
+  assert.equal(body.provider, undefined);
+  assert.equal(body.source, "guard");
 });
 
 // ---------------------------------------------------------------------------

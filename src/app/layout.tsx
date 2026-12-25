@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { SITE_URL } from "@/lib/siteConfig";
 import { FoxHelperWidget } from "@/components/FoxHelperWidget";
@@ -157,14 +156,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             __html: `(function(){try{document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';localStorage.removeItem('calcupdf_theme_v1');}catch(e){}window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments);}window.gtag=window.gtag||gtag;gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'granted',security_storage:'granted',wait_for_update:500});try{var gpc=Boolean(navigator&&navigator.globalPrivacyControl);if(!gpc){var s=localStorage.getItem('calcupdf_consent_v2');if(s){var p=JSON.parse(s);var ads=Boolean(p&&(p.ads===true||p.level==='all'));var ana=Boolean(p&&(p.analytics===true||p.level==='all'));if(ads||ana){gtag('consent','update',{ad_storage:ads?'granted':'denied',ad_user_data:ads?'granted':'denied',ad_personalization:ads?'granted':'denied',analytics_storage:ana?'granted':'denied'});}}}}catch(e){}})();`,
           }}
         />
-      </head>
-      <body className="min-h-full flex flex-col bg-[#F6F3EE] text-[#20252B] font-sans">
-        <Script
-          id="google-adsense-script"
-          strategy="afterInteractive"
+        <script
+          async
           src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
           crossOrigin="anonymous"
         />
+      </head>
+      <body className="min-h-full flex flex-col bg-[#F6F3EE] text-[#20252B] font-sans">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

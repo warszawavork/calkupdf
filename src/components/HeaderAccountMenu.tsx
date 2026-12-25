@@ -33,7 +33,6 @@ import {
   subscribeCloudSyncStatus,
   WORKSPACE_SYNC_EVENT,
 } from "@/lib/cloudSync";
-import { isAdminEmail } from "@/lib/adminConfig";
 import {
   SavedStylePreset,
   STORAGE_KEY_DEFAULT_STYLE_ID,
@@ -62,6 +61,7 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
   const [user, setUser] = useState<User | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [cloudReady] = useState(() => isFirebaseConfigured());
+  const [serverIsAdmin, setServerIsAdmin] = useState(false);
   const [cloudStatus, setCloudStatus] = useState<CloudSyncStatusInfo>(() =>
     getCloudSyncStatus()
   );
@@ -87,6 +87,30 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
       unsubStatus();
     };
   }, [cloudReady]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void user
+      .getIdToken()
+      .then((token) =>
+        fetch("/api/admin/access/me", {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { ok?: boolean; principal?: { isAdmin?: boolean } } | null) => {
+        if (active) {
+          setServerIsAdmin(Boolean(body?.ok && body?.principal?.isAdmin));
+        }
+      })
+      .catch(() => {
+        if (active) setServerIsAdmin(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const handleGoogleLogin = async () => {
     setAuthBusy(true);
@@ -125,6 +149,7 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
     await signOutUser();
     resetCloudSyncSessionState();
     setUser(null);
+    setServerIsAdmin(false);
     setFeedback(pl ? "Wylogowano - aktywny Tryb Gościa." : "Signed out - Guest Mode active.");
     window.setTimeout(() => setFeedback(null), 2500);
   };
@@ -493,7 +518,7 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
 
           {/* Direct Navigation Links */}
           <div className="mt-3 space-y-1 border-t border-[#E5E0D8] pt-2">
-            {isAdminEmail(user?.email) && (
+            {Boolean(user && serverIsAdmin) && (
               <Link
                 href="/admin"
                 onClick={() => setOpen(false)}

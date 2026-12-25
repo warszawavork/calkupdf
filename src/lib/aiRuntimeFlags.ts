@@ -1,10 +1,9 @@
 /**
- * Phase 21 AI Runtime Feature Flags & Public Release Gate Evaluator.
+ * Phase 21+ AI Runtime Feature Flags, Env-Configurable Release Gates & Honest Status Evaluator.
  *
  * Security invariants:
- * - Safe-by-default (fail-closed): AI_RUNTIME_ENABLED and AI_PUBLIC_CHAT_ENABLED
- *   default to `false` until explicitly enabled via server environment AND all
- *   external release gates pass.
+ * - Safe-by-default (fail-closed): AI_RUNTIME_ENABLED, AI_PUBLIC_CHAT_ENABLED, and all
+ *   4 release verification gates default to `false` until explicitly set in server env.
  * - Flags are read strictly from server environment variables (never from
  *   localStorage, cookies, request headers, or query parameters).
  * - Kill switches override every other flag immediately.
@@ -22,6 +21,15 @@ export interface AiRuntimeFeatureFlags {
   /** Hard enforcement of multi-layer rate limits and daily/monthly budgets (default: true). */
   AI_USAGE_LIMITS_ENABLED: boolean;
 }
+
+export interface ReleaseGateEnvOverrides {
+  firestoreEmulatorPassed: boolean;
+  workerdTestsPassed: boolean;
+  wafRateLimitConfigured: boolean;
+  privacyDisclosureApproved: boolean;
+}
+
+export type HonestRuntimeState = "READY" | "BLOCKED" | "DISABLED" | "ERROR";
 
 export const DEFAULT_AI_RUNTIME_FLAGS: Readonly<AiRuntimeFeatureFlags> = {
   AI_RUNTIME_ENABLED: false,
@@ -69,6 +77,21 @@ export function readAiRuntimeFlags(
   };
 }
 
+/**
+ * Reads explicit server-side release verification confirmations.
+ * Remains strictly fail-closed (`false`) unless explicitly confirmed via server env.
+ */
+export function readReleaseGateOverrides(
+  env: Record<string, string | undefined> = process.env
+): ReleaseGateEnvOverrides {
+  return {
+    firestoreEmulatorPassed: parseStrictBool(env.AI_RELEASE_FIRESTORE_VERIFIED, false),
+    workerdTestsPassed: parseStrictBool(env.AI_RELEASE_WORKERD_VERIFIED, false),
+    wafRateLimitConfigured: parseStrictBool(env.AI_RELEASE_WAF_CONFIGURED, false),
+    privacyDisclosureApproved: parseStrictBool(env.AI_RELEASE_PRIVACY_APPROVED, false),
+  };
+}
+
 export interface PublicReleaseGateInput {
   flags: AiRuntimeFeatureFlags;
   globalKillSwitchActive: boolean;
@@ -81,6 +104,7 @@ export interface PublicReleaseGateInput {
 
 export interface PublicReleaseGateResult {
   allowed: boolean;
+  status: HonestRuntimeState;
   blockers: Array<{
     code: string;
     label: string;
@@ -129,30 +153,38 @@ export function evaluatePublicReleaseGates(
   if (!input.firestoreEmulatorPassed) {
     blockers.push({
       code: "FIRESTORE_EMULATOR_PENDING",
-      label: "Testy Firestore Emulator dla regul bezpieczenstwa pozostaja BLOCKED / niezaliczone.",
+      label: "Testy Firestore Emulator dla regul bezpieczenstwa pozostaja BLOCKED / niezaliczone (AI_RELEASE_FIRESTORE_VERIFIED).",
     });
   }
   if (!input.workerdTestsPassed) {
     blockers.push({
       code: "WORKERD_TESTS_PENDING",
-      label: "Testy runtime Cloudflare Workerd pozostaja niezaliczone.",
+      label: "Testy runtime Cloudflare Workerd pozostaja niezaliczone (AI_RELEASE_WORKERD_VERIFIED).",
     });
   }
   if (!input.wafRateLimitConfigured) {
     blockers.push({
       code: "WAF_NOT_CONFIGURED",
-      label: "Ochrona Cloudflare WAF Rate Limiting dla /api/a/* nie zostala potwierdzona.",
+      label: "Ochrona Cloudflare WAF Rate Limiting dla /api/a/* nie zostala potwierdzona (AI_RELEASE_WAF_CONFIGURED).",
     });
   }
   if (!input.privacyDisclosureApproved) {
     blockers.push({
       code: "PRIVACY_APPROVAL_PENDING",
-      label: "Brak zatwierdzenia zmian prawnych / polityki prywatnosci dla czatu AI.",
+      label: "Brak zatwierdzenia zmian prawnych / polityki prywatnosci dla czatu AI (AI_RELEASE_PRIVACY_APPROVED).",
     });
+  }
+
+  let status: HonestRuntimeState = "READY";
+  if (input.globalKillSwitchActive || !input.flags.AI_RUNTIME_ENABLED || !input.flags.AI_PUBLIC_CHAT_ENABLED) {
+    status = "DISABLED";
+  } else if (blockers.length > 0) {
+    status = "BLOCKED";
   }
 
   return {
     allowed: blockers.length === 0,
+    status,
     blockers,
   };
 }

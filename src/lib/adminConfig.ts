@@ -246,9 +246,17 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    match /app_settings/{docId} {
+    match /app_settings/access {
       allow read: if !isTallyWebhook();
       allow write: if isAdmin();
+    }
+
+    match /app_settings/assistant_access {
+      allow read, write: if isAdmin();
+    }
+
+    match /app_settings/{docId} {
+      allow read, write: if isAdmin();
     }
 
     match /tally_submissions/{subId} {
@@ -258,6 +266,86 @@ service cloud.firestore {
 
     match /admin_audit_log/{logId} {
       allow read, create, delete: if isAdmin();
+    }
+
+    match /access_invites/{inviteId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /user_roles/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /access_audit_log/{logId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /assistant_access/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /assistant_profiles/{assistantOwnerUid} {
+      allow read: if isSignedIn() && (request.auth.uid == assistantOwnerUid || resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create, update: if isSignedIn() && ((request.auth.uid == assistantOwnerUid && request.resource.data.ownerUid == request.auth.uid) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /assistant_business_profiles/{ownerUid} {
+      allow read, write: if isSignedIn() && (request.auth.uid == ownerUid || isAdmin());
+    }
+
+    match /assistant_admin_audit/{entryId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /ai_provider_keys/{keyId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /ai_limits/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /ai_provider_usage/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /ai_provider_audit/{docId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /ai_control_center_config/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /ai_runtime_publications/{assistantId} {
+      allow read, write: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /ai_runtime_conversations/{conversationId} {
+      allow read, write: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /ai_runtime_messages/{messageId} {
+      allow read, create, delete: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow update: if false;
+    }
+
+    match /ai_knowledge_docs/{docId} {
+      allow read, write: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /ai_knowledge_chunks/{chunkId} {
+      allow read, write: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /ai_agent_cases/{caseId} {
+      allow read, write: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
     match /{document=**} {
@@ -839,10 +927,11 @@ export async function clearAdminAuditLog(): Promise<number> {
 
 
 /**
- * Simple email-based access allowlist for /asystenci-ai stored in Firestore `app_settings/assistant_access`.
- * Uses the existing Firebase Client SDK & published `app_settings` rules (no service account needed).
+ * DEPRECATED legacy reader kept strictly for one-time admin migration from
+ * `app_settings/assistant_access` into server-verified UID-bound RBAC (`access_invites`).
+ * NEVER used for client-side access authorization.
  */
-export async function getAssistantAllowedEmails(): Promise<string[]> {
+export async function getLegacyAssistantAllowedEmailsForMigration(): Promise<string[]> {
   const db = await getFirebaseDb();
   if (!db) return [];
   try {
@@ -853,44 +942,26 @@ export async function getAssistantAllowedEmails(): Promise<string[]> {
     if (!Array.isArray(data.allowedEmails)) return [];
     return data.allowedEmails
       .map((e) => (typeof e === "string" ? e.trim().toLowerCase() : ""))
-      .filter((e) => e.includes("@"));
+      .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
   } catch {
     return [];
   }
 }
 
-export async function saveAssistantAllowedEmails(
-  emails: string[],
-  updatedBy: string
-): Promise<string[]> {
-  const db = await getFirebaseDb();
-  if (!db) throw new Error("Firebase nie jest skonfigurowane.");
-  const normalized = Array.from(
-    new Set(
-      emails
-        .map((e) => e.trim().toLowerCase())
-        .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
-    )
-  ).sort();
-  const { doc, setDoc } = await import("firebase/firestore");
-  await setDoc(
-    doc(db, "app_settings", "assistant_access"),
-    {
-      allowedEmails: normalized,
-      updatedAt: new Date().toISOString(),
-      updatedBy: updatedBy.trim().toLowerCase(),
-    },
-    { merge: true }
-  );
-  return normalized;
+/**
+ * Deprecated compatibility shim: returns empty list for non-admin callers.
+ * All assistant access MUST be authorized server-side via `/api/ai-assistants/access` and RBAC.
+ */
+export async function getAssistantAllowedEmails(): Promise<string[]> {
+  return [];
 }
 
+/**
+ * Deprecated compatibility shim: client-side allowlist bypass has been permanently removed.
+ */
 export async function hasAssistantEmailAccess(
-  email: string | null | undefined
+  _email: string | null | undefined
 ): Promise<boolean> {
-  if (!email) return false;
-  if (isAdminEmail(email)) return true;
-  const normalized = email.trim().toLowerCase();
-  const allowed = await getAssistantAllowedEmails();
-  return allowed.includes(normalized);
+  void _email;
+  return false;
 }

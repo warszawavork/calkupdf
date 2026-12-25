@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  ArrowUpDown,
   BookOpen,
   Calculator,
   Calendar,
@@ -25,6 +26,8 @@ import {
 } from "@/data/blogArticles";
 import { BlogCoverImage } from "@/components/BlogCoverImage";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
+
+type BlogSortMode = "latest" | "useful" | "quickest";
 
 function formatDate(iso: string, lang: Lang): string {
   const [y, m, d] = iso.split("-").map(Number);
@@ -74,6 +77,7 @@ const QUICK_TOOL_LINKS = [
 export function BlogIndexView() {
   const [lang, setLang] = useState<Lang>("pl");
   const [activeCategory, setActiveCategory] = useState<"all" | BlogCategory>("all");
+  const [sortBy, setSortBy] = useState<BlogSortMode>("latest");
   const [query, setQuery] = useState("");
 
   useEffect(() => {
@@ -102,33 +106,36 @@ export function BlogIndexView() {
   const pl = lang === "pl";
   const isFiltering = activeCategory !== "all" || query.trim().length > 0;
 
-  const sortedByLatest = useMemo(() => {
-    return [...BLOG_ARTICLES].sort((a, b) => {
+  const sortedAll = useMemo(() => {
+    const list = [...BLOG_ARTICLES];
+    if (sortBy === "useful") {
+      return list.sort((a, b) => {
+        const aScore = (a.mostUseful ? 2 : 0) + (a.featured ? 1 : 0);
+        const bScore = (b.mostUseful ? 2 : 0) + (b.featured ? 1 : 0);
+        if (bScore !== aScore) return bScore - aScore;
+        return b.publishedAt.localeCompare(a.publishedAt);
+      });
+    }
+    if (sortBy === "quickest") {
+      return list.sort((a, b) => {
+        if (a.readMinutes !== b.readMinutes) return a.readMinutes - b.readMinutes;
+        return b.publishedAt.localeCompare(a.publishedAt);
+      });
+    }
+    return list.sort((a, b) => {
       const dateDiff = b.publishedAt.localeCompare(a.publishedAt);
       if (dateDiff !== 0) return dateDiff;
       return b.updatedAt.localeCompare(a.updatedAt);
     });
-  }, []);
+  }, [sortBy]);
 
   const leadArticle = useMemo(() => {
-    return BLOG_ARTICLES.find((a) => a.featured) ?? sortedByLatest[0];
-  }, [sortedByLatest]);
-
-  const mostUsefulArticles = useMemo(() => {
-    return BLOG_ARTICLES.filter(
-      (a) => a.mostUseful && a.slug !== leadArticle?.slug
-    ).slice(0, 6);
-  }, [leadArticle]);
-
-  const latestArticles = useMemo(() => {
-    return sortedByLatest
-      .filter((a) => a.slug !== leadArticle?.slug)
-      .slice(0, 3);
-  }, [sortedByLatest, leadArticle]);
+    return BLOG_ARTICLES.find((a) => a.featured) ?? sortedAll[0];
+  }, [sortedAll]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return sortedByLatest.filter((article) => {
+    return sortedAll.filter((article) => {
       if (activeCategory !== "all" && article.category !== activeCategory) {
         return false;
       }
@@ -147,7 +154,14 @@ export function BlogIndexView() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [activeCategory, query, sortedByLatest]);
+  }, [activeCategory, query, sortedAll]);
+
+  const showLeadHeroCard = !isFiltering && sortBy === "latest" && Boolean(leadArticle);
+
+  const gridArticles = useMemo(() => {
+    if (!showLeadHeroCard || !leadArticle) return filtered;
+    return filtered.filter((article) => article.slug !== leadArticle.slug);
+  }, [filtered, leadArticle, showLeadHeroCard]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<BlogCategory, number> = {
@@ -164,35 +178,34 @@ export function BlogIndexView() {
 
   return (
     <div className="space-y-10 sm:space-y-12">
-      {/* 1. EDITORIAL PHOTOGRAPHIC MASTHEAD HERO */}
+      {/* 1. EDITORIAL MASTHEAD HERO */}
       <section className="overflow-hidden rounded-3xl border border-[#20252B]/12 bg-[#20252B] text-white shadow-[0_24px_60px_-34px_rgba(32,37,43,0.42)]">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-7 lg:p-10">
             <div>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#F5D6B8]">
                 <span>{pl ? "Redakcja CalcuPDF" : "CalcuPDF Editorial"}</span>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true">-</span>
                 <span className="tabular-nums">
                   {BLOG_ARTICLES.length} {pl ? "poradników" : "guides"}
                 </span>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true">-</span>
                 <span>{pl ? "Przykłady i checklisty 2026" : "2026 Examples & Checklists"}</span>
               </div>
 
               <h1 className="mt-4 text-balance text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
                 {pl
-                  ? "Praktyczne poradniki do dokumentów, faktur i kalkulacji"
-                  : "Practical Guides for Documents, Invoicing & Calculations"}
+                  ? "Portal poradnikowy do dokumentów, faktur i kalkulacji"
+                  : "Editorial Guide Portal for Documents, Invoicing & Calculations"}
               </h1>
 
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#D7DCE2] sm:text-base">
                 {pl
-                  ? "Konkretne przykłady liczbowe, listy kontrolne, najczęstsze błędy i bezpośrednie przejście do darmowych generatorów PDF oraz kalkulatorów CalcuPDF. Bez lania wody i bez ukrytych paywalli."
-                  : "Concrete worked examples, actionable checklists, common pitfalls, and direct links into CalcuPDF's Local-First PDF generators and calculators."}
+                  ? "Praktyczne opracowania krok po kroku z przykładami liczbowymi, listami kontrolnymi, analizą błędów i bezpośrednim przejściem do darmowych generatorów PDF oraz kalkulatorów CalcuPDF."
+                  : "Step-by-step reference guides with worked examples, checklists, common pitfalls, and direct links into CalcuPDF's Local-First PDF generators and calculators."}
               </p>
             </div>
 
-            {/* Search bar right inside the editorial masthead */}
             <div className="mt-7 space-y-3">
               <div className="relative">
                 <Search
@@ -265,7 +278,7 @@ export function BlogIndexView() {
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#20252B]/70 via-transparent to-transparent lg:bg-gradient-to-r lg:from-[#20252B]/50 lg:via-transparent lg:to-transparent"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#20252B]/75 via-transparent to-transparent lg:bg-gradient-to-r lg:from-[#20252B]/55 lg:via-transparent lg:to-transparent"
             />
             <div className="absolute bottom-4 left-4 right-4 text-[11px] font-semibold text-white/90">
               {pl ? BLOG_HERO_COVER.captionPl : BLOG_HERO_COVER.captionEn}
@@ -274,9 +287,9 @@ export function BlogIndexView() {
         </div>
       </section>
 
-      {/* 2. CLEAN CATEGORY FILTER BAR */}
-      <section aria-label={pl ? "Kategorie bloga" : "Blog categories"}>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/12 pb-4">
+      {/* 2. CATEGORY TABS + SORT CONTROL */}
+      <section aria-label={pl ? "Filtrowanie i sortowanie bloga" : "Blog filters and sorting"}>
+        <div className="flex flex-col gap-3 border-b border-[#20252B]/12 pb-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2" role="tablist">
             <button
               type="button"
@@ -316,294 +329,174 @@ export function BlogIndexView() {
             })}
           </div>
 
-          <div className="text-xs font-semibold text-[#5A626C] tabular-nums">
-            {pl
-              ? `Wyświetlono ${filtered.length} z ${BLOG_ARTICLES.length} artykułów`
-              : `Showing ${filtered.length} of ${BLOG_ARTICLES.length} guides`}
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#5A626C]">
+              <ArrowUpDown className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">
+                {pl ? "Sortuj:" : "Sort:"}
+              </span>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as BlogSortMode)}
+                aria-label={pl ? "Sortowanie artykułów" : "Sort guides"}
+                className="min-h-[38px] rounded-xl border border-[#20252B]/15 bg-white px-3 py-1.5 text-xs font-bold text-[#20252B] focus:border-[#A94D0E] focus:outline-none cursor-pointer"
+              >
+                <option value="latest">{pl ? "Najnowsze" : "Latest"}</option>
+                <option value="useful">{pl ? "Najbardziej przydatne" : "Most useful"}</option>
+                <option value="quickest">{pl ? "Najkrótsze czytanie" : "Quickest read"}</option>
+              </select>
+            </label>
+
+            <div className="text-xs font-semibold text-[#5A626C] tabular-nums">
+              {pl
+                ? `${filtered.length} z ${BLOG_ARTICLES.length} poradników`
+                : `${filtered.length} of ${BLOG_ARTICLES.length} guides`}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 3. FEATURED LEAD STORY + LATEST + MOST USEFUL (when viewing full index) */}
-      {!isFiltering && leadArticle && (
-        <>
-          <section aria-labelledby="blog-featured-heading">
-            <div className="mb-4 flex items-baseline justify-between gap-2">
-              <h2
-                id="blog-featured-heading"
-                className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#A94D0E]"
-              >
-                {pl ? "Wyróżniony poradnik redakcji" : "Featured Editorial Guide"}
-              </h2>
-              <span className="text-xs text-[#5A626C] tabular-nums">
-                {pl ? "Aktualizacja:" : "Updated:"} {formatDate(leadArticle.updatedAt, lang)}
-              </span>
-            </div>
+      {/* 3. SINGLE FEATURED LEAD STORY (excluded from grid below so zero cards repeat) */}
+      {showLeadHeroCard && leadArticle && (
+        <section aria-labelledby="blog-featured-heading">
+          <div className="mb-4 flex items-baseline justify-between gap-2">
+            <h2
+              id="blog-featured-heading"
+              className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[#A94D0E]"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{pl ? "Wyróżniony poradnik redakcji" : "Featured Editorial Guide"}</span>
+            </h2>
+            <span className="text-xs text-[#5A626C] tabular-nums">
+              {pl ? "Aktualizacja:" : "Updated:"} {formatDate(leadArticle.updatedAt, lang)}
+            </span>
+          </div>
 
-            {(() => {
-              const meta = getCategoryMeta(leadArticle.category);
-              const cover = getBlogArticleCover(leadArticle.slug, leadArticle.category);
-              return (
-                <article className="group overflow-hidden rounded-3xl border border-[#20252B]/12 bg-white shadow-[0_18px_40px_-28px_rgba(32,37,43,0.18)] transition-colors hover:border-[#A94D0E]/55">
-                  <div className="grid grid-cols-1 lg:grid-cols-12">
-                    <Link
-                      href={`/blog/${leadArticle.slug}`}
-                      className="relative block aspect-[16/10] overflow-hidden bg-[#20252B] lg:col-span-7 lg:aspect-auto lg:min-h-[340px]"
-                    >
-                      <BlogCoverImage
-                        src={cover.src}
-                        alt={pl ? cover.altPl : cover.altEn}
-                        fallbackLabel={pl ? meta.labelPl : meta.labelEn}
-                        className="transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                      />
-                    </Link>
-
-                    <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-5">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[#5A626C]">
-                          <span className={`font-bold ${meta.accentText}`}>
-                            {pl ? meta.labelPl : meta.labelEn}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 tabular-nums">
-                            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                            {leadArticle.readMinutes} min
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">
-                            {formatDate(leadArticle.publishedAt, lang)}
-                          </span>
-                        </div>
-
-                        <Link href={`/blog/${leadArticle.slug}`} className="mt-3 block">
-                          <h3 className="text-balance text-2xl font-extrabold leading-snug tracking-tight text-[#20252B] transition-colors group-hover:text-[#A94D0E]">
-                            {pl ? leadArticle.titlePl : leadArticle.titleEn}
-                          </h3>
-                        </Link>
-
-                        <p className="mt-3 text-sm leading-relaxed text-[#4E5866]">
-                          {pl ? leadArticle.excerptPl : leadArticle.excerptEn}
-                        </p>
-
-                        {leadArticle.workedExample && (
-                          <div className="mt-4 rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] px-3.5 py-2.5 text-xs text-[#3C444F]">
-                            <span className="font-bold text-[#20252B]">
-                              {pl ? "W środku:" : "Inside:"}{" "}
-                            </span>
-                            {leadArticle.workedExample.title}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#20252B]/10 pt-4">
-                        <Link
-                          href={`/blog/${leadArticle.slug}`}
-                          className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#20252B] px-5 py-2.5 text-xs font-extrabold text-white transition-colors hover:bg-[#313840]"
-                        >
-                          <span>{pl ? "Czytaj poradnik" : "Read full guide"}</span>
-                          <ArrowRight className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
-                        </Link>
-
-                        <Link
-                          href={leadArticle.relatedTool.href}
-                          className="text-xs font-bold text-[#A94D0E] underline-offset-4 hover:underline"
-                        >
-                          {pl ? leadArticle.relatedTool.labelPl : leadArticle.relatedTool.labelEn}
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })()}
-          </section>
-
-          {/* LATEST POSTS */}
-          <section aria-labelledby="blog-latest-heading">
-            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <h2
-                  id="blog-latest-heading"
-                  className="text-xl font-extrabold tracking-tight text-[#20252B] sm:text-2xl"
-                >
-                  {pl ? "Najnowsze wpisy" : "Latest Guides"}
-                </h2>
-                <p className="mt-0.5 text-xs text-[#5A626C] sm:text-sm">
-                  {pl
-                    ? "Świeżo rozbudowane poradniki z przykładami liczbowymi, checklistami i pytaniami FAQ."
-                    : "Recently expanded guides with worked calculations, checklists, and practical FAQ."}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-              {latestArticles.map((article) => {
-                const meta = getCategoryMeta(article.category);
-                const cover = getBlogArticleCover(article.slug, article.category);
-                return (
-                  <article
-                    key={article.slug}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#20252B]/12 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#A94D0E]/60 hover:shadow-[0_16px_32px_-22px_rgba(32,37,43,0.18)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          {(() => {
+            const meta = getCategoryMeta(leadArticle.category);
+            const cover = getBlogArticleCover(leadArticle.slug, leadArticle.category);
+            return (
+              <article className="group overflow-hidden rounded-3xl border border-[#20252B]/12 bg-white shadow-[0_18px_40px_-28px_rgba(32,37,43,0.18)] transition-colors hover:border-[#A94D0E]/55">
+                <div className="grid grid-cols-1 lg:grid-cols-12">
+                  <Link
+                    href={`/blog/${leadArticle.slug}`}
+                    className="relative block aspect-[16/10] overflow-hidden bg-[#20252B] lg:col-span-7 lg:aspect-auto lg:min-h-[340px]"
                   >
-                    <Link
-                      href={`/blog/${article.slug}`}
-                      className="relative block aspect-[16/9] w-full overflow-hidden bg-[#20252B]"
-                    >
-                      <BlogCoverImage
-                        src={cover.src}
-                        alt={pl ? cover.altPl : cover.altEn}
-                        fallbackLabel={pl ? meta.labelPl : meta.labelEn}
-                        className="transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                      />
-                    </Link>
+                    <BlogCoverImage
+                      src={cover.src}
+                      alt={pl ? cover.altPl : cover.altEn}
+                      fallbackLabel={pl ? meta.labelPl : meta.labelEn}
+                      className="transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                    />
+                  </Link>
 
-                    <div className="flex flex-1 flex-col justify-between p-5">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-[#5A626C]">
-                          <span className={`font-bold ${meta.accentText}`}>
-                            {pl ? meta.labelPl : meta.labelEn}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">{article.readMinutes} min</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">
-                            {formatDate(article.publishedAt, lang)}
-                          </span>
-                        </div>
-
-                        <Link href={`/blog/${article.slug}`} className="mt-2 block">
-                          <h3 className="text-base font-extrabold leading-snug text-[#20252B] transition-colors group-hover:text-[#A94D0E]">
-                            {pl ? article.titlePl : article.titleEn}
-                          </h3>
-                        </Link>
-
-                        <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#4E5866] sm:text-[13px]">
-                          {pl ? article.excerptPl : article.excerptEn}
-                        </p>
-                      </div>
-
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#20252B]/8 pt-3 text-xs">
-                        <Link
-                          href={article.relatedTool.href}
-                          className="truncate font-semibold text-[#1F4E4A] hover:underline"
-                        >
-                          {pl ? article.relatedTool.labelPl : article.relatedTool.labelEn}
-                        </Link>
-                        <Link
-                          href={`/blog/${article.slug}`}
-                          className="inline-flex shrink-0 items-center gap-1 font-bold text-[#20252B] group-hover:text-[#A94D0E]"
-                        >
-                          <span>{pl ? "Czytaj" : "Read"}</span>
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* MOST USEFUL GUIDES */}
-          <section
-            aria-labelledby="blog-useful-heading"
-            className="rounded-3xl border border-[#20252B]/12 bg-[#FAF8F4] p-6 sm:p-8"
-          >
-            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#20252B]/10 pb-4">
-              <div>
-                <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#1F4E4A]">
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{pl ? "Polecane przez redakcję" : "Editorial Essentials"}</span>
-                </div>
-                <h2
-                  id="blog-useful-heading"
-                  className="mt-1 text-xl font-extrabold tracking-tight text-[#20252B] sm:text-2xl"
-                >
-                  {pl ? "Najchętniej przydatne poradniki" : "Most Useful Practical Guides"}
-                </h2>
-              </div>
-              <p className="max-w-md text-xs text-[#5A626C]">
-                {pl
-                  ? "Kluczowe opracowania połączone bezpośrednio z najczęściej używanymi generatorami i kalkulatorami."
-                  : "Core reference guides paired directly with our most used generators and calculators."}
-              </p>
-            </div>
-
-            <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {mostUsefulArticles.map((article, idx) => {
-                const meta = getCategoryMeta(article.category);
-                return (
-                  <div
-                    key={article.slug}
-                    className="flex flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-white p-5 transition-colors hover:border-[#A94D0E]/55"
-                  >
+                  <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-5">
                     <div>
-                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#5A626C]">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[#5A626C]">
                         <span className={`font-bold ${meta.accentText}`}>
                           {pl ? meta.labelPl : meta.labelEn}
                         </span>
-                        <span className="font-mono tabular-nums text-[#8A929D]">
-                          0{idx + 1}
+                        <span aria-hidden="true">-</span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                          {leadArticle.readMinutes} min
+                        </span>
+                        <span aria-hidden="true">-</span>
+                        <span className="tabular-nums">
+                          {formatDate(leadArticle.publishedAt, lang)}
                         </span>
                       </div>
-                      <Link href={`/blog/${article.slug}`} className="mt-2 block">
-                        <h3 className="text-sm font-extrabold leading-snug text-[#20252B] transition-colors hover:text-[#A94D0E] sm:text-[15px]">
-                          {pl ? article.titlePl : article.titleEn}
+
+                      <Link href={`/blog/${leadArticle.slug}`} className="mt-3 block">
+                        <h3 className="text-balance text-2xl font-extrabold leading-snug tracking-tight text-[#20252B] transition-colors group-hover:text-[#A94D0E]">
+                          {pl ? leadArticle.titlePl : leadArticle.titleEn}
                         </h3>
                       </Link>
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#4E5866]">
-                        {pl ? article.excerptPl : article.excerptEn}
+
+                      <p className="mt-3 text-sm leading-relaxed text-[#4E5866]">
+                        {pl ? leadArticle.excerptPl : leadArticle.excerptEn}
                       </p>
+
+                      {leadArticle.workedExample && (
+                        <div className="mt-4 rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] px-3.5 py-2.5 text-xs text-[#3C444F]">
+                          <span className="font-bold text-[#20252B]">
+                            {pl ? "W środku:" : "Inside:"}{" "}
+                          </span>
+                          {leadArticle.workedExample.title}
+                        </div>
+                      )}
                     </div>
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#20252B]/8 pt-3 text-[11.5px]">
+
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#20252B]/10 pt-4">
                       <Link
-                        href={article.relatedTool.href}
-                        className="truncate font-bold text-[#A94D0E] hover:underline"
+                        href={`/blog/${leadArticle.slug}`}
+                        className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#20252B] px-5 py-2.5 text-xs font-extrabold text-white transition-colors hover:bg-[#313840]"
                       >
-                        {pl ? article.relatedTool.labelPl : article.relatedTool.labelEn}
+                        <span>{pl ? "Czytaj poradnik" : "Read full guide"}</span>
+                        <ArrowRight className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
                       </Link>
-                      <span className="shrink-0 tabular-nums text-[#5A626C]">
-                        {article.readMinutes} min
-                      </span>
+
+                      <Link
+                        href={leadArticle.relatedTool.href}
+                        className="text-xs font-bold text-[#A94D0E] underline-offset-4 hover:underline"
+                      >
+                        {pl ? leadArticle.relatedTool.labelPl : leadArticle.relatedTool.labelEn}
+                      </Link>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          </section>
-        </>
+                </div>
+              </article>
+            );
+          })()}
+        </section>
       )}
 
-      {/* 4. COMPLETE / FILTERED ARCHIVE GRID */}
+      {/* 4. UNIFIED NON-DUPLICATING MAGAZINE CATALOG GRID */}
       <section aria-labelledby="blog-archive-heading">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-          <h2
-            id="blog-archive-heading"
-            className="text-xl font-extrabold tracking-tight text-[#20252B] sm:text-2xl"
-          >
-            {isFiltering
-              ? pl
-                ? "Wyniki filtrowania"
-                : "Filtered Guides"
-              : pl
-                ? "Wszystkie poradniki i opracowania"
-                : "All Guides & References"}
-          </h2>
-          {isFiltering && (
+          <div>
+            <h2
+              id="blog-archive-heading"
+              className="text-xl font-extrabold tracking-tight text-[#20252B] sm:text-2xl"
+            >
+              {isFiltering
+                ? pl
+                  ? "Wyniki filtrowania"
+                  : "Filtered Guides"
+                : sortBy === "useful"
+                  ? pl
+                    ? "Najbardziej przydatne poradniki"
+                    : "Most Useful Guides"
+                  : sortBy === "quickest"
+                    ? pl
+                      ? "Szybkie poradniki (wg czasu czytania)"
+                      : "Quickest Reference Guides"
+                    : pl
+                      ? "Pozostałe poradniki i opracowania"
+                      : "More Guides & References"}
+            </h2>
+            <p className="mt-1 text-xs text-[#5A626C]">
+              {pl
+                ? "Każdy artykuł pojawia się dokładnie raz i prowadzi bezpośrednio do pasującego generatora lub kalkulatora."
+                : "Every guide appears once with no duplicate cards and links directly to its matching tool."}
+            </p>
+          </div>
+          {(isFiltering || sortBy !== "latest") && (
             <button
               type="button"
               onClick={() => {
                 setActiveCategory("all");
                 setQuery("");
+                setSortBy("latest");
               }}
               className="text-xs font-bold text-[#A94D0E] underline-offset-4 hover:underline cursor-pointer"
             >
-              {pl ? "Pokaż wszystkie poradniki" : "Show all guides"}
+              {pl ? "Przywróć widok domyślny" : "Reset view"}
             </button>
           )}
         </div>
 
-        {filtered.length === 0 ? (
+        {gridArticles.length === 0 ? (
           <div className="rounded-2xl border border-[#20252B]/12 bg-white p-10 text-center">
             <BookOpen className="mx-auto h-7 w-7 text-[#6B7482]" aria-hidden="true" />
             <p className="mt-3 text-sm font-bold text-[#20252B]">
@@ -621,6 +514,7 @@ export function BlogIndexView() {
               onClick={() => {
                 setActiveCategory("all");
                 setQuery("");
+                setSortBy("latest");
               }}
               className="mt-4 min-h-[40px] rounded-xl bg-[#20252B] px-5 py-2 text-xs font-bold text-white hover:bg-[#313840] cursor-pointer"
             >
@@ -629,7 +523,7 @@ export function BlogIndexView() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((article) => {
+            {gridArticles.map((article) => {
               const meta = getCategoryMeta(article.category);
               const cover = getBlogArticleCover(article.slug, article.category);
               return (
@@ -651,15 +545,22 @@ export function BlogIndexView() {
 
                   <div className="flex flex-1 flex-col justify-between p-5">
                     <div>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-[#5A626C]">
-                        <span className={`font-bold ${meta.accentText}`}>
-                          {pl ? meta.labelPl : meta.labelEn}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1 tabular-nums">
-                          <Clock className="h-3 w-3" aria-hidden="true" />
-                          {article.readMinutes} min
-                        </span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#5A626C]">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className={`font-bold ${meta.accentText}`}>
+                            {pl ? meta.labelPl : meta.labelEn}
+                          </span>
+                          <span aria-hidden="true">-</span>
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <Clock className="h-3 w-3" aria-hidden="true" />
+                            {article.readMinutes} min
+                          </span>
+                        </div>
+                        {article.mostUseful && (
+                          <span className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#A94D0E]">
+                            {pl ? "Kluczowy" : "Essential"}
+                          </span>
+                        )}
                       </div>
 
                       <Link href={`/blog/${article.slug}`} className="mt-2 block">

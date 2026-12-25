@@ -17,6 +17,7 @@ import {
   type AssistantProfileConfig,
   type AssistantProfileRecord,
   type AssistantProfileStatus,
+  type BusinessProfileRecord,
 } from "./assistantStudioTypes";
 
 export interface AssistantDataStore {
@@ -39,6 +40,9 @@ export interface AssistantDataStore {
 
   appendAudit(entry: AssistantAdminAuditEntry): Promise<void>;
   listAudit(limitCount?: number): Promise<AssistantAdminAuditEntry[]>;
+
+  getBusinessProfile?(ownerUid: string): Promise<BusinessProfileRecord | null>;
+  upsertBusinessProfile?(record: BusinessProfileRecord): Promise<void>;
 }
 
 /**
@@ -48,6 +52,7 @@ export interface AssistantDataStore {
 export class InMemoryAssistantStore implements AssistantDataStore {
   private readonly accessMap = new Map<string, AssistantAccessRecord>();
   private readonly profileMap = new Map<string, AssistantProfileRecord>();
+  private readonly businessProfileMap = new Map<string, BusinessProfileRecord>();
   private readonly auditLog: AssistantAdminAuditEntry[] = [];
 
   async getAccess(uid: string): Promise<AssistantAccessRecord | null> {
@@ -100,6 +105,15 @@ export class InMemoryAssistantStore implements AssistantDataStore {
 
   async listAudit(limitCount = 50): Promise<AssistantAdminAuditEntry[]> {
     return this.auditLog.slice(0, limitCount).map((e) => structuredClone(e));
+  }
+
+  async getBusinessProfile(ownerUid: string): Promise<BusinessProfileRecord | null> {
+    const r = this.businessProfileMap.get(ownerUid);
+    return r ? structuredClone(r) : null;
+  }
+
+  async upsertBusinessProfile(record: BusinessProfileRecord): Promise<void> {
+    this.businessProfileMap.set(record.ownerUid, structuredClone(record));
   }
 }
 
@@ -177,7 +191,10 @@ export type EntitlementOpResult<T> =
 
 function checkActiveAccess(
   access: AssistantAccessRecord | null,
-  isAdmin: boolean
+  isAdmin: boolean,
+  rbacStudioAuthorized = false,
+  callerUid = "",
+  callerEmail: string | null = null
 ):
   | { ok: true; effective: AssistantAccessRecord }
   | Extract<EntitlementOpResult<never>, { ok: false }> {
@@ -185,10 +202,39 @@ function checkActiveAccess(
     return {
       ok: true,
       effective: buildImplicitAdminAccess(
-        access?.uid ?? "",
-        access?.email ?? null,
+        access?.uid ?? callerUid,
+        access?.email ?? callerEmail,
         access
       ),
+    };
+  }
+  if (access?.status === "suspended") {
+    return {
+      ok: false,
+      status: 403,
+      code: "ACCESS_SUSPENDED",
+      error: "Dostep do modulu Asystenci AI jest tymczasowo zawieszony. Dane profilu pozostaja zachowane.",
+    };
+  }
+  if (access?.status === "revoked") {
+    return {
+      ok: false,
+      status: 403,
+      code: "ACCESS_REVOKED",
+      error: "Dostep do modulu Asystenci AI zostal cofniety przez administratora.",
+    };
+  }
+  if ((!access || access.status === "not_granted") && rbacStudioAuthorized) {
+    const base = access ?? buildDefaultNotGrantedAccess(callerUid, callerEmail);
+    return {
+      ok: true,
+      effective: {
+        ...base,
+        uid: base.uid || callerUid,
+        email: base.email ?? callerEmail,
+        status: "active",
+        reason: base.reason || "Dostep nadany przez role RBAC",
+      },
     };
   }
   if (!access || access.status === "not_granted") {
@@ -197,22 +243,6 @@ function checkActiveAccess(
       status: 403,
       code: "ACCESS_NOT_GRANTED",
       error: "Konto nie posiada aktywnego dostepu do modulu Asystenci AI.",
-    };
-  }
-  if (access.status === "suspended") {
-    return {
-      ok: false,
-      status: 403,
-      code: "ACCESS_SUSPENDED",
-      error: "Dostep do modulu Asystenci AI jest tymczasowo zawieszony. Dane profilu pozostaja zachowane.",
-    };
-  }
-  if (access.status === "revoked") {
-    return {
-      ok: false,
-      status: 403,
-      code: "ACCESS_REVOKED",
-      error: "Dostep do modulu Asystenci AI zostal cofniety przez administratora.",
     };
   }
   return { ok: true, effective: access };
@@ -230,17 +260,29 @@ export async function executeAtomicProfileCreate(params: {
   callerUid: string;
   callerEmail: string | null;
   isAdmin: boolean;
-  initialStatus: "draft" | "active";
+  rbacStudioAuthorized?: boolean;
+  initialStatus: "draft" | "testing" | "published" | "paused" | "active";
   profileConfig: AssistantProfileConfig;
   nowIso?: string;
 }): Promise<EntitlementOpResult<{ profile: AssistantProfileRecord; access: AssistantAccessRecord }>> {
-  const { store, callerUid, callerEmail, isAdmin, initialStatus, profileConfig } = params;
+  const {
+    store,
+    callerUid,
+    callerEmail,
+    isAdmin,
+    rbacStudioAuthorized = false,
+    initialStatus,
+    profileConfig,
+  } = params;
   const nowIso = params.nowIso ?? new Date().toISOString();
 
   const existingAccess = await store.getAccess(callerUid);
   const accessCheck = checkActiveAccess(
     existingAccess ?? (isAdmin ? buildImplicitAdminAccess(callerUid, callerEmail, null, nowIso) : null),
-    isAdmin
+    isAdmin,
+    rbacStudioAuthorized,
+    callerUid,
+    callerEmail
   );
   if (!accessCheck.ok) return accessCheck;
 
@@ -267,13 +309,22 @@ export async function executeAtomicProfileCreate(params: {
     };
   }
 
+  const derivedRuntimeStatus: AssistantProfileRecord["runtimeStatus"] =
+    initialStatus === "testing"
+      ? "testing"
+      : initialStatus === "published"
+        ? "published"
+        : initialStatus === "paused"
+          ? "paused"
+          : "profile_saved_runtime_pending";
+
   const record: AssistantProfileRecord = {
     ownerUid: callerUid,
     assistantId: buildDeterministicAssistantId(callerUid, access.entitlementGeneration),
     schemaVersion: ASSISTANT_SCHEMA_VERSION,
     entitlementGeneration: access.entitlementGeneration,
     status: initialStatus,
-    runtimeStatus: "profile_saved_runtime_pending",
+    runtimeStatus: derivedRuntimeStatus,
     profile: profileConfig,
     createdAt: nowIso,
     updatedAt: nowIso,
@@ -317,11 +368,20 @@ export async function executeAtomicProfileUpdate(params: {
   callerUid: string;
   targetOwnerUid?: string;
   isAdmin: boolean;
-  nextStatus?: "draft" | "active";
+  rbacStudioAuthorized?: boolean;
+  nextStatus?: "draft" | "testing" | "published" | "paused" | "active";
   profileConfig: AssistantProfileConfig;
   nowIso?: string;
 }): Promise<EntitlementOpResult<AssistantProfileRecord>> {
-  const { store, callerUid, targetOwnerUid, isAdmin, nextStatus, profileConfig } = params;
+  const {
+    store,
+    callerUid,
+    targetOwnerUid,
+    isAdmin,
+    rbacStudioAuthorized = false,
+    nextStatus,
+    profileConfig,
+  } = params;
   const nowIso = params.nowIso ?? new Date().toISOString();
 
   if (targetOwnerUid && targetOwnerUid !== callerUid) {
@@ -334,7 +394,13 @@ export async function executeAtomicProfileUpdate(params: {
   }
 
   const existingAccess = await store.getAccess(callerUid);
-  const accessCheck = checkActiveAccess(existingAccess, isAdmin);
+  const accessCheck = checkActiveAccess(
+    existingAccess,
+    isAdmin,
+    rbacStudioAuthorized,
+    callerUid,
+    null
+  );
   if (!accessCheck.ok) return accessCheck;
 
   const existing = await store.getProfile(callerUid);
@@ -366,10 +432,21 @@ export async function executeAtomicProfileUpdate(params: {
     };
   }
 
+  const resolvedStatus = nextStatus ?? existing.status;
+  const derivedRuntimeStatus: AssistantProfileRecord["runtimeStatus"] =
+    resolvedStatus === "testing"
+      ? "testing"
+      : resolvedStatus === "published"
+        ? "published"
+        : resolvedStatus === "paused"
+          ? "paused"
+          : existing.runtimeStatus;
+
   const updated: AssistantProfileRecord = {
     ...existing,
     schemaVersion: ASSISTANT_SCHEMA_VERSION,
-    status: nextStatus ?? existing.status,
+    status: resolvedStatus,
+    runtimeStatus: derivedRuntimeStatus,
     profile: profileConfig,
     updatedAt: nowIso,
   };
@@ -386,9 +463,16 @@ export async function executeAtomicProfileArchive(params: {
   callerUid: string;
   targetOwnerUid?: string;
   isAdmin: boolean;
+  rbacStudioAuthorized?: boolean;
   nowIso?: string;
 }): Promise<EntitlementOpResult<AssistantProfileRecord>> {
-  const { store, callerUid, targetOwnerUid, isAdmin } = params;
+  const {
+    store,
+    callerUid,
+    targetOwnerUid,
+    isAdmin,
+    rbacStudioAuthorized = false,
+  } = params;
   const nowIso = params.nowIso ?? new Date().toISOString();
 
   if (targetOwnerUid && targetOwnerUid !== callerUid) {
@@ -401,7 +485,13 @@ export async function executeAtomicProfileArchive(params: {
   }
 
   const existingAccess = await store.getAccess(callerUid);
-  const accessCheck = checkActiveAccess(existingAccess, isAdmin);
+  const accessCheck = checkActiveAccess(
+    existingAccess,
+    isAdmin,
+    rbacStudioAuthorized,
+    callerUid,
+    null
+  );
   if (!accessCheck.ok) return accessCheck;
 
   const existing = await store.getProfile(callerUid);

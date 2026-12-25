@@ -558,8 +558,9 @@ test("/api/ai honors language override, groq primary ordering, and logs upstream
       })
     );
     assert.equal(resp.status, 200);
-    const data = (await resp.json()) as { provider?: string; reply?: string };
-    assert.equal(data.provider, "gemini");
+    const data = (await resp.json()) as { provider?: string; source?: string; reply?: string };
+    assert.equal(data.provider, undefined);
+    assert.equal(data.source, "ai");
     assert.equal(data.reply, "Hello from Gemini fallback.");
 
     // Groq must be tried first because profile.provider === "groq"

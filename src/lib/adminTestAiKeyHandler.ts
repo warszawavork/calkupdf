@@ -13,7 +13,7 @@
 import { NextResponse } from "next/server";
 import {
   AdminAuthOptions,
-  requireAdminAuth,
+  requireRoleAuth,
 } from "./adminAuth";
 import {
   AllowedAiProvider,
@@ -91,11 +91,12 @@ export async function handleAdminTestAiKeyGet(
     );
   }
 
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireRoleAuth(req, ["provider_manager"], {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
 
   if (!auth.ok) {
@@ -110,7 +111,7 @@ export async function handleAdminTestAiKeyGet(
   }
 
   const uidRl = checkRateLimit(
-    `admin-ai-status:uid:${auth.admin.uid}`,
+    `admin-ai-status:uid:${auth.principal.uid}`,
     GET_LIMIT_PER_10_MIN,
     RATE_WINDOW_MS,
     nowMs
@@ -179,11 +180,12 @@ export async function handleAdminTestAiKeyPost(
   }
 
   // 2. Mandatory cryptographic Firebase ID Token + server-only admin check (FAIL CLOSED)
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireRoleAuth(req, ["provider_manager"], {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
 
   if (!auth.ok) {
@@ -199,7 +201,7 @@ export async function handleAdminTestAiKeyPost(
 
   // 3. Per-admin rate limit (10 tests / 10 min per isolate)
   const uidRl = checkRateLimit(
-    `admin-ai-test:uid:${auth.admin.uid}`,
+    `admin-ai-test:uid:${auth.principal.uid}`,
     POST_LIMIT_PER_10_MIN,
     RATE_WINDOW_MS,
     nowMs
@@ -237,7 +239,7 @@ export async function handleAdminTestAiKeyPost(
   // 6. Explicit SSRF / arbitrary URL override rejection
   if (hasForbiddenUrlOverride(body)) {
     logApiEvent("warn", ROUTE_NAME, requestId, "Blocked custom baseUrl/URL override attempt", {
-      admin: safeUidTag(auth.admin.uid),
+      admin: safeUidTag(auth.principal.uid),
     });
     return NextResponse.json(
       {
@@ -288,7 +290,7 @@ export async function handleAdminTestAiKeyPost(
     if (!webhookSecret || !isValidTelegramWebhookSecret(webhookSecret)) {
       logApiEvent("warn", ROUTE_NAME, requestId, "Blocked setWebhook: TELEGRAM_WEBHOOK_SECRET missing or invalid", {
         provider,
-        admin: safeUidTag(auth.admin.uid),
+        admin: safeUidTag(auth.principal.uid),
       });
       return NextResponse.json(
         {
@@ -346,7 +348,7 @@ export async function handleAdminTestAiKeyPost(
           provider,
           source,
           status: setRes.status,
-          admin: safeUidTag(auth.admin.uid),
+          admin: safeUidTag(auth.principal.uid),
         });
         return NextResponse.json(
           {
@@ -387,7 +389,7 @@ export async function handleAdminTestAiKeyPost(
         provider,
         source,
         ok,
-        admin: safeUidTag(auth.admin.uid),
+        admin: safeUidTag(auth.principal.uid),
       });
 
       return NextResponse.json(
@@ -482,7 +484,7 @@ export async function handleAdminTestAiKeyPost(
           provider,
           source,
           status: tgRes.status,
-          admin: safeUidTag(auth.admin.uid),
+          admin: safeUidTag(auth.principal.uid),
         });
         return NextResponse.json(
           {
@@ -501,7 +503,7 @@ export async function handleAdminTestAiKeyPost(
       logApiEvent("info", ROUTE_NAME, requestId, "Telegram test succeeded", {
         provider,
         source,
-        admin: safeUidTag(auth.admin.uid),
+        admin: safeUidTag(auth.principal.uid),
       });
       return NextResponse.json(
         {
@@ -643,7 +645,7 @@ export async function handleAdminTestAiKeyPost(
         provider: aiProvider,
         source,
         status: res.status,
-        admin: safeUidTag(auth.admin.uid),
+        admin: safeUidTag(auth.principal.uid),
       });
       return NextResponse.json(
         {
@@ -663,7 +665,7 @@ export async function handleAdminTestAiKeyPost(
     logApiEvent("info", ROUTE_NAME, requestId, "AI provider test succeeded", {
       provider: aiProvider,
       source,
-      admin: safeUidTag(auth.admin.uid),
+      admin: safeUidTag(auth.principal.uid),
     });
 
     return NextResponse.json(
@@ -683,7 +685,7 @@ export async function handleAdminTestAiKeyPost(
     logApiEvent("warn", ROUTE_NAME, requestId, "AI provider test failed/timed out", {
       provider: aiProvider,
       source,
-      admin: safeUidTag(auth.admin.uid),
+      admin: safeUidTag(auth.principal.uid),
     });
     return NextResponse.json(
       {

@@ -57,7 +57,7 @@ export default function PrivacyPolicyPage() {
               Polityka Prywatności i Cookies - CalcuPDF
             </h1>
             <p className="mt-2 text-xs text-[#6B7482]">
-              Ostatnia aktualizacja: 24 grudnia 2026 r. ·{" "}
+              Ostatnia aktualizacja: 25 grudnia 2026 r. -{" "}
               <Link
                 href="/en/privacy"
                 className="font-semibold text-[#20252B] underline decoration-[#20252B]/25 underline-offset-2 hover:text-[#A94D0E]"
@@ -65,6 +65,9 @@ export default function PrivacyPolicyPage() {
                 English version (Global Privacy Policy)
               </Link>
             </p>
+            <div className="mt-4 rounded-2xl border border-[#A94D0E]/35 bg-[#FDF5EC] px-4 py-3 text-xs leading-relaxed text-[#7F3609]">
+              <strong>LEGAL REVIEW REQUIRED (Beta AI):</strong> Sekcja dotycząca modułu Asystenci AI oraz publicznych stron czatu (<code className="font-mono">/asystenci-ai</code>, <code className="font-mono">/a/[publicId]</code>) opisuje aktualną architekturę techniczną w wersji Beta i wymaga finalnego przeglądu prawnego przed szerokim uruchomieniem produkcyjnym.
+            </div>
           </header>
 
           <section className="space-y-2.5">
@@ -157,19 +160,27 @@ export default function PrivacyPolicyPage() {
               przez <code className="font-mono text-xs text-[#20252B]">kontakt@calcupdf.com</code>).
             </p>
             <p>
-              Asystent <strong className="text-[#20252B]">„Lisek AI”</strong> jest zautomatyzowanym systemem sztucznej
-              inteligencji (zgodnie z art. 50 rozporządzenia UE 2024/1689 - EU AI Act). Wysłana
-              wiadomość trafia przez <code className="font-mono text-xs text-[#20252B]">/api/ai</code> do
-              zewnętrznego dostawcy modelu językowego poprzez{" "}
-              <strong className="text-[#20252B]">zewnętrzne API AI</strong> (<strong className="text-[#20252B]">Google Gemini API</strong> lub{" "}
-              <strong className="text-[#20252B]">Groq, Inc.</strong>) wyłącznie w celu wygenerowania odpowiedzi nawigacyjnej.
-              <strong className="text-[#20252B]"> Bezwzględnie nie wpisuj w czacie żadnych danych osobowych</strong> (imion i
-              nazwisk, e-maili, telefonów, PESEL, NIP, numerów dowodu, rachunków bankowych ani
-              tajemnic przedsiębiorstwa) - dostawcy spoza EOG/UK/CH mogą
-              przetwarzać zapytania zgodnie ze swoimi warunkami (w tym w celach kontroli jakości lub
-              ulepszania modeli). Czat dodatkowo ostrzega lokalnie przed wysłaniem typowych danych
-              osobowych.
+              Asystent <strong className="text-[#20252B]">Lisek AI</strong> (<code className="font-mono text-xs text-[#20252B]">/api/ai</code>) oraz moduł{" "}
+              <strong className="text-[#20252B]">Firmowi Asystenci AI</strong> (<code className="font-mono text-xs text-[#20252B]">/asystenci-ai</code>,{" "}
+              <code className="font-mono text-xs text-[#20252B]">/a/[publicId]</code>) są zautomatyzowanymi systemami sztucznej inteligencji (zgodnie z art. 50 rozporządzenia UE 2024/1689 - EU AI Act).
             </p>
+            <ul className="list-disc pl-5 space-y-1.5 text-[#374151]">
+              <li>
+                <strong className="text-[#20252B]">Zewnętrzni dostawcy modeli AI:</strong> w zależności od aktywnej konfiguracji po stronie serwera (zarządzanej w centralnym Provider Managerze) treść zapytania oraz wybrane fragmenty kontekstu mogą być przekazywane przez API do skonfigurowanego dostawcy: <strong className="text-[#20252B]">Google Gemini API</strong>, <strong className="text-[#20252B]">Groq, Inc.</strong>, <strong className="text-[#20252B]">OpenRouter</strong> lub <strong className="text-[#20252B]">Cloudflare Workers AI</strong> wyłącznie w celu wygenerowania odpowiedzi.
+              </li>
+              <li>
+                <strong className="text-[#20252B]">Baza wiedzy (RAG) w Assistant Studio:</strong> właściciel asystenta może dobrowolnie wgrać materiały firmowe (TXT, MD, CSV, DOCX, PDF z tekstem), które są dzielone na fragmenty i przypisane wyłącznie do konta Firebase UID właściciela. Nie należy wgrywać dokumentów zawierających hasła, dane kart płatniczych ani wrażliwe dane osób trzecich bez podstawy prawnej.
+              </li>
+              <li>
+                <strong className="text-[#20252B]">Retencja rozmów Asystentów AI:</strong> właściciel wybiera tryb przechowywania rozmów: <code className="font-mono text-xs text-[#20252B]">none</code> (brak zapisu historii), <code className="font-mono text-xs text-[#20252B]">ephemeral</code> (tymczasowo do 2 godzin) lub <code className="font-mono text-xs text-[#20252B]">limited_24h</code> (maksymalnie 24 godziny).
+              </li>
+              <li>
+                <strong className="text-[#20252B]">Dobrowolne formularze zapytania / kontaktu z człowiekiem:</strong> dane podane w formularzu kontaktowym asystenta (np. imię, e-mail, opis sprawy) są zapisywane w panelu spraw właściciela danego asystenta w celu obsługi zapytania (art. 6 ust. 1 lit. b lub f RODO).
+              </li>
+              <li>
+                <strong className="text-[#20252B]">Ochrona danych w czacie:</strong> bezwzględnie nie wpisuj w oknie Liska AI ani w czacie publicznym haseł, kluczy API, numerów PESEL ani danych kart płatniczych. Lisek AI ostrzega lokalnie przed wysłaniem typowych danych osobowych.
+              </li>
+            </ul>
           </section>
 
           <section className="space-y-2.5">
@@ -206,10 +217,10 @@ export default function PrivacyPolicyPage() {
                     <td className="px-3.5 py-2.5">Wg polityki cookies Google</td>
                   </tr>
                   <tr>
-                    <td className="px-3.5 py-2.5 font-semibold text-[#20252B]">Google Gemini API / Groq, Inc.</td>
-                    <td className="px-3.5 py-2.5">Dobrowolny czat nawigacyjny Lisek AI</td>
-                    <td className="px-3.5 py-2.5">USA / UE (DPF / SCC)</td>
-                    <td className="px-3.5 py-2.5">Tymczasowo wg polityki API dostawcy</td>
+                    <td className="px-3.5 py-2.5 font-semibold text-[#20252B]">Dostawcy API AI (Google Gemini, Groq, OpenRouter, Cloudflare Workers AI)</td>
+                    <td className="px-3.5 py-2.5">Dobrowolny czat Lisek AI oraz moduł Asystenci AI (wg aktywnej konfiguracji serwera)</td>
+                    <td className="px-3.5 py-2.5">USA / UE / globalna sieć (DPF / SCC)</td>
+                    <td className="px-3.5 py-2.5">Tymczasowo wg polityki API dostawcy; historia czatu wg retencji (none / 2h / 24h)</td>
                   </tr>
                   <tr>
                     <td className="px-3.5 py-2.5 font-semibold text-[#20252B]">Tally BV</td>

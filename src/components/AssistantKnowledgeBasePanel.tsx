@@ -78,6 +78,8 @@ export function AssistantKnowledgeBasePanel({ user }: { user: User }) {
   const [data, setData] = useState<KnowledgeApiResponse | null>(null);
   const [faqs, setFaqs] = useState<StructuredFaqEntry[]>([]);
   const [facts, setFacts] = useState<StructuredCompanyFact[]>([]);
+  const [kbQuery, setKbQuery] = useState("");
+  const [docStatusFilter, setDocStatusFilter] = useState<"all" | "ready" | "disabled" | "failed">("all");
   const [selectedTitle, setSelectedTitle] = useState("");
   const [editingDocId, setEditingDocId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
@@ -469,6 +471,42 @@ export function AssistantKnowledgeBasePanel({ user }: { user: User }) {
               </p>
             </div>
 
+            {/* Filter & Search Bar */}
+            {docs.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] px-3.5 py-2.5">
+                <input
+                  type="search"
+                  value={kbQuery}
+                  onChange={(e) => setKbQuery(e.target.value)}
+                  placeholder="Szukaj po nazwie lub pliku..."
+                  className="min-w-[180px] flex-1 rounded-xl border border-[#20252B]/14 bg-white px-3 py-1.5 text-xs text-[#20252B]"
+                />
+                <div className="flex flex-wrap items-center gap-1">
+                  {(
+                    [
+                      { id: "all", label: "Wszystkie" },
+                      { id: "ready", label: "Gotowe" },
+                      { id: "disabled", label: "Wylaczone" },
+                      { id: "failed", label: "Bledy" },
+                    ] as const
+                  ).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setDocStatusFilter(st.id)}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                        docStatusFilter === st.id
+                          ? "bg-[#20252B] text-white"
+                          : "border border-[#20252B]/14 bg-white text-[#4E5866] hover:border-[#A94D0E]"
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Empty State or Document List */}
             {docs.length === 0 ? (
               <div className="rounded-2xl border border-[#20252B]/10 bg-white px-6 py-8 text-center space-y-2">
@@ -482,7 +520,24 @@ export function AssistantKnowledgeBasePanel({ user }: { user: User }) {
               </div>
             ) : (
               <div className="divide-y divide-[#20252B]/10 rounded-2xl border border-[#20252B]/12">
-                {docs.map((doc) => {
+                {docs
+                  .filter((doc) => {
+                    if (docStatusFilter === "ready" && doc.status !== "ready") return false;
+                    if (docStatusFilter === "disabled" && doc.enabled && doc.status !== "disabled") return false;
+                    if (
+                      docStatusFilter === "failed" &&
+                      !["failed", "rejected", "quarantined"].includes(doc.status)
+                    ) {
+                      return false;
+                    }
+                    const q = kbQuery.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      doc.title.toLowerCase().includes(q) ||
+                      doc.originalFileName.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((doc) => {
                   const st = STATUS_LABELS[doc.status] ?? {
                     label: doc.status,
                     tone: "bg-[#ECE8E1] text-[#20252B]",

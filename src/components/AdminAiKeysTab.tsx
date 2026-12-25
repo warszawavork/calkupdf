@@ -608,7 +608,9 @@ export function AdminAiKeysTab() {
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
           <p className="leading-relaxed font-medium">
             {authBannerError}{" "}
-            Upewnij się, że w Cloudflare Workers ustawiono zmienną{" "}
+            Upewnij sie, ze w Cloudflare Workers ustawiono zmienna{" "}
+            <code className="font-mono font-bold">OWNER_ADMIN_EMAIL</code>,{" "}
+            <code className="font-mono font-bold">OWNER_ADMIN_EMAILS</code>,{" "}
             <code className="font-mono font-bold">ADMIN_EMAILS</code> lub{" "}
             <code className="font-mono font-bold">ADMIN_UIDS</code>.
           </p>

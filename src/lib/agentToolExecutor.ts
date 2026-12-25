@@ -234,7 +234,9 @@ export async function executeAgentToolCall(params: {
     adminPolicy,
     ownerPermissions,
     assistantId,
-    assistantActive: params.ctx.assistantProfile.status === "active",
+    assistantActive:
+      params.ctx.assistantProfile.status === "active" ||
+      params.ctx.assistantProfile.status === "published",
     provider: params.ctx.provider,
   });
   if (!avail.allowed) {

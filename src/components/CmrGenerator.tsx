@@ -2252,8 +2252,8 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
           }`}
         >
           <DocumentPreviewPanel
-            title="Podgląd listu CMR A4 na żywo"
-            subtitle={`${CMR_COPY_STYLES[copyType].label} · Format 210 × 297 mm`}
+            title={cmrNumber.trim() ? `List CMR ${cmrNumber.trim()}` : "List przewozowy CMR"}
+            subtitle={`${CMR_COPY_STYLES[copyType].label} - Podgląd A4 (210 × 297 mm)`}
             metrics={[
               {
                 label: "Palety EUR",

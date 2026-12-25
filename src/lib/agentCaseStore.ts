@@ -374,6 +374,7 @@ export class AgentCaseStore {
       marketingConsent: false,
       status: "new",
       assignedTo: null,
+      unreadByOwner: true,
       notes: [],
       statusHistory: [
         {
@@ -440,6 +441,7 @@ export class AgentCaseStore {
     const nowIso = new Date().toISOString();
     const prevStatus = lead.status;
     lead.status = params.nextStatus;
+    lead.unreadByOwner = false;
     if (params.assignedTo !== undefined) {
       lead.assignedTo = params.assignedTo ? sanitizeSingleLine(params.assignedTo, 80) : null;
     }
@@ -451,6 +453,15 @@ export class AgentCaseStore {
       reason: sanitizeSingleLine(params.reason ?? "Zmiana statusu w panelu spraw.", 180),
       changedAt: nowIso,
     });
+    return cloneLead(lead);
+  }
+
+  markLeadRead(tenantScope: string, assistantId: string, leadId: string): CustomerLeadRecord | null {
+    const lead = this.leads.get(leadId);
+    if (!lead || lead.tenantScope !== tenantScope || lead.assistantId !== assistantId || lead.deletedAt) {
+      return null;
+    }
+    lead.unreadByOwner = false;
     return cloneLead(lead);
   }
 
@@ -475,6 +486,7 @@ export class AgentCaseStore {
       createdAt: nowIso,
     };
     lead.notes.push(note);
+    lead.unreadByOwner = false;
     lead.updatedAt = nowIso;
     return cloneLead(lead);
   }
@@ -547,6 +559,7 @@ export class AgentCaseStore {
       consentGrantedAt: nowIso,
       status: "waiting_for_human",
       assignedTo: null,
+      unreadByOwner: true,
       notes: [],
       statusHistory: [
         {
@@ -635,6 +648,7 @@ export class AgentCaseStore {
     const nowIso = new Date().toISOString();
     const prev = h.status;
     h.status = params.nextStatus;
+    h.unreadByOwner = false;
     if (params.assignedTo !== undefined) {
       h.assignedTo = params.assignedTo ? sanitizeSingleLine(params.assignedTo, 80) : null;
     }
@@ -646,6 +660,15 @@ export class AgentCaseStore {
       reason: sanitizeSingleLine(params.reason ?? "Aktualizacja statusu handoff.", 180),
       changedAt: nowIso,
     });
+    return cloneHandoff(h);
+  }
+
+  markHandoffRead(tenantScope: string, assistantId: string, handoffId: string): HumanHandoffRecord | null {
+    const h = this.handoffs.get(handoffId);
+    if (!h || h.tenantScope !== tenantScope || h.assistantId !== assistantId || h.deletedAt) {
+      return null;
+    }
+    h.unreadByOwner = false;
     return cloneHandoff(h);
   }
 
@@ -669,6 +692,7 @@ export class AgentCaseStore {
       text: clean,
       createdAt: nowIso,
     });
+    h.unreadByOwner = false;
     h.updatedAt = nowIso;
     return cloneHandoff(h);
   }
@@ -852,8 +876,12 @@ export class AgentCaseStore {
       totalLeads: leads.length,
       newLeads: leads.filter((l) => l.status === "new").length,
       totalHandoffs: handoffs.length,
-      waitingHandoffs: handoffs.filter((h) => h.status === "waiting_for_human").length,
-      inProgressHandoffs: handoffs.filter((h) => h.status === "in_progress").length,
+      waitingHandoffs: handoffs.filter(
+        (h) => h.status === "waiting_for_human" || h.status === "requested" || h.status === "new"
+      ).length,
+      inProgressHandoffs: handoffs.filter(
+        (h) => h.status === "in_progress" || h.status === "accepted"
+      ).length,
       resolvedHandoffs: handoffs.filter((h) => h.status === "resolved" || h.status === "closed").length,
       totalToolCalls: audits.length,
       rejectedToolCalls,

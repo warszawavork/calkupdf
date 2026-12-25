@@ -5,20 +5,27 @@ import Link from "next/link";
 import type { User } from "firebase/auth";
 import {
   AlertTriangle,
+  Archive,
   ArrowLeft,
   Bell,
   Check,
   Inbox,
   Lock,
   LogIn,
+  MessageSquare,
   MessageSquarePlus,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldCheck,
   Trash2,
   UserCheck,
   Wrench,
 } from "lucide-react";
+import type {
+  OwnerConversationDetail,
+  OwnerConversationSummary,
+} from "@/lib/aiRuntimePublishing";
 import {
   HANDOFF_STATUS_VALUES,
   LEAD_STATUS_VALUES,
@@ -37,7 +44,7 @@ import {
   subscribeAuthState,
 } from "@/lib/firebase";
 
-type InboxTab = "overview" | "leads" | "handoffs" | "notifications" | "tools";
+type InboxTab = "overview" | "leads" | "handoffs" | "conversations" | "notifications" | "tools";
 
 interface ToolCatalogItem {
   toolId: AgentToolId;
@@ -91,7 +98,9 @@ const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
 
 const HANDOFF_STATUS_LABELS: Record<HandoffStatus, string> = {
   new: "Nowy",
+  requested: "Zgloszone (oczekuje)",
   waiting_for_human: "Oczekuje na czlowieka",
+  accepted: "Przyjete przez opiekuna",
   in_progress: "W trakcie",
   pending: "Oczekuje",
   resolved: "Rozwiazany",
@@ -115,6 +124,16 @@ export function OwnerCasesInboxClient() {
   const [selectedHandoffId, setSelectedHandoffId] = useState<string | null>(null);
   const [noteText, setNoteText] = useState("");
   const [assigneeInput, setAssigneeInput] = useState("");
+
+  // Conversations state
+  const [conversations, setConversations] = useState<OwnerConversationSummary[]>([]);
+  const [convLoading, setConvLoading] = useState(false);
+  const [convChannelFilter, setConvChannelFilter] = useState<"all" | "customer" | "owner_test">("all");
+  const [convStatusFilter, setConvStatusFilter] = useState<"all" | "active" | "closed">("all");
+  const [convSearch, setConvSearch] = useState("");
+  const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
+  const [selectedConvDetail, setSelectedConvDetail] = useState<OwnerConversationDetail | null>(null);
+  const [convDetailLoading, setConvDetailLoading] = useState(false);
 
   // Notification config form
   const [emailEnabled, setEmailEnabled] = useState(false);
@@ -177,6 +196,59 @@ export function OwnerCasesInboxClient() {
     }
   }, [search, leadFilter, handoffFilter]);
 
+  const fetchConversations = useCallback(async (currentUser: User) => {
+    setConvLoading(true);
+    try {
+      const token = await currentUser.getIdToken();
+      const params = new URLSearchParams();
+      if (convChannelFilter !== "all") params.set("channel", convChannelFilter);
+      if (convStatusFilter !== "all") params.set("status", convStatusFilter);
+      if (convSearch.trim()) params.set("search", convSearch.trim());
+      const res = await fetch(`/api/ai-assistants/conversations?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          ok: boolean;
+          conversations?: OwnerConversationSummary[];
+        };
+        if (json.ok && Array.isArray(json.conversations)) {
+          setConversations(json.conversations);
+        }
+      }
+    } catch {
+      /* non-fatal conversation list fetch error */
+    } finally {
+      setConvLoading(false);
+    }
+  }, [convChannelFilter, convStatusFilter, convSearch]);
+
+  const fetchConversationDetail = useCallback(async (currentUser: User, conversationId: string) => {
+    setConvDetailLoading(true);
+    try {
+      const token = await currentUser.getIdToken();
+      const res = await fetch(`/api/ai-assistants/conversations/${encodeURIComponent(conversationId)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      const json = (await res.json()) as {
+        ok: boolean;
+        conversation?: OwnerConversationDetail;
+        error?: string;
+      };
+      if (res.ok && json.ok && json.conversation) {
+        setSelectedConvDetail(json.conversation);
+      } else {
+        setSelectedConvDetail(null);
+      }
+    } catch {
+      setSelectedConvDetail(null);
+    } finally {
+      setConvDetailLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!user) return;
     const t = window.setTimeout(() => {
@@ -184,6 +256,25 @@ export function OwnerCasesInboxClient() {
     }, 0);
     return () => window.clearTimeout(t);
   }, [user, fetchCases]);
+
+  useEffect(() => {
+    if (!user) return;
+    const t = window.setTimeout(() => {
+      void fetchConversations(user);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [user, fetchConversations]);
+
+  useEffect(() => {
+    if (!user || !selectedConvId) {
+      const t = window.setTimeout(() => setSelectedConvDetail(null), 0);
+      return () => window.clearTimeout(t);
+    }
+    const t = window.setTimeout(() => {
+      void fetchConversationDetail(user, selectedConvId);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [user, selectedConvId, fetchConversationDetail]);
 
   const patchCase = async (payload: Record<string, unknown>, busyKey: string, okMsg: string) => {
     if (!user) return;
@@ -266,6 +357,94 @@ export function OwnerCasesInboxClient() {
       }
     } catch {
       setErrorMsg("Blad sieci podczas zapisu narzedzi.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const markCaseRead = async (kind: "lead_mark_read" | "handoff_mark_read", id: string) => {
+    if (!user) return;
+    try {
+      const token = await user.getIdToken();
+      await fetch("/api/ai-assistants/cases", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ kind, id }),
+      });
+      setData((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          leads: prev.leads?.map((l) => (kind === "lead_mark_read" && l.leadId === id ? { ...l, unreadByOwner: false } : l)),
+          handoffs: prev.handoffs?.map((h) => (kind === "handoff_mark_read" && h.handoffId === id ? { ...h, unreadByOwner: false } : h)),
+        };
+      });
+    } catch {
+      /* ignore non-fatal read marker failure */
+    }
+  };
+
+  const updateConversationStatus = async (conversationId: string, status: "active" | "closed") => {
+    if (!user) return;
+    setBusy(`conv:${conversationId}`);
+    setErrorMsg(null);
+    setNotice(null);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(`/api/ai-assistants/conversations/${encodeURIComponent(conversationId)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status }),
+      });
+      const json = (await res.json()) as {
+        ok: boolean;
+        conversation?: OwnerConversationDetail;
+        error?: string;
+      };
+      if (!res.ok || !json.ok) {
+        setErrorMsg(json.error || "Nie udalo sie zaktualizowac statusu rozmowy.");
+      } else {
+        setNotice(status === "closed" ? "Rozmowa zostala zarchiwizowana." : "Rozmowa zostala przywrocona.");
+        if (json.conversation) setSelectedConvDetail(json.conversation);
+        await fetchConversations(user);
+      }
+    } catch {
+      setErrorMsg("Blad sieci podczas aktualizacji rozmowy.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const deleteConversation = async (conversationId: string) => {
+    if (!user) return;
+    setBusy(`convdel:${conversationId}`);
+    setErrorMsg(null);
+    setNotice(null);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(`/api/ai-assistants/conversations/${encodeURIComponent(conversationId)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = (await res.json()) as { ok: boolean; error?: string };
+      if (!res.ok || !json.ok) {
+        setErrorMsg(json.error || "Nie udalo sie usunac rozmowy.");
+      } else {
+        setNotice("Historia rozmowy zostala trwale usunieta.");
+        if (selectedConvId === conversationId) {
+          setSelectedConvId(null);
+          setSelectedConvDetail(null);
+        }
+        await fetchConversations(user);
+      }
+    } catch {
+      setErrorMsg("Blad sieci podczas usuwania rozmowy.");
     } finally {
       setBusy(null);
     }
@@ -407,6 +586,7 @@ export function OwnerCasesInboxClient() {
             { id: "overview", label: "Przeglad", icon: ShieldCheck },
             { id: "leads", label: `Leady (${stats?.totalLeads ?? 0})`, icon: MessageSquarePlus },
             { id: "handoffs", label: `Przekazania (${stats?.waitingHandoffs ?? 0})`, icon: UserCheck },
+            { id: "conversations", label: `Rozmowy (${conversations.length})`, icon: MessageSquare },
             { id: "notifications", label: "Powiadomienia", icon: Bell },
             { id: "tools", label: "Narzedzia AI", icon: Wrench },
           ] as const
@@ -512,6 +692,7 @@ export function OwnerCasesInboxClient() {
                     onClick={() => {
                       setSelectedLeadId(lead.leadId);
                       setAssigneeInput(lead.assignedTo ?? "");
+                      if (lead.unreadByOwner) void markCaseRead("lead_mark_read", lead.leadId);
                     }}
                     className={`w-full rounded-2xl border p-4 text-left transition-colors cursor-pointer ${
                       selectedLead?.leadId === lead.leadId
@@ -520,8 +701,14 @@ export function OwnerCasesInboxClient() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-extrabold text-[#20252B]">
-                        {lead.name}
+                      <span className="flex items-center gap-1.5 truncate text-sm font-extrabold text-[#20252B]">
+                        {lead.unreadByOwner && (
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full bg-[#A94D0E]"
+                            aria-label="Nieprzeczytane"
+                          />
+                        )}
+                        <span className="truncate">{lead.name}</span>
                       </span>
                       <span className="shrink-0 rounded-md bg-[#DCE8E6] px-2 py-0.5 text-[10px] font-extrabold text-[#1F4E4A]">
                         {LEAD_STATUS_LABELS[lead.status]}
@@ -530,7 +717,7 @@ export function OwnerCasesInboxClient() {
                     <p className="mt-1 truncate text-xs font-semibold text-[#4A535E]">
                       {lead.subject}
                     </p>
-                    <p className="mt-1 text-[11px] text-[#6B7380]">
+                    <p className="mt-1 text-[11px] text-[#6B7380] tabular-nums">
                       {new Date(lead.createdAt).toLocaleString("pl-PL")}
                     </p>
                   </button>
@@ -702,6 +889,7 @@ export function OwnerCasesInboxClient() {
                     onClick={() => {
                       setSelectedHandoffId(h.handoffId);
                       setAssigneeInput(h.assignedTo ?? "");
+                      if (h.unreadByOwner) void markCaseRead("handoff_mark_read", h.handoffId);
                     }}
                     className={`w-full rounded-2xl border p-4 text-left transition-colors cursor-pointer ${
                       selectedHandoff?.handoffId === h.handoffId
@@ -710,14 +898,20 @@ export function OwnerCasesInboxClient() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-extrabold text-[#20252B]">
-                        {h.subject}
+                      <span className="flex items-center gap-1.5 truncate text-sm font-extrabold text-[#20252B]">
+                        {h.unreadByOwner && (
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full bg-[#A94D0E]"
+                            aria-label="Nieprzeczytane"
+                          />
+                        )}
+                        <span className="truncate">{h.subject}</span>
                       </span>
                       <span className="shrink-0 rounded-md bg-[#E98636]/20 px-2 py-0.5 text-[10px] font-extrabold text-[#7D3608]">
                         {HANDOFF_STATUS_LABELS[h.status]}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-[#4A535E]">
+                    <p className="mt-1 text-[11px] text-[#4A535E] tabular-nums">
                       Priorytet: {h.priority} | {new Date(h.createdAt).toLocaleString("pl-PL")}
                     </p>
                   </button>
@@ -789,8 +983,253 @@ export function OwnerCasesInboxClient() {
                       </p>
                     </label>
                   </div>
+
+                  {/* Notes on Handoff */}
+                  <div className="space-y-2 border-t border-[#20252B]/10 pt-4">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#20252B]">
+                      Notatki wewnetrzne ({selectedHandoff.notes.length})
+                    </h3>
+                    {selectedHandoff.notes.map((n) => (
+                      <div key={n.noteId} className="rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] px-3 py-2 text-xs">
+                        <p className="text-[#20252B]">{n.text}</p>
+                        <p className="mt-1 text-[10px] text-[#6B7380] tabular-nums">
+                          {new Date(n.createdAt).toLocaleString("pl-PL")}
+                        </p>
+                      </div>
+                    ))}
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={noteText}
+                        onChange={(e) => setNoteText(e.target.value)}
+                        placeholder="Dodaj krotka notatke do sprawy..."
+                        className="flex-1 min-h-[40px] rounded-xl border border-[#20252B]/18 px-3 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void patchCase(
+                            { kind: "handoff_note", id: selectedHandoff.handoffId, text: noteText },
+                            `hnote:${selectedHandoff.handoffId}`,
+                            "Dodano notatke do sprawy."
+                          )
+                        }
+                        disabled={!noteText.trim()}
+                        className="min-h-[40px] rounded-xl bg-[#A94D0E] px-4 text-xs font-bold text-white disabled:opacity-40 cursor-pointer"
+                      >
+                        Dodaj
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {tab === "conversations" && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#20252B]/12 bg-white p-3">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7380]" aria-hidden="true" />
+              <input
+                type="text"
+                value={convSearch}
+                onChange={(e) => setConvSearch(e.target.value)}
+                placeholder="Szukaj po tresci lub ID rozmowy..."
+                className="w-full min-h-[38px] rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] pl-9 pr-3 text-xs text-[#20252B] focus:border-[#A94D0E] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <select
+              aria-label="Filtruj kanal rozmowy"
+              value={convChannelFilter}
+              onChange={(e) =>
+                setConvChannelFilter(e.target.value as "all" | "customer" | "owner_test")
+              }
+              className="min-h-[38px] rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-3 text-xs font-bold text-[#20252B]"
+            >
+              <option value="all">Wszystkie kanaly</option>
+              <option value="customer">Klienci (czat publiczny)</option>
+              <option value="owner_test">Testy wlasciciela (Sandbox)</option>
+            </select>
+            <select
+              aria-label="Filtruj status rozmowy"
+              value={convStatusFilter}
+              onChange={(e) =>
+                setConvStatusFilter(e.target.value as "all" | "active" | "closed")
+              }
+              className="min-h-[38px] rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-3 text-xs font-bold text-[#20252B]"
+            >
+              <option value="all">Wszystkie statusy</option>
+              <option value="active">Aktywne</option>
+              <option value="closed">Zarchiwizowane</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => user && void fetchConversations(user)}
+              disabled={convLoading}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-3 text-xs font-bold text-[#20252B] hover:border-[#A94D0E] cursor-pointer"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${convLoading ? "animate-spin" : ""}`} aria-hidden="true" />
+              Odswiez
+            </button>
+          </div>
+
+          {convLoading && conversations.length === 0 ? (
+            <div className="rounded-3xl border border-[#20252B]/14 bg-white p-8 text-center text-sm text-[#5B6470]">
+              Wczytywanie historii rozmow...
+            </div>
+          ) : conversations.length === 0 ? (
+            <div className="rounded-3xl border border-[#20252B]/14 bg-white p-8 text-center text-sm text-[#5B6470]">
+              Brak zapisanych rozmow dla wybranych filtrow. Upewnij sie, ze retencja rozmow nie jest ustawiona na tryb bez zapisu.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <div className="space-y-2 lg:col-span-5">
+                {conversations.map((conv) => {
+                  const selected = selectedConvId === conv.conversationId;
+                  return (
+                    <button
+                      key={conv.conversationId}
+                      type="button"
+                      onClick={() => setSelectedConvId(conv.conversationId)}
+                      className={`w-full rounded-2xl border p-4 text-left transition-colors cursor-pointer ${
+                        selected
+                          ? "border-[#A94D0E] bg-white shadow-sm"
+                          : "border-[#20252B]/12 bg-white/80 hover:border-[#20252B]/30"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                            conv.channel === "owner_test"
+                              ? "bg-[#E98636]/20 text-[#7D3608]"
+                              : "bg-[#DCE8E6] text-[#1F4E4A]"
+                          }`}
+                        >
+                          {conv.channel === "owner_test" ? "Test wlasciciela" : "Klient"}
+                        </span>
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                            conv.status === "closed"
+                              ? "bg-[#20252B]/10 text-[#4A535E]"
+                              : "bg-[#20252B] text-white"
+                          }`}
+                        >
+                          {conv.status === "closed" ? "Zarchiwizowana" : "Aktywna"}
+                        </span>
+                      </div>
+                      <p className="mt-2 truncate text-xs font-semibold text-[#20252B]">
+                        {conv.lastMessagePreview || "(Brak wiadomosci)"}
+                      </p>
+                      <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#6B7380] tabular-nums">
+                        <span>Wiadomosci: {conv.messageCount}</span>
+                        <span>{new Date(conv.updatedAt).toLocaleString("pl-PL")}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="lg:col-span-7">
+                {!selectedConvId ? (
+                  <div className="rounded-3xl border border-[#20252B]/14 bg-white p-8 text-center text-xs text-[#5B6470]">
+                    Wybierz rozmowe z listy po lewej, aby podejrzec pelna transkrypcje i zarzadzac jej statusem.
+                  </div>
+                ) : convDetailLoading || !selectedConvDetail ? (
+                  <div className="rounded-3xl border border-[#20252B]/14 bg-white p-8 text-center text-xs text-[#5B6470]">
+                    Wczytywanie transkrypcji...
+                  </div>
+                ) : (
+                  <div className="rounded-3xl border border-[#20252B]/14 bg-white p-5 sm:p-6 space-y-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#20252B]/10 pb-4">
+                      <div>
+                        <p className="text-[11px] font-mono text-[#6B7380]">
+                          {selectedConvDetail.conversationId}
+                        </p>
+                        <h2 className="mt-0.5 text-base font-extrabold text-[#20252B]">
+                          {selectedConvDetail.channel === "owner_test"
+                            ? "Sesja testowa wlasciciela"
+                            : "Rozmowa z klientem"}
+                        </h2>
+                        <p className="mt-1 text-[11px] text-[#5B6470] tabular-nums">
+                          Ostatnia aktywnosc:{" "}
+                          {new Date(selectedConvDetail.updatedAt).toLocaleString("pl-PL")} | Wygasa:{" "}
+                          {new Date(selectedConvDetail.expiresAt).toLocaleString("pl-PL")}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {selectedConvDetail.status === "active" ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void updateConversationStatus(selectedConvDetail.conversationId, "closed")
+                            }
+                            disabled={busy === `conv:${selectedConvDetail.conversationId}`}
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#20252B]/18 bg-[#FAF8F4] px-3 text-xs font-bold text-[#20252B] hover:border-[#A94D0E] cursor-pointer"
+                          >
+                            <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                            Archiwizuj
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void updateConversationStatus(selectedConvDetail.conversationId, "active")
+                            }
+                            disabled={busy === `conv:${selectedConvDetail.conversationId}`}
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#1F4E4A]/30 bg-[#DCE8E6] px-3 text-xs font-bold text-[#1F4E4A] hover:bg-[#C9DCD9] cursor-pointer"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                            Przywroc
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void deleteConversation(selectedConvDetail.conversationId)
+                          }
+                          disabled={busy === `convdel:${selectedConvDetail.conversationId}`}
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-900 hover:bg-red-100 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Usun
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+                      {selectedConvDetail.messages.map((msg) => (
+                        <div
+                          key={msg.id}
+                          className={`rounded-2xl border p-3.5 text-xs ${
+                            msg.role === "user"
+                              ? "border-[#20252B]/12 bg-[#FAF8F4] text-[#20252B]"
+                              : "border-[#1F4E4A]/20 bg-[#F4F8F7] text-[#20252B]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wider text-[#5B6470]">
+                            <span>
+                              {msg.role === "user"
+                                ? selectedConvDetail.channel === "owner_test"
+                                  ? "Wlasciciel (Test)"
+                                  : "Klient"
+                                : `Asystent${msg.model ? ` (${msg.model})` : ""}`}
+                            </span>
+                            <span className="tabular-nums font-normal">
+                              {new Date(msg.createdAt).toLocaleTimeString("pl-PL")}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#20252B]">
+                            {msg.content}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </section>

@@ -18,11 +18,18 @@ import {
   type InviteStatus,
 } from "./accessControl";
 import {
+  extractBearerToken,
   parseAdminAllowlist,
   requireRoleAuth,
   resolveServerPrincipal,
   type AdminAuthOptions,
 } from "./adminAuth";
+import {
+  loadAccessControlFromFirestore,
+  persistInviteToFirestore,
+  persistUserRoleToFirestore,
+  type DurableSyncContext,
+} from "./aiDurablePersistence";
 import { isTrustedAdminOrigin } from "./aiProviderAdminHandler";
 import {
   apiSecurityHeaders,
@@ -34,6 +41,35 @@ import {
 
 export interface AccessHandlerDeps extends AdminAuthOptions {
   accessStore?: AccessControlStore;
+}
+
+function resolveAccessSyncContext(
+  req: Request,
+  deps?: AccessHandlerDeps
+): DurableSyncContext {
+  const allowlist = parseAdminAllowlist(deps?.env ?? process.env);
+  const enabled =
+    deps?.durableSync === true ||
+    (deps?.durableSync !== false && !deps?.jwksOverride && !deps?.accessStore);
+  return {
+    projectId: allowlist.projectId,
+    idToken: extractBearerToken(req),
+    fetchImpl: deps?.fetchImpl,
+    disabled: !enabled,
+  };
+}
+
+async function hydrateAccessStore(
+  req: Request,
+  store: AccessControlStore,
+  deps?: AccessHandlerDeps
+): Promise<{ hydrated: boolean; reason: string | null }> {
+  const syncCtx = resolveAccessSyncContext(req, deps);
+  const loaded = await loadAccessControlFromFirestore(syncCtx);
+  if (loaded.hydrated) {
+    store.hydrateFromFirestore(loaded.data);
+  }
+  return { hydrated: loaded.hydrated, reason: loaded.reason ?? null };
 }
 
 function headers(requestId: string, extra?: Record<string, string>) {
@@ -130,6 +166,8 @@ export async function handleAccessInvitesGet(
   }
 
   const store = deps?.accessStore ?? getSharedAccessControlStore();
+  const loaded = await hydrateAccessStore(req, store, deps);
+
   const url = new URL(req.url);
   const search = sanitizeSingleLine(url.searchParams.get("search") ?? "", 80);
   const statusParam = sanitizeSingleLine(url.searchParams.get("status") ?? "all", 40);
@@ -152,6 +190,7 @@ export async function handleAccessInvitesGet(
       invites: store.listInvites({ status, search }),
       roles: store.listRoles(),
       audit: store.listAudit(80),
+      durableSync: loaded,
       requestId,
     },
     { status: 200, headers: headers(requestId) }
@@ -207,6 +246,7 @@ export async function handleAccessInvitesPost(
   }
 
   const store = deps?.accessStore ?? getSharedAccessControlStore();
+  await hydrateAccessStore(req, store, deps);
   const created = store.createInvite({
     actorUid: auth.principal.uid,
     actorRole: auth.principal.role,
@@ -225,10 +265,14 @@ export async function handleAccessInvitesPost(
     );
   }
 
+  const syncCtx = resolveAccessSyncContext(req, deps);
+  const syncResult = await persistInviteToFirestore(syncCtx, created.invite);
+
   return NextResponse.json(
     {
       ok: true,
       invite: created.invite,
+      durableSync: syncResult,
       message: "Zaproszenie zostalo zapisane. Uprawnienia zostana aktywowane po zalogowaniu ze zweryfikowanym e-mailem.",
       requestId,
     },
@@ -309,6 +353,7 @@ export async function handleAccessInvitesPatch(
   }
 
   const store = deps?.accessStore ?? getSharedAccessControlStore();
+  await hydrateAccessStore(req, store, deps);
   const updated = store.updateRoleOrStatus({
     actorUid: auth.principal.uid,
     actorRole: auth.principal.role,
@@ -325,10 +370,18 @@ export async function handleAccessInvitesPatch(
     );
   }
 
+  const syncCtx = resolveAccessSyncContext(req, deps);
+  const roleSync = await persistUserRoleToFirestore(syncCtx, updated.record);
+  const linkedInvite = store.getInviteByEmail(updated.record.emailNormalized);
+  if (linkedInvite) {
+    await persistInviteToFirestore(syncCtx, linkedInvite);
+  }
+
   return NextResponse.json(
     {
       ok: true,
       record: updated.record,
+      durableSync: roleSync,
       message: "Uprawnienia zostaly zaktualizowane. Odswiezono sesje lub wymagane jest ponowne zalogowanie.",
       requestId,
     },
@@ -372,6 +425,7 @@ export async function handleAccessInvitesDelete(
   }
 
   const store = deps?.accessStore ?? getSharedAccessControlStore();
+  await hydrateAccessStore(req, store, deps);
   const revoked = store.revokeInvite({
     actorUid: auth.principal.uid,
     actorRole: auth.principal.role,
@@ -386,10 +440,20 @@ export async function handleAccessInvitesDelete(
     );
   }
 
+  const syncCtx = resolveAccessSyncContext(req, deps);
+  const inviteSync = await persistInviteToFirestore(syncCtx, revoked.invite);
+  if (revoked.invite.boundUid) {
+    const updatedRole = store.getUserRole(revoked.invite.boundUid);
+    if (updatedRole) {
+      await persistUserRoleToFirestore(syncCtx, updatedRole);
+    }
+  }
+
   return NextResponse.json(
     {
       ok: true,
       invite: revoked.invite,
+      durableSync: inviteSync,
       message: "Zaproszenie zostalo cofniete.",
       requestId,
     },

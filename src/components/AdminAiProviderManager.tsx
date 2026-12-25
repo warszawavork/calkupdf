@@ -992,10 +992,14 @@ export function AdminAiProviderManager({
               .filter(Boolean)
               .sort((a, b) => b.checkedAt.localeCompare(a.checkedAt))[0];
 
+            const hasVerifiedConnection =
+              Boolean(latestBindingTest?.ok) ||
+              latestKeyTest?.lastConnectionTestStatus === "connected";
             const hasAnyBinding = availableBindings.length > 0;
-            const providerStateBadge =
-              activeCount > 0 || latestBindingTest?.ok
-                ? { label: "Connected", cls: "border-[#1F4E4A]/30 bg-[#DCE8E6] text-[#1F4E4A]" }
+            const providerStateBadge = hasVerifiedConnection
+              ? { label: "Connected", cls: "border-[#1F4E4A]/30 bg-[#DCE8E6] text-[#1F4E4A]" }
+              : activeCount > 0 || configuredCount > 0
+                ? { label: "Configured - Not tested", cls: "border-sky-300 bg-sky-50 text-sky-900" }
                 : hasAnyBinding
                   ? { label: "Binding detected - Not tested", cls: "border-sky-300 bg-sky-50 text-sky-900" }
                   : { label: "Not configured", cls: "border-[#20252B]/15 bg-[#F6F3EE] text-[#20252B]/70" };

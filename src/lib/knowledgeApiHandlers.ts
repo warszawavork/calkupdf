@@ -11,7 +11,7 @@
  */
 
 import { NextResponse } from "next/server";
-import { requireAdminAuth, type AdminAuthOptions } from "./adminAuth";
+import { requireRoleAuth, type AdminAuthOptions } from "./adminAuth";
 import { getSharedAiControlCenterStore } from "./aiControlCenter";
 import { isTrustedAdminOrigin } from "./aiProviderAdminHandler";
 import {
@@ -23,7 +23,7 @@ import {
   readStreamBoundedJson,
   sanitizeSingleLine,
 } from "./apiSecurity";
-import { requireSignedInFirebaseUser } from "./assistantAuth";
+import { resolveAssistantStudioActor } from "./assistantAuth";
 import {
   buildDefaultNotGrantedAccess,
   buildImplicitAdminAccess,
@@ -232,11 +232,12 @@ async function resolveOwnerScope(
   env: Record<string, string | undefined>,
   nowMs: number
 ) {
-  const auth = await requireSignedInFirebaseUser(req, {
+  const auth = await resolveAssistantStudioActor(req, {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return { ok: false as const, status: auth.status, code: auth.code, error: auth.error };
@@ -244,15 +245,22 @@ async function resolveOwnerScope(
 
   const store = resolveAssistantStore(deps, auth.projectId, auth.token);
   const rawAccess = await store.getAccess(auth.user.uid);
+  const rbacEffective =
+    auth.rbacStudioAuthorized && (!rawAccess || rawAccess.status === "not_granted")
+      ? {
+          ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
+          status: "active" as const,
+        }
+      : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
   const effective = auth.isAdmin
     ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess)
-    : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
+    : rbacEffective;
 
   if (!auth.isAdmin && effective.status !== "active") {
     return {
       ok: false as const,
       status: 403,
-      code: "ACCESS_DENIED",
+      code: effective.status === "suspended" ? "ACCESS_SUSPENDED" : effective.status === "revoked" ? "ACCESS_REVOKED" : "ACCESS_DENIED",
       error: "Brak aktywnego dostepu do modulu Asystenci AI.",
     };
   }
@@ -915,11 +923,12 @@ export async function handleAdminKnowledgeConfigGet(
   const env = deps?.env ?? process.env;
   const nowMs = deps?.nowMs ?? Date.now();
 
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireRoleAuth(req, ["ai_runtime"], {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -980,11 +989,12 @@ export async function handleAdminKnowledgeConfigPost(
     );
   }
 
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireRoleAuth(req, ["ai_runtime"], {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -1052,7 +1062,7 @@ export async function handleAdminKnowledgeConfigPost(
   };
   shared.adminAudit.push({
     id: `kbadm_${nowMs.toString(36)}_${requestId.slice(0, 6)}`,
-    actorUid: auth.admin.uid,
+    actorUid: auth.principal.uid,
     action: "limits_updated",
     reason,
     detail: `maxFile=${maxFileBytes},maxFiles=${maxFilesPerAssistant},maxTotal=${maxTotalBytesPerAssistant},topK=${topKDefault}`,

@@ -16,31 +16,38 @@ import {
   Lock,
   LogIn,
   LogOut,
+  MessageSquare,
   Plus,
   RefreshCw,
+  Settings2,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   UserCheck,
+  Globe,
 } from "lucide-react";
 import { AiAssistantWizardPreview } from "@/components/AiAssistantWizardPreview";
 import { AssistantKnowledgeBasePanel } from "@/components/AssistantKnowledgeBasePanel";
 import { AssistantOwnerRuntimePanel } from "@/components/AssistantOwnerRuntimePanel";
 import { AssistantProfileView } from "@/components/AssistantProfileView";
 import { AssistantStudioWizard } from "@/components/AssistantStudioWizard";
+import { AssistantWorkspaceView } from "@/components/AssistantWorkspaceView";
 import type { AiAccessStatusResponse } from "@/lib/aiAssistantsContracts";
 import type {
   AssistantProfileConfig,
   AssistantProfileRecord,
+  BusinessProfileConfig,
+  BusinessProfileRecord,
 } from "@/lib/assistantStudioTypes";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 import {
+  clearLastRedirectAuthError,
+  formatFirebaseAuthError,
   isFirebaseConfigured,
   signInWithGoogle,
   signOutUser,
   subscribeAuthState,
 } from "@/lib/firebase";
-import { hasAssistantEmailAccess } from "@/lib/adminConfig";
 
 interface ProfileApiResponse {
   ok: boolean;
@@ -57,6 +64,7 @@ interface ProfileApiResponse {
     updatedAt?: string;
   };
   profile?: AssistantProfileRecord | null;
+  businessProfile?: BusinessProfileRecord | null;
 }
 
 export function AiAssistantsPageClient() {
@@ -68,6 +76,8 @@ export function AiAssistantsPageClient() {
 
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileRecord, setProfileRecord] = useState<AssistantProfileRecord | null>(null);
+  const [businessProfile, setBusinessProfile] = useState<BusinessProfileRecord | null>(null);
+  const [unreadInboxCount, setUnreadInboxCount] = useState<number>(0);
   const [entitlementState, setEntitlementState] = useState<{
     slots: number;
     consumed: boolean;
@@ -76,6 +86,9 @@ export function AiAssistantsPageClient() {
   const [rulesPendingNotice, setRulesPendingNotice] = useState<string | null>(null);
 
   const [studioMode, setStudioMode] = useState<"view" | "create" | "edit">("view");
+  const [workspaceTab, setWorkspaceTab] = useState<
+    "workspace" | "profile" | "knowledge" | "publish"
+  >("workspace");
   const [showFoundationTab, setShowFoundationTab] = useState(false);
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -109,6 +122,11 @@ export function AiAssistantsPageClient() {
     };
   }, []);
 
+  const langRef = React.useRef<Lang>(lang);
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
+
   useEffect(() => {
     if (!cloudReady) {
       const t = window.setTimeout(() => {
@@ -119,11 +137,17 @@ export function AiAssistantsPageClient() {
     }
     let active = true;
     let unsub: (() => void) | null = null;
-    void subscribeAuthState((nextUser) => {
-      if (!active) return;
-      setUser(nextUser);
-      setAuthReady(true);
-    }).then((fn) => {
+    void subscribeAuthState(
+      (nextUser) => {
+        if (!active) return;
+        setUser(nextUser);
+        setAuthReady(true);
+      },
+      (redirectErr) => {
+        if (!active) return;
+        setAuthError(formatFirebaseAuthError(redirectErr, langRef.current));
+      }
+    ).then((fn) => {
       if (active) unsub = fn;
       else fn();
     });
@@ -162,6 +186,9 @@ export function AiAssistantsPageClient() {
       }
 
       setProfileRecord(data.profile ?? null);
+      if (data.businessProfile !== undefined) {
+        setBusinessProfile(data.businessProfile ?? null);
+      }
       if (data.access) {
         setEntitlementState({
           slots: data.access.entitlementSlots,
@@ -170,6 +197,30 @@ export function AiAssistantsPageClient() {
         });
       }
       setStudioMode("view");
+
+      // Non-fatal check for unread leads/handoff cases
+      try {
+        const casesRes = await fetch("/api/ai-assistants/cases", {
+          method: "GET",
+          headers: { Authorization: `Bearer ${idToken}` },
+          cache: "no-store",
+        });
+        if (casesRes.ok) {
+          const casesData = (await casesRes.json()) as {
+            leads?: { unreadByOwner?: boolean }[];
+            handoffs?: { unreadByOwner?: boolean }[];
+          };
+          const unreadLeads = Array.isArray(casesData.leads)
+            ? casesData.leads.filter((l) => l.unreadByOwner).length
+            : 0;
+          const unreadHandoffs = Array.isArray(casesData.handoffs)
+            ? casesData.handoffs.filter((h) => h.unreadByOwner).length
+            : 0;
+          setUnreadInboxCount(unreadLeads + unreadHandoffs);
+        }
+      } catch {
+        /* ignore non-fatal unread indicator failure */
+      }
     } catch {
       setServerError("Blad polaczenia podczas pobierania profilu asystenta.");
     } finally {
@@ -192,35 +243,35 @@ export function AiAssistantsPageClient() {
       }
 
       try {
-        const idToken = await user.getIdToken();
-        if (!active) return;
-        const res = await fetch("/api/ai-assistants/access", {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${idToken}`,
-          },
-          cache: "no-store",
-        });
+        const fetchAccess = async (refresh: boolean) => {
+          const idToken = await user.getIdToken(refresh);
+          if (!active) return null;
+          return fetch("/api/ai-assistants/access", {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${idToken}`,
+            },
+            cache: "no-store",
+          });
+        };
+        let res = await fetchAccess(false);
+        if (!res || !active) return;
+        if (res.status === 401) {
+          res = await fetchAccess(true);
+          if (!res || !active) return;
+        }
         const data = (await res.json()) as AiAccessStatusResponse;
         if (!active) return;
 
-        let effectiveData: AiAccessStatusResponse = data;
-        if (
-          !res.ok ||
-          !data.ok ||
-          (data.access !== "admin_preview" && data.access !== "user_active")
-        ) {
-          const emailAllowed = await hasAssistantEmailAccess(user.email);
-          if (!active) return;
-          if (emailAllowed) {
-            effectiveData = {
-              ...data,
-              ok: true,
-              access: "user_active",
-              error: undefined,
-            };
-          }
-        }
+        // Strictly trust server-verified access state (zero client-side allowlist bypass)
+        const effectiveData: AiAccessStatusResponse =
+          res.ok && data.ok
+            ? data
+            : {
+                ...data,
+                ok: false,
+                access: data.access === "unconfigured" ? "unconfigured" : "locked",
+              };
 
         setAccessInfo(effectiveData);
         if (effectiveData.firestoreRulesPending) {
@@ -275,16 +326,11 @@ export function AiAssistantsPageClient() {
   const handleLogin = async () => {
     setBusy(true);
     setAuthError(null);
+    clearLastRedirectAuthError();
     try {
       await signInWithGoogle();
     } catch (err) {
-      setAuthError(
-        err instanceof Error
-          ? err.message
-          : lang === "pl"
-            ? "Nie udalo sie zalogowac przez Google."
-            : "Google sign-in failed."
-      );
+      setAuthError(formatFirebaseAuthError(err, lang));
     } finally {
       setBusy(false);
     }
@@ -314,7 +360,7 @@ export function AiAssistantsPageClient() {
 
   const handleCreateProfile = async (
     config: AssistantProfileConfig,
-    saveMode: "draft" | "active"
+    saveMode: "draft" | "testing" | "active"
   ) => {
     if (!user) return;
     setSaving(true);
@@ -352,7 +398,9 @@ export function AiAssistantsPageClient() {
       showTempNotice(
         saveMode === "draft"
           ? "Szkic asystenta zostal zapisany na Twoim koncie."
-          : "Profil Twojego darmowego asystenta zostal utworzony i zapisany."
+          : saveMode === "testing"
+            ? "Asystent zostal zapisany w trybie testowym (sandbox)."
+            : "Profil Twojego darmowego asystenta zostal utworzony i zapisany."
       );
     } catch {
       setServerError("Blad sieci podczas zapisywania profilu.");
@@ -363,7 +411,7 @@ export function AiAssistantsPageClient() {
 
   const handleUpdateProfile = async (
     config: AssistantProfileConfig,
-    saveMode: "draft" | "active"
+    saveMode: "draft" | "testing" | "active"
   ) => {
     if (!user) return;
     setSaving(true);
@@ -393,6 +441,66 @@ export function AiAssistantsPageClient() {
       setServerError("Blad sieci podczas zapisywania zmian.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleStatusChange = async (nextStatus: "draft" | "testing" | "paused" | "active") => {
+    if (!user) return;
+    setSaving(true);
+    setServerError(null);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/ai-assistants/profile", {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ action: "set_status", status: nextStatus }),
+      });
+      const data = (await res.json()) as ProfileApiResponse;
+      if (!res.ok || !data.ok || !data.profile) {
+        setServerError(data.error || "Nie udalo sie zmienic statusu asystenta.");
+        return;
+      }
+      setProfileRecord(data.profile);
+      showTempNotice(`Zmieniono status asystenta na: ${nextStatus}.`);
+    } catch {
+      setServerError("Blad sieci podczas zmiany statusu.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveBusinessProfile = async (
+    bizConfig: BusinessProfileConfig
+  ): Promise<BusinessProfileRecord | null> => {
+    if (!user) return null;
+    setServerError(null);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/ai-assistants/profile", {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          action: "save_business_profile",
+          businessProfile: bizConfig,
+        }),
+      });
+      const data = (await res.json()) as ProfileApiResponse;
+      if (!res.ok || !data.ok || !data.businessProfile) {
+        setServerError(data.error || "Nie udalo sie zapisac Profilu Firmy.");
+        return null;
+      }
+      setBusinessProfile(data.businessProfile);
+      showTempNotice("Wspolny Profil Firmy zostal zapisany.");
+      return data.businessProfile;
+    } catch {
+      setServerError("Blad sieci podczas zapisu Profilu Firmy.");
+      return null;
     }
   };
 
@@ -517,7 +625,10 @@ export function AiAssistantsPageClient() {
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E98636]/45 bg-[#E98636] px-3.5 py-2 text-xs font-extrabold text-[#20252B] transition-colors hover:bg-[#F29C54]"
             >
               <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{pl ? "Centrum spraw i leadow" : "Cases & Leads"}</span>
+              <span>
+                {pl ? "Centrum spraw i leadow" : "Cases & Leads"}
+                {unreadInboxCount > 0 ? ` (${unreadInboxCount})` : ""}
+              </span>
             </Link>
 
             {isAdminSession && (
@@ -596,6 +707,9 @@ export function AiAssistantsPageClient() {
         ) : studioMode === "create" ? (
           <AssistantStudioWizard
             mode="create"
+            user={user}
+            businessProfile={businessProfile}
+            onSaveBusinessProfile={handleSaveBusinessProfile}
             busy={saving}
             serverError={serverError}
             onCancel={() => {
@@ -607,8 +721,11 @@ export function AiAssistantsPageClient() {
         ) : studioMode === "edit" && profileRecord ? (
           <AssistantStudioWizard
             mode="edit"
+            user={user}
             initialConfig={profileRecord.profile}
-            initialStatus={profileRecord.status === "draft" ? "draft" : "active"}
+            initialStatus={profileRecord.status}
+            businessProfile={businessProfile}
+            onSaveBusinessProfile={handleSaveBusinessProfile}
             busy={saving}
             serverError={serverError}
             onCancel={() => {
@@ -618,24 +735,93 @@ export function AiAssistantsPageClient() {
             onSubmit={handleUpdateProfile}
           />
         ) : profileRecord ? (
-          <div className="space-y-6">
-            <AssistantProfileView
-              record={profileRecord}
-              busy={saving}
-              onEdit={
-                profileRecord.status !== "archived"
-                  ? () => {
-                      setServerError(null);
-                      setStudioMode("edit");
-                    }
-                  : undefined
-              }
-              onArchive={
-                profileRecord.status !== "archived" ? handleArchiveProfile : undefined
-              }
-            />
-            <AssistantOwnerRuntimePanel user={user} assistantStatus={profileRecord.status} />
-            <AssistantKnowledgeBasePanel user={user} />
+          <div className="space-y-5">
+            {/* Clean Workspace Navigation Tabs */}
+            <nav
+              aria-label="Sekcje obszaru roboczego Asystenci AI"
+              className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#20252B]/12 bg-white p-2"
+            >
+              {(
+                [
+                  {
+                    id: "workspace",
+                    label: pl ? "Rozmowy i test (Workspace)" : "Conversations Workspace",
+                    icon: <MessageSquare className="h-4 w-4" aria-hidden="true" />,
+                  },
+                  {
+                    id: "profile",
+                    label: pl ? "Profil i konfiguracja" : "Profile & Config",
+                    icon: <Settings2 className="h-4 w-4" aria-hidden="true" />,
+                  },
+                  {
+                    id: "knowledge",
+                    label: pl ? "Baza wiedzy (RAG)" : "Knowledge Base",
+                    icon: <BookOpen className="h-4 w-4" aria-hidden="true" />,
+                  },
+                  {
+                    id: "publish",
+                    label: pl ? "Publikacja i zuzycie" : "Publishing & Usage",
+                    icon: <Globe className="h-4 w-4" aria-hidden="true" />,
+                  },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setWorkspaceTab(item.id)}
+                  className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                    workspaceTab === item.id
+                      ? "bg-[#20252B] text-white"
+                      : "text-[#4E5866] hover:bg-[#FAF8F4] hover:text-[#20252B]"
+                  }`}
+                >
+                  <span className={workspaceTab === item.id ? "text-[#E98636]" : ""}>
+                    {item.icon}
+                  </span>
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </nav>
+
+            {workspaceTab === "workspace" && (
+              <AssistantWorkspaceView
+                user={user}
+                profileRecord={profileRecord}
+                onEditProfile={
+                  profileRecord.status !== "archived"
+                    ? () => {
+                        setServerError(null);
+                        setStudioMode("edit");
+                      }
+                    : undefined
+                }
+              />
+            )}
+
+            {workspaceTab === "profile" && (
+              <AssistantProfileView
+                record={profileRecord}
+                busy={saving}
+                onStatusChange={handleStatusChange}
+                onEdit={
+                  profileRecord.status !== "archived"
+                    ? () => {
+                        setServerError(null);
+                        setStudioMode("edit");
+                      }
+                    : undefined
+                }
+                onArchive={
+                  profileRecord.status !== "archived" ? handleArchiveProfile : undefined
+                }
+              />
+            )}
+
+            {workspaceTab === "knowledge" && <AssistantKnowledgeBasePanel user={user} />}
+
+            {workspaceTab === "publish" && (
+              <AssistantOwnerRuntimePanel user={user} assistantStatus={profileRecord.status} />
+            )}
           </div>
         ) : (
           /* Empty state: Either ready to create 1 free assistant OR slot already consumed */
@@ -654,8 +840,8 @@ export function AiAssistantsPageClient() {
                     Stworz swojego pierwszego asystenta AI
                   </h2>
                   <p className="text-sm leading-relaxed text-[#4E5866]">
-                    W 5 prostych krokach okreslisz role asystenta, zakres zadan, ton rozmowy,
-                    wiedze o firmie oraz zasady bezpieczenstwa. Bez znajomosci prompt engineeringu.
+                    W 8 prostych krokach wybierzesz gotowy profil branzowy lub ustawisz od zera role,
+                    12 parametrow stylu komunikacji, wiedze o firmie, dokumenty RAG oraz zasady bezpieczenstwa.
                   </p>
                   <div className="grid grid-cols-1 gap-3 text-left sm:grid-cols-3 pt-2">
                     <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">
@@ -768,8 +954,8 @@ export function AiAssistantsPageClient() {
             ? `Konto ${user?.email || ""} jest zalogowane, ale nie ma jeszcze aktywnego dostepu do Assistant Studio. Przekaz administratorowi swoj identyfikator Firebase UID ponizej.`
             : `Account ${user?.email || ""} is signed in, but does not have Assistant Studio access yet. Share your Firebase UID below with the administrator.`
           : pl
-            ? "Tworz wlasnego asystenta AI dopasowanego do Twojej firmy w 5 prostych krokach. Modul jest udostepniany wybranym uzytkownikom po zalogowaniu przez Google."
-            : "Create your own company AI assistant in 5 guided steps. Available to approved users after signing in with Google.";
+            ? "Tworz wlasnego asystenta AI dopasowanego do Twojej firmy w 8 prostych krokach. Modul jest udostepniany wybranym uzytkownikom po zalogowaniu przez Google."
+            : "Create your own company AI assistant in 8 guided steps. Available to approved users after signing in with Google.";
 
   return (
     <div className="mx-auto max-w-2xl py-8 sm:py-14">
@@ -823,7 +1009,7 @@ export function AiAssistantsPageClient() {
                 {user.uid}
               </p>
               <p className="text-[11px] text-[#4E5866]">
-                Administrator przyznaje dostep na podstawie identyfikatora UID (nie samego adresu e-mail).
+                Administrator moze dodac zaproszenie e-mail (aktywowane po weryfikacji konta i powiazaniu z UID) lub przyznac dostep bezposrednio na podstawie identyfikatora Firebase UID.
               </p>
             </div>
           )}
@@ -833,12 +1019,12 @@ export function AiAssistantsPageClient() {
             <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">
               <div className="flex items-center gap-2 text-xs font-extrabold text-[#20252B]">
                 <Sparkles className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
-                <span>{pl ? "5-etapowy kreator" : "5-Step Creator"}</span>
+                <span>{pl ? "8-etapowy kreator + 7 presetow" : "8-Step Creator + 7 Presets"}</span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
                 {pl
-                  ? "Definiowanie roli, zakresu, stylu komunikacji, wiedzy firmowej FAQ i zasad bezpieczenstwa bez prompt engineeringu."
-                  : "Define role, scope, tone, company FAQ knowledge, and guardrails in a guided 5-step flow."}
+                  ? "Definiowanie roli, branzy, 12 parametrow stylu komunikacji, wiedzy firmowej RAG i zasad bezpieczenstwa bez prompt engineeringu."
+                  : "Define role, industry, 12 communication style settings, company RAG knowledge, and guardrails in a guided 8-step flow."}
               </p>
             </div>
             <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">

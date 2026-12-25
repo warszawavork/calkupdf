@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Clock,
+  FolderOpen,
   Fuel,
   Grid2x2,
   Home as HomeIcon,
@@ -20,6 +21,7 @@ import { useSiteLang } from "@/lib/useSiteLang";
 import { getDocumentHubGridClass } from "@/lib/phase10Studio";
 import { LegalDisclaimerBanner } from "@/components/LegalDisclaimerBanner";
 import { AdSlot } from "@/components/AdSlot";
+import { WorkspaceQuickGuide } from "@/components/ui/WorkspaceQuickGuide";
 
 type CalcCategoryId = "all" | "construction" | "finance" | "transport";
 
@@ -216,24 +218,76 @@ export function CalculatorsHubClient() {
   );
 
   return (
-    <main className="mx-auto max-w-[1440px] flex-1 px-4 py-8 sm:px-8 sm:py-10 space-y-10">
-      {/* Header */}
-      <div className="mx-auto max-w-3xl text-center">
-        <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#A94D0E] tabular-nums">
-          {pl
-            ? "9 kalkulatorów · Stawki 2026 / 2027 · Eksport A4 PDF i JPG"
-            : "9 Calculators · 2026 / 2027 Rates · A4 PDF & JPG Export"}
-        </p>
-        <h1 className="text-balance text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] text-[#20252B]">
-          {pl ? "Wszystkie Kalkulatory" : "All Calculators"}{" "}
-          <span className="text-[#A94D0E]">→ PDF &amp; JPG</span>
-        </h1>
-        <p className="mt-3 text-sm sm:text-base text-[#4E5866] leading-relaxed">
-          {pl
-            ? "Wybierz kategorię i policz materiały, budżet budowy, wynagrodzenie, marżę lub spalanie - gotowy raport A4 w minutę."
-            : "Pick a category to calculate materials, house construction budget, Polish payroll, margins, or freight - ready as an A4 report in seconds."}
-        </p>
-      </div>
+    <main className="mx-auto max-w-[1440px] w-full flex-1 bg-[#F6F3EE] px-4 py-8 sm:px-6 lg:px-8 space-y-7">
+      {/* Studio Header aligned with DocumentsHubClient */}
+      <header className="flex flex-col gap-4 border-b border-[#20252B]/10 pb-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-3xl">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#626C7A] tabular-nums">
+            <span className="font-semibold text-[#A94D0E]">
+              {pl ? "Centrum kalkulatorów" : "Calculator Suite"}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{pl ? "9 kalkulatorów" : "9 calculators"}</span>
+            <span aria-hidden="true">·</span>
+            <span>{pl ? "Stawki 2026 / 2027 · A4 PDF i JPG" : "2026 / 2027 Rates · A4 PDF & JPG"}</span>
+          </div>
+          <h1 className="mt-1.5 text-balance text-2xl sm:text-4xl font-extrabold tracking-tight text-[#20252B]">
+            {pl ? "Wszystkie kalkulatory A4" : "All A4 Calculators"}
+          </h1>
+          <p className="mt-2 text-sm text-[#4E5866] leading-relaxed max-w-2xl">
+            {pl
+              ? "Policz materiały budowlane, budżet domu, wynagrodzenie, marżę B2B lub fracht TSL - z natychmiastowym eksportem do czystego raportu A4 PDF i JPG."
+              : "Calculate construction materials, house budgets, Polish payroll, B2B margins, or freight - ready as a clean A4 PDF and JPG report."}
+          </p>
+        </div>
+
+        <Link
+          href={pl ? "/#moje-biurko" : "/en"}
+          className="inline-flex min-h-[42px] w-fit shrink-0 items-center gap-2 rounded-xl border border-[#20252B]/14 bg-white px-4 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FDF1E5] whitespace-nowrap"
+        >
+          <FolderOpen className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
+          <span>{pl ? "Zapisane w Moim Biurku" : "Saved in My Desk"}</span>
+          <ArrowRight className="h-3.5 w-3.5 text-[#626C7A]" aria-hidden="true" />
+        </Link>
+      </header>
+
+      <WorkspaceQuickGuide
+        guideId="calculators-hub"
+        title={pl ? "Szybki start: jak pracować z kalkulatorami" : "Quick start: working with calculators"}
+        dismissLabel={pl ? "Ukryj wskazówkę" : "Hide guide"}
+        restoreLabel={pl ? "Jak zacząć?" : "How to start?"}
+        steps={
+          pl
+            ? [
+                {
+                  label: "Wybierz kategorię",
+                  detail: "Zawęź listę do budowy, finansów B2B lub transportu TSL.",
+                },
+                {
+                  label: "Wpisz własne stawki",
+                  detail: "Wyniki przeliczają się na żywo w przeglądarce bez logowania.",
+                },
+                {
+                  label: "Pobierz raport A4",
+                  detail: "Zapisz kalkulację w Moim Biurku albo wyeksportuj PDF / JPG.",
+                },
+              ]
+            : [
+                {
+                  label: "Pick a category",
+                  detail: "Filter by construction, B2B finance, or TSL transport.",
+                },
+                {
+                  label: "Enter your numbers",
+                  detail: "All totals recalculate live in your browser with no sign-up.",
+                },
+                {
+                  label: "Export clean A4",
+                  detail: "Save to My Desk locally or download a crisp A4 PDF / JPG.",
+                },
+              ]
+        }
+      />
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col gap-3 rounded-3xl border border-[#20252B]/10 bg-white p-4 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.12)] sm:flex-row sm:items-center sm:justify-between">

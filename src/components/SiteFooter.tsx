@@ -121,6 +121,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/protokol-odbioru" className={linkClass}>
+                  {pl ? "Protokół Odbioru Prac" : "Work Handover Protocol"}
+                </Link>
+              </li>
+              <li>
                 <Link href="/umowa-kupna-sprzedazy-samochodu" className={linkClass}>
                   {pl ? "Umowa Kupna-Sprzedaży Auta" : "Car Sale Agreement"}
                 </Link>
@@ -131,7 +136,7 @@ export function SiteFooter() {
           {/* Column 3: Kalkulatory & Blog */}
           <nav aria-label={pl ? "Kalkulatory i Poradniki" : "Calculators & Guides"} className="lg:col-span-3 space-y-2.5">
             <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-[#20252B]">
-              {pl ? "Kalkulatory i Poradniki" : "Calculators & Guides"}
+              {pl ? "Kalkulatory, AI i Blog" : "Calculators, AI & Guides"}
             </h3>
             <ul className="space-y-2">
               <li>
@@ -154,6 +159,11 @@ export function SiteFooter() {
               <li>
                 <Link href="/kalkulator-wynagrodzen" className={linkClass}>
                   {pl ? "Kalkulator Wynagrodzeń 2026" : "Poland 2026 Salary Calculator"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/asystenci-ai" className={linkClass}>
+                  {pl ? "Asystenci AI (Beta)" : "AI Assistants (Beta)"}
                 </Link>
               </li>
               <li>

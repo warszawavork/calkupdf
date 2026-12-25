@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { requireAdminAuth, type AdminAuthOptions, type AdminAuthResult } from "@/lib/adminAuth";
+import { hasPermission } from "@/lib/accessControl";
+import {
+  resolveServerPrincipal,
+  type AdminAuthOptions,
+  type AdminAuthResult,
+} from "@/lib/adminAuth";
 import { requireSignedInFirebaseUser } from "@/lib/assistantAuth";
 import type { AssistantDataStore } from "@/lib/assistantEntitlement";
 import {
@@ -102,24 +107,26 @@ export async function handleAiAssistantsAccessGet(
     );
   }
 
-  // Check admin status cleanly via existing requireAdminAuth rules
-  const adminCheck = await requireAdminAuth(req, {
+  // Resolve unified RBAC role/revocation once reusing the verified Firebase claims
+  const principalRes = await resolveServerPrincipal(req, {
     env,
     nowMs: deps.nowMs,
     fetchImpl: deps.fetchImpl,
     jwksOverride: deps.jwksOverride,
+    accessStore: deps.accessStore,
+    verifiedUser: userAuth.user,
   });
 
-  if (adminCheck.ok) {
+  if (principalRes.ok && hasPermission(principalRes.principal.role, "assistant_access")) {
     return NextResponse.json(
       {
         ok: true,
         access: "admin_preview",
         accessStatus: "active",
         mode: "preview",
-        uid: adminCheck.admin.uid,
+        uid: principalRes.principal.uid,
         isAdmin: true,
-        matchedBy: adminCheck.admin.matchedBy,
+        matchedBy: principalRes.principal.matchedBy.includes("email") ? "email" : "uid",
         providersConfigured: {
           gemini: Boolean(env.GEMINI_API_KEY?.trim() || env.GEMINI_API_KEY_PRIMARY?.trim()),
           groq: Boolean(env.GROQ_API_KEY?.trim() || env.GROQ_API_KEY_PRIMARY?.trim()),
@@ -131,6 +138,31 @@ export async function handleAiAssistantsAccessGet(
       },
       { status: 200, headers: NO_STORE_HEADERS }
     );
+  }
+
+  if (!principalRes.ok) {
+    if (
+      principalRes.code === "ACCOUNT_SUSPENDED" ||
+      principalRes.code === "INVITE_REVOKED" ||
+      principalRes.code === "INVITE_EXPIRED"
+    ) {
+      return NextResponse.json(
+        {
+          ok: false,
+          access: "locked",
+          accessStatus:
+            principalRes.code === "ACCOUNT_SUSPENDED"
+              ? "suspended"
+              : principalRes.code === "INVITE_REVOKED"
+                ? "revoked"
+                : "not_granted",
+          uid: userAuth.user.uid,
+          isAdmin: false,
+          error: principalRes.error,
+        },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
   }
 
   // Non-admin verified Firebase user: check server-controlled `assistant_access/{uid}`
@@ -148,7 +180,11 @@ export async function handleAiAssistantsAccessGet(
       store.getProfile(userAuth.user.uid).catch(() => null),
     ]);
 
-    const status = accessRec?.status ?? "not_granted";
+    const rbacActiveAssistantUser =
+      principalRes.ok &&
+      (principalRes.principal.role === "ASSISTANT_USER" || principalRes.principal.role === "AI_MANAGER") &&
+      (!accessRec || accessRec.status === "not_granted");
+    const status = rbacActiveAssistantUser ? "active" : (accessRec?.status ?? "not_granted");
 
     if (status !== "active") {
       const errorMsg =

@@ -283,3 +283,16 @@ W ramach PHASE 23 rozszerzono architekture Asystentow AI o kontrolowane narzedzi
 - Wszystkie moduly AI (Provider Manager, Legacy Lisek Keys, Lisek AI config, Model Catalog, Feature Profiles, Limits, Honest Usage Analytics, Assistant Access/Runtime i Agent Operations) zostaly skupione w jednej sekcji panelu administratora: **`/admin -> Ustawienia systemowe -> Sztuczna inteligencja`** (`src/components/AdminAiControlCenter.tsx`).
 - Zrodlo prawdy dla profili funkcji (`lisek`, `customer_assistants`, `knowledge_embeddings`, `agent_tools`, `admin_testing`), walidacji zgodnosci modeli (`validateModelCompatibility`) i globalnego kill switcha znajduje sie w `src/lib/aiControlCenter.ts` oraz API `/api/admin/ai-control-center`.
 - Pelny raport: `docs/PHASE23-2-UNIFIED-AI-CONTROL-CENTER.md` (status: `CONDITIONAL GO - CENTRAL PANEL READY, EXTERNAL CONFIGURATION REMAINS`).
+
+---
+
+## 13. Aktualizacja Mega Rebuild Phase 2 (2026-12-25)
+
+- **Bezpieczenstwo i RBAC:** zamknieto publiczny odczyt `app_settings/assistant_access` w `firestore.rules` (do `isAdmin()`), usunieto klientowy bypass z `AiAssistantsPageClient.tsx` i zsynchronizowano `adminConfig.ts` oraz `AdminAssistantAccessTab.tsx` z serwerowym API zaproszen RBAC.
+- **Trwala persystencja Firestore:** zaimplementowano realne `getBusinessProfile` / `upsertBusinessProfile` w `src/lib/assistantFirestoreRest.ts` (fail-closed HTTP `503` w razie braku adaptera), dodano `src/lib/aiDurablePersistence.ts` oraz pelne reguly najmniej uprzywilejowane w `firestore.rules` (bez deployu produkcyjnego).
+- **Provider Manager, Streaming Fallback & Lisek AI:** `src/lib/aiRuntimeRouter.ts` obsluguje wielokluczowe przejscie z circuit breakerem per `quotaGroupId` oraz prawdziwy pre-first-chunk streaming fallback w `streamAssistantTurn()`. `/api/ai/route.ts` (Lisek AI) zostal zunifikowany z centralnym Provider Managerem.
+- **Prompt Builder v2, 12 ustawien stylu, 7 presetow i Safe Markdown:** `src/lib/assistantRolePresets.ts`, `src/lib/assistantPromptBuilder.ts` (`resolveAssistantGenerationParams`) oraz bez-HTML `src/components/AssistantMarkdownMessage.tsx` podpiety we wszystkich widokach czatu.
+- **Two-Panel Workspace + 8-Step Studio:** nowy `src/components/AssistantWorkspaceView.tsx` (desktop 2 panele + mobile drawer) i rozszerzony 8-krokowy `src/components/AssistantStudioWizard.tsx`.
+- **Release Gates:** 4 bramki zewnetrzne w `src/lib/aiRuntimeFlags.ts` (`AI_RELEASE_FIRESTORE_VERIFIED`, `AI_RELEASE_WORKERD_VERIFIED`, `AI_RELEASE_WAF_CONFIGURED`, `AI_RELEASE_PRIVACY_APPROVED`) pozostaja domyslnie `false` (fail-closed).
+- **Pelny raport wdrozenia:** `docs/MASTER-REBUILD-PHASE-2-BLOG-AI-HOMEPAGE.md`.
+

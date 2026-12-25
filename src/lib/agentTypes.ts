@@ -181,6 +181,7 @@ export interface CustomerLeadRecord {
   marketingConsent: false;
   status: LeadStatus;
   assignedTo: string | null;
+  unreadByOwner?: boolean;
   notes: CaseNoteRecord[];
   statusHistory: CaseStatusChangeRecord[];
   createdAt: string;
@@ -190,7 +191,9 @@ export interface CustomerLeadRecord {
 
 export type HandoffStatus =
   | "new"
+  | "requested"
   | "waiting_for_human"
+  | "accepted"
   | "in_progress"
   | "pending"
   | "resolved"
@@ -198,7 +201,9 @@ export type HandoffStatus =
 
 export const HANDOFF_STATUS_VALUES: readonly HandoffStatus[] = [
   "new",
+  "requested",
   "waiting_for_human",
+  "accepted",
   "in_progress",
   "pending",
   "resolved",
@@ -243,6 +248,7 @@ export interface HumanHandoffRecord {
   consentGrantedAt: string;
   status: HandoffStatus;
   assignedTo: string | null;
+  unreadByOwner?: boolean;
   notes: CaseNoteRecord[];
   statusHistory: CaseStatusChangeRecord[];
   createdAt: string;

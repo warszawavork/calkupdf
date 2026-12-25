@@ -163,6 +163,59 @@ export interface UnifiedUsageAggregate {
   costNote: string;
 }
 
+export type DiagnosticAreaStatus =
+  | "active"
+  | "configured"
+  | "in_memory_only"
+  | "disabled"
+  | "missing_config"
+  | "degraded"
+  | "not_tested";
+
+export interface SystemDiagnosticArea {
+  areaId:
+    | "auth_rbac"
+    | "ai_runtime"
+    | "providers"
+    | "keys_secrets"
+    | "models_lisek"
+    | "embeddings_rag"
+    | "vectorize"
+    | "r2_storage"
+    | "firestore"
+    | "queues_jobs"
+    | "recent_errors"
+    | "manual_checks";
+  order: number;
+  title: string;
+  status: DiagnosticAreaStatus;
+  summary: string;
+  details: string;
+  metrics?: Record<string, string | number | boolean | null>;
+}
+
+export interface DiagnosticRunRecord {
+  checkedAt: string;
+  actorUid: string;
+  paidAiCallsExecuted: false;
+  healthyAreasCount: number;
+  totalAreasCount: number;
+  warningsCount: number;
+  note: string;
+}
+
+export interface SystemDiagnosticsReport {
+  generatedAt: string;
+  areas: SystemDiagnosticArea[];
+  recentErrors: Array<{
+    source: "usage_ledger" | "agent_audit";
+    code: string;
+    target: string;
+    timestamp: string;
+  }>;
+  lastDiagnosticRun: DiagnosticRunRecord | null;
+}
+
 export interface AiControlAuditEntry {
   auditId: string;
   actorUid: string;
@@ -171,7 +224,8 @@ export interface AiControlAuditEntry {
     | "global_kill_switch_updated"
     | "profile_updated"
     | "lisek_settings_updated"
-    | "lisek_connection_tested";
+    | "lisek_connection_tested"
+    | "diagnostics_checked";
   targetId: string;
   reason: string;
   timestamp: string;
@@ -183,11 +237,17 @@ export const DEFAULT_LISEK_MODEL_GROQ = "openai/gpt-oss-20b";
 export const LISEK_DEFAULT_SYSTEM_PROMPT =
   "Jestes Liskiem - przyjaznym pomocnikiem serwisu CalcuPDF (calcupdf.com). Odpowiadaj krotko (max 5 zdan), konkretnie, w jezyku uzytkownika (PL lub EN). Kieruj uzytkownika do wlasciwego narzedzia i podawaj sciezke. Nie udzielaj wiazacych porad prawnych ani podatkowych i nie pros o dane osobowe.";
 
-/**
- * Extended model capability catalog derived from the single Phase 19 AI_MODEL_CATALOG
- * plus documented embedding models for RAG compatibility checks.
- */
-export function getUnifiedModelCatalog(): ModelCapabilityProfile[] {
+let cachedUnifiedCatalog: ModelCapabilityProfile[] | null = null;
+let cachedUnifiedModelMap: Map<string, ModelCapabilityProfile> | null = null;
+
+function ensureUnifiedCatalogCache(): {
+  list: ModelCapabilityProfile[];
+  byKey: Map<string, ModelCapabilityProfile>;
+} {
+  if (cachedUnifiedCatalog && cachedUnifiedModelMap) {
+    return { list: cachedUnifiedCatalog, byKey: cachedUnifiedModelMap };
+  }
+
   const catalogModels: ModelCapabilityProfile[] = AI_MODEL_CATALOG.map((m) => ({
     modelId: m.modelId,
     provider: m.provider,
@@ -250,16 +310,26 @@ export function getUnifiedModelCatalog(): ModelCapabilityProfile[] {
     },
   ];
 
-  return [...catalogModels, ...embeddingModels];
+  cachedUnifiedCatalog = [...catalogModels, ...embeddingModels];
+  cachedUnifiedModelMap = new Map(
+    cachedUnifiedCatalog.map((m) => [`${m.provider}:${m.modelId}`, m])
+  );
+  return { list: cachedUnifiedCatalog, byKey: cachedUnifiedModelMap };
+}
+
+/**
+ * Extended model capability catalog derived from the single Phase 19 AI_MODEL_CATALOG
+ * plus documented embedding models for RAG compatibility checks.
+ */
+export function getUnifiedModelCatalog(): ModelCapabilityProfile[] {
+  return [...ensureUnifiedCatalogCache().list];
 }
 
 export function findUnifiedModel(
   provider: ManagedAiProviderId,
   modelId: string
 ): ModelCapabilityProfile | null {
-  return (
-    getUnifiedModelCatalog().find((m) => m.provider === provider && m.modelId === modelId) ?? null
-  );
+  return ensureUnifiedCatalogCache().byKey.get(`${provider}:${modelId}`) ?? null;
 }
 
 /**
@@ -549,27 +619,8 @@ export function buildUnifiedUsageSnapshot(
   nowMs = Date.now()
 ): UnifiedUsageAggregate {
   const cutoff = rangeStartMs(range, nowMs);
-  const filtered = events.filter((e) => Date.parse(e.timestamp) >= cutoff);
 
-  if (filtered.length === 0) {
-    return {
-      range,
-      hasData: false,
-      requests: 0,
-      errors: 0,
-      rateLimits: 0,
-      inputTokens: null,
-      outputTokens: null,
-      totalTokens: null,
-      avgLatencyMs: null,
-      dataSources: [],
-      byProvider: {},
-      byFeature: {},
-      estimatedCostUsd: null,
-      costNote: "No data - brak zarejestrowanych zapytan w tym okresie.",
-    };
-  }
-
+  let matchedCount = 0;
   let errors = 0;
   let rateLimits = 0;
   let inputSum = 0;
@@ -585,7 +636,9 @@ export function buildUnifiedUsageSnapshot(
   const byProvider: UnifiedUsageAggregate["byProvider"] = {};
   const byFeature: UnifiedUsageAggregate["byFeature"] = {};
 
-  for (const e of filtered) {
+  for (const e of events) {
+    if (Date.parse(e.timestamp) < cutoff) continue;
+    matchedCount++;
     sourceSet.add(e.dataSource);
     latencySum += e.latencyMs;
     if (e.status === "error" || e.status === "timeout") errors++;
@@ -634,6 +687,25 @@ export function buildUnifiedUsageSnapshot(
     byFeature[e.featureId] = fEntry;
   }
 
+  if (matchedCount === 0) {
+    return {
+      range,
+      hasData: false,
+      requests: 0,
+      errors: 0,
+      rateLimits: 0,
+      inputTokens: null,
+      outputTokens: null,
+      totalTokens: null,
+      avgLatencyMs: null,
+      dataSources: [],
+      byProvider: {},
+      byFeature: {},
+      estimatedCostUsd: null,
+      costNote: "No data - brak zarejestrowanych zapytan w tym okresie.",
+    };
+  }
+
   for (const k of Object.keys(byProvider)) {
     const p = byProvider[k];
     p.avgLatencyMs = Math.round((p.avgLatencyMs ?? 0) / p.requests);
@@ -642,13 +714,13 @@ export function buildUnifiedUsageSnapshot(
   return {
     range,
     hasData: true,
-    requests: filtered.length,
+    requests: matchedCount,
     errors,
     rateLimits,
     inputTokens: hasInput ? inputSum : null,
     outputTokens: hasOutput ? outputSum : null,
     totalTokens: hasTotal ? totalSum : null,
-    avgLatencyMs: Math.round(latencySum / filtered.length),
+    avgLatencyMs: Math.round(latencySum / matchedCount),
     dataSources: Array.from(sourceSet),
     byProvider,
     byFeature,
@@ -683,6 +755,7 @@ export class AiControlCenterStore {
     latencyMs: number | null;
     message: string;
   } | null = null;
+  private lastDiagnosticRun: DiagnosticRunRecord | null = null;
 
   private pushAudit(entry: Omit<AiControlAuditEntry, "auditId" | "timestamp">): void {
     this.auditLog.push({
@@ -690,7 +763,9 @@ export class AiControlCenterStore {
       auditId: makeId("ccaud"),
       timestamp: new Date().toISOString(),
     });
-    if (this.auditLog.length > 500) this.auditLog.shift();
+    if (this.auditLog.length > 550) {
+      this.auditLog.splice(0, this.auditLog.length - 500);
+    }
   }
 
   isGlobalKillSwitchActive(): boolean {
@@ -735,6 +810,25 @@ export class AiControlCenterStore {
 
   getLastLisekTest() {
     return this.lastLisekTest ? { ...this.lastLisekTest } : null;
+  }
+
+  getLastDiagnosticRun(): DiagnosticRunRecord | null {
+    return this.lastDiagnosticRun ? { ...this.lastDiagnosticRun } : null;
+  }
+
+  recordDiagnosticRun(
+    run: DiagnosticRunRecord,
+    actorRole: string,
+    reason: string
+  ): void {
+    this.lastDiagnosticRun = { ...run };
+    this.pushAudit({
+      actorUid: run.actorUid,
+      actorRole,
+      action: "diagnostics_checked",
+      targetId: "system_12_areas",
+      reason: sanitizeSingleLine(reason, 200) || "Reczny przeglad diagnostyki 12 obszarow.",
+    });
   }
 
   recordLisekTestResult(
@@ -1007,8 +1101,8 @@ export class AiControlCenterStore {
       eventId: makeId("use"),
       timestamp: event.timestamp ?? new Date().toISOString(),
     });
-    if (this.usageEvents.length > 5_000) {
-      this.usageEvents.shift();
+    if (this.usageEvents.length > 5_200) {
+      this.usageEvents.splice(0, this.usageEvents.length - 5_000);
     }
   }
 

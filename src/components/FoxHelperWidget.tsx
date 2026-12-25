@@ -2,27 +2,79 @@
 
 import React, { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { X, ArrowRight, Sparkles, Send, Loader2, Copy, Check } from "lucide-react";
+import {
+  X,
+  ArrowRight,
+  Sparkles,
+  Send,
+  Loader2,
+  Copy,
+  Check,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import { usePathname } from "next/navigation";
+import { AssistantMarkdownMessage } from "@/components/AssistantMarkdownMessage";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 import { routeHasBottomGeneratorBar } from "@/lib/phase10Studio";
+import { getFoxContextGuide } from "@/lib/foxContextGuide";
 
-type Msg = { role: "user" | "assistant"; content: string };
+type Msg = {
+  role: "user" | "assistant";
+  content: string;
+  fallback?: boolean;
+};
+
+const LISEK_SESSION_KEY = "calcupdf_lisek_session_v1";
+
+function loadLisekSession(): Msg[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = sessionStorage.getItem(LISEK_SESSION_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (m): m is Msg =>
+          Boolean(m) &&
+          typeof m === "object" &&
+          ((m as Msg).role === "user" || (m as Msg).role === "assistant") &&
+          typeof (m as Msg).content === "string"
+      )
+      .slice(-16);
+  } catch {
+    return [];
+  }
+}
+
+function saveLisekSession(messages: Msg[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(LISEK_SESSION_KEY, JSON.stringify(messages.slice(-16)));
+  } catch {
+    /* ignore */
+  }
+}
 
 /**
  * Floating Fox AI Helper - available on every page (mounted in layout).
- * Uses SSE streaming (`stream: true`) against `/api/ai` (Gemini → Groq → calm fallback),
- * supports Escape-to-close with focus return, clickable in-app links, and copyable answers.
+ * Uses SSE streaming against `/api/ai` (central Provider Manager + contextual fallback),
+ * renders safe Markdown with clickable internal links, preserves session context in
+ * sessionStorage, supports retry on transient errors, and exposes neutral AI branding.
  */
 export function FoxHelperWidget() {
   const pathname = usePathname();
   const hasFullWidthDock = routeHasBottomGeneratorBar(pathname);
   const [open, setOpen] = useState(false);
+  const [triggerHopTick, setTriggerHopTick] = useState(0);
   const [lang, setLang] = useState<Lang>("pl");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [tired, setTired] = useState(false);
+  const [transientError, setTransientError] = useState<string | null>(null);
+  const [retryPrompt, setRetryPrompt] = useState<string | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [piiWarning, setPiiWarning] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -38,6 +90,13 @@ export function FoxHelperWidget() {
     const phoneRe = /(?:\+?\d{1,3}[\s-]?)?\d{3}[\s-]\d{3}[\s-]\d{3}/;
     return emailRe.test(text) || ibanRe.test(text) || peselRe.test(text) || phoneRe.test(text);
   };
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setMessages(loadLisekSession());
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const syncLang = () => {
@@ -88,12 +147,7 @@ export function FoxHelperWidget() {
   }, [messages, loading]);
 
   const pl = lang === "pl";
-  const paths = [
-    { label: pl ? "Oferta / wycena dla klienta" : "Client quote / estimate", href: "/generator-ofert" },
-    { label: pl ? "Faktura VAT, rachunek, proforma" : "VAT invoice, receipt, proforma", href: "/generator-faktur" },
-    { label: pl ? "Umowa sprzedaży auta (PL/DE/EN)" : "Car sale contract (PL/DE/EN)", href: "/umowa-kupna-sprzedazy-samochodu" },
-    { label: pl ? "Wszystkie kalkulatory" : "All calculators", href: "/kalkulatory" },
-  ];
+  const contextGuide = getFoxContextGuide(pathname, lang);
 
   const handleCopyReply = async (content: string, idx: number) => {
     try {
@@ -105,7 +159,16 @@ export function FoxHelperWidget() {
     }
   };
 
-  const send = async (text?: string) => {
+  const handleClearSession = () => {
+    setMessages([]);
+    setTransientError(null);
+    setRetryPrompt(null);
+    setPiiWarning(null);
+    saveLisekSession([]);
+    inputRef.current?.focus();
+  };
+
+  const send = async (text?: string, isRetry = false) => {
     const q = (text ?? input).trim();
     if (!q || loading || tired) return;
     if (containsLikelyPii(q)) {
@@ -116,16 +179,30 @@ export function FoxHelperWidget() {
       );
       return;
     }
+
     setPiiWarning(null);
-    const next: Msg[] = [...messages, { role: "user", content: q }];
-    setMessages(next);
-    setInput("");
+    setTransientError(null);
+    setRetryPrompt(null);
+
+    const baseMessages =
+      isRetry && messages.length > 0 && messages[messages.length - 1]?.role === "user"
+        ? messages
+        : [...messages, { role: "user" as const, content: q }];
+
+    setMessages(baseMessages);
+    saveLisekSession(baseMessages);
+    if (!isRetry) setInput("");
     setLoading(true);
+
     try {
       const res = await fetch("/api/ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next, lang, stream: true }),
+        body: JSON.stringify({
+          messages: baseMessages.map((m) => ({ role: m.role, content: m.content })),
+          lang,
+          stream: true,
+        }),
       });
 
       const contentType = res.headers.get("content-type") || "";
@@ -135,83 +212,98 @@ export function FoxHelperWidget() {
         let buffer = "";
         let assembled = "";
         let markedTired = false;
+        let isFallback = false;
 
-        setMessages([...next, { role: "assistant", content: "" }]);
+        setMessages([...baseMessages, { role: "assistant", content: "" }]);
         setLoading(false);
 
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
-          const events = buffer.split("\n\n");
-          buffer = events.pop() || "";
+          const frames = buffer.split("\n\n");
+          buffer = frames.pop() || "";
 
-          for (const evt of events) {
-            const line = evt.trim();
-            if (!line.startsWith("data:")) continue;
-            const payloadStr = line.slice(5).trim();
-            if (!payloadStr) continue;
-            try {
-              const parsed = JSON.parse(payloadStr) as {
-                delta?: string;
-                done?: boolean;
-                tired?: boolean;
-              };
-              if (parsed.delta) {
-                assembled += parsed.delta;
-                setMessages([...next, { role: "assistant", content: assembled }]);
+          for (const frame of frames) {
+            const dataLines = frame
+              .split("\n")
+              .filter((l) => l.startsWith("data:"))
+              .map((l) => l.slice(5).trim());
+            for (const payloadStr of dataLines) {
+              if (!payloadStr) continue;
+              try {
+                const parsed = JSON.parse(payloadStr) as {
+                  delta?: string;
+                  done?: boolean;
+                  tired?: boolean;
+                  fallback?: boolean;
+                };
+                if (typeof parsed.delta === "string" && parsed.delta.length > 0) {
+                  assembled += parsed.delta;
+                  const nextLive: Msg[] = [
+                    ...baseMessages,
+                    { role: "assistant", content: assembled, fallback: isFallback },
+                  ];
+                  setMessages(nextLive);
+                }
+                if (parsed.fallback) {
+                  isFallback = true;
+                }
+                if (parsed.tired) {
+                  markedTired = true;
+                }
+              } catch {
+                /* skip malformed SSE chunk */
               }
-              if (parsed.tired) {
-                markedTired = true;
-              }
-            } catch {
-              /* skip malformed SSE chunk */
             }
           }
         }
 
         if (markedTired) setTired(true);
-        if (!assembled) {
-          setMessages([...next, { role: "assistant", content: "…" }]);
-        }
+        const finalReply =
+          assembled.trim() ||
+          (pl
+            ? "Nie udało się odebrać treści odpowiedzi. Spróbuj ponownie."
+            : "Could not receive an answer. Please try again.");
+        const finalMessages: Msg[] = [
+          ...baseMessages,
+          { role: "assistant", content: finalReply, fallback: isFallback },
+        ];
+        setMessages(finalMessages);
+        saveLisekSession(finalMessages);
         return;
       }
 
-      const json = await res.json();
+      const json = (await res.json()) as {
+        reply?: string;
+        tired?: boolean;
+        fallback?: boolean;
+      };
       if (json.tired) setTired(true);
-      setMessages([...next, { role: "assistant", content: json.reply || "…" }]);
-    } catch {
-      setTired(true);
-      setMessages([
-        ...next,
+      const finalMessages: Msg[] = [
+        ...baseMessages,
         {
           role: "assistant",
-          content: pl
-            ? "Nasz pomocnik Lisek na dziś się zmęczył i wróci jutro. W międzyczasie wszystkie narzędzia działają normalnie."
-            : "Our Fox helper is resting for today and will be back tomorrow. Meanwhile, all tools work normally.",
+          content:
+            json.reply ||
+            (pl ? "Brak odpowiedzi z serwera." : "No reply received from server."),
+          fallback: Boolean(json.fallback),
         },
-      ]);
+      ];
+      setMessages(finalMessages);
+      saveLisekSession(finalMessages);
+    } catch {
+      // Never lock the widget into `tired = true` on transient network errors - allow instant retry!
+      setTransientError(
+        pl
+          ? "Chwilowy problem z połączeniem. Spróbuj ponowić pytanie."
+          : "Temporary connection issue. Please retry your question."
+      );
+      setRetryPrompt(q);
     } finally {
       setLoading(false);
     }
   };
-
-  // Turn "/sciezka" mentions in AI replies into clickable links.
-  const renderText = (t: string) =>
-    t.split(/(\/[a-z0-9-]+)/g).map((part, i) =>
-      /^\/[a-z0-9-]+$/.test(part) ? (
-        <Link
-          key={i}
-          href={part}
-          onClick={() => setOpen(false)}
-          className="font-semibold text-[#A94D0E] underline underline-offset-2 hover:text-[#20252B]"
-        >
-          {part}
-        </Link>
-      ) : (
-        <span key={i}>{part}</span>
-      )
-    );
 
   return (
     <div
@@ -229,11 +321,15 @@ export function FoxHelperWidget() {
           aria-labelledby={titleId}
           className={`mb-3 flex h-[500px] ${
             hasFullWidthDock ? "max-h-[min(72vh,calc(100vh-176px))]" : "max-h-[72vh]"
-          } w-[calc(100vw-1.5rem)] max-w-[380px] flex-col overflow-hidden rounded-3xl border border-[#D8D1C6] bg-[#FAF8F4] shadow-2xl animate-fade-in motion-reduce:animate-none`}
+          } w-[calc(100vw-1.5rem)] max-w-[388px] flex-col overflow-hidden rounded-3xl border border-[#D8D1C6] bg-[#FAF8F4] shadow-2xl animate-fox-chat-enter motion-reduce:animate-none`}
         >
           <div className="flex items-center justify-between border-b border-white/10 bg-[#20252B] px-4 py-3 text-white">
-            <div className="flex items-center gap-2.5">
-              <div className="relative h-10 w-10 overflow-hidden rounded-2xl bg-white ring-2 ring-[#E98636]/75">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className={`relative h-10 w-10 shrink-0 overflow-hidden rounded-2xl bg-white ring-2 ring-[#E98636]/75 motion-reduce:animate-none ${
+                  loading ? "animate-fox-thinking-nod" : ""
+                }`}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/assets/fox-logo-clickable.webp"
@@ -245,39 +341,68 @@ export function FoxHelperWidget() {
                   className="h-full w-full scale-110 object-cover"
                 />
               </div>
-              <div className="leading-tight">
-                <div id={titleId} className="flex items-center gap-1.5 text-sm font-bold">
-                  <Sparkles className="h-3.5 w-3.5 text-[#E98636]" />
-                  {pl ? "Lisek AI - Pomocnik" : "Fox AI Helper"}
+              <div className="min-w-0 leading-tight">
+                <div id={titleId} className="flex items-center gap-1.5 truncate text-sm font-bold">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#E98636]" />
+                  <span className="truncate">{pl ? "Lisek AI - Pomocnik" : "Fox AI Helper"}</span>
                 </div>
-                <div className="text-[10.5px] text-[#D2D6DC]">
+                <div className="truncate text-[10.5px] text-[#D2D6DC]">
                   {tired
                     ? pl
-                      ? "Odpoczywa do jutra"
-                      : "Resting until tomorrow"
-                    : pl
-                      ? "Pomocnik narzędzi CalcuPDF"
-                      : "CalcuPDF Tool Assistant"}
+                      ? "Dzienny limit wyczerpany"
+                      : "Daily limit reached"
+                    : contextGuide.sectionLabel}
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#D2D6DC] transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-              aria-label={pl ? "Zamknij pomocnika" : "Close assistant"}
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex shrink-0 items-center gap-1">
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearSession}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-[#D2D6DC] transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                  aria-label={pl ? "Wyczyść rozmowę" : "Clear conversation"}
+                  title={pl ? "Wyczyść rozmowę" : "Clear conversation"}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#D2D6DC] transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                aria-label={pl ? "Zamknij pomocnika" : "Close assistant"}
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
-          <div ref={listRef} className="flex-1 space-y-2.5 overflow-y-auto bg-[#F6F3EE] p-3">
+          <div
+            ref={listRef}
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions text"
+            className="flex-1 space-y-2.5 overflow-y-auto bg-[#F6F3EE] p-3"
+          >
             <div className="rounded-2xl rounded-tl-sm border border-[#E5E0D8] bg-white px-3.5 py-2.5 text-xs leading-relaxed text-[#20252B] shadow-xs">
-              {pl
-                ? "Cześć! Jestem Lisek - zautomatyzowany asystent sztucznej inteligencji (AI). Zapytaj o dowolne narzędzie albo wybierz szybki skrót:"
-                : "Hi! I'm the Fox - an automated artificial intelligence (AI) assistant. Ask me about any tool or pick a shortcut:"}
-              <div className="mt-2.5 grid gap-1.5">
-                {paths.map((p) => (
+              <p>{contextGuide.greeting}</p>
+              <div className="mt-2.5 space-y-1.5">
+                {contextGuide.quickPrompts.map((promptText) => (
+                  <button
+                    key={promptText}
+                    type="button"
+                    disabled={loading || tired}
+                    onClick={() => void send(promptText)}
+                    className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#DCE8E6] bg-[#DCE8E6]/45 px-2.5 py-2 text-left text-[11.5px] font-semibold text-[#1F4E4A] transition-colors hover:border-[#1F4E4A]/45 hover:bg-[#DCE8E6] disabled:opacity-50 cursor-pointer"
+                  >
+                    <span>{promptText}</span>
+                    <Send className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+              <div className="mt-2 grid gap-1.5 border-t border-[#20252B]/8 pt-2">
+                {contextGuide.links.map((p) => (
                   <Link
                     key={p.href}
                     href={p.href}
@@ -285,7 +410,7 @@ export function FoxHelperWidget() {
                     className="group flex items-center justify-between rounded-xl border border-[#E5E0D8] bg-[#FAF8F4] px-2.5 py-2 font-semibold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FDF2E7]"
                   >
                     {p.label}
-                    <ArrowRight className="h-3.5 w-3.5 text-[#646C76] transition-transform group-hover:translate-x-0.5 group-hover:text-[#A94D0E] motion-reduce:group-hover:translate-x-0" />
+                    <ArrowRight className="h-3.5 w-3.5 text-[#646C76] transition-transform group-hover:translate-x-0.5 group-hover:text-[#A94D0E] motion-reduce:group-hover:translate-x-0" aria-hidden="true" />
                   </Link>
                 ))}
               </div>
@@ -294,15 +419,30 @@ export function FoxHelperWidget() {
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                 <div
-                  className={`group relative max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-xs leading-relaxed shadow-xs ${
+                  className={`group relative max-w-[88%] break-words rounded-2xl px-3 py-2 text-xs leading-relaxed shadow-xs ${
                     m.role === "user"
-                      ? "rounded-tr-sm bg-[#20252B] font-medium text-white"
+                      ? "whitespace-pre-wrap rounded-tr-sm bg-[#20252B] font-medium text-white"
                       : "rounded-tl-sm border border-[#E5E0D8] bg-white text-[#20252B]"
                   }`}
                 >
-                  {m.role === "assistant" ? renderText(m.content) : m.content}
+                  {m.role === "assistant" ? (
+                    <div onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a")) setOpen(false);
+                    }}>
+                      <AssistantMarkdownMessage content={m.content} tone="light" />
+                    </div>
+                  ) : (
+                    m.content
+                  )}
                   {m.role === "assistant" && m.content.length > 4 && (
-                    <div className="mt-1.5 flex justify-end">
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      {m.fallback ? (
+                        <span className="text-[10px] font-semibold text-[#646C76]">
+                          {pl ? "Tryb awaryjny Liska" : "Fallback guide"}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
                       <button
                         type="button"
                         onClick={() => handleCopyReply(m.content, i)}
@@ -310,9 +450,9 @@ export function FoxHelperWidget() {
                         className="inline-flex min-h-[26px] items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold text-[#5A626C] transition-colors hover:bg-[#F3EFE8] hover:text-[#20252B] cursor-pointer"
                       >
                         {copiedIdx === i ? (
-                          <Check className="h-3 w-3 text-[#1F4E4A]" />
+                          <Check className="h-3 w-3 text-[#1F4E4A]" aria-hidden="true" />
                         ) : (
-                          <Copy className="h-3 w-3" />
+                          <Copy className="h-3 w-3" aria-hidden="true" />
                         )}
                         <span>{copiedIdx === i ? (pl ? "Skopiowano" : "Copied") : pl ? "Kopiuj" : "Copy"}</span>
                       </button>
@@ -321,10 +461,30 @@ export function FoxHelperWidget() {
                 </div>
               </div>
             ))}
+
             {loading && (
               <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[#E5E0D8] bg-white px-3 py-2 text-xs text-[#5A626C] shadow-xs">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#A94D0E]" />
-                {pl ? "Lisek myśli…" : "Fox is thinking…"}
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#A94D0E]" aria-hidden="true" />
+                {pl ? "Lisek myśli..." : "Fox is thinking..."}
+              </div>
+            )}
+
+            {transientError && (
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-2 rounded-2xl border border-[#9A2C22]/25 bg-[#FBEAE8] px-3 py-2 text-[11px] font-semibold text-[#9A2C22]"
+              >
+                <span>{transientError}</span>
+                {retryPrompt && (
+                  <button
+                    type="button"
+                    onClick={() => void send(retryPrompt, true)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#9A2C22]/35 bg-white px-2 py-1 text-[10.5px] font-bold text-[#9A2C22] cursor-pointer"
+                  >
+                    <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                    <span>{pl ? "Ponów" : "Retry"}</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -338,7 +498,7 @@ export function FoxHelperWidget() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              send();
+              void send();
             }}
             className="flex items-center gap-2 border-t border-[#E5E0D8] bg-white p-2.5"
           >
@@ -366,32 +526,30 @@ export function FoxHelperWidget() {
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E98636] text-[#20252B] shadow-xs transition-colors hover:bg-[#DC7524] disabled:opacity-45 cursor-pointer"
               aria-label={pl ? "Wyślij" : "Send"}
             >
-              <Send className="h-4 w-4" />
+              <Send className="h-4 w-4" aria-hidden="true" />
             </button>
           </form>
           <div className="bg-white px-3 pb-2 text-center text-[9.5px] text-[#5A626C]">
             {pl ? (
               <>
-                System AI (art. 50 EU AI Act) - pytania trafiają do Gemini/Groq. Nie wpisuj danych
-                osobowych.{" "}
+                Lisek AI (system AI wg art. 50 EU AI Act) - nie wpisuj danych osobowych ani haseł.{" "}
                 <Link
                   href="/polityka-prywatnosci"
                   onClick={() => setOpen(false)}
-                  className="underline hover:text-[#A94D0E]"
+                  className="font-semibold underline hover:text-[#A94D0E]"
                 >
-                  Prywatność
+                  Polityka prywatności
                 </Link>
               </>
             ) : (
               <>
-                AI system (EU AI Act Art. 50) - prompts are sent to Gemini/Groq. Do not enter
-                personal data.{" "}
+                Fox AI (AI system under EU AI Act Art. 50) - do not enter personal data or passwords.{" "}
                 <Link
                   href="/en/privacy"
                   onClick={() => setOpen(false)}
-                  className="underline hover:text-[#A94D0E]"
+                  className="font-semibold underline hover:text-[#A94D0E]"
                 >
-                  Privacy
+                  Privacy Policy
                 </Link>
               </>
             )}
@@ -404,8 +562,19 @@ export function FoxHelperWidget() {
         type="button"
         data-fox-trigger
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="group relative flex h-[54px] w-[54px] items-center justify-center rounded-2xl border-2 border-[#E98636] bg-[#20252B] p-1 text-white shadow-[0_14px_30px_-8px_rgba(32,37,43,0.45)] transition-transform duration-200 hover:-translate-y-0.5 hover:scale-105 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 cursor-pointer"
+        onClick={() => {
+          setTriggerHopTick((n) => n + 1);
+          setOpen((v) => !v);
+        }}
+        className={`group relative flex h-[54px] w-[54px] items-center justify-center rounded-2xl border-2 border-[#E98636] bg-[#20252B] p-1 text-white shadow-[0_14px_30px_-8px_rgba(32,37,43,0.45)] transition-transform duration-200 hover:-translate-y-0.5 hover:scale-105 motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 cursor-pointer ${
+          triggerHopTick > 0
+            ? triggerHopTick % 2 === 1
+              ? "animate-fox-click-hop"
+              : "animate-fox-click-hop-alt"
+            : open
+              ? ""
+              : "animate-fox-launcher-idle"
+        }`}
         aria-label={pl ? "Otwórz Pomocnika Liska AI" : "Open Fox AI Helper"}
         title={pl ? "Zapytaj Liska AI" : "Ask Fox AI"}
       >

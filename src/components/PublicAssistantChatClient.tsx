@@ -17,6 +17,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { AssistantLeadHandoffModal } from "@/components/AssistantLeadHandoffModal";
+import { AssistantMarkdownMessage } from "@/components/AssistantMarkdownMessage";
 import type { PublicAssistantDto } from "@/lib/aiRuntimePublishing";
 import type { KnowledgeSourceCitation } from "@/lib/knowledgeBaseTypes";
 
@@ -512,13 +513,21 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
                 className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
               >
                 <article
-                  className={`max-w-[88%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[78%] ${
+                  className={`max-w-[88%] break-words rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[78%] ${
                     msg.role === "user"
-                      ? "bg-[#20252B] text-white"
+                      ? "whitespace-pre-wrap bg-[#20252B] text-white"
                       : "border border-[#20252B]/12 bg-white text-[#20252B]"
                   }`}
                 >
-                  {msg.content || (msg.streaming ? "Generowanie odpowiedzi..." : "")}
+                  {msg.role === "assistant" ? (
+                    msg.content ? (
+                      <AssistantMarkdownMessage content={msg.content} tone="light" />
+                    ) : msg.streaming ? (
+                      <span className="text-[#4E5866]">Generowanie odpowiedzi...</span>
+                    ) : null
+                  ) : (
+                    msg.content
+                  )}
                   {msg.streaming && (
                     <span
                       className="ml-1 inline-block h-3.5 w-1.5 animate-pulse bg-[#E98636] align-middle motion-reduce:animate-none"
@@ -647,12 +656,15 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
               </button>
               <span className="hidden md:inline">{RETENTION_LABELS[assistant.retentionMode]}</span>
             </div>
-            <Link
-              href="/polityka-prywatnosci"
-              className="hover:text-[#A94D0E] underline underline-offset-2"
-            >
-              Informacje o danych i AI
-            </Link>
+            <div className="flex items-center gap-3">
+              <span className="font-semibold text-[#4E5866]">Asystent AI CalcuPDF</span>
+              <Link
+                href="/polityka-prywatnosci"
+                className="hover:text-[#A94D0E] underline underline-offset-2"
+              >
+                Polityka prywatnosci
+              </Link>
+            </div>
           </div>
         </form>
       </footer>

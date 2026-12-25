@@ -947,6 +947,70 @@ export function HomeClient({ initialLang = "pl" }: { initialLang?: Lang }) {
               </div>
             </div>
 
+            {/* AI Assistants Studio Platform Showcase */}
+            <section
+              id="asystenci-ai-sekcja"
+              className="mt-10 cv-auto overflow-hidden rounded-3xl border border-[#20252B] bg-[#20252B] p-6 sm:p-8 text-white shadow-[0_24px_60px_-34px_rgba(32,37,43,0.45)]"
+            >
+              <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+                <div className="lg:col-span-7 space-y-3">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#E98636]">
+                    {lang === "pl"
+                      ? "03. Platforma Asystentów AI - Wersja Beta"
+                      : "03. AI Assistants Platform - Beta"}
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                    {lang === "pl"
+                      ? "Stwórz własnego Asystenta AI dla firmy z bazą wiedzy RAG"
+                      : "Build a custom Business AI Assistant with RAG knowledge"}
+                  </h2>
+                  <p className="text-sm leading-relaxed text-[#D2D6DC]">
+                    {lang === "pl"
+                      ? "Wybierz jeden z 7 profili branżowych, ustaw 12 parametrów stylu komunikacji, wgraj własne dokumenty firmy i przetestuj odpowiedzi w dwupanelowym Workspace - bez pisania promptów."
+                      : "Start from 7 industry presets, configure 12 communication style controls, upload your company documents, and test answers inside a two-panel Workspace - zero prompt engineering required."}
+                  </p>
+                  <div className="pt-2 flex flex-wrap items-center gap-3">
+                    <Link
+                      href="/asystenci-ai"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-[#E98636] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-[#20252B] transition-colors hover:bg-[#F29C54]"
+                    >
+                      <span>{lang === "pl" ? "Otwórz Assistant Studio" : "Open Assistant Studio"}</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      href="/blog"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-5 py-2.5 text-xs sm:text-sm font-bold text-white transition-colors hover:bg-white/20"
+                    >
+                      <span>{lang === "pl" ? "Przeglądaj poradniki" : "Browse Guides"}</span>
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+                  <div className="rounded-2xl border border-white/12 bg-white/6 p-4">
+                    <p className="text-xs font-extrabold text-[#F5D6B8]">
+                      {lang === "pl" ? "8-etapowy kreator + 7 presetów" : "8-Step Wizard + 7 Presets"}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#C6CDD6]">
+                      {lang === "pl"
+                        ? "Motoryzacja, budownictwo, e-commerce, nieruchomości, BOK, TSL i usługi B2B."
+                        : "Auto sales, construction, e-commerce, real estate, support, TSL, and B2B services."}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-white/12 bg-white/6 p-4">
+                    <p className="text-xs font-extrabold text-[#DCE8E6]">
+                      {lang === "pl" ? "Bezpieczeństwo po stronie serwera" : "Server-Enforced Security"}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#C6CDD6]">
+                      {lang === "pl"
+                        ? "Klucze API wyłącznie po stronie serwera, weryfikacja Firebase ID Token i izolacja danych konta."
+                        : "Server-only API keys, verified Firebase ID tokens, and strict tenant data isolation."}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
             {/* Editorial Blog & Guides Showcase (original high-value content) */}
             <HomeBlogPreviewSection lang={lang} />
 

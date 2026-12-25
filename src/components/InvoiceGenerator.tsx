@@ -3739,8 +3739,12 @@ export function InvoiceGenerator({
               <div className={rightTab === "ksef" ? "space-y-3" : ""}>
                 {rightTab === "preview" ? (
                   <DocumentPreviewPanel
-                    title="Podgląd A4"
-                    subtitle={data.docNumber || meta.shortTitle}
+                    title={
+                      data.buyerName.trim()
+                        ? `${data.docNumber || meta.shortTitle} - ${data.buyerName.trim()}`
+                        : data.docNumber || meta.title
+                    }
+                    subtitle={`Podgląd A4 - ${meta.title}`}
                     onExpand={() => setShowPdfPreviewModal(true)}
                     expandLabel="Powiększ A4"
                     headerControls={

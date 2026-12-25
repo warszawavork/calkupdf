@@ -179,10 +179,10 @@ export function SiteNavbar() {
             title={
               assistantUnlocked
                 ? lang === "pl"
-                  ? "Asystenci AI - dostep aktywny"
+                  ? "Asystenci AI - dostęp aktywny"
                   : "AI Assistants - access active"
                 : lang === "pl"
-                  ? "Asystenci AI - dostep kontrolowany przez administratora"
+                  ? "Asystenci AI - dostęp kontrolowany przez administratora"
                   : "AI Assistants - administrator-controlled access"
             }
             className={`${navLinkClass(isAiAssistants)} inline-flex items-center gap-1`}
@@ -255,9 +255,13 @@ export function SiteNavbar() {
       </div>
 
       {/* Unified Mobile & Tablet Navigation Bar */}
-      <div className="flex lg:hidden border-t border-[#20252B]/8 bg-[#FAF8F4]/95 px-1.5 py-1.5 items-center gap-0.5 overflow-x-auto no-scrollbar">
+      <nav
+        aria-label={lang === "pl" ? "Nawigacja mobilna" : "Mobile navigation"}
+        className="flex lg:hidden border-t border-[#20252B]/8 bg-[#FAF8F4]/95 px-1.5 py-1.5 items-center gap-0.5 overflow-x-auto no-scrollbar"
+      >
         <Link
           href={routes.home}
+          aria-current={isHome ? "page" : undefined}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isHome
               ? "bg-[#20252B] text-white"
@@ -274,6 +278,7 @@ export function SiteNavbar() {
         </Link>
         <Link
           href={routes.generatorsAnchor}
+          aria-current={isDocs ? "page" : undefined}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isDocs
               ? "bg-[#20252B] text-white"
@@ -284,6 +289,7 @@ export function SiteNavbar() {
         </Link>
         <Link
           href={routes.calculatorsAnchor}
+          aria-current={isCalcs ? "page" : undefined}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isCalcs
               ? "bg-[#20252B] text-white"
@@ -294,6 +300,7 @@ export function SiteNavbar() {
         </Link>
         <Link
           href="/konfiguratory"
+          aria-current={isConfigurators ? "page" : undefined}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-0.5 rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isConfigurators
               ? "bg-[#20252B] text-white"
@@ -306,6 +313,7 @@ export function SiteNavbar() {
         <Link
           href="/asystenci-ai"
           aria-label={t.navAiAssistants}
+          aria-current={isAiAssistants ? "page" : undefined}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-0.5 rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isAiAssistants
               ? "bg-[#20252B] text-white"
@@ -321,6 +329,7 @@ export function SiteNavbar() {
         </Link>
         <Link
           href="/blog"
+          aria-current={isBlog ? "page" : undefined}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isBlog
               ? "bg-[#20252B] text-white"
@@ -329,7 +338,7 @@ export function SiteNavbar() {
         >
           Blog
         </Link>
-      </div>
+      </nav>
       <GlobalSearchModal lang={lang} />
     </header>
   );

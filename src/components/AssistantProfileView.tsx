@@ -11,8 +11,11 @@ import {
   Eye,
   Info,
   MessageSquare,
+  Pause,
+  Play,
   Send,
   ShieldCheck,
+  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -38,6 +41,7 @@ export interface AssistantProfileViewProps {
   busy?: boolean;
   readOnly?: boolean;
   onEdit?: () => void;
+  onStatusChange?: (nextStatus: "draft" | "testing" | "paused" | "active") => Promise<void>;
   onArchive?: () => Promise<void>;
 }
 
@@ -46,6 +50,7 @@ export function AssistantProfileView({
   busy = false,
   readOnly = false,
   onEdit,
+  onStatusChange,
   onArchive,
 }: AssistantProfileViewProps) {
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -72,33 +77,50 @@ export function AssistantProfileView({
     : null;
 
   const statusMeta =
-    record.status === "active"
+    record.status === "published"
       ? {
-          label: "Profil utworzony",
-          cls: "border-[#1F4E4A]/30 bg-[#DCE8E6] text-[#1F4E4A]",
+          label: "Opublikowany",
+          cls: "border-[#1F4E4A]/35 bg-[#DCE8E6] text-[#1F4E4A]",
+          hint: "Asystent jest opublikowany. Zarzadzaj linkiem publicznym, retencja i testami ponizej.",
         }
-      : record.status === "draft"
+      : record.status === "active"
         ? {
-            label: "Wersja robocza",
-            cls: "border-[#E98636]/45 bg-[#E98636]/15 text-[#A94D0E]",
+            label: "Gotowy / Aktywny",
+            cls: "border-[#1F4E4A]/30 bg-[#DCE8E6] text-[#1F4E4A]",
+            hint: "Profil jest kompletny i gotowy do testow w sandboxie oraz publikacji linku dla klientow.",
           }
-        : {
-            label: "Zarchiwizowany",
-            cls: "border-[#20252B]/20 bg-[#F6F3EE] text-[#4E5866]",
-          };
+        : record.status === "testing"
+          ? {
+              label: "Tryb testowy",
+              cls: "border-[#1F4E4A]/30 bg-[#DCE8E6]/75 text-[#1F4E4A]",
+              hint: "Asystent dziala w trybie testowym wlasciciela. Przetestuj odpowiedzi w zakladce Test czatu przed publikacja.",
+            }
+          : record.status === "paused"
+            ? {
+                label: "Wstrzymany",
+                cls: "border-[#E98636]/45 bg-[#FDF5EC] text-[#A94D0E]",
+                hint: "Asystent jest wstrzymany. Mozesz wznowic jego dzialanie w dowolnym momencie.",
+              }
+            : record.status === "draft"
+              ? {
+                  label: "Wersja robocza",
+                  cls: "border-[#E98636]/45 bg-[#E98636]/15 text-[#A94D0E]",
+                  hint: "Szkic konfiguracyjny. Uzupelnij wymagane pola i zapisz jako gotowy przed publikacja.",
+                }
+              : {
+                  label: "Zarchiwizowany",
+                  cls: "border-[#20252B]/20 bg-[#F6F3EE] text-[#4E5866]",
+                  hint: "Profil zostal zarchiwizowany i jest w trybie tylko do odczytu.",
+                };
 
   return (
     <div className="space-y-5">
-      {/* Honest Runtime Status Notice */}
-      <div className="flex items-start gap-3 rounded-2xl border border-[#1F4E4A]/30 bg-[#DCE8E6]/70 p-4 text-xs text-[#1F4E4A] sm:text-sm">
+      {/* Honest Lifecycle Status Notice */}
+      <div className="flex items-start gap-3 rounded-2xl border border-[#1F4E4A]/25 bg-[#DCE8E6]/55 p-4 text-xs text-[#1F4E4A] sm:text-sm">
         <Info className="mt-0.5 h-4.5 w-4.5 shrink-0" aria-hidden="true" />
         <div>
-          <p className="font-extrabold">
-            Profil utworzony - silnik rozmow zostanie aktywowany w kolejnym etapie.
-          </p>
-          <p className="mt-0.5 text-xs text-[#1F4E4A]/85">
-            Konfiguracja zostala zapisana trwale. W PHASE 20 nie wykonujemy jeszcze wywolan Gemini ani Groq oraz nie naliczamy zuzycia tokenow.
-          </p>
+          <p className="font-extrabold">Status asystenta: {statusMeta.label}</p>
+          <p className="mt-0.5 text-xs text-[#1F4E4A]/90">{statusMeta.hint}</p>
         </div>
       </div>
 
@@ -125,10 +147,19 @@ export function AssistantProfileView({
               <h2 className="mt-1.5 text-xl font-extrabold tracking-tight text-[#20252B] sm:text-2xl">
                 {profile.name}
               </h2>
-              <p className="text-xs font-bold text-[#A94D0E] sm:text-sm">{roleLabel}</p>
+              <p className="text-xs font-bold text-[#A94D0E] sm:text-sm">
+                {roleLabel}
+                {profile.industry ? ` · ${profile.industry}` : ""}
+              </p>
               <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[#4E5866] sm:text-sm">
                 {profile.roleDescription}
               </p>
+              {profile.goal && (
+                <p className="mt-1 text-xs text-[#20252B]">
+                  <strong className="font-bold">Cel: </strong>
+                  {profile.goal}
+                </p>
+              )}
             </div>
           </div>
 
@@ -139,8 +170,47 @@ export function AssistantProfileView({
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#20252B]/18 bg-[#FAF8F4] px-3.5 py-2 text-xs font-extrabold text-[#20252B] hover:border-[#E98636] cursor-pointer"
             >
               <Eye className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
-              <span>Podglad wygladu asystenta</span>
+              <span>Podglad karty</span>
             </button>
+
+            {!readOnly && onStatusChange && record.status !== "archived" && (
+              <>
+                {record.status !== "testing" && record.status !== "paused" && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void onStatusChange("testing")}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1F4E4A]/30 bg-[#DCE8E6] px-3.5 py-2 text-xs font-bold text-[#1F4E4A] hover:bg-[#CFE1DE] disabled:opacity-50 cursor-pointer"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Tryb testowy</span>
+                  </button>
+                )}
+                {record.status === "paused" ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void onStatusChange("active")}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1F4E4A]/30 bg-[#DCE8E6] px-3.5 py-2 text-xs font-bold text-[#1F4E4A] hover:bg-[#CFE1DE] disabled:opacity-50 cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Wznow asystenta</span>
+                  </button>
+                ) : (
+                  record.status !== "draft" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onStatusChange("paused")}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E98636]/40 bg-[#FDF5EC] px-3.5 py-2 text-xs font-bold text-[#A94D0E] hover:bg-[#FAE9D5] disabled:opacity-50 cursor-pointer"
+                    >
+                      <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Wstrzymaj</span>
+                    </button>
+                  )
+                )}
+              </>
+            )}
 
             {!readOnly && onEdit && record.status !== "archived" && (
               <button
@@ -194,6 +264,18 @@ export function AssistantProfileView({
                 {profile.detailedResponsibilities}
               </p>
             )}
+            {profile.whenToAskQuestions && (
+              <p className="text-xs leading-relaxed text-[#4E5866]">
+                <strong className="text-[#20252B]">Pytania doprecyzowujace: </strong>
+                {profile.whenToAskQuestions}
+              </p>
+            )}
+            {profile.serviceRules && (
+              <p className="text-xs leading-relaxed text-[#4E5866]">
+                <strong className="text-[#20252B]">Zasady obslugi: </strong>
+                {profile.serviceRules}
+              </p>
+            )}
           </div>
 
           <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4 space-y-2.5">
@@ -210,7 +292,11 @@ export function AssistantProfileView({
             <p className="text-xs text-[#20252B]">
               <span className="font-bold">Charakter: </span>
               {profile.personalityTraits
-                .map((id) => PERSONALITY_TRAIT_OPTIONS.find((o) => o.id === id)?.label ?? id)
+                .map((id) => {
+                  const lbl = PERSONALITY_TRAIT_OPTIONS.find((o) => o.id === id)?.label ?? id;
+                  const lvl = profile.personalityIntensities?.[id];
+                  return lvl ? `${lbl} (${lvl}/3)` : lbl;
+                })
                 .join(", ")}
             </p>
             <p className="text-xs text-[#20252B]">
@@ -222,8 +308,8 @@ export function AssistantProfileView({
               {LANGUAGE_OPTIONS.find((l) => l.id === profile.language)?.label}
             </p>
             <p className="text-xs text-[#4E5866]">
-              <span className="font-bold text-[#20252B]">Model (PHASE 21): </span>
-              {modelMeta ? modelMeta.displayName : "Domyslny wybor platformy (nieaktywne)"}
+              <span className="font-bold text-[#20252B]">Preferowany model AI: </span>
+              {modelMeta ? modelMeta.displayName : "Domyslny routing platformy"}
             </p>
           </div>
 
@@ -231,9 +317,15 @@ export function AssistantProfileView({
             <h3 className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#A94D0E]">
               Zakres wiedzy o firmie
             </h3>
+            {profile.companyName && (
+              <p className="text-xs leading-relaxed text-[#20252B]">
+                <span className="font-bold">Nazwa firmy: </span>
+                {profile.companyName}
+              </p>
+            )}
             {profile.companyDescription && (
               <p className="text-xs leading-relaxed text-[#20252B]">
-                <span className="font-bold">Firma: </span>
+                <span className="font-bold">Opis firmy: </span>
                 {profile.companyDescription}
               </p>
             )}
@@ -249,6 +341,12 @@ export function AssistantProfileView({
                 {profile.productsAndServices}
               </p>
             )}
+            {profile.businessHours && (
+              <p className="text-xs text-[#20252B]">
+                <span className="font-bold">Godziny pracy: </span>
+                {profile.businessHours}
+              </p>
+            )}
             {profile.serviceArea && (
               <p className="text-xs text-[#20252B]">
                 <span className="font-bold">Obszar: </span>
@@ -262,7 +360,12 @@ export function AssistantProfileView({
               </p>
             )}
             <p className="text-xs text-[#4E5866]">
-              Zapisane pary FAQ: <strong className="text-[#20252B]">{profile.faq.length}</strong>
+              Zapisane pary FAQ: <strong className="text-[#20252B]">{profile.faq.length}</strong> · Dokumenty RAG:{" "}
+              <strong className="text-[#20252B]">
+                {Array.isArray(profile.linkedDocumentIds)
+                  ? `wybrane (${profile.linkedDocumentIds.length})`
+                  : "wszystkie aktywne"}
+              </strong>
             </p>
           </div>
 
@@ -339,7 +442,7 @@ export function AssistantProfileView({
             </div>
 
             <div className="border-b border-[#E98636]/30 bg-[#E98636]/12 px-5 py-2.5 text-[11px] font-extrabold text-[#A94D0E]">
-              PRZYKLAD STATYCZNY - podglad przyszlego okna rozmowy (silnik AI zostanie aktywowany w PHASE 21)
+              PODGLAD WIZUALNY - karta powitalna i przyklad FAQ (do testow AI na zywo uzyj zakladki Test czatu ponizej)
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto bg-[#F6F3EE] p-5">
@@ -364,7 +467,7 @@ export function AssistantProfileView({
                   <div className="flex justify-end">
                     <div className="max-w-[80%] rounded-2xl rounded-tr-sm bg-[#20252B] px-3.5 py-2.5 text-xs text-white">
                       <p className="mb-0.5 text-[10px] font-bold text-[#F5D6B8]">
-                        Przyklad pytania z Twojego FAQ (statyczny)
+                        Przyklad pytania z Twojego FAQ
                       </p>
                       <p>{profile.faq[0].question}</p>
                     </div>
@@ -377,7 +480,7 @@ export function AssistantProfileView({
                     </div>
                     <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#20252B]/12 bg-white p-3.5 text-xs leading-relaxed text-[#20252B]">
                       <p className="mb-1 text-[10px] font-extrabold uppercase tracking-wider text-[#4E5866]">
-                        Zapisana odpowiedz z FAQ (bez wywolania AI)
+                        Skonfigurowana odpowiedz FAQ
                       </p>
                       <p>{profile.faq[0].answer}</p>
                     </div>
@@ -389,7 +492,7 @@ export function AssistantProfileView({
             <div className="border-t border-[#20252B]/12 bg-white p-4">
               <div className="flex items-center gap-2 rounded-xl border border-[#20252B]/15 bg-[#FAF8F4] px-3 py-2 text-xs text-[#4E5866]">
                 <span className="flex-1">
-                  Pole rozmowy jest zablokowane w trybie podgladu statycznego (PHASE 20).
+                  Statyczny podglad wizytowki. Interaktywny test AI dziala w panelu Sandbox ponizej.
                 </span>
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#20252B]/15 text-[#20252B]/50">
                   <Send className="h-3.5 w-3.5" aria-hidden="true" />

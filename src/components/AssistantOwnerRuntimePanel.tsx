@@ -11,20 +11,25 @@ import {
   Link2Off,
   Lock,
   MessageSquare,
+  Pause,
+  Play,
   RefreshCw,
   RotateCcw,
   Send,
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
+import { AssistantMarkdownMessage } from "@/components/AssistantMarkdownMessage";
 import type { AiRuntimeFeatureFlags, PublicReleaseGateResult } from "@/lib/aiRuntimeFlags";
 import type { ConversationRetentionMode } from "@/lib/aiRuntimePublishing";
+import type { AssistantProfileStatus } from "@/lib/assistantStudioTypes";
+import type { KnowledgeSourceCitation } from "@/lib/knowledgeBaseTypes";
 
 interface PublishSummaryResponse {
   ok: boolean;
   error?: string;
   publication?: {
-    status: "draft" | "unpublished" | "published" | "suspended" | "revoked";
+    status: "draft" | "unpublished" | "published" | "paused" | "suspended" | "revoked";
     tokenPrefix: string | null;
     retentionMode: ConversationRetentionMode;
     termsAcceptedAt?: string | null;
@@ -58,6 +63,7 @@ interface TestBubble {
   role: "user" | "assistant";
   content: string;
   meta?: string;
+  sources?: KnowledgeSourceCitation[];
 }
 
 export function AssistantOwnerRuntimePanel({
@@ -65,7 +71,7 @@ export function AssistantOwnerRuntimePanel({
   assistantStatus,
 }: {
   user: User;
-  assistantStatus: "draft" | "active" | "archived";
+  assistantStatus: AssistantProfileStatus;
 }) {
   const [tab, setTab] = useState<OwnerTab>("share");
   const [loading, setLoading] = useState(true);
@@ -120,7 +126,7 @@ export function AssistantOwnerRuntimePanel({
   }, [loadSummary]);
 
   const handlePublishAction = async (
-    action: "publish" | "rotate_link" | "unpublish" | "revoke" | "update_retention"
+    action: "publish" | "rotate_link" | "pause" | "resume" | "unpublish" | "revoke" | "update_retention"
   ) => {
     setBusyAction(action);
     setErrorMsg(null);
@@ -154,6 +160,10 @@ export function AssistantOwnerRuntimePanel({
       } else if (action === "revoke" || action === "unpublish") {
         setIssuedLink(null);
         setNoticeMsg("Link publiczny zostal dezaktywowany.");
+      } else if (action === "pause") {
+        setNoticeMsg("Publiczny czat zostal tymczasowo wstrzymany bez usuwania linku.");
+      } else if (action === "resume") {
+        setNoticeMsg("Publiczny czat zostal wznowiony.");
       } else if (action === "update_retention") {
         setNoticeMsg("Zapisano ustawienie retencji rozmow.");
       }
@@ -193,12 +203,14 @@ export function AssistantOwnerRuntimePanel({
         body: JSON.stringify({
           messages: nextHistory,
           stream: false,
+          testMode: true,
         }),
       });
       const data = (await res.json()) as {
         ok?: boolean;
         error?: string;
         message?: { content?: string };
+        sources?: KnowledgeSourceCitation[];
         meta?: {
           provider?: string;
           model?: string;
@@ -222,6 +234,7 @@ export function AssistantOwnerRuntimePanel({
           role: "assistant",
           content: data.message!.content!,
           meta: metaLabel,
+          sources: Array.isArray(data.sources) ? data.sources : undefined,
         },
       ]);
       await loadSummary();
@@ -241,19 +254,59 @@ export function AssistantOwnerRuntimePanel({
 
   const runtimeEnabled = Boolean(summary?.flags?.AI_RUNTIME_ENABLED);
   const gateAllowed = Boolean(summary?.releaseGate?.allowed);
+  const hasConfiguredProvider = Boolean(summary?.hasConfiguredProvider);
   const blockers = summary?.releaseGate?.blockers ?? [];
   const pub = summary?.publication;
   const usage = summary?.usage;
   const isArchived = assistantStatus === "archived";
 
+  const honestRuntimeStatus: {
+    code: "READY" | "BLOCKED" | "DISABLED" | "ERROR";
+    label: string;
+    toneClass: string;
+  } = errorMsg
+    ? {
+        code: "ERROR",
+        label: "ERROR - Blad pobierania stanu",
+        toneClass: "border-[#9A2C22]/30 bg-[#FBEAE8] text-[#9A2C22]",
+      }
+    : !runtimeEnabled
+      ? {
+          code: "DISABLED",
+          label: "DISABLED - Silnik AI wylaczony",
+          toneClass: "border-[#20252B]/20 bg-[#F6F3EE] text-[#4E5866]",
+        }
+      : !hasConfiguredProvider || !gateAllowed
+        ? {
+            code: "BLOCKED",
+            label: !hasConfiguredProvider
+              ? "BLOCKED - Brak klucza dostawcy AI"
+              : "BLOCKED - Bramki publikacji zamkniete",
+            toneClass: "border-[#A94D0E]/35 bg-[#FDF5EC] text-[#7F3609]",
+          }
+        : {
+            code: "READY",
+            label: "READY - Runtime gotowy",
+            toneClass: "border-[#1F4E4A]/35 bg-[#DCE8E6] text-[#1F4E4A]",
+          };
+
   return (
     <section className="overflow-hidden rounded-3xl border border-[#20252B]/14 bg-white shadow-[0_20px_50px_-34px_rgba(32,37,43,0.16)]">
       {/* Header & Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/10 bg-[#FAF8F4] px-5 py-4 sm:px-6">
-        <div>
-          <h2 className="text-base font-extrabold tracking-tight text-[#20252B]">
-            Runtime, Udostepnianie i Zuzycie
-          </h2>
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-extrabold tracking-tight text-[#20252B]">
+              Runtime, Udostepnianie i Zuzycie
+            </h2>
+            {summary && (
+              <span
+                className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-[10.5px] font-extrabold tracking-wide ${honestRuntimeStatus.toneClass}`}
+              >
+                {honestRuntimeStatus.label}
+              </span>
+            )}
+          </div>
           <p className="text-xs text-[#4E5866]">
             Rzeczywisty stan po stronie serwera - bez danych symulowanych.
           </p>
@@ -339,10 +392,14 @@ export function AssistantOwnerRuntimePanel({
                 </p>
                 <p className="mt-1 text-sm font-extrabold text-[#20252B]">
                   {pub?.status === "published"
-                    ? "Opublikowany"
-                    : pub?.status === "revoked"
-                      ? "Uniewazniony"
-                      : "Nieopublikowany"}
+                    ? gateAllowed
+                      ? "Opublikowany (aktywny)"
+                      : "Opublikowany (zablokowany bramkami)"
+                    : pub?.status === "paused"
+                      ? "Wstrzymany"
+                      : pub?.status === "revoked"
+                        ? "Uniewazniony"
+                        : "Nieopublikowany"}
                 </p>
               </div>
               <div className="rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-4">
@@ -424,8 +481,29 @@ export function AssistantOwnerRuntimePanel({
               >
                 <span>Zapisz retencje</span>
               </button>
-              {pub?.status === "published" && (
+              {(pub?.status === "published" || pub?.status === "paused") && (
                 <>
+                  {pub.status === "published" ? (
+                    <button
+                      type="button"
+                      disabled={busyAction !== null}
+                      onClick={() => void handlePublishAction("pause")}
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#E98636]/40 bg-[#FDF5EC] px-4 py-2 text-xs font-bold text-[#A94D0E] hover:bg-[#FAE9D5] cursor-pointer"
+                    >
+                      <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Wstrzymaj link</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!gateAllowed || busyAction !== null}
+                      onClick={() => void handlePublishAction("resume")}
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#1F4E4A]/35 bg-[#DCE8E6] px-4 py-2 text-xs font-bold text-[#1F4E4A] hover:bg-[#CFE1DE] cursor-pointer"
+                    >
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Wznow link</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={!gateAllowed || busyAction !== null}
@@ -450,6 +528,21 @@ export function AssistantOwnerRuntimePanel({
           </div>
         ) : tab === "test" ? (
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1F4E4A]/25 bg-[#DCE8E6]/50 px-4 py-2.5 text-xs text-[#1F4E4A]">
+              <span>
+                <strong>Sandbox Test (tryb wlasciciela):</strong> testuje aktualna konfiguracje i baze wiedzy bez wplywu na analityke rozmow klientow.
+              </span>
+              {testMessages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTestMessages([])}
+                  className="rounded-lg border border-[#1F4E4A]/25 bg-white px-2.5 py-1 text-[11px] font-bold text-[#1F4E4A] hover:bg-[#FAF8F4] cursor-pointer"
+                >
+                  Wyczysc test
+                </button>
+              )}
+            </div>
+
             {!runtimeEnabled && (
               <div className="flex items-start gap-2.5 rounded-2xl border border-[#A94D0E]/35 bg-[#FDF5EC] p-4 text-xs leading-relaxed text-[#7F3609]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#A94D0E]" aria-hidden="true" />
@@ -466,7 +559,7 @@ export function AssistantOwnerRuntimePanel({
             <div className="min-h-[180px] max-h-[340px] space-y-3 overflow-y-auto rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">
               {testMessages.length === 0 ? (
                 <p className="py-8 text-center text-xs text-[#4E5866]">
-                  Brak wiadomosci w tej sesji testowej.
+                  Brak wiadomosci w tej sesji testowej. Zadaj pytanie, aby przetestowac role i baze wiedzy.
                 </p>
               ) : (
                 testMessages.map((m) => (
@@ -475,14 +568,29 @@ export function AssistantOwnerRuntimePanel({
                     className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
                   >
                     <div
-                      className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                      className={`max-w-[85%] break-words rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
                         m.role === "user"
-                          ? "bg-[#20252B] text-white"
+                          ? "whitespace-pre-wrap bg-[#20252B] text-white"
                           : "border border-[#20252B]/12 bg-white text-[#20252B]"
                       }`}
                     >
-                      {m.content}
+                      {m.role === "assistant" ? (
+                        <AssistantMarkdownMessage content={m.content} tone="light" />
+                      ) : (
+                        m.content
+                      )}
                     </div>
+                    {m.sources && m.sources.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1.5 text-[10px] font-semibold text-[#1F4E4A]">
+                        <span>Zrodla RAG:</span>
+                        {m.sources.map((s) => (
+                          <span key={s.citationIndex}>
+                            [{s.citationIndex}] {s.documentTitle}
+                            {s.sourcePage ? ` (str. ${s.sourcePage})` : ""}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     {m.meta && (
                       <span className="mt-1 font-mono text-[10px] text-[#5B6470]">
                         {m.meta}

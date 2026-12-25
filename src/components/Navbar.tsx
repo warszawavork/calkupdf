@@ -229,10 +229,10 @@ export function Navbar({
             title={
               assistantUnlocked
                 ? lang === "pl"
-                  ? "Asystenci AI - dostep aktywny"
+                  ? "Asystenci AI - dostęp aktywny"
                   : "AI Assistants - access active"
                 : lang === "pl"
-                  ? "Asystenci AI - dostep kontrolowany przez administratora"
+                  ? "Asystenci AI - dostęp kontrolowany przez administratora"
                   : "AI Assistants - administrator-controlled access"
             }
             className={`${navLinkClass(false)} inline-flex items-center gap-1`}
@@ -306,10 +306,14 @@ export function Navbar({
       </div>
 
       {/* Clean Mobile & Tablet Navigation Bar */}
-      <div className="flex lg:hidden border-t border-[#20252B]/8 bg-[#FAF8F4]/95 px-1.5 py-1.5 items-center gap-0.5 overflow-x-auto no-scrollbar">
+      <nav
+        aria-label={lang === "pl" ? "Nawigacja mobilna" : "Mobile navigation"}
+        className="flex lg:hidden border-t border-[#20252B]/8 bg-[#FAF8F4]/95 px-1.5 py-1.5 items-center gap-0.5 overflow-x-auto no-scrollbar"
+      >
         <button
           type="button"
           onClick={() => onNavigate("home")}
+          aria-current={isHomeOnly ? "page" : undefined}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isHomeOnly
               ? "bg-[#20252B] text-white"
@@ -321,6 +325,7 @@ export function Navbar({
         <button
           type="button"
           onClick={() => scrollToHomeAnchor("moje-biurko")}
+          aria-current={isDesk ? "location" : undefined}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isDesk
               ? "bg-[#20252B] text-white"
@@ -332,6 +337,7 @@ export function Navbar({
         <button
           type="button"
           onClick={() => scrollToHomeAnchor("generatory-dokumentow")}
+          aria-current={isOffers ? "location" : undefined}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isOffers
               ? "bg-[#20252B] text-white"
@@ -343,6 +349,7 @@ export function Navbar({
         <button
           type="button"
           onClick={() => scrollToHomeAnchor("kalkulatory-sekcja")}
+          aria-current={isCalcs ? "location" : undefined}
           className={`inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
             isCalcs
               ? "bg-[#20252B] text-white"
@@ -382,7 +389,7 @@ export function Navbar({
         >
           Blog
         </Link>
-      </div>
+      </nav>
       <GlobalSearchModal lang={lang} />
     </header>
   );

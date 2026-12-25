@@ -333,3 +333,12 @@ Przetestowano 3 trasy (`/asystenci-ai`, `/admin`, `/`) na 5 rozdzielczosciach (`
 - **Kod aplikacji, bezpieczenstwo API, atomowosc limitu 1 asystenta, UI, testy jednostkowe (327/327), TypeScript, ESLint, Next.js Build (92/92) i Playwright QA (15/15):** **PASS**
 - **Firestore Rules Emulator & publikacja regul w Firebase Console:** **BLOCKED (wymaga Java 21+ i recznej akcji wlasciciela)**
 - **Werdykt koncowy PHASE 20:** **CONDITIONAL GO**
+
+---
+
+## Aktualizacja Mega Rebuild Phase 2 (2026-12-25)
+
+- **8-krokowy Assistant Studio Wizard (`src/components/AssistantStudioWizard.tsx`):** rozszerzono kreator o 7 szybkich presetow branzowych (`src/lib/assistantRolePresets.ts`), 12 nietechnicznych parametrow stylu odpowiedzi (`AssistantStyleSettings`), synchronizacje profilu firmy (`save_business_profile` z realna persystencja Firestore REST), wbudowany panel bazy wiedzy RAG oraz krok podgladu promptu i testu piaskownicy.
+- **Two-Panel AI Workspace (`src/components/AssistantWorkspaceView.tsx`):** po utworzeniu asystenta `/asystenci-ai` otwiera nowoczesny dwupanelowy workspace (historia rozmow z wyszukiwaniem, zmiana nazwy, archiwizacja i usuwaniem po lewej; czat testowy z bezpiecznym Markdownem i cytatami RAG po prawej; szuflada mobilna ponizej `lg`).
+- **Usuniecie klientowego bypassu dostepu:** `AiAssistantsPageClient.tsx` nie korzysta juz z `hasAssistantEmailAccess`; jedynym zrodlem prawdy jest serwerowe `/api/ai-assistants/access`.
+

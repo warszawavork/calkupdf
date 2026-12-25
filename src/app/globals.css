@@ -1,5 +1,5 @@
 @import "tailwindcss";
-/* Dark mode disabled for this release — kept as inert selector so light mode is guaranteed everywhere */
+/* Dark mode disabled for this release - kept as inert selector so light mode is guaranteed everywhere */
 @custom-variant dark (&:where(.calcupdf-dark-disabled, .calcupdf-dark-disabled *));
 
 :root {
@@ -704,7 +704,132 @@ body.has-editor-dock [data-fox-widget] {
   animation: foxAlertPop 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Gentle whole-asset breathing & sway for the original desk Fox illustration */
+@keyframes foxIdleSway {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0px) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(0px, -3.5px, 0px) rotate(-0.45deg);
+  }
+  66% {
+    transform: translate3d(0px, -1.5px, 0px) rotate(0.45deg);
+  }
+}
+
+.animate-fox-idle-sway {
+  animation: foxIdleSway 6.2s ease-in-out infinite;
+  transform-origin: 50% 82%;
+}
+
+/* Subtle idle float & nudge for the floating Fox AI launcher when closed */
+@keyframes foxLauncherIdle {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0px) rotate(0deg);
+  }
+  42% {
+    transform: translate3d(0px, -4px, 0px) rotate(-1.5deg);
+  }
+  72% {
+    transform: translate3d(0px, -2px, 0px) rotate(1.2deg);
+  }
+}
+
+.animate-fox-launcher-idle {
+  animation: foxLauncherIdle 4.8s ease-in-out infinite;
+}
+
+/* Playful elastic hop when user clicks the existing Fox asset */
+@keyframes foxClickHop {
+  0% {
+    transform: translate3d(0px, 0px, 0px) scale(1) rotate(0deg);
+  }
+  28% {
+    transform: translate3d(0px, -8px, 0px) scale(1.035) rotate(-1.6deg);
+  }
+  58% {
+    transform: translate3d(0px, 1px, 0px) scale(0.99) rotate(1deg);
+  }
+  80% {
+    transform: translate3d(0px, -2px, 0px) scale(1.01) rotate(-0.3deg);
+  }
+  100% {
+    transform: translate3d(0px, 0px, 0px) scale(1) rotate(0deg);
+  }
+}
+
+.animate-fox-click-hop {
+  animation: foxClickHop 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes foxClickHopAlt {
+  0% {
+    transform: translate3d(0px, 0px, 0px) scale(1) rotate(0deg);
+  }
+  28% {
+    transform: translate3d(0px, -8px, 0px) scale(1.035) rotate(1.6deg);
+  }
+  58% {
+    transform: translate3d(0px, 1px, 0px) scale(0.99) rotate(-1deg);
+  }
+  80% {
+    transform: translate3d(0px, -2px, 0px) scale(1.01) rotate(0.3deg);
+  }
+  100% {
+    transform: translate3d(0px, 0px, 0px) scale(1) rotate(0deg);
+  }
+}
+
+.animate-fox-click-hop-alt {
+  animation: foxClickHopAlt 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Smooth spring-like entrance for the Fox AI chat panel from the trigger corner */
+@keyframes foxChatEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0px, 12px, 0px) scale(0.95);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0px, -2px, 0px) scale(1.008);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0px, 0px, 0px) scale(1);
+  }
+}
+
+.animate-fox-chat-enter {
+  animation: foxChatEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-origin: bottom right;
+}
+
+/* Gentle rhythmic thinking tilt for the Fox avatar inside the chat header while generating */
+@keyframes foxThinkingNod {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0px);
+  }
+  25% {
+    transform: rotate(-3.5deg) translateY(-1px);
+  }
+  75% {
+    transform: rotate(3.5deg) translateY(-1px);
+  }
+}
+
+.animate-fox-thinking-nod {
+  animation: foxThinkingNod 1.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .animate-fox-float,
+  .animate-fox-idle-sway,
+  .animate-fox-launcher-idle,
+  .animate-fox-click-hop,
+  .animate-fox-click-hop-alt,
+  .animate-fox-chat-enter,
+  .animate-fox-thinking-nod,
   .animate-fox-typing,
   .animate-fox-halo,
   .animate-fox-tail,

@@ -1167,11 +1167,16 @@ export function PolishDocumentGenerator({ slug }: PolishDocumentGeneratorProps) 
         >
           <DocumentPreviewPanel
             title={
-              pl
-                ? `Podgląd dokumentu A4 (${docLang.toUpperCase()})`
-                : `Live A4 Document Preview (${docLang.toUpperCase()})`
+              builtDoc.docTitle ||
+              (pl ? "Dokument A4" : "A4 Document")
             }
-            subtitle="Format 210 × 297 mm"
+            subtitle={
+              builtDoc.docNumber
+                ? `${builtDoc.docNumber} - ${pl ? `Podgląd A4 (${docLang.toUpperCase()})` : `Live A4 Preview (${docLang.toUpperCase()})`}`
+                : pl
+                  ? `Podgląd A4 (${docLang.toUpperCase()}) - Format 210 × 297 mm`
+                  : `Live A4 Preview (${docLang.toUpperCase()}) - 210 × 297 mm`
+            }
             metrics={[
               {
                 label: pl ? "Postęp" : "Progress",

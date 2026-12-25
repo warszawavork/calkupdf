@@ -74,6 +74,26 @@ const QUICK_ACTIONS: CommandEntry[] = [
     keywords: "biala lista vat nip mf sprawdz kontrahenta konto",
   },
   {
+    id: "act-ai-assistants",
+    group: "action",
+    titlePl: "Otwórz Studio Asystentów AI",
+    titleEn: "Open AI Assistants Studio",
+    subPl: "Konfiguracja asystenta, baza wiedzy, rozmowy i link publiczny",
+    subEn: "Assistant setup, knowledge base, conversations & public link",
+    href: "/asystenci-ai",
+    keywords: "asystenci ai czatbot baza wiedzy rozmowy studio beta",
+  },
+  {
+    id: "act-company-settings",
+    group: "action",
+    titlePl: "Ustawienia Firmy (Logo, NIP, Konto)",
+    titleEn: "Company Settings (Logo, Tax ID, Bank)",
+    subPl: "Zapisz dane sprzedawcy raz - uzupełnią się w ofertach i fakturach",
+    subEn: "Save seller profile once to autofill quotes & invoices",
+    href: "/ustawienia-firmy",
+    keywords: "ustawienia firmy profil logo nip konto bankowe pieczatka podpis",
+  },
+  {
     id: "act-shortcuts",
     group: "action",
     titlePl: "Pokaż skróty klawiszowe (?)",
@@ -225,6 +245,26 @@ const STATIC_ENTRIES: CommandEntry[] = [
     subEn: "Fuel, tolls, driver & margin",
     href: "/kalkulator-transportu",
     keywords: "transport tsl fracht stawka km",
+  },
+  {
+    id: "hub-documents",
+    group: "generator",
+    titlePl: "Centrum Dokumentów A4 (14 wzorów)",
+    titleEn: "A4 Document Center (14 templates)",
+    subPl: "Wszystkie generatory umów, ofert, faktur, protokołów i pism",
+    subEn: "All contract, quote, invoice, protocol & legal generators",
+    href: "/dokumenty",
+    keywords: "centrum dokumentow wszystkie dokumenty wzory umowy pisma",
+  },
+  {
+    id: "hub-calculators",
+    group: "calculator",
+    titlePl: "Wszystkie Kalkulatory A4 (9 narzędzi)",
+    titleEn: "All A4 Calculators (9 tools)",
+    subPl: "Budowa, finanse B2B, wynagrodzenia 2026/2027 i transport TSL",
+    subEn: "Construction, B2B finance, payroll 2026/2027 & TSL freight",
+    href: "/kalkulatory",
+    keywords: "wszystkie kalkulatory centrum kalkulatorow budowa finanse",
   },
   {
     id: "conf-hub",
@@ -466,7 +506,7 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
       const desk = userEntries.filter((e) => e.group === "desk").slice(0, 4);
       return [
         ...recents,
-        ...QUICK_ACTIONS.slice(0, 4),
+        ...QUICK_ACTIONS.slice(0, 5),
         ...desk,
         ...staticEntries.slice(0, 6),
       ];
@@ -476,6 +516,15 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
   }, [userEntries, staticEntries, query]);
 
   const grouped = useMemo(() => groupCommandEntries(results), [results]);
+  const safeActiveIdx =
+    results.length === 0 ? 0 : Math.max(0, Math.min(activeIdx, results.length - 1));
+  const activeEntry = results[safeActiveIdx];
+
+  useEffect(() => {
+    if (!open || !activeEntry) return;
+    const el = document.getElementById(`cmd-opt-${activeEntry.id}`);
+    el?.scrollIntoView({ block: "nearest" });
+  }, [open, activeEntry]);
 
   const executeEntry = (entry: CommandEntry) => {
     skipRestoreFocusRef.current = true;
@@ -508,7 +557,9 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
 
   if (!open) return null;
 
-  const activeEntry = results[activeIdx];
+  const emptySuggestions = pl
+    ? ["faktura", "oferta", "CMR", "asystenci", "wynagrodzenia"]
+    : ["invoice", "quote", "CMR", "assistants", "salary"];
 
   return (
     <div
@@ -540,13 +591,13 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") {
                 e.preventDefault();
-                setActiveIdx((i) => Math.min(results.length - 1, i + 1));
+                setActiveIdx((i) => Math.min(Math.max(0, results.length - 1), i + 1));
               } else if (e.key === "ArrowUp") {
                 e.preventDefault();
                 setActiveIdx((i) => Math.max(0, i - 1));
-              } else if (e.key === "Enter" && results[activeIdx]) {
+              } else if (e.key === "Enter" && activeEntry) {
                 e.preventDefault();
-                executeEntry(results[activeIdx]);
+                executeEntry(activeEntry);
               }
             }}
             placeholder={
@@ -574,10 +625,42 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
           className="max-h-[56vh] overflow-y-auto p-2.5 space-y-3"
         >
           {results.length === 0 ? (
-            <div className="px-4 py-10 text-center text-sm text-[#626C7A]">
-              {pl
-                ? `Brak wyników dla „${query}”. Spróbuj np. nowa faktura, CMR, płytki, wynagrodzenia 2027.`
-                : `No results for “${query}”. Try new invoice, CMR, tiles, or salary 2027.`}
+            <div className="px-4 py-8 text-center space-y-3">
+              <p className="text-sm font-bold text-[#20252B]">
+                {pl ? `Brak wyników dla „${query}”.` : `No results for “${query}”.`}
+              </p>
+              <p className="text-xs text-[#626C7A]">
+                {pl
+                  ? "Wybierz jedną z popularnych fraz lub wyczyść wyszukiwanie:"
+                  : "Pick a popular search term or clear your query:"}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                {emptySuggestions.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => {
+                      setQuery(term);
+                      setActiveIdx(0);
+                      inputRef.current?.focus();
+                    }}
+                    className="min-h-[34px] rounded-xl border border-[#20252B]/14 bg-white px-3 py-1.5 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FDF1E5] cursor-pointer"
+                  >
+                    {term}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setActiveIdx(0);
+                    inputRef.current?.focus();
+                  }}
+                  className="min-h-[34px] rounded-xl bg-[#20252B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#2E353E] cursor-pointer"
+                >
+                  {pl ? "Wyczyść" : "Clear"}
+                </button>
+              </div>
             </div>
           ) : (
             grouped.map(({ group, items }) => (
@@ -587,7 +670,7 @@ export function GlobalSearchModal({ lang }: { lang: Lang }) {
                 </div>
                 <div className="space-y-0.5">
                   {items.map(({ entry, flatIndex }) => {
-                    const active = flatIndex === activeIdx;
+                    const active = flatIndex === safeActiveIdx;
                     return (
                       <button
                         key={entry.id}

@@ -428,3 +428,12 @@ Alternatywnie dla klasycznych Worker Secrets wystarcza `wrangler secret put GEMI
 - Istniejacy `AdminAiProviderManager.tsx` zostal bez zmian zintegrowany i reuzyty (lazy-loaded via `next/dynamic`) w centralnej sekcji `/admin -> Ustawienia systemowe -> Sztuczna inteligencja -> Dostawcy AI`.
 - Endpointy `/api/admin/ai-providers/*` obsluguja teraz role `AI_MANAGER` (PHASE 23.1 `requireRoleAuth(["provider_manager"])`) obok `ADMIN` i `OWNER_ADMIN`.
 - Pelny raport: `docs/PHASE23-2-UNIFIED-AI-CONTROL-CENTER.md`.
+
+---
+
+## Aktualizacja Mega Rebuild Phase 2 (2026-12-25)
+
+- **Unifikacja Liska AI:** `/api/ai/route.ts` zostal podpiety do centralnego Provider Managera i warstwy routingu wielokluczowego (`src/lib/aiProviderSecrets.ts` / `src/lib/aiRuntimeRouter.ts`) z neutralnym identyfikatorem zrodla po stronie publicznej (brak wycieku nazw dostawcow).
+- **Pre-first-chunk Streaming Fallback + Circuit Breaker:** `streamAssistantTurn()` w `src/lib/aiRuntimeRouter.ts` przelacza sie na kolejny klucz z niezaleznej `quotaGroupId` lub kolejnego dostawce przy bledzie przed pierwszym wyemitowanym delta; po pierwszym delta nie dokonuje przelaczenia.
+- **Reguly Firestore (`firestore.rules`):** dodano najmniej uprzywilejowane reguly dla `ai_provider_keys`, `ai_provider_limits`, `ai_provider_usage` i `ai_provider_audit_log` z blokada pol sekretnych (bez deployu produkcyjnego).
+

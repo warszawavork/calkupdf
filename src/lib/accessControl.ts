@@ -295,6 +295,115 @@ export class AccessControlStore {
     return r ? { ...r } : null;
   }
 
+  getInviteByEmail(email: string | null | undefined): AccessInviteRecord | null {
+    const normalized = normalizeEmailAddress(email ?? null);
+    if (!normalized) return null;
+    const id = this.inviteIdByEmail.get(normalized);
+    if (!id) return null;
+    const inv = this.invitesById.get(id);
+    return inv ? { ...inv } : null;
+  }
+
+  private isIncomingNewerOrEqual(existingIso?: string, incomingIso?: string): boolean {
+    if (!existingIso) return true;
+    if (!incomingIso) return false;
+    const existingMs = Date.parse(existingIso);
+    const incomingMs = Date.parse(incomingIso);
+    if (Number.isFinite(existingMs) && Number.isFinite(incomingMs)) {
+      return incomingMs > existingMs;
+    }
+    return incomingIso > existingIso;
+  }
+
+  /**
+   * Safely merges a hydrated `UserRoleRecord` loaded from durable Firestore storage
+   * on cold-start isolate boot. Preserves newer timestamps and never lets malformed
+   * records corrupt the store.
+   */
+  hydrateUserRole(record: UserRoleRecord): boolean {
+    if (
+      !record ||
+      typeof record.uid !== "string" ||
+      !record.uid.trim() ||
+      !isValidAppRole(record.role) ||
+      (record.status !== "active" && record.status !== "suspended" && record.status !== "revoked")
+    ) {
+      return false;
+    }
+    const existing = this.rolesByUid.get(record.uid);
+    if (existing) {
+      if (existing.source === "env_bootstrap") return false;
+      if (!this.isIncomingNewerOrEqual(existing.updatedAt, record.updatedAt)) {
+        return false;
+      }
+    }
+    this.rolesByUid.set(record.uid, {
+      ...record,
+      emailNormalized: normalizeEmailAddress(record.emailNormalized ?? null),
+      roleVersion: Number.isFinite(record.roleVersion) && record.roleVersion > 0 ? record.roleVersion : 1,
+    });
+    return true;
+  }
+
+  /**
+   * Safely merges a hydrated `AccessInviteRecord` loaded from durable Firestore storage.
+   */
+  hydrateInvite(invite: AccessInviteRecord): boolean {
+    const validStatuses: ReadonlySet<string> = new Set([
+      "pending",
+      "awaiting_email_verification",
+      "ready_to_activate",
+      "active",
+      "suspended",
+      "revoked",
+      "expired",
+    ]);
+    const emailNormalized = normalizeEmailAddress(invite?.emailNormalized ?? null);
+    if (
+      !invite ||
+      typeof invite.inviteId !== "string" ||
+      !invite.inviteId.trim() ||
+      !emailNormalized ||
+      !isValidAppRole(invite.role) ||
+      !validStatuses.has(invite.status)
+    ) {
+      return false;
+    }
+    const existing = this.invitesById.get(invite.inviteId);
+    if (existing && !this.isIncomingNewerOrEqual(existing.updatedAt, invite.updatedAt)) {
+      return false;
+    }
+    const normalizedRecord: AccessInviteRecord = {
+      ...invite,
+      emailNormalized,
+    };
+    this.invitesById.set(normalizedRecord.inviteId, normalizedRecord);
+    const prevEmailId = this.inviteIdByEmail.get(emailNormalized);
+    const prevEmailRec = prevEmailId ? this.invitesById.get(prevEmailId) : null;
+    if (!prevEmailRec || this.isIncomingNewerOrEqual(prevEmailRec.updatedAt, normalizedRecord.updatedAt) || prevEmailRec.inviteId === normalizedRecord.inviteId) {
+      this.inviteIdByEmail.set(emailNormalized, normalizedRecord.inviteId);
+    }
+    return true;
+  }
+
+  /**
+   * Batch hydration helper for cold-start sync from Firestore collections.
+   */
+  hydrateFromFirestore(payload: {
+    invites?: AccessInviteRecord[];
+    roles?: UserRoleRecord[];
+  }): { invitesHydrated: number; rolesHydrated: number } {
+    let invitesHydrated = 0;
+    let rolesHydrated = 0;
+    for (const inv of payload.invites ?? []) {
+      if (this.hydrateInvite(inv)) invitesHydrated += 1;
+    }
+    for (const role of payload.roles ?? []) {
+      if (this.hydrateUserRole(role)) rolesHydrated += 1;
+    }
+    return { invitesHydrated, rolesHydrated };
+  }
+
   listRoles(): UserRoleRecord[] {
     return Array.from(this.rolesByUid.values())
       .sort((a, b) => ROLE_RANK[b.role] - ROLE_RANK[a.role] || b.updatedAt.localeCompare(a.updatedAt))
@@ -474,13 +583,17 @@ export class AccessControlStore {
           inviteStatus: "revoked",
         };
       }
-      return {
-        role: existingRole.role,
-        status: "active",
-        roleVersion: existingRole.roleVersion,
-        matchedBy: "role_store_uid",
-        inviteStatus: "active",
-      };
+      // `env_bootstrap` records exist only for last-owner audit bookkeeping;
+      // actual env-based access must still match the live server env allowlist.
+      if (existingRole.source !== "env_bootstrap") {
+        return {
+          role: existingRole.role,
+          status: "active",
+          roleVersion: existingRole.roleVersion,
+          matchedBy: "role_store_uid",
+          inviteStatus: "active",
+        };
+      }
     }
 
     const emailNormalized = normalizeEmailAddress(params.email);

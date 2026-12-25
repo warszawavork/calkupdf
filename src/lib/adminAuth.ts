@@ -19,6 +19,11 @@ import {
   type AppRole,
   type InviteStatus,
 } from "./accessControl";
+import {
+  loadUserRoleFromFirestore,
+  persistInviteToFirestore,
+  persistUserRoleToFirestore,
+} from "./aiDurablePersistence";
 
 export const FIREBASE_JWKS_URL =
   "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
@@ -60,10 +65,19 @@ export type AdminAuthResult =
       code:
         | "MISSING_TOKEN"
         | "INVALID_TOKEN"
+        | "TOKEN_EXPIRED"
         | "EMAIL_NOT_VERIFIED"
         | "FORBIDDEN"
         | "ADMIN_CONFIG_MISSING"
         | "AUTH_SERVICE_UNAVAILABLE";
+      detailCode?:
+        | "PROJECT_ID_MISSING"
+        | "ALLOWLIST_MISSING"
+        | "EXPIRED"
+        | "WRONG_ISSUER"
+        | "WRONG_AUDIENCE"
+        | "INVALID_SIGNATURE"
+        | "MALFORMED";
       error: string;
     };
 
@@ -82,6 +96,13 @@ export interface AdminAuthOptions {
   fetchImpl?: typeof fetch;
   jwksOverride?: FirebaseJwk[];
   accessStore?: AccessControlStore;
+  /** Optional already-verified Firebase ID token claims from the same request lifecycle. */
+  verifiedUser?: VerifiedFirebaseToken;
+  /**
+   * Controls Firestore REST cold-start hydration / write-through for `AccessControlStore`.
+   * Defaults to true in real server runtimes (when neither `jwksOverride` nor custom `accessStore` is injected).
+   */
+  durableSync?: boolean;
 }
 
 interface JwksCacheState {
@@ -89,6 +110,10 @@ interface JwksCacheState {
   expiresAtMs: number;
   lastForceRefreshMs: number;
 }
+
+const SHARED_TEXT_ENCODER = new TextEncoder();
+const MAX_IMPORTED_KEY_CACHE = 32;
+const importedCryptoKeyCache = new Map<string, CryptoKey>();
 
 let jwksCache: JwksCacheState = {
   keysByKid: new Map(),
@@ -102,6 +127,7 @@ export function resetAdminAuthCacheForTest(): void {
     expiresAtMs: 0,
     lastForceRefreshMs: 0,
   };
+  importedCryptoKeyCache.clear();
 }
 
 function base64UrlToUint8Array(input: string): Uint8Array | null {
@@ -160,19 +186,12 @@ async function fetchGoogleJwks(
     return jwksCache.keysByKid;
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), JWKS_FETCH_TIMEOUT_MS);
-  let res: Response;
-  try {
-    res = await fetchImpl(FIREBASE_JWKS_URL, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      redirect: "follow",
-      signal: controller.signal,
-    });
-  } finally {
-    clearTimeout(timeoutId);
-  }
+  const res = await fetchImpl(FIREBASE_JWKS_URL, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    redirect: "error",
+    signal: AbortSignal.timeout(JWKS_FETCH_TIMEOUT_MS),
+  });
 
   if (!res.ok) {
     throw new Error(`JWKS_HTTP_${res.status}`);
@@ -277,12 +296,11 @@ export function parseAdminAllowlist(
     return out;
   };
 
-  const ownerEmails = parseEmailSet(
-    [env.OWNER_ADMIN_EMAIL, env.OWNER_ADMIN_EMAILS].filter(Boolean).join(",")
-  );
-  const ownerUids = parseUidSet(
-    [env.OWNER_ADMIN_UID, env.OWNER_ADMIN_UIDS].filter(Boolean).join(",")
-  );
+  const ownerEmails = parseEmailSet(env.OWNER_ADMIN_EMAILS);
+  for (const e of parseEmailSet(env.OWNER_ADMIN_EMAIL)) {
+    ownerEmails.add(e);
+  }
+  const ownerUids = parseUidSet(env.OWNER_ADMIN_UIDS);
   const emails = parseEmailSet(env.ADMIN_EMAILS);
   const uids = parseUidSet(env.ADMIN_UIDS);
 
@@ -412,21 +430,30 @@ export async function verifyFirebaseIdToken(
   }
 
   try {
-    const cryptoKey = await crypto.subtle.importKey(
-      "jwk",
-      {
-        kty: jwk.kty,
-        n: jwk.n,
-        e: jwk.e,
-        alg: "RS256",
-        ext: true,
-      },
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-      false,
-      ["verify"]
-    );
+    const keyCacheId = `${jwk.kid}:${jwk.n}:${jwk.e}`;
+    let cryptoKey = importedCryptoKeyCache.get(keyCacheId);
+    if (!cryptoKey) {
+      cryptoKey = await crypto.subtle.importKey(
+        "jwk",
+        {
+          kty: jwk.kty,
+          n: jwk.n,
+          e: jwk.e,
+          alg: "RS256",
+          ext: true,
+        },
+        { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+        false,
+        ["verify"]
+      );
+      if (importedCryptoKeyCache.size >= MAX_IMPORTED_KEY_CACHE) {
+        const oldest = importedCryptoKeyCache.keys().next().value;
+        if (oldest) importedCryptoKeyCache.delete(oldest);
+      }
+      importedCryptoKeyCache.set(keyCacheId, cryptoKey);
+    }
 
-    const signingInput = new TextEncoder().encode(`${headerB64}.${payloadB64}`);
+    const signingInput = SHARED_TEXT_ENCODER.encode(`${headerB64}.${payloadB64}`);
     const sigBuffer = new Uint8Array(signatureBytes).buffer;
     const valid = await crypto.subtle.verify(
       "RSASSA-PKCS1-v1_5",
@@ -484,12 +511,24 @@ export async function requireAdminAuth(
   }
 
   const allowlist = parseAdminAllowlist(options?.env);
-  if (!allowlist.configured || !allowlist.projectId) {
+  if (!allowlist.projectId) {
     return {
       ok: false,
       status: 503,
       code: "ADMIN_CONFIG_MISSING",
-      error: "Brak konfiguracji uprawnień administratora po stronie serwera.",
+      detailCode: "PROJECT_ID_MISSING",
+      error:
+        "Brak zmiennej FIREBASE_PROJECT_ID (lub NEXT_PUBLIC_FIREBASE_PROJECT_ID) po stronie serwera.",
+    };
+  }
+  if (!allowlist.configured) {
+    return {
+      ok: false,
+      status: 503,
+      code: "ADMIN_CONFIG_MISSING",
+      detailCode: "ALLOWLIST_MISSING",
+      error:
+        "Brak listy uprawnionych administratorow po stronie serwera (ustaw OWNER_ADMIN_EMAIL, OWNER_ADMIN_EMAILS, ADMIN_EMAILS, OWNER_ADMIN_UIDS lub ADMIN_UIDS).",
     };
   }
 
@@ -505,14 +544,18 @@ export async function requireAdminAuth(
         ok: false,
         status: 503,
         code: "AUTH_SERVICE_UNAVAILABLE",
-        error: "Usługa weryfikacji tożsamości jest chwilowo niedostępna.",
+        error: "Usluga weryfikacji tozsamosci (Google JWKS) jest chwilowo niedostepna.",
       };
     }
+    const expired = verified.detailCode === "EXPIRED";
     return {
       ok: false,
       status: 401,
-      code: "INVALID_TOKEN",
-      error: "Nieprawidłowy lub wygasły token autoryzacyjny.",
+      code: expired ? "TOKEN_EXPIRED" : "INVALID_TOKEN",
+      detailCode: verified.detailCode,
+      error: expired
+        ? "Token sesji Firebase wygasl. Odswiez sesje lub zaloguj sie ponownie."
+        : "Nieprawidlowy token autoryzacyjny Firebase.",
     };
   }
 
@@ -627,36 +670,65 @@ export async function resolveServerPrincipal(
     };
   }
 
-  const verified = await verifyFirebaseIdToken(token, allowlist.projectId, {
-    nowMs: options?.nowMs,
-    fetchImpl: options?.fetchImpl,
-    jwksOverride: options?.jwksOverride,
-  });
+  const expectedIssuer = `https://securetoken.google.com/${allowlist.projectId}`;
+  let claims: VerifiedFirebaseToken;
 
-  if (!verified.ok) {
-    if (verified.code === "AUTH_SERVICE_UNAVAILABLE") {
+  if (
+    options?.verifiedUser &&
+    options.verifiedUser.audience === allowlist.projectId &&
+    options.verifiedUser.issuer === expectedIssuer
+  ) {
+    claims = options.verifiedUser;
+  } else {
+    const verified = await verifyFirebaseIdToken(token, allowlist.projectId, {
+      nowMs: options?.nowMs,
+      fetchImpl: options?.fetchImpl,
+      jwksOverride: options?.jwksOverride,
+    });
+
+    if (!verified.ok) {
+      if (verified.code === "AUTH_SERVICE_UNAVAILABLE") {
+        return {
+          ok: false,
+          status: 503,
+          code: "AUTH_SERVICE_UNAVAILABLE",
+          error: "Usluga weryfikacji tozsamosci jest chwilowo niedostepna.",
+          tokenState: "invalid",
+        };
+      }
+      const expired = verified.detailCode === "EXPIRED";
       return {
         ok: false,
-        status: 503,
-        code: "AUTH_SERVICE_UNAVAILABLE",
-        error: "Usluga weryfikacji tozsamosci jest chwilowo niedostepna.",
-        tokenState: "invalid",
+        status: 401,
+        code: expired ? "TOKEN_EXPIRED" : "INVALID_TOKEN",
+        error: expired
+          ? "Token sesji wygasl. Odswiez sesje lub zaloguj sie ponownie."
+          : "Nieprawidlowy token autoryzacyjny.",
+        tokenState: expired ? "expired" : "invalid",
       };
     }
-    const expired = verified.detailCode === "EXPIRED";
-    return {
-      ok: false,
-      status: 401,
-      code: expired ? "TOKEN_EXPIRED" : "INVALID_TOKEN",
-      error: expired
-        ? "Token sesji wygasl. Odswiez sesje lub zaloguj sie ponownie."
-        : "Nieprawidlowy token autoryzacyjny.",
-      tokenState: expired ? "expired" : "invalid",
-    };
-  }
 
-  const { claims } = verified;
+    claims = verified.claims;
+  }
   const store = options?.accessStore ?? getSharedAccessControlStore();
+  const shouldUseDurableSync =
+    options?.durableSync === true ||
+    (options?.durableSync !== false && !options?.jwksOverride && !options?.accessStore);
+
+  // Cold-start isolate hydration: load caller's own UID-bound role from Firestore when absent in RAM.
+  if (shouldUseDurableSync && !store.getUserRole(claims.uid)) {
+    const loaded = await loadUserRoleFromFirestore(
+      {
+        projectId: allowlist.projectId,
+        idToken: token,
+        fetchImpl: options?.fetchImpl,
+      },
+      claims.uid
+    );
+    if (loaded.hydrated && loaded.data) {
+      store.hydrateUserRole(loaded.data);
+    }
+  }
 
   // Check store reconciliation even if token is valid (handles pending invites & suspensions)
   const reconciled = store.reconcileIdentity({
@@ -665,6 +737,25 @@ export async function resolveServerPrincipal(
     emailVerified: claims.emailVerified,
     nowMs: options?.nowMs,
   });
+
+  // If a pending invite was just bound to this verified UID, attempt best-effort write-through.
+  // Note: `firestore.rules` restricts writes on `user_roles`/`access_invites` to `isAdmin()`,
+  // so non-admin caller tokens receive HTTP 403 (`firestore_rules_pending`) without relaxing rules.
+  if (shouldUseDurableSync && reconciled.matchedBy === "invite_bound") {
+    const boundRole = store.getUserRole(claims.uid);
+    const boundInvite = store.getInviteByEmail(claims.email);
+    const syncCtx = {
+      projectId: allowlist.projectId,
+      idToken: token,
+      fetchImpl: options?.fetchImpl,
+    };
+    if (boundRole) {
+      await persistUserRoleToFirestore(syncCtx, boundRole);
+    }
+    if (boundInvite) {
+      await persistInviteToFirestore(syncCtx, boundInvite);
+    }
+  }
 
   if (!claims.emailVerified) {
     return {
@@ -758,7 +849,8 @@ export async function resolveServerPrincipal(
       ok: false,
       status: 503,
       code: "ADMIN_CONFIG_MISSING",
-      error: "Brak konfiguracji uprawnień administratora po stronie serwera.",
+      error:
+        "Brak listy uprawnionych administratorow po stronie serwera (ustaw OWNER_ADMIN_EMAIL, OWNER_ADMIN_EMAILS, ADMIN_EMAILS, OWNER_ADMIN_UIDS lub ADMIN_UIDS).",
       tokenState: "valid",
     };
   }

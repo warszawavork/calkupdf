@@ -15,7 +15,7 @@
  */
 
 import { NextResponse } from "next/server";
-import { requireAdminAuth, type AdminAuthOptions } from "./adminAuth";
+import { requireRoleAuth, type AdminAuthOptions } from "./adminAuth";
 import { getSharedAiControlCenterStore } from "./aiControlCenter";
 import { isTrustedAdminOrigin } from "./aiProviderAdminHandler";
 import type { ManagedAiProviderId } from "./aiProviderRegistry";
@@ -57,16 +57,31 @@ import {
 import {
   evaluatePublicReleaseGates,
   readAiRuntimeFlags,
+  readReleaseGateOverrides,
 } from "./aiRuntimeFlags";
-import { requireSignedInFirebaseUser } from "./assistantAuth";
+import { resolveAssistantStudioActor } from "./assistantAuth";
 import { buildDefaultNotGrantedAccess, buildImplicitAdminAccess, type AssistantDataStore } from "./assistantEntitlement";
 import { FirestoreRestAssistantStore } from "./assistantFirestoreRest";
 import {
   createDefaultAssistantProfileConfig,
   type AssistantProfileRecord,
 } from "./assistantStudioTypes";
-import { detectPromptInjectionSignal } from "./assistantPromptBuilder";
+import { detectPromptInjectionSignal, type RagPromptBlock } from "./assistantPromptBuilder";
 import { sanitizePlainText } from "./assistantStudioTypes";
+import { getSharedKnowledgeState } from "./knowledgeApiHandlers";
+import { readKnowledgeFeatureFlags, type KnowledgeLimitsConfig } from "./knowledgeBaseTypes";
+import { deriveTenantScopeId } from "./knowledgeFileSecurity";
+import {
+  retrieveAssistantKnowledgeContext,
+  type KnowledgeRepository,
+} from "./knowledgePipeline";
+import {
+  createCloudflareBgeM3EmbeddingAdapter,
+  createGeminiEmbeddingAdapter,
+  type EmbeddingAdapter,
+  type KnowledgeVectorIndex,
+  type WorkersAiBindingLike,
+} from "./knowledgeVectors";
 
 const MAX_CHAT_HISTORY_MESSAGES = 12;
 const MAX_CHAT_BODY_BYTES = 24 * 1024;
@@ -80,6 +95,11 @@ export interface AiRuntimeHandlerDeps extends AdminAuthOptions {
   workerdTestsPassed?: boolean;
   wafRateLimitConfigured?: boolean;
   privacyDisclosureApproved?: boolean;
+  knowledgeRepo?: KnowledgeRepository;
+  knowledgeVectorIndex?: KnowledgeVectorIndex;
+  embeddingAdapter?: EmbeddingAdapter;
+  knowledgeLimits?: KnowledgeLimitsConfig;
+  aiBinding?: WorkersAiBindingLike | null;
 }
 
 function noIndexHeaders(
@@ -125,6 +145,85 @@ function isCentralControlBlocked(
     };
   }
   return { blocked: false, reason: "" };
+}
+
+async function resolveScopedRagBlocks(params: {
+  targetProfile: AssistantProfileRecord;
+  query: string;
+  deps?: AiRuntimeHandlerDeps;
+  env: Record<string, string | undefined>;
+}): Promise<RagPromptBlock[]> {
+  try {
+    const kbControl = getSharedAiControlCenterStore().getProfile("knowledge_embeddings");
+    if (kbControl.updatedAt !== "" && !kbControl.enabled) {
+      return [];
+    }
+
+    const kbFlags = readKnowledgeFeatureFlags(params.env);
+    const hasExplicitAdapter = Boolean(params.deps?.embeddingAdapter);
+    if (!hasExplicitAdapter && (!kbFlags.AI_RAG_RUNTIME_ENABLED || !kbFlags.AI_VECTOR_SEARCH_ENABLED)) {
+      return [];
+    }
+
+    const kbState = getSharedKnowledgeState();
+    const repo = params.deps?.knowledgeRepo ?? kbState.repo;
+    const vectorIndex = params.deps?.knowledgeVectorIndex ?? kbState.vectorIndex;
+    const limits = params.deps?.knowledgeLimits ?? kbState.limits;
+
+    const tenantScope = await deriveTenantScopeId({
+      ownerUid: params.targetProfile.ownerUid,
+      assistantId: params.targetProfile.assistantId,
+    });
+    const activeChunks = repo.getActiveChunksMap(
+      tenantScope,
+      params.targetProfile.assistantId
+    );
+    if (activeChunks.size === 0) {
+      return [];
+    }
+
+    let embeddingAdapter: EmbeddingAdapter | null = params.deps?.embeddingAdapter ?? null;
+    if (!embeddingAdapter && params.deps?.aiBinding) {
+      embeddingAdapter = createCloudflareBgeM3EmbeddingAdapter(params.deps.aiBinding);
+    }
+    if (!embeddingAdapter) {
+      const geminiKey = (
+        params.env.GEMINI_API_KEY_PRIMARY ||
+        params.env.GEMINI_API_KEY ||
+        ""
+      ).trim();
+      if (geminiKey.length >= 10) {
+        embeddingAdapter = createGeminiEmbeddingAdapter(geminiKey, {
+          fetchImpl: params.deps?.fetchImpl,
+        });
+      }
+    }
+    if (!embeddingAdapter) {
+      return [];
+    }
+
+    const retrieved = await retrieveAssistantKnowledgeContext({
+      repo,
+      vectorIndex,
+      embeddingAdapter,
+      tenantScope,
+      assistantId: params.targetProfile.assistantId,
+      query: params.query,
+      limits,
+      linkedDocumentIds: params.targetProfile.profile.linkedDocumentIds,
+    });
+
+    if (retrieved.insufficientEvidence || retrieved.chunks.length === 0) {
+      return [];
+    }
+
+    return retrieved.chunks.map((chunk, idx) => ({
+      citation: retrieved.citations[idx],
+      text: chunk.text,
+    }));
+  } catch {
+    return [];
+  }
 }
 
 function parseSessionIdFromCookie(req: Request): string | null {
@@ -216,7 +315,31 @@ export async function handlePublicAssistantMetaGet(
   const tokenHash = await sha256Hex(publicId);
   const found = runtimeStore.getPublicationByTokenHash(tokenHash);
 
-  if (!found || found.publication.status !== "published") {
+  if (!found) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "ASSISTANT_UNAVAILABLE",
+        error: "Ten asystent jest niedostepny, nieopublikowany lub link zostal uniewazniony.",
+        requestId,
+      },
+      { status: 404, headers }
+    );
+  }
+
+  if (found.publication.status === "paused" || found.profile.status === "paused") {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "ASSISTANT_PAUSED",
+        error: "Ten asystent zostal tymczasowo wstrzymany przez wlasciciela.",
+        requestId,
+      },
+      { status: 403, headers }
+    );
+  }
+
+  if (found.publication.status !== "published") {
     return NextResponse.json(
       {
         ok: false,
@@ -232,15 +355,16 @@ export async function handlePublicAssistantMetaGet(
   const policy = runtimeStore.getPolicy();
   const centralBlock = isCentralControlBlocked("customer_assistants");
   const { keys } = await buildEnvFallbackKeyRecords({ processEnv: env });
+  const envGates = readReleaseGateOverrides(env);
   const gate = evaluatePublicReleaseGates({
     flags,
     globalKillSwitchActive:
       policy.globalKillSwitch || getSharedAiControlCenterStore().isGlobalKillSwitchActive(),
-    firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? false,
-    workerdTestsPassed: deps?.workerdTestsPassed ?? false,
+    firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? envGates.firestoreEmulatorPassed,
+    workerdTestsPassed: deps?.workerdTestsPassed ?? envGates.workerdTestsPassed,
     hasConfiguredProvider: keys.length > 0 || Boolean(deps?.adapters),
-    wafRateLimitConfigured: deps?.wafRateLimitConfigured ?? false,
-    privacyDisclosureApproved: deps?.privacyDisclosureApproved ?? false,
+    wafRateLimitConfigured: deps?.wafRateLimitConfigured ?? envGates.wafRateLimitConfigured,
+    privacyDisclosureApproved: deps?.privacyDisclosureApproved ?? envGates.privacyDisclosureApproved,
   });
 
   if (
@@ -281,11 +405,12 @@ export async function handleAssistantPublishGet(
   const env = deps?.env ?? process.env;
   const nowMs = deps?.nowMs ?? Date.now();
 
-  const auth = await requireSignedInFirebaseUser(req, {
+  const auth = await resolveAssistantStudioActor(req, {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -300,9 +425,16 @@ export async function handleAssistantPublishGet(
 
   try {
     const rawAccess = await store.getAccess(auth.user.uid);
+    const rbacEffective =
+      auth.rbacStudioAuthorized && (!rawAccess || rawAccess.status === "not_granted")
+        ? {
+            ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
+            status: "active" as const,
+          }
+        : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
     const effective = auth.isAdmin
       ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess)
-      : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
+      : rbacEffective;
 
     if (!auth.isAdmin && effective.status !== "active") {
       return NextResponse.json(
@@ -317,15 +449,16 @@ export async function handleAssistantPublishGet(
     const { keys } = await buildEnvFallbackKeyRecords({ processEnv: env });
     const hasConfiguredProvider = keys.length > 0 || Boolean(deps?.adapters);
 
+    const envGates = readReleaseGateOverrides(env);
     const releaseGate = evaluatePublicReleaseGates({
       flags,
       globalKillSwitchActive:
         policy.globalKillSwitch || getSharedAiControlCenterStore().isGlobalKillSwitchActive(),
-      firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? false,
-      workerdTestsPassed: deps?.workerdTestsPassed ?? false,
+      firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? envGates.firestoreEmulatorPassed,
+      workerdTestsPassed: deps?.workerdTestsPassed ?? envGates.workerdTestsPassed,
       hasConfiguredProvider,
-      wafRateLimitConfigured: deps?.wafRateLimitConfigured ?? false,
-      privacyDisclosureApproved: deps?.privacyDisclosureApproved ?? false,
+      wafRateLimitConfigured: deps?.wafRateLimitConfigured ?? envGates.wafRateLimitConfigured,
+      privacyDisclosureApproved: deps?.privacyDisclosureApproved ?? envGates.privacyDisclosureApproved,
     });
 
     if (!profile) {
@@ -402,11 +535,12 @@ export async function handleAssistantPublishPost(
     );
   }
 
-  const auth = await requireSignedInFirebaseUser(req, {
+  const auth = await resolveAssistantStudioActor(req, {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -444,9 +578,16 @@ export async function handleAssistantPublishPost(
 
   try {
     const rawAccess = await store.getAccess(auth.user.uid);
+    const rbacEffective =
+      auth.rbacStudioAuthorized && (!rawAccess || rawAccess.status === "not_granted")
+        ? {
+            ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
+            status: "active" as const,
+          }
+        : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
     const effective = auth.isAdmin
       ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess)
-      : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
+      : rbacEffective;
 
     if (!auth.isAdmin && effective.status !== "active") {
       return NextResponse.json(
@@ -472,6 +613,39 @@ export async function handleAssistantPublishPost(
     runtimeStore.upsertProfileSnapshot(profile);
     const existing = runtimeStore.getPublication(profile.assistantId);
     const nowIso = new Date(nowMs).toISOString();
+
+    if (action === "pause" || action === "resume") {
+      if (!existing || !existing.publicTokenHash) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: "Najpierw wygeneruj i opublikuj link publiczny.",
+            requestId,
+          },
+          { status: 409, headers }
+        );
+      }
+      const nextStatus = action === "pause" ? "paused" : "published";
+      const next: AssistantPublicationRecord = {
+        ...existing,
+        status: nextStatus,
+        updatedAt: nowIso,
+      };
+      runtimeStore.savePublication(next, existing.publicTokenHash);
+      return NextResponse.json(
+        {
+          ok: true,
+          publication: {
+            status: next.status,
+            tokenPrefix: next.tokenPrefix,
+            retentionMode: next.retentionMode,
+            updatedAt: next.updatedAt,
+          },
+          requestId,
+        },
+        { status: 200, headers }
+      );
+    }
 
     if (action === "unpublish" || action === "revoke") {
       const next: AssistantPublicationRecord = {
@@ -560,15 +734,16 @@ export async function handleAssistantPublishPost(
         );
       }
       const { keys } = await buildEnvFallbackKeyRecords({ processEnv: env });
+      const envGates = readReleaseGateOverrides(env);
       const gate = evaluatePublicReleaseGates({
         flags,
         globalKillSwitchActive:
           policy.globalKillSwitch || getSharedAiControlCenterStore().isGlobalKillSwitchActive(),
-        firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? false,
-        workerdTestsPassed: deps?.workerdTestsPassed ?? false,
+        firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? envGates.firestoreEmulatorPassed,
+        workerdTestsPassed: deps?.workerdTestsPassed ?? envGates.workerdTestsPassed,
         hasConfiguredProvider: keys.length > 0 || Boolean(deps?.adapters),
-        wafRateLimitConfigured: deps?.wafRateLimitConfigured ?? false,
-        privacyDisclosureApproved: deps?.privacyDisclosureApproved ?? false,
+        wafRateLimitConfigured: deps?.wafRateLimitConfigured ?? envGates.wafRateLimitConfigured,
+        privacyDisclosureApproved: deps?.privacyDisclosureApproved ?? envGates.privacyDisclosureApproved,
       });
 
       if (!gate.allowed) {
@@ -751,15 +926,16 @@ export async function handleAssistantChatPost(
     }
 
     const { keys } = await buildEnvFallbackKeyRecords({ processEnv: env });
+    const envGates = readReleaseGateOverrides(env);
     const gate = evaluatePublicReleaseGates({
       flags,
       globalKillSwitchActive:
         policy.globalKillSwitch || getSharedAiControlCenterStore().isGlobalKillSwitchActive(),
-      firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? false,
-      workerdTestsPassed: deps?.workerdTestsPassed ?? false,
+      firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? envGates.firestoreEmulatorPassed,
+      workerdTestsPassed: deps?.workerdTestsPassed ?? envGates.workerdTestsPassed,
       hasConfiguredProvider: keys.length > 0 || Boolean(deps?.adapters),
-      wafRateLimitConfigured: deps?.wafRateLimitConfigured ?? false,
-      privacyDisclosureApproved: deps?.privacyDisclosureApproved ?? false,
+      wafRateLimitConfigured: deps?.wafRateLimitConfigured ?? envGates.wafRateLimitConfigured,
+      privacyDisclosureApproved: deps?.privacyDisclosureApproved ?? envGates.privacyDisclosureApproved,
     });
     if (!gate.allowed) {
       return NextResponse.json(
@@ -775,7 +951,31 @@ export async function handleAssistantChatPost(
 
     const tokenHash = await sha256Hex(publicId);
     const found = runtimeStore.getPublicationByTokenHash(tokenHash);
-    if (!found || found.publication.status !== "published") {
+    if (!found) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "ASSISTANT_UNAVAILABLE",
+          error: "Asystent jest niedostepny lub link zostal cofniety.",
+          requestId,
+        },
+        { status: 404, headers: noIndexHeaders(requestId) }
+      );
+    }
+
+    if (found.publication.status === "paused" || found.profile.status === "paused") {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "ASSISTANT_PAUSED",
+          error: "Asystent zostal tymczasowo wstrzymany przez wlasciciela.",
+          requestId,
+        },
+        { status: 403, headers: noIndexHeaders(requestId) }
+      );
+    }
+
+    if (found.publication.status !== "published") {
       return NextResponse.json(
         {
           ok: false,
@@ -804,11 +1004,12 @@ export async function handleAssistantChatPost(
       );
     }
 
-    const auth = await requireSignedInFirebaseUser(req, {
+    const auth = await resolveAssistantStudioActor(req, {
       env,
       nowMs,
       fetchImpl: deps?.fetchImpl,
       jwksOverride: deps?.jwksOverride,
+      accessStore: deps?.accessStore,
     });
     if (!auth.ok) {
       return NextResponse.json(
@@ -819,9 +1020,16 @@ export async function handleAssistantChatPost(
 
     const store = resolveAssistantStore(deps, auth.projectId, auth.token);
     const rawAccess = await store.getAccess(auth.user.uid);
+    const rbacEffective =
+      auth.rbacStudioAuthorized && (!rawAccess || rawAccess.status === "not_granted")
+        ? {
+            ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
+            status: "active" as const,
+          }
+        : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
     const effective = auth.isAdmin
       ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess)
-      : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
+      : rbacEffective;
 
     if (!auth.isAdmin && effective.status !== "active") {
       return NextResponse.json(
@@ -866,8 +1074,28 @@ export async function handleAssistantChatPost(
       `${SESSION_COOKIE_NAME}=${sessionId}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=86400`;
   }
 
+  const conversationChannel: "customer" | "owner_test" = isOwnerMode
+    ? "owner_test"
+    : "customer";
+
+  const ragBlocks = await resolveScopedRagBlocks({
+    targetProfile,
+    query: lastUserText,
+    deps,
+    env,
+  });
+
   if (wantsStream) {
     const encoder = new TextEncoder();
+    let streamClosed = false;
+    const safeEnqueue = (controller: ReadableStreamDefaultController<Uint8Array>, payload: string) => {
+      if (streamClosed) return;
+      try {
+        controller.enqueue(encoder.encode(payload));
+      } catch {
+        streamClosed = true;
+      }
+    };
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         let assistantText = "";
@@ -886,13 +1114,13 @@ export async function handleAssistantChatPost(
             fetchImpl: deps?.fetchImpl,
             signal: req.signal,
             nowMs,
+            ragBlocks,
           })) {
+            if (streamClosed) break;
             if (ev.type === "delta") {
               assistantText += ev.text;
             }
-            controller.enqueue(
-              encoder.encode(`data: ${JSON.stringify({ ...ev, conversationId })}\n\n`)
-            );
+            safeEnqueue(controller, `data: ${JSON.stringify({ ...ev, conversationId })}\n\n`);
             if (ev.type === "done" && flags.AI_CONVERSATION_PERSISTENCE_ENABLED) {
               runtimeStore.saveConversation(
                 {
@@ -900,6 +1128,7 @@ export async function handleAssistantChatPost(
                   assistantId: targetProfile!.assistantId,
                   ownerUid: targetProfile!.ownerUid,
                   sessionHash,
+                  channel: conversationChannel,
                   messages: [
                     ...msgCheck.messages.map((m, idx) => ({
                       id: `m_${idx}_${requestId.slice(0, 6)}`,
@@ -922,25 +1151,35 @@ export async function handleAssistantChatPost(
                   expiresAt: computeConversationExpiryIso(retentionMode, nowMs),
                   status: "active",
                 },
-                retentionMode
+                retentionMode,
+                nowMs
               );
             }
           }
         } catch {
-          controller.enqueue(
-            encoder.encode(
-              `data: ${JSON.stringify({
-                type: "error",
-                failure: {
-                  errorCode: "STREAM_INTERRUPTED",
-                  message: "Polaczenie streamingu zostalo przerwane.",
-                },
-              })}\n\n`
-            )
+          safeEnqueue(
+            controller,
+            `data: ${JSON.stringify({
+              type: "error",
+              failure: {
+                errorCode: "STREAM_INTERRUPTED",
+                message: "Polaczenie streamingu zostalo przerwane.",
+              },
+            })}\n\n`
           );
         } finally {
-          controller.close();
+          if (!streamClosed) {
+            streamClosed = true;
+            try {
+              controller.close();
+            } catch {
+              /* stream already closed by client abort */
+            }
+          }
         }
+      },
+      cancel() {
+        streamClosed = true;
       },
     });
 
@@ -969,6 +1208,7 @@ export async function handleAssistantChatPost(
     fetchImpl: deps?.fetchImpl,
     signal: req.signal,
     nowMs,
+    ragBlocks,
   });
 
   if (outcome.quotaError) {
@@ -1013,6 +1253,7 @@ export async function handleAssistantChatPost(
         assistantId: targetProfile.assistantId,
         ownerUid: targetProfile.ownerUid,
         sessionHash,
+        channel: conversationChannel,
         messages: [
           ...msgCheck.messages.map((m, idx) => ({
             id: `m_${idx}_${requestId.slice(0, 6)}`,
@@ -1037,7 +1278,8 @@ export async function handleAssistantChatPost(
         expiresAt: computeConversationExpiryIso(retentionMode, nowMs),
         status: "active",
       },
-      retentionMode
+      retentionMode,
+      nowMs
     );
   }
 
@@ -1045,6 +1287,7 @@ export async function handleAssistantChatPost(
     {
       ok: true,
       conversationId,
+      channel: conversationChannel,
       message: {
         role: "assistant",
         content: outcome.result.text,
@@ -1077,11 +1320,12 @@ export async function handleAdminRuntimeGet(
   const env = deps?.env ?? process.env;
   const nowMs = deps?.nowMs ?? Date.now();
 
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireRoleAuth(req, ["ai_runtime"], {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -1107,16 +1351,19 @@ export async function handleAdminRuntimeGet(
         bindingName: k.secretBindingName,
         quotaGroupId: k.quotaGroupId,
       })),
-      releaseGate: evaluatePublicReleaseGates({
-        flags,
-        globalKillSwitchActive:
-          policy.globalKillSwitch || getSharedAiControlCenterStore().isGlobalKillSwitchActive(),
-        firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? false,
-        workerdTestsPassed: deps?.workerdTestsPassed ?? false,
-        hasConfiguredProvider: keys.length > 0,
-        wafRateLimitConfigured: deps?.wafRateLimitConfigured ?? false,
-        privacyDisclosureApproved: deps?.privacyDisclosureApproved ?? false,
-      }),
+      releaseGate: (() => {
+        const envGates = readReleaseGateOverrides(env);
+        return evaluatePublicReleaseGates({
+          flags,
+          globalKillSwitchActive:
+            policy.globalKillSwitch || getSharedAiControlCenterStore().isGlobalKillSwitchActive(),
+          firestoreEmulatorPassed: deps?.firestoreEmulatorPassed ?? envGates.firestoreEmulatorPassed,
+          workerdTestsPassed: deps?.workerdTestsPassed ?? envGates.workerdTestsPassed,
+          hasConfiguredProvider: keys.length > 0,
+          wafRateLimitConfigured: deps?.wafRateLimitConfigured ?? envGates.wafRateLimitConfigured,
+          privacyDisclosureApproved: deps?.privacyDisclosureApproved ?? envGates.privacyDisclosureApproved,
+        });
+      })(),
       stats: {
         publishedAssistants: pubs.filter((p) => p.status === "published").length,
         totalPublications: pubs.length,
@@ -1146,11 +1393,12 @@ export async function handleAdminRuntimePost(
     );
   }
 
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireRoleAuth(req, ["ai_runtime"], {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -1191,11 +1439,11 @@ export async function handleAdminRuntimePost(
   if (action === "set_global_kill_switch") {
     policy.globalKillSwitch = body.enabled === true;
     policy.updatedAt = nowIso;
-    policy.updatedBy = auth.admin.uid;
+    policy.updatedBy = auth.principal.uid;
     runtimeStore.updatePolicy(policy);
     runtimeStore.appendAdminAudit({
       id: `rt_${nowMs.toString(36)}_${requestId.slice(0, 6)}`,
-      actorUid: auth.admin.uid,
+      actorUid: auth.principal.uid,
       action: "kill_switch_updated",
       target: policy.globalKillSwitch ? "enabled" : "disabled",
       reason,
@@ -1211,11 +1459,11 @@ export async function handleAdminRuntimePost(
     }
     policy.providerKillSwitches[provider] = body.enabled === true;
     policy.updatedAt = nowIso;
-    policy.updatedBy = auth.admin.uid;
+    policy.updatedBy = auth.principal.uid;
     runtimeStore.updatePolicy(policy);
     runtimeStore.appendAdminAudit({
       id: `rt_${nowMs.toString(36)}_${requestId.slice(0, 6)}`,
-      actorUid: auth.admin.uid,
+      actorUid: auth.principal.uid,
       action: "provider_kill_switch_updated",
       target: `${provider}:${body.enabled === true ? "off" : "on"}`,
       reason,
@@ -1250,11 +1498,11 @@ export async function handleAdminRuntimePost(
     policy.globalDailyMessages = globalDaily;
     policy.requestsPerMinute = rpm;
     policy.updatedAt = nowIso;
-    policy.updatedBy = auth.admin.uid;
+    policy.updatedBy = auth.principal.uid;
     runtimeStore.updatePolicy(policy);
     runtimeStore.appendAdminAudit({
       id: `rt_${nowMs.toString(36)}_${requestId.slice(0, 6)}`,
-      actorUid: auth.admin.uid,
+      actorUid: auth.principal.uid,
       action: "limits_updated",
       target: `g=${globalDaily},a=${asstDaily},v=${visitorDaily},rpm=${rpm}`,
       reason,
@@ -1276,11 +1524,11 @@ export async function handleAdminRuntimePost(
       policy.suspendedAssistantIds = policy.suspendedAssistantIds.filter((x) => x !== assistantId);
     }
     policy.updatedAt = nowIso;
-    policy.updatedBy = auth.admin.uid;
+    policy.updatedBy = auth.principal.uid;
     runtimeStore.updatePolicy(policy);
     runtimeStore.appendAdminAudit({
       id: `rt_${nowMs.toString(36)}_${requestId.slice(0, 6)}`,
-      actorUid: auth.admin.uid,
+      actorUid: auth.principal.uid,
       action: action === "suspend_assistant" ? "assistant_suspended" : "assistant_restored",
       target: assistantId,
       reason,
@@ -1315,11 +1563,12 @@ export async function handleAdminRuntimeTestPost(
     );
   }
 
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireRoleAuth(req, ["ai_runtime"], {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -1386,7 +1635,7 @@ export async function handleAdminRuntimeTestPost(
   const { model } = resolveModelAndProviderForProfile(preferredModelRaw || null);
   const baseCfg = createDefaultAssistantProfileConfig();
   const testAssistant: AssistantProfileRecord = {
-    ownerUid: auth.admin.uid,
+    ownerUid: auth.principal.uid,
     assistantId: "admin_test_sandbox",
     schemaVersion: 1,
     entitlementGeneration: 1,
@@ -1410,7 +1659,7 @@ export async function handleAdminRuntimeTestPost(
     assistant: testAssistant,
     messages: [{ role: "user", content: message }],
     conversationId: `adm_test_${requestId.slice(0, 8)}`,
-    visitorKey: `admin:${auth.admin.uid}`,
+    visitorKey: `admin:${auth.principal.uid}`,
     visitorSessionHash: null,
     isAdminTest: true,
     maxOutputTokensOverride: 256,
@@ -1427,7 +1676,7 @@ export async function handleAdminRuntimeTestPost(
 
   runtimeStore.appendAdminAudit({
     id: `test_${nowMs.toString(36)}_${requestId.slice(0, 6)}`,
-    actorUid: auth.admin.uid,
+    actorUid: auth.principal.uid,
     action: "admin_test_executed",
     target: model,
     reason: outcome.ok ? "Test zakonczony pomyslnie" : outcome.failure?.errorCode ?? "Blad testu",

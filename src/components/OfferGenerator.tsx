@@ -1204,11 +1204,27 @@ export function OfferGenerator({
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
           <div className="min-w-0">
-            <h1 className="truncate text-base sm:text-lg font-extrabold tracking-tight text-[#20252B]">
-              {mode === "quick" ? "Szybka Oferta PDF" : "Generator Ofert"}
+            <h1
+              className="truncate text-base sm:text-lg font-extrabold tracking-tight text-[#20252B]"
+              title={
+                (activeOfferId
+                  ? history.find((h) => h.id === activeOfferId)?.customName?.trim()
+                  : "") ||
+                data.clientName.trim() ||
+                data.docNumber ||
+                "Nowa oferta"
+              }
+            >
+              {(activeOfferId
+                ? history.find((h) => h.id === activeOfferId)?.customName?.trim()
+                : "") ||
+                (mode === "quick" ? "Szybka Oferta PDF" : "Generator Ofert")}
             </h1>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#626C7A]">
-              <span className="truncate tabular-nums">{data.docNumber || "Nowa oferta"}</span>
+              <span className="truncate tabular-nums">
+                {data.docNumber || "Nowa oferta"}
+                {data.clientName.trim() ? ` - ${data.clientName.trim()}` : ""}
+              </span>
               <span aria-hidden="true">·</span>
               <SaveStatusIndicator status={saveStatus} />
             </div>
@@ -3219,8 +3235,15 @@ export function OfferGenerator({
         {/* RIGHT STICKY PANEL - CALCUPDF STUDIO LIVE A4 PREVIEW */}
         <aside className="hidden lg:block lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto lg:pr-1 pb-6">
           <DocumentPreviewPanel
-            title="Podgląd A4"
-            subtitle={data.docNumber || "Oferta handlowa"}
+            title={
+              (activeOfferId
+                ? history.find((h) => h.id === activeOfferId)?.customName?.trim()
+                : "") ||
+              data.clientName.trim() ||
+              data.docNumber ||
+              "Nowa oferta handlowa"
+            }
+            subtitle={`Podglad A4 - ${data.docNumber || "Oferta handlowa"}`}
             onExpand={() => setShowPdfPreviewModal(true)}
             expandLabel="Powiększ A4"
             metrics={[

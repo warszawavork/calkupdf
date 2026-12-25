@@ -1485,8 +1485,12 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
           }`}
         >
           <DocumentPreviewPanel
-            title="Podgląd protokołu A4 na żywo"
-            subtitle="Format 210 × 297 mm"
+            title={
+              protocolNo.trim()
+                ? `Protokół ${protocolNo.trim()}${client.trim() ? ` - ${client.trim()}` : ""}`
+                : "Protokół odbioru"
+            }
+            subtitle="Podgląd A4 - Format 210 × 297 mm"
             metrics={[
               {
                 label: "Checklista",

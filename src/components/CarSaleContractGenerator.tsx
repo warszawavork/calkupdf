@@ -24,6 +24,10 @@ import {
 import { MobileA4PreviewSheet } from "@/components/MobileA4PreviewSheet";
 import { SaveToast } from "@/components/SaveToast";
 import { ScaledA4Preview } from "@/components/ScaledA4Preview";
+import { DocumentPreviewPanel } from "@/components/documents/DocumentPreviewPanel";
+import { SaveStatusIndicator } from "@/components/documents/SaveStatusIndicator";
+import { WorkspaceQuickGuide } from "@/components/ui/WorkspaceQuickGuide";
+import { type DocumentSaveStatus } from "@/lib/documentStudio";
 import {
   exportElementToJpg,
   exportElementToPdf,
@@ -729,69 +733,105 @@ export function CarSaleContractGenerator({
     </div>
   );
 
+  const saveStatus: DocumentSaveStatus = saveError
+    ? "error"
+    : savedCarNotice
+      ? "saved"
+      : isDirty
+        ? "dirty"
+        : "idle";
+
+  const activeVehicleLabel = isCarBlank
+    ? "Wzór in blanco"
+    : [carBrandModel.trim(), carPlate.trim() ? `(${carPlate.trim()})` : ""]
+        .filter(Boolean)
+        .join(" ") || "Pojazd";
+
+  const previewTitle =
+    activeDocTab === "notice"
+      ? `Zgłoszenie zbycia - ${activeVehicleLabel}`
+      : `Umowa sprzedaży - ${activeVehicleLabel}`;
+
+  const previewSubtitle =
+    activeDocTab === "notice"
+      ? "Zawiadomienie dla Wydziału Komunikacji / OC · Format A4 (210 × 297 mm)"
+      : `Język: ${contractLang.toUpperCase()} · ${
+          fillMode === "blank-buyer"
+            ? "Puste pola na Kupującego"
+            : fillMode === "full"
+              ? "Obie strony wypełnione"
+              : "Wzór in blanco"
+        } · Format A4`;
+
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8">
-      {/* Header */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
+      {/* Header - Gold Design System 2.0 */}
+      <header className="mb-5 flex flex-col gap-4 border-b border-[#20252B]/10 pb-5 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex items-start gap-3 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-600 dark:text-[#A7B1C2] shadow-xs hover:bg-slate-50 hover:text-slate-950"
+            aria-label="Wróć"
+            title="Wróć"
+            className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/14 bg-white text-[#4E5866] shadow-[0_1px_2px_rgba(32,37,43,0.04)] transition-colors hover:border-[#E98636] hover:bg-[#FAF8F4] hover:text-[#20252B] cursor-pointer"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-[#E4AB52]">
-              Wydział Komunikacji · PCC-3 · KC
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="text-[11px] font-bold uppercase tracking-[0.11em] text-[#A94D0E]">
+                Wydział Komunikacji · PCC-3 · KC
+              </span>
+              <span className="text-[#20252B]/25" aria-hidden="true">·</span>
+              <SaveStatusIndicator status={saveStatus} />
             </div>
-            <h1 className="mt-0.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-[#F6F5F2]">
+            <h1 className="mt-1 text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#20252B] leading-tight">
               Umowa Kupna-Sprzedaży Samochodu → PDF
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-[#9CA6B8]">
-              Zgodny z polskim prawem (KC, Wydział Komunikacji, US PCC-3) - z
+            <p className="mt-1 text-xs sm:text-sm text-[#4E5866] leading-relaxed">
+              Zgodna z polskim prawem (KC, Wydział Komunikacji, US PCC-3) - z
               trybem <strong>pustego miejsca na Kupującego</strong> i podglądem A4 na żywo.
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleSaveMyCar}
-            className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300 dark:border-[#E4AB52]/40 bg-amber-50 dark:bg-[#DFB36B]/15 px-3.5 py-2 text-xs font-bold text-amber-950 dark:text-[#F5DCAB] hover:border-amber-400 hover:bg-amber-100 cursor-pointer"
+            className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#20252B]/14 bg-white px-3.5 py-2 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FAF8F4] cursor-pointer"
           >
             {savedCarNotice ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-700" />
-                Zapisano!
+                <Check className="h-3.5 w-3.5 text-[#1F4E4A]" aria-hidden="true" />
+                <span>Zapisano!</span>
               </>
             ) : (
               <>
-                <Save className="h-3.5 w-3.5 text-amber-700 dark:text-[#E4AB52]" />
-                {isDirty ? "Zapisz do Biurka •" : "Zapisz do Biurka"}
+                <Save className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
+                <span>{isDirty ? "Zapisz do Biurka •" : "Zapisz do Biurka"}</span>
               </>
             )}
           </button>
 
-          <div className="inline-flex lg:hidden rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] p-1 shadow-xs">
+          <div className="inline-flex lg:hidden rounded-xl border border-[#20252B]/14 bg-white p-1 shadow-xs">
             <button
               type="button"
               onClick={() => setMobileView("edit")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                mobileView === "edit" ? "bg-slate-950 text-white" : "text-slate-600"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                mobileView === "edit" ? "bg-[#20252B] text-white" : "text-[#4E5866]"
               }`}
             >
-              <Edit3 className="h-3.5 w-3.5" />
+              <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
               Edytuj
             </button>
             <button
               type="button"
               onClick={() => setMobileView("preview")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                mobileView === "preview" ? "bg-slate-950 text-white" : "text-slate-600"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                mobileView === "preview" ? "bg-[#20252B] text-white" : "text-[#4E5866]"
               }`}
             >
-              <Eye className="h-3.5 w-3.5" />
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
               Podgląd
             </button>
           </div>
@@ -799,46 +839,66 @@ export function CarSaleContractGenerator({
           <button
             type="button"
             onClick={() => window.print()}
-            className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50"
+            className="hidden sm:inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#20252B]/14 bg-white px-3 py-2 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FAF8F4] cursor-pointer"
           >
-            <Printer className="h-3.5 w-3.5" />
+            <Printer className="h-3.5 w-3.5 text-[#4E5866]" aria-hidden="true" />
             Drukuj
           </button>
           <button
             type="button"
             onClick={handleExportJPG}
             disabled={exporting !== null}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#141923] px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-[#C5CDD9] hover:bg-slate-50"
+            className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#20252B]/14 bg-white px-3.5 py-2 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FAF8F4] disabled:opacity-50 cursor-pointer"
           >
-            <ImageIcon className="h-4 w-4" />
+            <ImageIcon className="h-4 w-4 text-[#4E5866]" aria-hidden="true" />
             {exporting === "jpg" ? "Eksport..." : "JPG"}
           </button>
           <button
             type="button"
             onClick={handleExportBundlePDF}
             disabled={exporting !== null}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-900 dark:border-[#E4AB52]/40 bg-slate-900 dark:bg-[#141923] px-3.5 py-2 text-xs font-bold text-amber-300 dark:text-[#F5DCAB] hover:bg-slate-800 cursor-pointer"
+            className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#1F4E4A]/25 bg-[#DCE8E6] px-3.5 py-2 text-xs font-bold text-[#1F4E4A] transition-colors hover:border-[#1F4E4A] disabled:opacity-50 cursor-pointer"
           >
-            <Layers className="h-4 w-4" />
+            <Layers className="h-4 w-4" aria-hidden="true" />
             {exporting === "bundle" ? "Składam..." : "Pakiet 2 str. (Umowa + Zbycie)"}
           </button>
           <button
             type="button"
             onClick={handleExportPDF}
             disabled={exporting !== null}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-amber-600 to-orange-500 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:from-amber-700 hover:to-orange-600 cursor-pointer"
+            className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#20252B] px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-[0_12px_26px_-14px_rgba(32,37,43,0.45)] transition-colors hover:bg-[#2E353E] disabled:opacity-50 cursor-pointer"
           >
-            <Download className="h-4 w-4" />
+            <Download className="h-4 w-4 text-[#E98636]" aria-hidden="true" />
             {exporting === "pdf" ? "Generuję..." : "Pobierz Umowę PDF"}
           </button>
         </div>
-      </div>
+      </header>
+
+      <WorkspaceQuickGuide
+        guideId="car-sale-contract"
+        title="Szybki start: umowa kupna-sprzedaży samochodu"
+        className="mb-4"
+        steps={[
+          {
+            label: "Wybierz tryb i język",
+            detail: "Ustaw PL, PL-DE lub PL-EN oraz zdecyduj, czy kupujący wpisze się ręcznie.",
+          },
+          {
+            label: "Uzupełnij dane pojazdu",
+            detail: "Sprawdź VIN, numer rejestracyjny, przebieg i zapis o znanych usterkach.",
+          },
+          {
+            label: "Pobierz pakiet 2 stron",
+            detail: "Wydrukuj 2 egzemplarze umowy lub cały pakiet z gotowym zgłoszeniem zbycia.",
+          },
+        ]}
+      />
 
       {/* Bilingual switcher + Companion Notice tab */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/85 dark:border-white/[0.08] bg-white dark:bg-[#10141B] p-3 sm:px-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#20252B]/10 bg-white p-3 sm:px-4 shadow-[0_1px_2px_rgba(32,37,43,0.03)]">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#9CA6B8] mr-1">
-            <Globe className="h-3.5 w-3.5 text-amber-600 dark:text-[#E4AB52]" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#626C7A] mr-1">
+            <Globe className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
             Język umowy:
           </span>
           {(
@@ -851,14 +911,15 @@ export function CarSaleContractGenerator({
             <button
               key={opt.id}
               type="button"
+              aria-pressed={contractLang === opt.id}
               onClick={() => {
                 setContractLang(opt.id);
                 setActiveDocTab("contract");
               }}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              className={`min-h-[36px] rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                 contractLang === opt.id
-                  ? "bg-slate-950 dark:bg-[#DFA44C] text-white dark:text-[#0B0D11]"
-                  : "border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] text-slate-700 dark:text-[#C5CDD9] hover:border-amber-400"
+                  ? "bg-[#20252B] text-white"
+                  : "border border-[#20252B]/12 bg-[#FAF8F4] text-[#4E5866] hover:border-[#E98636] hover:text-[#20252B]"
               }`}
             >
               {opt.label}
@@ -866,25 +927,27 @@ export function CarSaleContractGenerator({
           ))}
         </div>
 
-        <div className="inline-flex rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141923] p-1">
+        <div className="inline-flex rounded-xl border border-[#20252B]/12 bg-[#FAF8F4] p-1">
           <button
             type="button"
+            aria-pressed={activeDocTab === "contract"}
             onClick={() => setActiveDocTab("contract")}
-            className={`rounded-lg px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
+            className={`min-h-[34px] rounded-lg px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
               activeDocTab === "contract"
-                ? "bg-white dark:bg-[#1C2331] text-slate-950 dark:text-[#F6F5F2] shadow-xs"
-                : "text-slate-600 dark:text-[#9CA6B8]"
+                ? "bg-white text-[#20252B] shadow-xs"
+                : "text-[#4E5866] hover:text-[#20252B]"
             }`}
           >
             1. Umowa sprzedaży
           </button>
           <button
             type="button"
+            aria-pressed={activeDocTab === "notice"}
             onClick={() => setActiveDocTab("notice")}
-            className={`rounded-lg px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
+            className={`min-h-[34px] rounded-lg px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
               activeDocTab === "notice"
-                ? "bg-white dark:bg-[#1C2331] text-slate-950 dark:text-[#F6F5F2] shadow-xs"
-                : "text-slate-600 dark:text-[#9CA6B8]"
+                ? "bg-white text-[#20252B] shadow-xs"
+                : "text-[#4E5866] hover:text-[#20252B]"
             }`}
           >
             2. Zgłoszenie zbycia / OC
@@ -896,18 +959,19 @@ export function CarSaleContractGenerator({
       <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <button
           type="button"
+          aria-pressed={fillMode === "blank-buyer"}
           onClick={() => setFillMode("blank-buyer")}
           className={`rounded-2xl border p-4 text-left transition-all cursor-pointer ${
             fillMode === "blank-buyer"
-              ? "border-amber-500 bg-amber-50/70 dark:bg-[#DFB36B]/14 shadow-sm ring-1 ring-amber-500/30"
-              : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] hover:border-slate-300 dark:hover:border-white/20"
+              ? "border-[#E98636] bg-[#FDF1E5] shadow-xs ring-1 ring-[#E98636]/25"
+              : "border-[#20252B]/12 bg-white hover:border-[#E98636]/60"
           }`}
         >
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-[#F4F5F7]">
-            <PenLine className="h-4 w-4 text-amber-600 dark:text-[#E4AB52]" />
+          <div className="flex items-center gap-2 text-xs font-extrabold text-[#20252B]">
+            <PenLine className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
             Kupujący wpisze się ręcznie
           </div>
-          <p className="mt-1 text-[11px] text-slate-600 dark:text-[#A7B1C2]">
+          <p className="mt-1 text-[11px] text-[#4E5866] leading-relaxed">
             Wpisujesz swoje dane + auto, a dane klienta drukują się jako puste
             linie do wpisania długopisem na miejscu.
           </p>
@@ -915,21 +979,23 @@ export function CarSaleContractGenerator({
 
         <button
           type="button"
+          aria-pressed={fillMode === "full"}
           onClick={() => setFillMode("full")}
           className={`rounded-2xl border p-4 text-left transition-all cursor-pointer ${
             fillMode === "full"
-              ? "border-slate-900 dark:border-[#E4AB52] bg-slate-900 dark:bg-[#DFB36B]/14 text-white dark:text-[#F6F5F2] shadow-sm"
-              : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-900 dark:text-[#F4F5F7] hover:border-slate-300 dark:hover:border-white/20"
+              ? "border-[#20252B] bg-[#20252B] text-white shadow-xs"
+              : "border-[#20252B]/12 bg-white text-[#20252B] hover:border-[#E98636]/60"
           }`}
         >
-          <div className="flex items-center gap-2 text-xs font-bold">
+          <div className="flex items-center gap-2 text-xs font-extrabold">
             <FileCheck2
-              className={`h-4 w-4 ${fillMode === "full" ? "text-amber-400 dark:text-[#E4AB52]" : "text-slate-700 dark:text-[#C5CDD9]"}`}
+              className={`h-4 w-4 ${fillMode === "full" ? "text-[#E98636]" : "text-[#4E5866]"}`}
+              aria-hidden="true"
             />
             Pełna umowa (obie strony)
           </div>
           <p
-            className={`mt-1 text-[11px] ${fillMode === "full" ? "text-slate-300 dark:text-[#D5DCE6]" : "text-slate-600 dark:text-[#A7B1C2]"}`}
+            className={`mt-1 text-[11px] leading-relaxed ${fillMode === "full" ? "text-white/75" : "text-[#4E5866]"}`}
           >
             Wpisujesz dane Sprzedającego, Kupującego i pojazdu - gotowy druk
             tylko do podpisu.
@@ -938,21 +1004,23 @@ export function CarSaleContractGenerator({
 
         <button
           type="button"
+          aria-pressed={fillMode === "blank-all"}
           onClick={() => setFillMode("blank-all")}
           className={`rounded-2xl border p-4 text-left transition-all cursor-pointer ${
             fillMode === "blank-all"
-              ? "border-slate-900 dark:border-[#E4AB52] bg-slate-900 dark:bg-[#DFB36B]/14 text-white dark:text-[#F6F5F2] shadow-sm"
-              : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#141923] text-slate-900 dark:text-[#F4F5F7] hover:border-slate-300 dark:hover:border-white/20"
+              ? "border-[#20252B] bg-[#20252B] text-white shadow-xs"
+              : "border-[#20252B]/12 bg-white text-[#20252B] hover:border-[#E98636]/60"
           }`}
         >
-          <div className="flex items-center gap-2 text-xs font-bold">
+          <div className="flex items-center gap-2 text-xs font-extrabold">
             <FileText
-              className={`h-4 w-4 ${fillMode === "blank-all" ? "text-amber-400 dark:text-[#E4AB52]" : "text-slate-700 dark:text-[#C5CDD9]"}`}
+              className={`h-4 w-4 ${fillMode === "blank-all" ? "text-[#E98636]" : "text-[#4E5866]"}`}
+              aria-hidden="true"
             />
             Pusty wzór (In blanco)
           </div>
           <p
-            className={`mt-1 text-[11px] ${fillMode === "blank-all" ? "text-slate-300 dark:text-[#D5DCE6]" : "text-slate-600 dark:text-[#A7B1C2]"}`}
+            className={`mt-1 text-[11px] leading-relaxed ${fillMode === "blank-all" ? "text-white/75" : "text-[#4E5866]"}`}
           >
             Czysty wzór A4 z samymi wykropkowanymi liniami - do wydruku i
             wypełnienia ręcznie.
@@ -1384,25 +1452,39 @@ export function CarSaleContractGenerator({
         </div>
         </div>
 
-        {/* Sticky Live Scaled A4 Preview */}
+        {/* Sticky Live Scaled A4 Preview - Gold Design System 2.0 DocumentPreviewPanel */}
         <div
           className={`lg:col-span-6 lg:sticky lg:top-24 ${
             mobileView === "edit" ? "hidden lg:block" : "block"
           }`}
         >
-          <div className="mb-2 flex items-center justify-between text-xs text-slate-500 dark:text-[#9CA6B8]">
-            <span className="font-bold text-slate-700 dark:text-[#C5CDD9]">
-              {activeDocTab === "notice"
-                ? "Podgląd: Zgłoszenie zbycia / OC (A4)"
-                : `Podgląd umowy A4 na żywo (${contractLang.toUpperCase()})`}
-            </span>
-            <span className="tabular-nums">Format 210 × 297 mm</span>
-          </div>
-          <div className="rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-100/70 dark:bg-[#141923] p-2 sm:p-3">
+          <DocumentPreviewPanel
+            title={previewTitle}
+            subtitle={previewSubtitle}
+            metrics={[
+              {
+                label: "Cena pojazdu",
+                value: showPriceBlank ? "Do wpisania" : `${pricePln.toLocaleString("pl-PL")} zł`,
+              },
+              {
+                label: "PCC-3 (2%)",
+                value: showPriceBlank
+                  ? "-"
+                  : pccTaxPln === 0
+                    ? "0 zł (zwol.)"
+                    : `${pccTaxPln.toLocaleString("pl-PL")} zł`,
+                highlight: !showPriceBlank && pccTaxPln > 0,
+              },
+              {
+                label: "Dokument / Język",
+                value: activeDocTab === "notice" ? "Zbycie / OC" : contractLang.toUpperCase(),
+              },
+            ]}
+          >
             <ScaledA4Preview>
               {activeDocTab === "notice" ? renderNoticeSheet() : renderContractSheet()}
             </ScaledA4Preview>
-          </div>
+          </DocumentPreviewPanel>
         </div>
       </div>
 

@@ -13,8 +13,8 @@
  */
 
 import { NextResponse } from "next/server";
-import { requireAdminAuth, type AdminAuthOptions } from "./adminAuth";
-import { requireSignedInFirebaseUser } from "./assistantAuth";
+import { requireRoleAuth, type AdminAuthOptions } from "./adminAuth";
+import { resolveAssistantStudioActor } from "./assistantAuth";
 import { isTrustedAdminOrigin } from "./aiProviderAdminHandler";
 import {
   apiSecurityHeaders,
@@ -40,11 +40,13 @@ import {
   FirestorePersistenceError,
   FirestoreRestAssistantStore,
 } from "./assistantFirestoreRest";
+import { getSharedAiRuntimeStore } from "./aiRuntimePublishing";
 import {
   assertNoForbiddenClientFields,
   isValidFirebaseUid,
   MAX_ASSISTANT_PAYLOAD_BYTES,
   validateAssistantProfileConfig,
+  validateBusinessProfileConfig,
   type AssistantAdminAuditAction,
 } from "./assistantStudioTypes";
 
@@ -144,11 +146,12 @@ export async function handleAssistantProfileGet(
     );
   }
 
-  const auth = await requireSignedInFirebaseUser(req, {
+  const auth = await resolveAssistantStudioActor(req, {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -186,9 +189,16 @@ export async function handleAssistantProfileGet(
 
   try {
     const rawAccess = await store.getAccess(auth.user.uid);
+    const rbacEffective =
+      auth.rbacStudioAuthorized && (!rawAccess || rawAccess.status === "not_granted")
+        ? {
+            ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email, nowIso)),
+            status: "active" as const,
+          }
+        : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email, nowIso);
     const effectiveAccess = auth.isAdmin
       ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess, nowIso)
-      : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email, nowIso);
+      : rbacEffective;
 
     if (!auth.isAdmin && effectiveAccess.status !== "active") {
       return NextResponse.json(
@@ -208,7 +218,13 @@ export async function handleAssistantProfileGet(
       );
     }
 
-    const profile = await store.getProfile(auth.user.uid);
+    const [profile, businessProfile] = await Promise.all([
+      store.getProfile(auth.user.uid),
+      store.getBusinessProfile ? store.getBusinessProfile(auth.user.uid).catch(() => null) : Promise.resolve(null),
+    ]);
+    if (profile) {
+      getSharedAiRuntimeStore().upsertProfileSnapshot(profile);
+    }
     return NextResponse.json(
       {
         ok: true,
@@ -223,6 +239,7 @@ export async function handleAssistantProfileGet(
           updatedAt: effectiveAccess.updatedAt,
         },
         profile,
+        businessProfile,
         requestId,
       },
       { status: 200, headers }
@@ -256,11 +273,12 @@ export async function handleAssistantProfilePost(
     );
   }
 
-  const auth = await requireSignedInFirebaseUser(req, {
+  const auth = await resolveAssistantStudioActor(req, {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -311,7 +329,16 @@ export async function handleAssistantProfilePost(
   }
 
   const modeRaw = sanitizeSingleLine(body.mode, 16);
-  const initialStatus: "draft" | "active" = modeRaw === "draft" ? "draft" : "active";
+  const initialStatus: "draft" | "testing" | "published" | "paused" | "active" =
+    modeRaw === "draft"
+      ? "draft"
+      : modeRaw === "testing"
+        ? "testing"
+        : modeRaw === "published"
+          ? "published"
+          : modeRaw === "paused"
+            ? "paused"
+            : "active";
 
   const validated = validateAssistantProfileConfig(body.profile, {
     allowDraftPartial: initialStatus === "draft",
@@ -332,6 +359,7 @@ export async function handleAssistantProfilePost(
       callerUid: auth.user.uid,
       callerEmail: auth.user.email,
       isAdmin: auth.isAdmin,
+      rbacStudioAuthorized: auth.rbacStudioAuthorized,
       initialStatus,
       profileConfig: validated.data,
       nowIso,
@@ -343,6 +371,8 @@ export async function handleAssistantProfilePost(
         { status: created.status, headers }
       );
     }
+
+    getSharedAiRuntimeStore().upsertProfileSnapshot(created.data.profile);
 
     logApiEvent("info", "/api/ai-assistants/profile", requestId, "Assistant profile created", {
       uid: uidTag(auth.user.uid),
@@ -393,11 +423,12 @@ export async function handleAssistantProfilePatch(
     );
   }
 
-  const auth = await requireSignedInFirebaseUser(req, {
+  const auth = await resolveAssistantStudioActor(req, {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -449,14 +480,48 @@ export async function handleAssistantProfilePatch(
 
   const store = resolveStore(deps, auth.projectId, auth.token);
   const nowIso = new Date(nowMs).toISOString();
-  const action = sanitizeSingleLine(body.action, 20);
+  const action = sanitizeSingleLine(body.action, 32);
 
   try {
+    if (action === "save_business_profile") {
+      const bizCheck = validateBusinessProfileConfig(body.businessProfile);
+      if (!bizCheck.ok) {
+        return NextResponse.json(
+          { ok: false, error: bizCheck.error, requestId },
+          { status: 400, headers }
+        );
+      }
+      const existingBiz = store.getBusinessProfile
+        ? await store.getBusinessProfile(auth.user.uid).catch(() => null)
+        : null;
+      const bizRecord = {
+        businessProfileId: existingBiz?.businessProfileId ?? `biz_${auth.user.uid.slice(0, 16)}`,
+        ownerUid: auth.user.uid,
+        profile: bizCheck.data,
+        createdAt: existingBiz?.createdAt ?? nowIso,
+        updatedAt: nowIso,
+      };
+      if (!store.upsertBusinessProfile) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "PERSISTENCE_UNAVAILABLE",
+            error: "Trwaly zapis profilu firmy nie jest obslugiwany przez aktualny magazyn danych.",
+            requestId,
+          },
+          { status: 503, headers }
+        );
+      }
+      await store.upsertBusinessProfile(bizRecord);
+      return NextResponse.json({ ok: true, businessProfile: bizRecord, requestId }, { status: 200, headers });
+    }
+
     if (action === "archive") {
       const archived = await executeAtomicProfileArchive({
         store,
         callerUid: auth.user.uid,
         isAdmin: auth.isAdmin,
+        rbacStudioAuthorized: auth.rbacStudioAuthorized,
         nowIso,
       });
       if (!archived.ok) {
@@ -465,15 +530,60 @@ export async function handleAssistantProfilePatch(
           { status: archived.status, headers }
         );
       }
+      getSharedAiRuntimeStore().upsertProfileSnapshot(archived.data);
       logApiEvent("info", "/api/ai-assistants/profile", requestId, "Assistant profile archived", {
         uid: uidTag(auth.user.uid),
       });
       return NextResponse.json({ ok: true, profile: archived.data, requestId }, { status: 200, headers });
     }
 
+    if (action === "set_status") {
+      const nextStatusRaw = sanitizeSingleLine(body.status, 24);
+      if (!["draft", "testing", "published", "paused", "active"].includes(nextStatusRaw)) {
+        return NextResponse.json(
+          { ok: false, error: "Nieprawidlowy docelowy status asystenta.", requestId },
+          { status: 400, headers }
+        );
+      }
+      const existingProfile = await store.getProfile(auth.user.uid);
+      if (!existingProfile) {
+        return NextResponse.json(
+          { ok: false, code: "PROFILE_NOT_FOUND", error: "Najpierw utworz profil asystenta.", requestId },
+          { status: 404, headers }
+        );
+      }
+      const updated = await executeAtomicProfileUpdate({
+        store,
+        callerUid: auth.user.uid,
+        isAdmin: auth.isAdmin,
+        rbacStudioAuthorized: auth.rbacStudioAuthorized,
+        nextStatus: nextStatusRaw as "draft" | "testing" | "published" | "paused" | "active",
+        profileConfig: existingProfile.profile,
+        nowIso,
+      });
+      if (!updated.ok) {
+        return NextResponse.json(
+          { ok: false, code: updated.code, error: updated.error, requestId },
+          { status: updated.status, headers }
+        );
+      }
+      getSharedAiRuntimeStore().upsertProfileSnapshot(updated.data);
+      return NextResponse.json({ ok: true, profile: updated.data, requestId }, { status: 200, headers });
+    }
+
     const modeRaw = sanitizeSingleLine(body.mode, 16);
-    const nextStatus: "draft" | "active" | undefined =
-      modeRaw === "draft" ? "draft" : modeRaw === "active" ? "active" : undefined;
+    const nextStatus: "draft" | "testing" | "published" | "paused" | "active" | undefined =
+      modeRaw === "draft"
+        ? "draft"
+        : modeRaw === "testing"
+          ? "testing"
+          : modeRaw === "published"
+            ? "published"
+            : modeRaw === "paused"
+              ? "paused"
+              : modeRaw === "active"
+                ? "active"
+                : undefined;
 
     const validated = validateAssistantProfileConfig(body.profile, {
       allowDraftPartial: nextStatus === "draft",
@@ -489,6 +599,7 @@ export async function handleAssistantProfilePatch(
       store,
       callerUid: auth.user.uid,
       isAdmin: auth.isAdmin,
+      rbacStudioAuthorized: auth.rbacStudioAuthorized,
       nextStatus,
       profileConfig: validated.data,
       nowIso,
@@ -499,6 +610,8 @@ export async function handleAssistantProfilePatch(
         { status: updated.status, headers }
       );
     }
+
+    getSharedAiRuntimeStore().upsertProfileSnapshot(updated.data);
 
     logApiEvent("info", "/api/ai-assistants/profile", requestId, "Assistant profile updated", {
       uid: uidTag(auth.user.uid),
@@ -540,11 +653,12 @@ export async function handleAdminAssistantAccessGet(
     );
   }
 
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireRoleAuth(req, ["assistant_access"], {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -553,7 +667,7 @@ export async function handleAdminAssistantAccessGet(
     );
   }
 
-  const uidRl = checkRateLimit(`adm-asst-get:uid:${auth.admin.uid}`, ADMIN_READ_LIMIT_10M, RATE_WINDOW_MS, nowMs);
+  const uidRl = checkRateLimit(`adm-asst-get:uid:${auth.principal.uid}`, ADMIN_READ_LIMIT_10M, RATE_WINDOW_MS, nowMs);
   const headers = noIndexHeaders(requestId, rateLimitHeaders(uidRl, ADMIN_READ_LIMIT_10M, nowMs));
   if (!uidRl.allowed) {
     return NextResponse.json(
@@ -563,7 +677,7 @@ export async function handleAdminAssistantAccessGet(
   }
 
   const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ?? "";
-  const store = resolveStore(deps, auth.admin.audience, bearer);
+  const store = resolveStore(deps, auth.principal.audience, bearer);
 
   try {
     const [accessList, profiles, audit] = await Promise.all([
@@ -642,11 +756,12 @@ export async function handleAdminAssistantAccessPost(
     );
   }
 
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireRoleAuth(req, ["assistant_access"], {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -655,7 +770,7 @@ export async function handleAdminAssistantAccessPost(
     );
   }
 
-  const uidRl = checkRateLimit(`adm-asst-post:uid:${auth.admin.uid}`, ADMIN_MUTATION_LIMIT_10M, RATE_WINDOW_MS, nowMs);
+  const uidRl = checkRateLimit(`adm-asst-post:uid:${auth.principal.uid}`, ADMIN_MUTATION_LIMIT_10M, RATE_WINDOW_MS, nowMs);
   const headers = noIndexHeaders(requestId, rateLimitHeaders(uidRl, ADMIN_MUTATION_LIMIT_10M, nowMs));
   if (!uidRl.allowed) {
     return NextResponse.json(
@@ -700,14 +815,14 @@ export async function handleAdminAssistantAccessPost(
   const reason = sanitizeSingleLine(body.reason, 240);
 
   const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ?? "";
-  const store = resolveStore(deps, auth.admin.audience, bearer);
+  const store = resolveStore(deps, auth.principal.audience, bearer);
   const nowIso = new Date(nowMs).toISOString();
   const operationId = `op_${nowMs.toString(36)}_${requestId.slice(0, 8)}`;
 
   try {
     const mutated = await executeAdminAccessMutation({
       store,
-      actorUid: auth.admin.uid,
+      actorUid: auth.principal.uid,
       targetUid,
       targetEmail,
       action: actionRaw,
@@ -724,7 +839,7 @@ export async function handleAdminAssistantAccessPost(
     }
 
     logApiEvent("info", "/api/admin/assistants/access", requestId, "Admin updated assistant access", {
-      actor: uidTag(auth.admin.uid),
+      actor: uidTag(auth.principal.uid),
       target: uidTag(targetUid),
       action: actionRaw,
       operationId,
@@ -761,11 +876,12 @@ export async function handleAdminAssistantProfileGet(
     );
   }
 
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireRoleAuth(req, ["assistant_access"], {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -785,7 +901,7 @@ export async function handleAdminAssistantProfileGet(
   }
 
   const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ?? "";
-  const store = resolveStore(deps, auth.admin.audience, bearer);
+  const store = resolveStore(deps, auth.principal.audience, bearer);
   const nowIso = new Date(nowMs).toISOString();
 
   try {
@@ -804,7 +920,7 @@ export async function handleAdminAssistantProfileGet(
     await store
       .appendAudit({
         operationId: `view_${nowMs.toString(36)}_${requestId.slice(0, 8)}`,
-        actorUid: auth.admin.uid,
+        actorUid: auth.principal.uid,
         targetUid,
         action: "view_profile",
         oldStatus: access?.status ?? null,

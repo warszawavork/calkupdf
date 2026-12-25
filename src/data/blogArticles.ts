@@ -533,6 +533,18 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           body: "Wpisanie nie tylko daty, ale też dokładnej godziny przekazania samochodu chroni sprzedającego w sytuacji, gdy nabywca w dniu zakupu spowoduje szkodę komunikacyjną lub otrzyma mandat z fotoradaru.",
         },
       },
+      {
+        heading: "3. Jak sprawdzić auto i bezpiecznie rozliczyć płatność przed podpisaniem",
+        paragraphs: [
+          "Przed złożeniem podpisów porównaj numer VIN w dowodzie rejestracyjnym z polem na podszybiu oraz tabliczce znamionowej i zweryfikuj historię pojazdu w państwowym serwisie HistoriaPojazdu.gov.pl. Upewnij się również, że sprzedający jest jedynym właścicielem wpisanym w dowodzie (przy współwłasności potrzebny jest podpis wszystkich współwłaścicieli albo pisemne pełnomocnictwo).",
+          "Przy płatnościach o wyższej wartości najbezpieczniejszym dowodem zapłaty jest przelew natychmiastowy lub wyraźna klauzula pokwitowania odbioru gotówki w treści umowy, podpisana przez obie strony w momencie wydania kluczyków.",
+        ],
+        bullets: [
+          "Zweryfikuj ciągłość ważnego ubezpieczenia OC oraz datę następnego badania technicznego.",
+          "Zapisz w umowie ewentualne znane usterki techniczne, aby uniknąć sporów z tytułu rękojmi.",
+          "Po podpisaniu zgłoś zbycie (sprzedający) albo złóż PCC-3 i wniosek o rejestrację (kupujący) online przez profil zaufany lub w urzędzie.",
+        ],
+      },
     ],
   },
   {
@@ -594,6 +606,18 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           title: "Nota informacyjna",
           body: "Wszystkie kalkulacje podatkowe i składkowe na blogu oraz w kalkulatorach CalcuPDF mają charakter orientacyjny i edukacyjny. Wybór formy opodatkowania (skala, podatek liniowy, ryczałt) zawsze skonsultuj z licencjonowanym doradcą podatkowym lub księgowym.",
         },
+      },
+      {
+        heading: "3. Jak przeliczyć minimalną stawkę godzinową i dniówkę na B2B",
+        paragraphs: [
+          "Aby uniknąć zaniżenia stawki, zacznij od rocznego celu dochodu netto na rękę, a następnie dodaj wszystkie stałe obciążenia prowadzenia działalności: składki ZUS i zdrowotną, podatek dochodowy, księgowość, oprogramowanie, amortyzację sprzętu oraz rezerwę na urlop i ewentualną chorobę.",
+          "Otrzymaną roczną kwotę przychodu podziel przez realną liczbę godzin, które faktycznie możesz zafakturować klientom w roku (zwykle po odjęciu 20-26 dni urlopu, dni ustawowo wolnych oraz czasu poświęcanego na administrację i pozyskiwanie zleceń). Dopiero taka kwota daje bezpieczną stawkę netto za godzinę i dniówkę.",
+        ],
+        bullets: [
+          "Przyjmij konserwatywną liczbę godzin fakturowalnych (np. 135-145 h miesięcznie zamiast pełnych 168 h).",
+          "Sprawdź, czy w Twojej branży korzystniejsza jest skala podatkowa, podatek liniowy czy ryczałt od przychodów ewidencjonowanych.",
+          "Uwzględnij w umowie B2B zasady płatności za dni wolne, termin przelewu (np. 14 dni) oraz okres wypowiedzenia współpracy.",
+        ],
       },
     ],
   },
@@ -667,6 +691,18 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           body: "W Generatorze Ofert CalcuPDF wystarczy zaznaczyć przełącznik „Zwolniony z VAT”, a dokument natychmiast przeliczy tabelę na jedną cenę końcową i doda czytelną podstawę prawną na wydruku PDF i JPG.",
         },
       },
+      {
+        heading: "3. Od oferty bez VAT do realizacji i wystawienia faktury bez VAT",
+        paragraphs: [
+          "Po akceptacji oferty przez klienta (najlepiej pisemnej lub e-mailowej) zachowaj spójność między pozycjami na ofercie a późniejszym dokumentem rozliczeniowym. Firma zwolniona z VAT wystawia fakturę bez VAT (dawniej określaną potocznie jako rachunek) na dokładnie te same kwoty końcowe.",
+          "Pamiętaj również o bieżącym monitorowaniu ustawowego limitu zwolnienia podmiotowego z VAT z art. 113 ustawy o VAT (proporcjonalnie do okresu prowadzenia działalności w danym roku) - przekroczenie progu wymaga wcześniejszej rejestracji na formularzu VAT-R.",
+        ],
+        bullets: [
+          "Przechowuj zaakceptowaną ofertę razem z korespondencją klienta jako potwierdzenie ustalonego zakresu.",
+          "Jeśli pobierasz zaliczkę na materiały, wpisz kwotę zaliczki i termin jej wpłaty bezpośrednio w warunkach oferty.",
+          "Zanim podpiszesz umowę z firmą B2B, uprzedź w treści oferty, że podana cena jest ceną końcową (sprzedawca korzysta ze zwolnienia z VAT).",
+        ],
+      },
     ],
   },
   {
@@ -733,6 +769,18 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           ],
         },
       },
+      {
+        heading: "3. Jak przeprowadzić odbiór na budowie bez nerwów i sporów",
+        paragraphs: [
+          "Odbiór warto wykonywać w świetle dziennym lub przy docelowym oświetleniu roboczym, przechodząc pomieszczenie po pomieszczeniu z wydrukowaną umową lub ofertą w ręku. Sprawdź nie tylko estetykę wykończenia, ale też działanie instalacji (ciśnienie wody, odpływy, gniazdka elektryczne, szczelność okien i domyk drzwi).",
+          "Każdą spisaną usterkę sfotografuj i opisz lokalizacją (np. ściana północna w łazience przy odpływie liniowym), a po jej usunięciu podpiszcie krótkie potwierdzenie odbioru poprawek. Oba egzemplarze protokołu powinny trafić do wykonawcy i inwestora tego samego dnia.",
+        ],
+        bullets: [
+          "Sprawdź zgodność wykonanych prac z pozycjami kosztorysu oraz ewentualnymi pracami dodatkowymi.",
+          "Odbierz komplet kluczy, karty gwarancyjne urządzeń, atesty materiałów i schematy instalacji.",
+          "Zapisz wyraźnie datę rozpoczęcia biegu gwarancji oraz numer rachunku do rozliczenia końcowego.",
+        ],
+      },
     ],
   },
   {
@@ -797,6 +845,17 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           "Pamiętaj o osobnym policzeniu płytek, kleju, paneli i farby z 10-15% zapasem przed zamówieniem wykończeniówki.",
         ],
       },
+      {
+        heading: "3. Koszty ukryte i rezerwa bezpieczeństwa w budżecie inwestora",
+        paragraphs: [
+          "Poza samymi materiałami i robocizną w budżecie domu jednorodzinnego zawsze pojawiają się wydatki towarzyszące: wywóz gruzu i kontenery, tymczasowe przyłącze budowlane (tzw. prąd budowlany), wynajem sprzętu, kierownik budowy, badania geotechniczne gruntu oraz odbiory kominiarskie i elektryczne.",
+          "Utrzymywanie oddzielnej rubryki rezerwy 10-15% od pierwszego dnia pozwala bez stresu sfinansować nieprzewidziane roboty ziemne czy podwyżki cen materiałów, bez wstrzymywania prac na etapie wykończenia.",
+        ],
+        callout: {
+          title: "Zasada trzech wycen",
+          body: "Dla każdego dużego etapu (fundament, dach, instalacje, tynki i wylewki) zbierz minimum trzy porównywalne oferty pisemne obejmujące dokładnie ten sam zakres prac i materiałów, a przed wypłatą końcowej transzy sporządź protokół odbioru.",
+        },
+      },
     ],
   },
   {
@@ -847,6 +906,32 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           "Wysokość kaucji, warunki jej zwrotu (do 30 dni od opróżnienia lokalu) i katalog potrąceń.",
           "Zasady wypowiedzenia oraz zakaz podnajmu bez pisemnej zgody wynajmującego.",
         ],
+      },
+      {
+        heading: "2. Czas określony vs nieokreślony i zasady wypowiedzenia",
+        paragraphs: [
+          "Wybór czasu trwania umowy ma kluczowe skutki prawne. Umowę najmu na czas określony (np. 12 miesięcy) można wypowiedzieć przed terminem wyłącznie z przyczyn wyraźnie wpisanych w umowie (art. 673 par. 3 KC) lub w ustawowych przypadkach rażącego naruszenia obowiązków (np. zwłoka z zapłatą czynszu za trzy pełne okresy płatności po uprzednim pisemnym uprzedzeniu).",
+          "Przy umowie na czas nieokreślony właściciel jest mocno związany ograniczeniami z ustawy o ochronie praw lokatorów, dlatego w praktyce rynkowej dominują umowy na czas określony z jasnym katalogiem ważnych przyczyn wypowiedzenia albo najem okazjonalny.",
+        ],
+        table: {
+          headers: ["Typ umowy najmu", "Wypowiedzenie przez najemcę", "Ochrona właściciela"],
+          rows: [
+            ["Najem zwykły na czas określony", "Tylko w przypadkach wpisanych w umowie", "Standardowa (ochrona lokatorów)"],
+            ["Najem zwykły na czas nieokreślony", "Z zachowaniem umownego lub ustawowego terminu", "Ograniczone ustawowe przesłanki wypowiedzenia"],
+            ["Najem okazjonalny (z aktem notarialnym)", "Zgodnie z postanowieniami umowy", "Uproszczona ścieżka opróżnienia lokalu"],
+          ],
+        },
+      },
+      {
+        heading: "3. Kaucja, media i protokół zdawczo-odbiorczy w dniu wydania kluczy",
+        paragraphs: [
+          "Kaucja zwrotna chroni właściciela na wypadek zaległości czynszowych lub zniszczeń przekraczających normalne zużycie lokalu. Zgodnie z ustawą powinna zostać rozliczona i zwrócona w ciągu 30 dni od opróżnienia mieszkania, po potrąceniu udokumentowanych należności.",
+          "Aby uniknąć sporów przy wyprowadzce, w dniu przekazania kluczy zawsze spiszcie protokół zdawczo-odbiorczy z numerami i wskazaniami liczników (prąd, woda, gaz, ogrzewanie), listą wyposażenia oraz dokumentacją zdjęciową.",
+        ],
+        callout: {
+          title: "Rozdzielenie czynszu i opłat za media",
+          body: "Wyraźne wpisanie w umowie, że najemca pokrywa opłaty niezależne (wspólnota/spółdzielnia i media według zużycia), porządkuje rozliczenia miesięczne i ułatwia prawidłowe ustalenie podstawy opodatkowania najmu prywatnego.",
+        },
       },
     ],
   },
@@ -901,6 +986,25 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           ],
         },
       },
+      {
+        heading: "2. Kiedy najlepiej wystawić proformę w codziennej pracy firmy?",
+        paragraphs: [
+          "Faktura proforma sprawdza się przede wszystkim przy współpracy z nowymi kontrahentami, zamówieniach na indywidualny wymiar oraz przedpłatach za materiały. Daje działowi finansowemu klienta czytelny dokument z kwotą, numerem konta i tytułem przelewu, bez przedwczesnego generowania zobowiązania w podatku VAT po stronie sprzedawcy.",
+          "Warto nadać proformom odrębną serię numeracji (np. PRO/2026/01/001), aby nigdy nie mieszała się z chronologiczną numeracją właściwych faktur VAT przekazywanych do księgowości.",
+        ],
+        bullets: [
+          "Wyraźnie oznacz nagłówek dokumentu jako „FAKTURA PROFORMA” lub „PROFORMA”.",
+          "Wpisz konkretny termin płatności oraz informację, że dokument nie stanowi faktury VAT w rozumieniu ustawy.",
+          "Podaj pełny 26-cyfrowy numer rachunku bankowego (NRB) i jednoznaczny tytuł przelewu ułatwiający księgowanie wpłaty.",
+        ],
+      },
+      {
+        heading: "3. Co zrobić natychmiast po otrzymaniu przelewu od klienta?",
+        paragraphs: [
+          "Wpływ środków na rachunek bankowy na podstawie proformy zamyka etap przedpłaty i uruchamia obowiązek wystawienia właściwego dokumentu księgowego: faktury zaliczkowej (gdy dostawa nastąpi później) albo końcowej faktury VAT (gdy realizacja odbywa się od razu lub w tym samym miesiącu).",
+          "Zasadniczo na wystawienie właściwej faktury masz czas do 15. dnia miesiąca następującego po miesiącu otrzymania zaliczki lub wykonania usługi. W Generatorze Faktur CalcuPDF możesz w sekundę zmienić typ zapisanej proformy na właściwą fakturę VAT zachowując wszystkie pozycje i dane nabywcy.",
+        ],
+      },
     ],
   },
   {
@@ -950,6 +1054,28 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           "Dokładne wskazanie podstawy długu: numer faktury lub umowy, data wystawienia i pierwotny termin płatności.",
           "Kwota główna do zapłaty oraz informacja o naliczaniu odsetek ustawowych za opóźnienie.",
           "Nowy, ostateczny termin spłaty (np. 7 dni) oraz pełny 26-cyfrowy numer konta bankowego.",
+        ],
+      },
+      {
+        heading: "2. Odsetki ustawowe i rekompensata 40 / 70 / 100 EUR w transakcjach B2B",
+        paragraphs: [
+          "W relacjach między przedsiębiorcami (B2B) ustawa o przeciwdziałaniu nadmiernym opóźnieniom w transakcjach handlowych pozwala naliczać odsetki ustawowe za opóźnienie w transakcjach handlowych już od następnego dnia po upływie terminu płatności wskazanego na fakturze.",
+          "Dodatkowo wierzycielowi przysługuje zryczałtowana rekompensata za koszty odzyskiwania należności przeliczana po kursie NBP z ostatniego dnia roboczego miesiąca poprzedzającego miesiąc wymagalności świadczenia.",
+        ],
+        table: {
+          headers: ["Wartość niezapłaconej faktury B2B", "Ryczałtowa rekompensata", "Warunek naliczenia"],
+          rows: [
+            ["Do 5 000 zł", "Równowartość 40 EUR", "Upływ terminu płatności bez zapłaty"],
+            ["Powyżej 5 000 zł do 50 000 zł", "Równowartość 70 EUR", "Upływ terminu płatności bez zapłaty"],
+            ["Powyżej 50 000 zł", "Równowartość 100 EUR", "Upływ terminu płatności bez zapłaty"],
+          ],
+        },
+      },
+      {
+        heading: "3. Jak prawidłowo doręczyć wezwanie i co zrobić, gdy dłużnik nie reaguje",
+        paragraphs: [
+          "Aby wezwanie miało pełną wartość dowodową przed sądem (w tym w elektronicznym postępowaniu upominawczym EPU), wyślij podpisany dokument listem poleconym za potwierdzeniem odbioru (ZPO) na adres rejestrowy kontrahenta z CEIDG lub KRS. Równolegle wyślij skan PDF na adres e-mail używany wcześniej do korespondencji handlowej - to często przyspiesza spłatę jeszcze przed odbiorem przesyłki pocztowej.",
+          "Zachowaj potwierdzenie nadania i zwrotkę (lub informację o awizowaniu). Jeśli nowy termin minie bezskutecznie, komplet dokumentów (umowa/zamówienie, faktura, potwierdzenie wykonania usługi oraz wezwanie z dowodem doręczenia) stanowi gotową podstawę do skierowania sprawy do sądu lub firmy windykacyjnej.",
         ],
       },
     ],
@@ -1002,6 +1128,25 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           ],
         },
       },
+      {
+        heading: "2. Jak dokładnie zmierzyć spalanie metodą pod korek i uniknąć błędów",
+        paragraphs: [
+          "Jednorazowe zatankowanie za 100 zł nie pozwala policzyć wiarygodnego spalania, ponieważ wskaźnik poziomu paliwa na desce rozdzielczej jest orientacyjny. Najbardziej miarodajna jest metoda pełnego baku powtórzona na co najmniej dwóch kolejnych tankowaniach.",
+        ],
+        bullets: [
+          "Zatankuj pojazd do pierwszego odbicia pistoletu i zapisz aktualny stan licznika (lub wyzeruj licznik dzienny).",
+          "Przejedź normalny cykl tras (miasto, droga krajowa, autostrada) - im dłuższy dystans, tym mniejszy błąd pomiarowy.",
+          "Zatankuj ponownie do pierwszego odbicia (najlepiej na tym samym dystrybutorze) i podstaw zatankowane litry oraz dystans do wzoru.",
+          "W przypadku auta elektrycznego uwzględniaj energię pobraną z ładowarki (z uwzględnieniem strat ładowania AC/DC), a nie wyłącznie wskazanie komputera pokładowego.",
+        ],
+      },
+      {
+        heading: "3. Koszt 1 km w firmie i rozliczenie wspólnych przejazdów",
+        paragraphs: [
+          "Samo paliwo lub energia elektryczna to dopiero część kosztu eksploatacji. W budżecie firmy transportowej lub usługowej warto równolegle kontrolować koszty przeglądów, opon, ubezpieczenia OC/AC oraz opłat autostradowych - dopiero suma tych składników podzielona przez roczny przebieg pokazuje prawdziwy koszt 1 kilometra.",
+          "Regularne zapisywanie tankowań w Dzienniku Tankowań CalcuPDF pozwala wyeksportować czytelny raport miesięczny PDF przydatny do kontroli kosztów floty, rozliczenia wyjazdu służbowego lub podziału kosztów wspólnej podróży.",
+        ],
+      },
     ],
   },
   {
@@ -1051,6 +1196,25 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
             ["Wpływ na zdolność kredytową (BIK)", "Mniejsze obciążenie niż kredyt", "Widoczny jako pełne zadłużenie"],
           ],
         },
+      },
+      {
+        heading: "2. Odliczenie VAT 50% vs 100% oraz limity podatkowe pojazdów",
+        paragraphs: [
+          "Sposób wykorzystania samochodu w firmie decyduje o tym, jaką część podatku VAT można odliczyć. Standardowy użytek mieszany (firmowy i prywatny) uprawnia do odliczenia 50% VAT od rat, czynszu inicjalnego, paliwa i serwisu bez konieczności prowadzenia szczegółowej ewidencji przebiegu.",
+          "Pełne odliczenie 100% VAT wymaga wyłącznego użytku służbowego, złożenia zgłoszenia VAT-26 w urzędzie skarbowym, wprowadzenia regulaminu korzystania z pojazdu oraz prowadzenia szczegółowej kilometrówki VAT. Przed podpisaniem umowy sprawdź również aktualnie obowiązujące na dzień zakupu limity zaliczania wartości auta w koszty PIT/CIT (inne dla aut spalinowych i elektrycznych) wraz z księgowym.",
+        ],
+        bullets: [
+          "Przy ryczałcie od przychodów ewidencjonowanych nie odliczasz kosztów uzyskania przychodu - kluczowa staje się tarcza VAT i całkowity koszt finansowania (RRSO / suma opłat).",
+          "Na skali podatkowej i podatku liniowym wysoka opłata wstępna w leasingu operacyjnym pozwala szybciej obniżyć bieżący podatek dochodowy.",
+          "Uwzględnij całkowity koszt polisy GAP, ubezpieczenia AC/OC wymaganego przez leasingodawcę oraz opłat za tabelę opłat i prowizji.",
+        ],
+      },
+      {
+        heading: "3. Jak policzyć, ile sprzedaży musi wypracować firma na ratę auta",
+        paragraphs: [
+          "Zanim podpiszesz umowę na 36 lub 48 miesięcy, przelicz całkowity miesięczny koszt pojazdu (rata netto + nieodliczony VAT + paliwo/energia + ubezpieczenie i serwis) i sprawdź go w relacji do Twojej realnej marży netto. Jeśli Twoja marża wynosi 25%, to każda kwota 2 000 zł stałego kosztu auta wymaga wygenerowania 8 000 zł dodatkowej sprzedaży netto co miesiąc.",
+          "Takie proste przeliczenie w Kalkulatorze Marży i VAT oraz Kalkulatorze Spalania pozwala podjąć bezpieczną decyzję finansową bez obciążania płynności firmy.",
+        ],
       },
     ],
   },
@@ -1104,6 +1268,25 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           ],
         },
       },
+      {
+        heading: "2. Jak liczyć bieg okresu wypowiedzenia i rozliczyć urlop",
+        paragraphs: [
+          "Okres wypowiedzenia liczony w miesiącach rozpoczyna się od pierwszego dnia kolejnego miesiąca kalendarzowego po dniu złożenia pisma i kończy się w ostatnim dniu ostatniego miesiąca. Przykładowo, złożenie 1-miesięcznego wypowiedzenia 10 maja oznacza rozwiązanie umowy 30 czerwca.",
+          "W trakcie wypowiedzenia pracodawca może wysłać pracownika na zaległy i bieżący urlop wypoczynkowy (art. 167(1) KP). Jeśli pracownik nie wykorzysta należnego urlopu do dnia ustania stosunku pracy, przysługuje mu ekwiwalent pieniężny za niewykorzystane dni.",
+        ],
+        bullets: [
+          "Przy porozumieniu stron (art. 30 par. 1 pkt 1 KP) obie strony mogą dowolnie ustalić datę zakończenia pracy - nawet z dnia na dzień.",
+          "Dni na poszukiwanie pracy (2 lub 3 dni robocze) przysługują wyłącznie wtedy, gdy wypowiedzenie złożył pracodawca i okres wypowiedzenia wynosi co najmniej 2 tygodnie.",
+          "Po zakończeniu umowy pracodawca ma obowiązek wydać świadectwo pracy niezwłocznie w dniu rozwiązania stosunku pracy (lub dostarczyć je w ciągu 7 dni).",
+        ],
+      },
+      {
+        heading: "3. Jak poprawnie złożyć wypowiedzenie, aby mieć dowód doręczenia",
+        paragraphs: [
+          "Najpewniejszą metodą jest wręczenie pisma w dwóch jednobrzmiących egzemplarzach przełożonemu lub działowi kadr i uzyskanie na swojej kopii daty wpływu oraz czytelnego podpisu osoby upoważnionej.",
+          "Jeżeli pracujesz zdalnie, możesz wysłać podpisane pismo listem poleconym za potwierdzeniem odbioru (ZPO) albo podpisać je kwalifikowanym podpisem elektronicznym (zwykły e-mail bez podpisu kwalifikowanego nie zachowuje formy pisemnej wymaganej przez Kodeks pracy, choć wywołuje skutek rozwiązania umowy z wadą formalną).",
+        ],
+      },
     ],
   },
   {
@@ -1156,6 +1339,25 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           ],
         },
       },
+      {
+        heading: "2. Zgłoszenie RUD do ZUS oraz ulga dla młodych do 26. roku życia",
+        paragraphs: [
+          "Każdy płatnik składek lub osoba fizyczna zlecająca umowę o dzieło (z wyjątkami przewidzianymi w ustawie, np. gdy dzieło wykonuje własny pracownik) ma obowiązek zgłosić zawarcie umowy na formularzu ZUS RUD w terminie 7 dni od jej podpisania. Brak zgłoszenia może zostać wychwycony podczas kontroli płatnika.",
+          "W przypadku umowy zlecenia zawartej z uczniem szkoły ponadpodstawowej lub studentem do ukończenia 26. roku życia zleceniodawca nie zgłasza zleceniobiorcy do ubezpieczeń ZUS, a przychód objęty jest ulgą PIT dla młodych (do ustawowego limitu rocznego) - kwota brutto odpowiada wtedy kwocie netto.",
+        ],
+        bullets: [
+          "Przy zleceniu dla osoby pracującej równolegle na etacie co najmniej za minimalne wynagrodzenie opłaca się zasadniczo wyłącznie składkę zdrowotną.",
+          "Do umowy zlecenia zawsze prowadź ewidencję liczby godzin wykonywania zlecenia, aby wykazać przestrzeganie minimalnej stawki godzinowej.",
+          "Do umowy o dzieło dołącz protokół odbioru dzieła potwierdzający przekazanie konkretnego, namacalnego rezultatu.",
+        ],
+      },
+      {
+        heading: "3. Jak wybrać właściwą umowę i bezpiecznie ją spisać",
+        paragraphs: [
+          "Zanim wybierzesz wzór umowy, zadaj jedno pytanie kontrolne: czy płacisz za dostępność i powtarzalne czynności (wtedy właściwe jest zlecenie), czy za zamknięty, samodzielny efekt z odpowiedzialnością za wady (wtedy właściwe jest dzieło). W razie wątpliwości przy długotrwałej współpracy bezpieczniejszą formą bywa zlecenie lub kontrakt B2B.",
+          "W umowie jasno opisz przedmiot prac, sposób odbioru, termin płatności (np. 14 dni od rachunku), ewentualne przeniesienie majątkowych praw autorskich oraz zasady rozwiązania umowy.",
+        ],
+      },
     ],
   },
   {
@@ -1205,6 +1407,29 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           "Oświadczenie właściciela tego drugiego lokalu o wyrażeniu zgody na zamieszkanie najemcy (na żądanie właściciela - z podpisem notarialnie poświadczonym).",
         ],
       },
+      {
+        heading: "2. Procedura krok po kroku i zgłoszenie do Urzędu Skarbowego w 14 dni",
+        paragraphs: [
+          "Aby najem okazjonalny zadziałał zgodnie z przepisami art. 19a-19e ustawy o ochronie praw lokatorów, zachowaj ścisłą kolejność czynności. Najpierw strony podpisują umowę najmu okazjonalnego (na czas oznaczony, nie dłuższy niż 10 lat), a najemca organizuje zgodę właściciela lokalu zastępczego i podpisuje u notariusza akt o poddaniu się egzekucji.",
+          "Kluczowy termin to 14 dni od dnia rozpoczęcia najmu: właściciel musi zgłosić zawarcie umowy naczelnikowi właściwego Urzędu Skarbowego (można to zrobić osobiście, pocztą ZPO lub elektronicznie przez e-Urząd Skarbowy). Na żądanie najemcy właściciel ma obowiązek przedstawić potwierdzenie tego zgłoszenia.",
+        ],
+        table: {
+          headers: ["Etap", "Kto odpowiada", "Termin / uwaga"],
+          rows: [
+            ["Podpisanie umowy najmu okazjonalnego", "Właściciel i najemca", "Forma pisemna pod rygorem nieważności"],
+            ["Akt notarialny o poddaniu się egzekucji", "Najemca u notariusza", "Przed wydaniem kluczy do lokalu"],
+            ["Zgłoszenie umowy do Urzędu Skarbowego", "Właściciel lokalu", "Maksymalnie 14 dni od rozpoczęcia najmu"],
+            ["Protokół zdawczo-odbiorczy i liczniki", "Obie strony", "W dniu przekazania kluczy"],
+          ],
+        },
+      },
+      {
+        heading: "3. Ile kosztuje notariusz i co robić, gdy lokal zastępczy straci ważność",
+        paragraphs: [
+          "Maksymalne wynagrodzenie notariusza za sporządzenie oświadczenia o poddaniu się egzekucji jest ograniczone ustawowo do 1/10 minimalnego wynagrodzenia za pracę (plus VAT i niewielka opłata za wypisy). Strony mogą dowolnie umówić się, kto pokrywa ten koszt lub podzielić go po połowie.",
+          "Jeśli w trakcie najmu najemca utraci możliwość zamieszkania w lokalu wskazanym w załączniku, ma ustawowy obowiązek w terminie 21 dni wskazać inny lokal i przedstawić nowe oświadczenie jego właściciela. Niedopełnienie tego obowiązku daje właścicielowi prawo do wypowiedzenia umowy najmu.",
+        ],
+      },
     ],
   },
   {
@@ -1247,6 +1472,27 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
         heading: "1. Czego możesz żądać w reklamacji?",
         paragraphs: [
           "W pierwszym kroku konsument może żądać naprawy lub wymiany towaru na nowy (bez żadnych kosztów przesyłki). Jeśli sprzedawca odmówi, nie naprawi towaru w rozsądnym czasie, wada powróci lub jest bardzo istotna - możesz żądać obniżenia ceny albo pełnego zwrotu pieniędzy (odstąpienie od umowy).",
+        ],
+      },
+      {
+        heading: "2. Termin 14 dni na odpowiedź i zasady reklamacji bez papierowego paragonu",
+        paragraphs: [
+          "Zgodnie z ustawą o prawach konsumenta przedsiębiorca ma 14 dni kalendarzowych od otrzymania reklamacji na udzielenie odpowiedzi na papierze lub innym trwałym nośniku (np. e-mail). Brak odpowiedzi w tym terminie oznacza z mocy prawa pełne uznanie reklamacji zgodnie z żądaniem konsumenta.",
+          "Sprzedawca nie może uzależniać przyjęcia reklamacji od okazania papierowego paragonu ani oryginalnego pudełka. Wystarczy dowolny dowód zakupu u tego sprzedawcy: potwierdzenie płatności kartą, wyciąg bankowy, faktura elektroniczna lub potwierdzenie zamówienia w e-mailu.",
+        ],
+        table: {
+          headers: ["Ścieżka reklamacji", "Podstawa prawna", "Kluczowa zaleta"],
+          rows: [
+            ["Niezgodność towaru z umową (do sprzedawcy)", "Ustawa o prawach konsumenta (2 lata)", "Sztywny termin 14 dni i silna ochrona ustawowa"],
+            ["Gwarancja (do producenta / gwaranta)", "Dobrowolna karta gwarancyjna", "Czasem dłuższy okres (np. 3-5 lat) lub serwis door-to-door"],
+          ],
+        },
+      },
+      {
+        heading: "3. Jak przygotować pismo reklamacyjne i wysłać je bezpiecznie",
+        paragraphs: [
+          "W treści reklamacji opisz konkretnie, na czym polega niezgodność towaru z umową, podaj datę zakupu i datę zauważenia wady oraz jednoznacznie wskaż żądanie (np. naprawa albo wymiana). Zawsze załącz wyraźne zdjęcia wady oraz kopię dowodu zakupu.",
+          "Pismo wyślij na oficjalny adres e-mail sprzedawcy (zachowując potwierdzenie wysłania) albo złóż w dwóch egzemplarzach w sklepie stacjonarnym za podpisem i datą wpływu na Twojej kopii. W razie bezpodstawnej odmowy możesz bezpłatnie skorzystać z pomocy powiatowego lub miejskiego rzecznika konsumentów.",
         ],
       },
     ],
@@ -1301,6 +1547,18 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           "Korekta in minus (zmniejszenie ceny lub zwrot) pozwala obniżyć VAT należny po spełnieniu warunków uzgodnienia i udokumentowania z nabywcą (lub z chwilą otrzymania potwierdzenia w KSeF). Korektę in plus (podwyższenie ceny) rozlicza się w okresie pierwotnym, jeśli błąd istniał od początku, albo na bieżąco, gdy przyczyna powstała później.",
         ],
       },
+      {
+        heading: "3. Jak sprawdzić korektę przed wystawieniem i wysyłką do KSeF FA(3)",
+        paragraphs: [
+          "Najczęstsze błędy przy wystawianiu faktur korygujących to pominięcie wyraźnego zestawienia „przed korektą / po korekcie / różnica”, błędny znak kwoty różnicy (dodatni zamiast ujemnego przy zwrocie) oraz brak numeru KSeF faktury pierwotnej, jeśli była wcześniej wystawiona ustrukturyzowanie.",
+          "W Generatorze Faktur CalcuPDF możesz w jednym kroku przekształcić zapisaną fakturę w korektę art. 106j, wpisać powód korekty i pobrać zarówno czysty wydruk A4 PDF, jak i szkic struktury FA(3) XML (RodzajFaktury: KOR) do weryfikacji w swoim programie księgowym.",
+        ],
+        bullets: [
+          "Zweryfikuj numer, datę wystawienia i numer NIP z faktury pierwotnej.",
+          "Wpisz precyzyjną przyczynę korekty (np. zwrot części towaru, rabat 10%, korekta błędnej stawki VAT).",
+          "Zachowaj korespondencję z klientem potwierdzającą uzgodnienie warunków korekty in minus (jeśli faktura wystawiana jest poza KSeF).",
+        ],
+      },
     ],
   },
   {
@@ -1351,6 +1609,18 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           "Na fakturze końcowej wykazujemy pełną wartość zrealizowanej usługi/dostawy, pomniejszoną o sumę otrzymanych zaliczek, wraz z wykazem numerów wcześniejszych faktur zaliczkowych.",
         ],
       },
+      {
+        heading: "3. Najczęstsze pułapki w rozliczaniu zaliczek (przychód PIT a obowiązek VAT)",
+        paragraphs: [
+          "Otrzymanie zaliczki co do zasady rodzi obowiązek podatkowy w VAT w dacie wpływu pieniędzy na rachunek bankowy, ale nie stanowi jeszcze przychodu w podatku dochodowym PIT/CIT (chyba że wpłata ma charakter definitywny lub podatnik rozlicza ją na kasie fiskalnej zgodnie z wybraną opcją). Przychód podatkowy powstaje dopiero w dniu wykonania usługi lub wydania towaru.",
+          "Przy serii kilku zaliczek na jedno większe zlecenie (np. w budownictwie lub przy produkcji mebli na wymiar) pilnuj spójnego numeru zamówienia na każdej fakturze zaliczkowej, aby na fakturze końcowej łatwo zestawić sumę wpłat i pozostałą kwotę do zapłaty.",
+        ],
+        bullets: [
+          "Zawsze przeliczaj otrzymaną zaliczkę metodą „w stu” - kwota na przelewie jest kwotą brutto.",
+          "Jeśli zaliczka wpłynęła w tym samym miesiącu co finalne wykonanie usługi, możesz wystawić od razu jedną fakturę końcową ze wskazaniem daty otrzymania przedpłaty.",
+          "Gdy klient zrezygnuje z zamówienia i zwracasz zaliczkę, wystaw fakturę korygującą do faktury zaliczkowej.",
+        ],
+      },
     ],
   },
   {
@@ -1393,6 +1663,28 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
         heading: "1. Co musi zawierać bezpieczne pokwitowanie gotówki?",
         paragraphs: [
           "Aby pokwitowanie miało pełną moc dowodową (art. 462 KC), wpisz na nim dokładne dane obu stron (imię, nazwisko, adres, PESEL), jednoznaczne określenie „ZADATEK” lub „ZALICZKA”, kwotę cyfrowo i słownie, przedmiot transakcji (np. VIN auta lub adres lokalu) oraz termin zawarcia umowy przyrzeczonej.",
+        ],
+      },
+      {
+        heading: "2. Zadatek vs Zaliczka - tabela skutków prawnych (art. 394 KC)",
+        paragraphs: [
+          "W codziennym obrocie te dwa pojęcia są często używane zamiennie, tymczasem Kodeks cywilny nadaje im zupełnie inne skutki w razie wycofania się jednej ze stron:",
+        ],
+        table: {
+          headers: ["Scenariusz", "Zadatek (art. 394 KC)", "Zaliczka"],
+          rows: [
+            ["Umowa dochodzi do skutku", "Zalicza się na poczet ceny końcowej", "Zalicza się na poczet ceny końcowej"],
+            ["Rezygnuje kupujący (z własnej winy)", "Zadatek przepada na rzecz sprzedającego", "Sprzedający musi zwrócić zaliczkę"],
+            ["Rezygnuje sprzedający (z własnej winy)", "Kupujący może żądać zwrotu dwukrotności zadatku", "Sprzedający zwraca zaliczkę w nominalnej kwocie"],
+            ["Rozwiązanie za zgodą obu stron / brak winy", "Zwrot w wysokości nominalnej", "Zwrot w wysokości nominalnej"],
+          ],
+        },
+      },
+      {
+        heading: "3. Jak bezpiecznie wpłacić przedpłatę przy zakupie auta lub rezerwacji remontu",
+        paragraphs: [
+          "Jeśli wpłacasz pieniądze przed podpisaniem właściwej umowy (np. rezerwujesz samochód używany albo termin ekipy remontowej), unikaj przekazywania gotówki „na słowo”. Sporządź dwustronne pokwitowanie KW z wyraźnym wskazaniem terminu finalizacji oraz tego, co dokładnie obejmuje pozostała do zapłaty kwota.",
+          "W przypadku przelewu bankowego w tytule przelewu wpisz jednoznacznie „Zadatek na poczet zakupu [przedmiot / VIN / adres]” albo „Zaliczka na poczet [zakres]” - tytuł przelewu wraz z pokwitowaniem wyklucza spór o charakter wpłaty.",
         ],
       },
     ],
@@ -1439,6 +1731,27 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           "Pełnomocnik powinien zabrać ze sobą oryginał podpisanego pełnomocnictwa, swój dowód osobisty, umowę kupna-sprzedaży lub fakturę, dowód rejestracyjny, tablice rejestracyjne oraz potwierdzenie ważnego ubezpieczenia OC.",
         ],
       },
+      {
+        heading: "2. Kiedy obowiązuje opłata skarbowa 17 zł, a kiedy pełnomocnictwo jest bezpłatne?",
+        paragraphs: [
+          "Zgodnie z ustawą o opłacie skarbowej złożenie dokumentu stwierdzającego udzielenie pełnomocnictwa w sprawie z zakresu administracji publicznej (np. rejestracja pojazdu, urząd skarbowy) podlega opłacie 17 zł, chyba że zachodzi ustawowe zwolnienie rodzinne.",
+        ],
+        table: {
+          headers: ["Relacja z pełnomocnikiem", "Opłata skarbowa 17 zł", "Uwaga praktyczna"],
+          rows: [
+            ["Małżonek, rodzic, dziecko, dziadek, wnuk, rodzeństwo", "0 zł (zwolnienie ustawowe)", "Wpisz stopień pokrewieństwa w treści pełnomocnictwa"],
+            ["Teściowie, szwagier, partner bez ślubu, znajomy", "17 zł", "Dołącz potwierdzenie przelewu na konto urzędu miasta/gminy"],
+            ["Odbiór przesyłek na Poczcie Polskiej", "Pełnomocnictwo pocztowe", "Wymaga ustanowienia na poczcie lub w formie notarialnej"],
+          ],
+        },
+      },
+      {
+        heading: "3. Pełnomocnictwo szczególne vs ogólne - co wpisać w zakresie upoważnienia",
+        paragraphs: [
+          "Do jednorazowych spraw urzędowych najlepiej wystawić pełnomocnictwo szczególne z dokładnie opisanym zakresem czynności (np. złożenie wniosku o rejestrację pojazdu marki X o numerze VIN Y, odbiór pozwolenia czasowego, tablic oraz stałego dowodu rejestracyjnego). Dzięki temu urząd nie zakwestionuje zbyt ogólnego sformułowania, a pełnomocnik nie otrzymuje zbędnych uprawnień w innych sprawach.",
+          "Pamiętaj o własnoręcznym, czytelnym podpisie mocodawcy oraz wpisaniu daty i miejscowości wystawienia dokumentu. Jeżeli pojazd ma współwłaściciela, pełnomocnictwo powinno pochodzić od osoby nieobecnej w urzędzie.",
+        ],
+      },
     ],
   },
   {
@@ -1483,6 +1796,25 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
           "Wpisz wszystkie istniejące wcześniej rysy na podłodze, zabrudzenia ścian, uszkodzenia mebli czy braki w wyposażeniu. Zwykłe zużycie wynikające z prawidłowego użytkowania lokalu nie uprawnia właściciela do potrącania kaucji.",
         ],
       },
+      {
+        heading: "2. Tabela liczników i komplet kluczy - obowiązkowe pozycje w protokole",
+        paragraphs: [
+          "Najczęstsze spory finansowe na początku i końcu najmu dotyczą zaległych rachunków za prąd, wodę lub ogrzewanie. Aby obie strony były w pełni bezpieczne, w protokole zapisz nie tylko sam odczyt, ale również numer fabryczny każdego licznika oraz datę wykonania zdjęcia.",
+        ],
+        bullets: [
+          "Licznik energii elektrycznej (kWh, taryfa G11 lub G12 dzień/noc + numer licznika).",
+          "Wodomierze wody zimnej i ciepłej (m3 - kuchnia oraz łazienka oddzielnie).",
+          "Licznik gazu (m3) oraz ciepłomierz / podzielniki ciepła (GJ) w przypadku ogrzewania miejskiego.",
+          "Dokładna liczba przekazanych kompletów kluczy do lokalu, skrzynki pocztowej, piwnicy, domofonu, kart dostępu i pilotów do bramy.",
+        ],
+      },
+      {
+        heading: "3. Jak rozliczyć kaucję przy wyprowadzce na podstawie dwóch protokołów",
+        paragraphs: [
+          "Prawdziwa wartość protokołu ujawnia się w dniu zwrotu mieszkania: porównujecie stan z protokołu wejścia ze stanem z protokołu wyjścia. Różnice w stanie liczników pozwalają precyzyjnie rozliczyć końcowe media, a opis stanu ścian, AGD i mebli chroni najemcę przed obciążeniem za usterki istniejące przed wprowadzeniem się.",
+          "Zgodnie z ustawą o ochronie praw lokatorów kaucja podlega zwrotowi w ciągu miesiąca od dnia opróżnienia lokalu (po potrąceniu ewentualnych udokumentowanych należności). W protokole wyjścia warto od razu wpisać numer rachunku bankowego najemcy do zwrotu kaucji.",
+        ],
+      },
     ],
   },
   {
@@ -1525,6 +1857,25 @@ const RAW_BLOG_ARTICLES: BlogArticle[] = [
         heading: "1. Najczęstszy błąd przy przejściu z UoP na B2B",
         paragraphs: [
           "Wielu specjalistów przelicza swoją pensję brutto 1:1 na fakturę B2B, zapominając o koszcie pracodawcy (~20,48% na UoP) oraz 26 dniach płatnego urlopu. Bezpieczna stawka B2B powinna być o ok. 25-35% wyższa niż ekwiwalent godzinowy z umowy o pracę.",
+        ],
+      },
+      {
+        heading: "2. Wzór krok po kroku: od celu netto do bezpiecznej stawki godzinowej i dniówki",
+        paragraphs: [
+          "Zamiast zgadywać stawkę, policz ją od końca - zaczynając od rocznej kwoty, którą chcesz realnie zostawić w prywatnym budżecie po opłaceniu wszystkich danin i kosztów firmy:",
+        ],
+        bullets: [
+          "Krok 1: Roczny cel netto (np. 12 × oczekiwany dochód miesięczny na rękę).",
+          "Krok 2: Dodaj roczne koszty stałe firmy (księgowość, sprzęt, oprogramowanie, ubezpieczenie OC zawodowe, paliwo/biuro).",
+          "Krok 3: Dodaj roczne składki ZUS (społeczne + zdrowotna odpowiednia dla Twojej formy opodatkowania) oraz podatek dochodowy (ryczałt, liniowy lub skala).",
+          "Krok 4: Podziel łączny roczny wymagany przychód netto (bez VAT) przez realną liczbę godzin fakturowalnych (np. 200-220 dni roboczych minus urlop, choroba i administracja).",
+        ],
+      },
+      {
+        heading: "3. Stawka godzinowa, dniówka czy wycena ryczałtowa projektu?",
+        paragraphs: [
+          "Model rozliczenia warto dopasować do przewidywalności zakresu prac. Stawka godzinowa lub dniówka (Time & Material) sprawdza się najlepiej w stałym wsparciu IT, doradztwie i pracach o zmiennym zakresie. Wycena ryczałtowa (Fixed Price) daje klientowi pewność budżetu, ale wymaga precyzyjnej oferty A4 z listą założeń oraz buforem ryzyka 15-20% na nieprzewidziane poprawki.",
+          "Niezależnie od modelu, zawsze podawaj klientom B2B stawkę netto + VAT (albo wyraźną informację o zwolnieniu z VAT), termin płatności faktury oraz zasady rozliczania prac dodatkowych wykraczających poza pierwotny zakres.",
         ],
       },
     ],

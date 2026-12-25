@@ -36,13 +36,21 @@ export function DocumentPreviewPanel({
     <div className="space-y-3">
       {/* Studio Preview Header */}
       <div className="rounded-2xl border border-[#20252B]/10 bg-white p-3.5 shadow-[0_1px_2px_rgba(32,37,43,0.03)]">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="truncate text-xs font-extrabold tracking-tight text-[#20252B]">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h2
+              className="truncate text-sm font-extrabold tracking-tight text-[#20252B]"
+              title={title}
+            >
               {title}
             </h2>
             {subtitle && (
-              <p className="truncate text-[11px] text-[#626C7A]">{subtitle}</p>
+              <p
+                className="mt-0.5 truncate text-[11px] font-medium text-[#4E5866]"
+                title={subtitle}
+              >
+                {subtitle}
+              </p>
             )}
           </div>
           {onExpand && (

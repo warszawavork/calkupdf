@@ -28,7 +28,15 @@ export type AssistantAccessStatus =
   | "suspended"
   | "revoked";
 
-export type AssistantProfileStatus = "draft" | "active" | "archived";
+export type AssistantProfileStatus =
+  | "draft"
+  | "testing"
+  | "published"
+  | "paused"
+  | "active"
+  | "archived";
+
+export type TraitIntensityLevel = 1 | 2 | 3;
 
 export type AssistantRoleCategory =
   | "sales_manager"
@@ -86,27 +94,65 @@ export interface AssistantFaqItem {
   answer: string;
 }
 
+export interface AssistantStyleSettings {
+  formality: "formal" | "neutral" | "casual";
+  warmth: "warm" | "balanced" | "cool";
+  answerLength: "short" | "balanced" | "detailed";
+  precision: "exact_only" | "balanced" | "explanatory";
+  salesStyle: "none" | "consultative" | "proactive";
+  initiative: "reactive" | "guided" | "proactive";
+  clarifyingQuestions: "rare" | "when_needed" | "frequent";
+  structure: "paragraphs" | "mixed" | "bullet_lists";
+  empathy: "low" | "medium" | "high";
+  jargonLevel: "plain" | "balanced" | "expert";
+  uncertaintyPolicy: "strict_admit" | "admit_and_ask" | "admit_and_handoff";
+  creativity: "strict_factual" | "balanced" | "expressive";
+}
+
+export const DEFAULT_ASSISTANT_STYLE_SETTINGS: Readonly<AssistantStyleSettings> = {
+  formality: "neutral",
+  warmth: "balanced",
+  answerLength: "balanced",
+  precision: "balanced",
+  salesStyle: "consultative",
+  initiative: "guided",
+  clarifyingQuestions: "when_needed",
+  structure: "mixed",
+  empathy: "medium",
+  jargonLevel: "plain",
+  uncertaintyPolicy: "admit_and_handoff",
+  creativity: "strict_factual",
+};
+
 export interface AssistantProfileConfig {
-  // Step 1 - Identity
+  // Step 1 - Identity & Industry
   name: string;
   roleCategory: AssistantRoleCategory;
   customRoleTitle: string;
   roleDescription: string;
+  industry?: string;
+  goal?: string;
   avatarTone: AssistantAvatarTone;
 
-  // Step 2 - Scope of Help
+  // Step 2 - Scope of Help & Rules
   tasks: AssistantTaskPreset[];
   otherTasks: string;
   detailedResponsibilities: string;
+  whenToAskQuestions?: string;
+  serviceRules?: string;
 
-  // Step 3 - Audience & Style
+  // Step 3 - Audience & Style (including 12 structured behavioral controls)
   targetAudiences: AssistantAudiencePreset[];
   otherAudience: string;
   personalityTraits: AssistantPersonalityTrait[];
+  personalityIntensities?: Partial<Record<AssistantPersonalityTrait, TraitIntensityLevel>>;
   formality: AssistantFormality;
   language: AssistantLanguage;
+  styleSettings?: AssistantStyleSettings;
 
-  // Step 4 - Knowledge & Company Info (structured text only in Phase 20)
+  // Step 4 - Knowledge & Company Info (with reusable BusinessProfile & KB doc linking)
+  businessProfileId?: string | null;
+  companyName?: string;
   companyDescription: string;
   offerSummary: string;
   productsAndServices: string;
@@ -114,7 +160,9 @@ export interface AssistantProfileConfig {
   pricingInfo: string;
   contactInfo: string;
   serviceArea: string;
+  businessHours?: string;
   faq: AssistantFaqItem[];
+  linkedDocumentIds?: string[] | null;
 
   // Step 5 - Guardrails & Greeting
   greeting: string;
@@ -123,9 +171,33 @@ export interface AssistantProfileConfig {
   fallbackBehavior: string;
   escalationTopics: string;
 
-  // Optional Phase 21 approved public model preference (never a secret reference)
+  // Approved public model preference (never a secret reference)
   preferredModelId: string | null;
 }
+
+export interface BusinessProfileConfig {
+  companyName: string;
+  industry: string;
+  companyDescription: string;
+  offerSummary: string;
+  productsAndServices: string;
+  keyInformation: string;
+  pricingInfo: string;
+  contactInfo: string;
+  serviceArea: string;
+  businessHours: string;
+  serviceRules: string;
+}
+
+export interface BusinessProfileRecord {
+  businessProfileId: string;
+  ownerUid: string;
+  profile: BusinessProfileConfig;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AssistantBusinessProfileRecord = BusinessProfileRecord;
 
 export interface AssistantAccessRecord {
   uid: string;
@@ -150,7 +222,12 @@ export interface AssistantProfileRecord {
   schemaVersion: number;
   entitlementGeneration: number;
   status: AssistantProfileStatus;
-  runtimeStatus: "profile_saved_runtime_pending";
+  runtimeStatus:
+    | "profile_saved_runtime_pending"
+    | "testing"
+    | "published"
+    | "paused"
+    | "archived";
   profile: AssistantProfileConfig;
   createdAt: string;
   updatedAt: string;
@@ -391,15 +468,22 @@ export function createDefaultAssistantProfileConfig(): AssistantProfileConfig {
     roleCategory: "customer_support",
     customRoleTitle: "",
     roleDescription: "",
+    industry: "",
+    goal: "",
     avatarTone: "amber",
     tasks: ["answer_questions", "answer_faq", "escalate_complex_to_human"],
     otherTasks: "",
     detailedResponsibilities: "",
+    whenToAskQuestions: "",
+    serviceRules: "",
     targetAudiences: ["individual_clients"],
     otherAudience: "",
     personalityTraits: ["professional", "helpful"],
+    personalityIntensities: { professional: 2, helpful: 2 },
     formality: "neutral",
     language: "pl",
+    businessProfileId: null,
+    companyName: "",
     companyDescription: "",
     offerSummary: "",
     productsAndServices: "",
@@ -407,7 +491,9 @@ export function createDefaultAssistantProfileConfig(): AssistantProfileConfig {
     pricingInfo: "",
     contactInfo: "",
     serviceArea: "",
+    businessHours: "",
     faq: [],
+    linkedDocumentIds: null,
     greeting:
       "Dzien dobry! Jestem asystentem obslugi klienta. Chetnie odpowiem na pytania dotyczace naszej oferty.",
     guardrails: [
@@ -422,6 +508,23 @@ export function createDefaultAssistantProfileConfig(): AssistantProfileConfig {
       "Nie mam wystarczajacych informacji, aby odpowiedziec. Moge przekazac Twoje pytanie pracownikowi firmy.",
     escalationTopics: "Reklamacje, indywidualne rabaty, kwestie prawne i wyceny niestandardowe.",
     preferredModelId: null,
+    styleSettings: { ...DEFAULT_ASSISTANT_STYLE_SETTINGS },
+  };
+}
+
+export function createDefaultBusinessProfileConfig(): BusinessProfileConfig {
+  return {
+    companyName: "",
+    industry: "",
+    companyDescription: "",
+    offerSummary: "",
+    productsAndServices: "",
+    keyInformation: "",
+    pricingInfo: "",
+    contactInfo: "",
+    serviceArea: "",
+    businessHours: "",
+    serviceRules: "",
   };
 }
 
@@ -588,6 +691,10 @@ export function validateAssistantProfileConfig(
 
   const otherTasks = sanitizePlainText(obj.otherTasks, 400);
   const detailedResponsibilities = sanitizePlainText(obj.detailedResponsibilities, 1000);
+  const industry = sanitizePlainText(obj.industry, 120);
+  const goal = sanitizePlainText(obj.goal, 300);
+  const whenToAskQuestions = sanitizePlainText(obj.whenToAskQuestions, 400);
+  const serviceRules = sanitizePlainText(obj.serviceRules, 800);
 
   // Step 3
   const rawAudiences = Array.isArray(obj.targetAudiences) ? obj.targetAudiences : [];
@@ -637,6 +744,26 @@ export function validateAssistantProfileConfig(
     };
   }
 
+  const personalityIntensities: Partial<Record<AssistantPersonalityTrait, TraitIntensityLevel>> = {};
+  if (
+    obj.personalityIntensities &&
+    typeof obj.personalityIntensities === "object" &&
+    !Array.isArray(obj.personalityIntensities)
+  ) {
+    for (const trait of personalityTraits) {
+      const rawLevel = Number((obj.personalityIntensities as Record<string, unknown>)[trait]);
+      if (rawLevel === 1 || rawLevel === 2 || rawLevel === 3) {
+        personalityIntensities[trait] = rawLevel;
+      } else {
+        personalityIntensities[trait] = 2;
+      }
+    }
+  } else {
+    for (const trait of personalityTraits) {
+      personalityIntensities[trait] = 2;
+    }
+  }
+
   const formalityRaw = sanitizePlainText(obj.formality, 20);
   if (!VALID_FORMALITY.has(formalityRaw)) {
     return { ok: false, field: "formality", error: "Wybierz poziom formalnosci." };
@@ -650,6 +777,9 @@ export function validateAssistantProfileConfig(
   const language = languageRaw as AssistantLanguage;
 
   // Step 4 - Structured Knowledge
+  const businessProfileIdRaw = sanitizePlainText(obj.businessProfileId, 80);
+  const businessProfileId = businessProfileIdRaw || null;
+  const companyName = sanitizePlainText(obj.companyName, 120);
   const companyDescription = sanitizePlainText(obj.companyDescription, 1500);
   const offerSummary = sanitizePlainText(obj.offerSummary, 1500);
   const productsAndServices = sanitizePlainText(obj.productsAndServices, 1500);
@@ -657,6 +787,17 @@ export function validateAssistantProfileConfig(
   const pricingInfo = sanitizePlainText(obj.pricingInfo, 1200);
   const contactInfo = sanitizePlainText(obj.contactInfo, 500);
   const serviceArea = sanitizePlainText(obj.serviceArea, 300);
+  const businessHours = sanitizePlainText(obj.businessHours, 200);
+
+  let linkedDocumentIds: string[] | null = null;
+  if (Array.isArray(obj.linkedDocumentIds)) {
+    const cleanDocs = obj.linkedDocumentIds
+      .filter((x): x is string => typeof x === "string")
+      .map((x) => sanitizePlainText(x, 80).replace(/[^a-zA-Z0-9_-]/g, ""))
+      .filter(Boolean)
+      .slice(0, 50);
+    linkedDocumentIds = Array.from(new Set(cleanDocs));
+  }
 
   const rawFaq = Array.isArray(obj.faq) ? obj.faq : [];
   if (rawFaq.length > MAX_FAQ_ITEMS) {
@@ -721,7 +862,7 @@ export function validateAssistantProfileConfig(
   }
   const escalationTopics = sanitizePlainText(obj.escalationTopics, 600);
 
-  // Optional Phase 21 public model preference
+  // Optional public model preference
   let preferredModelId: string | null = null;
   if (obj.preferredModelId !== null && obj.preferredModelId !== undefined && obj.preferredModelId !== "") {
     const modelStr = sanitizePlainText(obj.preferredModelId, 100);
@@ -735,6 +876,32 @@ export function validateAssistantProfileConfig(
     preferredModelId = modelStr;
   }
 
+  // Optional 12-parameter style settings (defaults safely if omitted for backward compatibility)
+  const rawStyle =
+    obj.styleSettings && typeof obj.styleSettings === "object" && !Array.isArray(obj.styleSettings)
+      ? (obj.styleSettings as Record<string, unknown>)
+      : {};
+  const pickEnum = <T extends string>(
+    val: unknown,
+    allowed: readonly T[],
+    fallback: T
+  ): T => (typeof val === "string" && (allowed as readonly string[]).includes(val) ? (val as T) : fallback);
+
+  const styleSettings: AssistantStyleSettings = {
+    formality: pickEnum(rawStyle.formality, ["formal", "neutral", "casual"] as const, formality),
+    warmth: pickEnum(rawStyle.warmth, ["warm", "balanced", "cool"] as const, DEFAULT_ASSISTANT_STYLE_SETTINGS.warmth),
+    answerLength: pickEnum(rawStyle.answerLength, ["short", "balanced", "detailed"] as const, DEFAULT_ASSISTANT_STYLE_SETTINGS.answerLength),
+    precision: pickEnum(rawStyle.precision, ["exact_only", "balanced", "explanatory"] as const, DEFAULT_ASSISTANT_STYLE_SETTINGS.precision),
+    salesStyle: pickEnum(rawStyle.salesStyle, ["none", "consultative", "proactive"] as const, DEFAULT_ASSISTANT_STYLE_SETTINGS.salesStyle),
+    initiative: pickEnum(rawStyle.initiative, ["reactive", "guided", "proactive"] as const, DEFAULT_ASSISTANT_STYLE_SETTINGS.initiative),
+    clarifyingQuestions: pickEnum(rawStyle.clarifyingQuestions, ["rare", "when_needed", "frequent"] as const, DEFAULT_ASSISTANT_STYLE_SETTINGS.clarifyingQuestions),
+    structure: pickEnum(rawStyle.structure, ["paragraphs", "mixed", "bullet_lists"] as const, DEFAULT_ASSISTANT_STYLE_SETTINGS.structure),
+    empathy: pickEnum(rawStyle.empathy, ["low", "medium", "high"] as const, DEFAULT_ASSISTANT_STYLE_SETTINGS.empathy),
+    jargonLevel: pickEnum(rawStyle.jargonLevel, ["plain", "balanced", "expert"] as const, DEFAULT_ASSISTANT_STYLE_SETTINGS.jargonLevel),
+    uncertaintyPolicy: pickEnum(rawStyle.uncertaintyPolicy, ["strict_admit", "admit_and_ask", "admit_and_handoff"] as const, DEFAULT_ASSISTANT_STYLE_SETTINGS.uncertaintyPolicy),
+    creativity: pickEnum(rawStyle.creativity, ["strict_factual", "balanced", "expressive"] as const, DEFAULT_ASSISTANT_STYLE_SETTINGS.creativity),
+  };
+
   return {
     ok: true,
     data: {
@@ -742,15 +909,23 @@ export function validateAssistantProfileConfig(
       roleCategory,
       customRoleTitle,
       roleDescription,
+      industry,
+      goal,
       avatarTone,
       tasks,
       otherTasks,
       detailedResponsibilities,
+      whenToAskQuestions,
+      serviceRules,
       targetAudiences,
       otherAudience,
       personalityTraits,
+      personalityIntensities,
       formality,
       language,
+      styleSettings,
+      businessProfileId,
+      companyName,
       companyDescription,
       offerSummary,
       productsAndServices,
@@ -758,13 +933,48 @@ export function validateAssistantProfileConfig(
       pricingInfo,
       contactInfo,
       serviceArea,
+      businessHours,
       faq,
+      linkedDocumentIds,
       greeting,
       guardrails,
       customRestrictions,
       fallbackBehavior,
       escalationTopics,
       preferredModelId,
+    },
+  };
+}
+
+export function validateBusinessProfileConfig(
+  raw: unknown
+): { ok: true; data: BusinessProfileConfig } | { ok: false; error: string } {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, error: "Nieprawidlowy obiekt profilu firmy." };
+  }
+  const securityCheck = assertNoForbiddenClientFields(raw);
+  if (!securityCheck.ok) {
+    return { ok: false, error: "Wykryto niedozwolone pole lub wzorzec klucza API w profilu firmy." };
+  }
+  const obj = raw as Record<string, unknown>;
+  const companyName = sanitizePlainText(obj.companyName, 120);
+  if (companyName.length < 2) {
+    return { ok: false, error: "Podaj nazwe firmy (minimum 2 znaki)." };
+  }
+  return {
+    ok: true,
+    data: {
+      companyName,
+      industry: sanitizePlainText(obj.industry, 120),
+      companyDescription: sanitizePlainText(obj.companyDescription, 1500),
+      offerSummary: sanitizePlainText(obj.offerSummary, 1500),
+      productsAndServices: sanitizePlainText(obj.productsAndServices, 1500),
+      keyInformation: sanitizePlainText(obj.keyInformation, 1200),
+      pricingInfo: sanitizePlainText(obj.pricingInfo, 1200),
+      contactInfo: sanitizePlainText(obj.contactInfo, 500),
+      serviceArea: sanitizePlainText(obj.serviceArea, 300),
+      businessHours: sanitizePlainText(obj.businessHours, 200),
+      serviceRules: sanitizePlainText(obj.serviceRules, 800),
     },
   };
 }

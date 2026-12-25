@@ -63,18 +63,84 @@ export async function getFirebaseDb(): Promise<Firestore | null> {
 }
 
 let redirectResultChecked = false;
+let lastRedirectAuthError: unknown = null;
+
+export function getLastRedirectAuthError(): unknown {
+  return lastRedirectAuthError;
+}
+
+export function clearLastRedirectAuthError(): void {
+  lastRedirectAuthError = null;
+}
+
+export function formatFirebaseAuthError(
+  err: unknown,
+  lang: "pl" | "en" = "pl"
+): string {
+  const code =
+    typeof err === "object" && err !== null && "code" in err
+      ? String((err as { code?: unknown }).code || "")
+      : "";
+  const pl = lang === "pl";
+  switch (code) {
+    case "auth/popup-blocked":
+      return pl
+        ? "Przegladarka zablokowala okno logowania Google. Zezwol na wyskakujace okna lub sprobuj ponownie."
+        : "Your browser blocked the Google sign-in popup. Allow popups or try again.";
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return pl
+        ? "Logowanie Google zostalo anulowane przed zakonczeniem."
+        : "Google sign-in was cancelled before completion.";
+    case "auth/unauthorized-domain":
+      return pl
+        ? "Ta domena nie jest dodana do listy autoryzowanych domen w Firebase Authentication."
+        : "This domain is not authorized in Firebase Authentication settings.";
+    case "auth/network-request-failed":
+      return pl
+        ? "Blad sieci podczas logowania Google. Sprawdz polaczenie i sprobuj ponownie."
+        : "Network error during Google sign-in. Check your connection and try again.";
+    case "auth/too-many-requests":
+      return pl
+        ? "Zbyt wiele prob logowania. Odczekaj chwile i sprobuj ponownie."
+        : "Too many sign-in attempts. Please wait a moment and try again.";
+    case "auth/user-disabled":
+      return pl
+        ? "To konto zostalo wylaczone w Firebase Authentication."
+        : "This account has been disabled in Firebase Authentication.";
+    case "auth/internal-error":
+      return pl
+        ? "Wystapil blad uslugi logowania Google. Sprobuj ponownie za chwile."
+        : "A Google sign-in service error occurred. Please try again shortly.";
+    default:
+      if (err instanceof Error && err.message) {
+        return err.message;
+      }
+      return pl
+        ? "Nie udalo sie zalogowac przez Google."
+        : "Google sign-in failed.";
+  }
+}
 
 export async function subscribeAuthState(
-  cb: (user: User | null) => void
+  cb: (user: User | null) => void,
+  onRedirectError?: (err: unknown) => void
 ): Promise<() => void> {
   const auth = await getFirebaseAuth();
   if (!auth) return () => {};
   const { getRedirectResult, onAuthStateChanged } = await import("firebase/auth");
   if (!redirectResultChecked) {
     redirectResultChecked = true;
-    void getRedirectResult(auth).catch(() => {
-      /* ignore stale or absent redirect result */
-    });
+    void getRedirectResult(auth)
+      .then(() => {
+        lastRedirectAuthError = null;
+      })
+      .catch((err) => {
+        lastRedirectAuthError = err;
+        if (onRedirectError) onRedirectError(err);
+      });
+  } else if (lastRedirectAuthError && onRedirectError) {
+    onRedirectError(lastRedirectAuthError);
   }
   return onAuthStateChanged(auth, cb);
 }
@@ -141,4 +207,14 @@ export async function getCurrentFirebaseIdToken(
   const auth = await getFirebaseAuth();
   if (!auth?.currentUser) return null;
   return auth.currentUser.getIdToken(forceRefresh);
+}
+
+/**
+ * Returns full Firebase ID token metadata (including expiration & claims)
+ * for accurate client-side diagnostics without trusting claims as authorization.
+ */
+export async function getCurrentFirebaseIdTokenResult(forceRefresh = false) {
+  const auth = await getFirebaseAuth();
+  if (!auth?.currentUser) return null;
+  return auth.currentUser.getIdTokenResult(forceRefresh);
 }

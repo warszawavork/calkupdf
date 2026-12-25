@@ -92,6 +92,14 @@ export class KnowledgeRepository {
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
+  countDocuments(): number {
+    let total = 0;
+    for (const doc of this.documents.values()) {
+      if (doc.status !== "deleted") total += 1;
+    }
+    return total;
+  }
+
   getDocument(tenantScope: string, assistantId: string, documentId: string): KnowledgeDocumentRecord | null {
     const doc = this.documents.get(documentId);
     if (!doc) return null;
@@ -908,11 +916,22 @@ export async function retrieveAssistantKnowledgeContext(params: {
   query: string;
   limits?: KnowledgeLimitsConfig;
   reranker?: RerankerAdapter;
+  linkedDocumentIds?: readonly string[] | null;
 }): Promise<HybridRetrievalResult> {
   const limits = params.limits ?? DEFAULT_KNOWLEDGE_LIMITS;
   const docs = params.repo.listDocuments(params.tenantScope, params.assistantId);
+  const allowedDocSet = Array.isArray(params.linkedDocumentIds)
+    ? new Set(params.linkedDocumentIds)
+    : null;
   const disabledDocIds = new Set(
-    docs.filter((d) => !d.enabled || d.status !== "ready").map((d) => d.documentId)
+    docs
+      .filter(
+        (d) =>
+          !d.enabled ||
+          d.status !== "ready" ||
+          (allowedDocSet !== null && !allowedDocSet.has(d.documentId))
+      )
+      .map((d) => d.documentId)
   );
 
   return hybridRetrieveKnowledge({

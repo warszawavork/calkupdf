@@ -44,6 +44,7 @@ export interface RuntimeGenerateParams {
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
   siteUrl?: string;
+  maxResponseBytes?: number;
 }
 
 export interface RuntimeTokenUsage {
@@ -389,7 +390,7 @@ export const geminiRuntimeAdapter: RuntimeProviderAdapter = {
           candidatesTokenCount?: number;
           totalTokenCount?: number;
         };
-      }>(res, MAX_UPSTREAM_JSON_BYTES);
+      }>(res, params.maxResponseBytes ?? MAX_UPSTREAM_JSON_BYTES);
       if (!parsedJson.ok) {
         return {
           ok: false,
@@ -421,6 +422,19 @@ export const geminiRuntimeAdapter: RuntimeProviderAdapter = {
             : rawFinish === "STOP"
               ? "stop"
               : "unknown";
+
+      if (!text) {
+        return {
+          ok: false,
+          provider: "gemini",
+          model: safeModel,
+          errorKind: finishReason === "safety" ? "policy_violation" : "http_5xx",
+          httpStatus: 502,
+          errorCode: "EMPTY_MODEL_RESPONSE",
+          message: "Dostawca AI zwrocil pusta odpowiedz.",
+          latencyMs: Math.max(0, Date.now() - startMs),
+        };
+      }
 
       return {
         ok: true,
@@ -568,6 +582,23 @@ export const geminiRuntimeAdapter: RuntimeProviderAdapter = {
         }
       }
 
+      if (!fullText.trim()) {
+        yield {
+          type: "error",
+          failure: {
+            ok: false,
+            provider: "gemini",
+            model: safeModel,
+            errorKind: finishReason === "safety" ? "policy_violation" : "http_5xx",
+            httpStatus: 502,
+            errorCode: "EMPTY_MODEL_RESPONSE",
+            message: "Dostawca AI zwrocil pusta odpowiedz.",
+            latencyMs: Math.max(0, Date.now() - startMs),
+          },
+        };
+        return;
+      }
+
       yield {
         type: "done",
         text: fullText,
@@ -700,7 +731,7 @@ function createOpenAiCompatAdapter(config: {
             completion_tokens?: number;
             total_tokens?: number;
           };
-        }>(res, MAX_UPSTREAM_JSON_BYTES);
+        }>(res, params.maxResponseBytes ?? MAX_UPSTREAM_JSON_BYTES);
         if (!parsedJson.ok) {
           return {
             ok: false,
@@ -728,6 +759,19 @@ function createOpenAiCompatAdapter(config: {
               : rawFinish === "stop"
                 ? "stop"
                 : "unknown";
+
+        if (!text) {
+          return {
+            ok: false,
+            provider: providerId,
+            model: safeModel,
+            errorKind: finishReason === "safety" ? "policy_violation" : "http_5xx",
+            httpStatus: 502,
+            errorCode: "EMPTY_MODEL_RESPONSE",
+            message: "Dostawca AI zwrocil pusta odpowiedz.",
+            latencyMs: Math.max(0, Date.now() - startMs),
+          };
+        }
 
         return {
           ok: true,
@@ -874,6 +918,23 @@ function createOpenAiCompatAdapter(config: {
           }
         }
 
+        if (!fullText.trim()) {
+          yield {
+            type: "error",
+            failure: {
+              ok: false,
+              provider: providerId,
+              model: safeModel,
+              errorKind: finishReason === "safety" ? "policy_violation" : "http_5xx",
+              httpStatus: 502,
+              errorCode: "EMPTY_MODEL_RESPONSE",
+              message: "Dostawca AI zwrocil pusta odpowiedz.",
+              latencyMs: Math.max(0, Date.now() - startMs),
+            },
+          };
+          return;
+        }
+
         yield {
           type: "done",
           text: fullText,
@@ -974,6 +1035,18 @@ export const cloudflareWorkersAiRuntimeAdapter: RuntimeProviderAdapter = {
       };
 
       const text = typeof raw?.response === "string" ? raw.response.trim() : "";
+      if (!text) {
+        return {
+          ok: false,
+          provider: "cloudflare_workers_ai",
+          model: safeModel,
+          errorKind: "http_5xx",
+          httpStatus: 502,
+          errorCode: "EMPTY_MODEL_RESPONSE",
+          message: "Cloudflare Workers AI zwrocil pusta odpowiedz.",
+          latencyMs: Math.max(0, Date.now() - startMs),
+        };
+      }
       return {
         ok: true,
         provider: "cloudflare_workers_ai",

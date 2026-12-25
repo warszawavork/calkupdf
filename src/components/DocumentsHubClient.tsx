@@ -32,6 +32,7 @@ import {
   getDocumentHubGridClass,
   sortDocumentHubItems,
 } from "@/lib/phase10Studio";
+import { WorkspaceQuickGuide } from "@/components/ui/WorkspaceQuickGuide";
 
 const SLUG_ICON_MAP = {
   "umowa-najmu-mieszkania": KeyRound,
@@ -226,6 +227,44 @@ export function DocumentsHubClient() {
           <ArrowRight className="h-3.5 w-3.5 text-[#626C7A]" aria-hidden="true" />
         </Link>
       </header>
+
+      <WorkspaceQuickGuide
+        guideId="documents-hub"
+        title={pl ? "Szybki start: dokumenty Local-First" : "Quick start: Local-First documents"}
+        dismissLabel={pl ? "Ukryj wskazówkę" : "Hide guide"}
+        restoreLabel={pl ? "Jak zacząć?" : "How to start?"}
+        steps={
+          pl
+            ? [
+                {
+                  label: "Wybierz wzór A4",
+                  detail: "Skorzystaj z filtrów kategorii lub wpisz frazę (np. najem, CMR, faktura).",
+                },
+                {
+                  label: "Wypełnij formularz",
+                  detail: "Podgląd arkusza A4 aktualizuje się na żywo podczas pisania.",
+                },
+                {
+                  label: "Zapisz i pobierz PDF",
+                  detail: "Szkic trafia do Mojego Biurka na urządzeniu, a gotowy plik do PDF / JPG.",
+                },
+              ]
+            : [
+                {
+                  label: "Pick an A4 template",
+                  detail: "Filter by category or search by keyword (e.g. lease, CMR, invoice).",
+                },
+                {
+                  label: "Fill the form",
+                  detail: "The A4 sheet preview updates live as you type in your browser.",
+                },
+                {
+                  label: "Save & download PDF",
+                  detail: "Drafts stay local in My Desk and export cleanly to PDF or JPG.",
+                },
+              ]
+        }
+      />
 
       {/* Filter Tabs, Search & Sort Toolbar */}
       <div className="flex flex-col gap-3 rounded-2xl border border-[#20252B]/10 bg-white p-3 sm:px-4 shadow-[0_1px_2px_rgba(32,37,43,0.03)] xl:flex-row xl:items-center xl:justify-between">

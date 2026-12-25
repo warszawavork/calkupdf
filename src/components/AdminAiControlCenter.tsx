@@ -28,8 +28,10 @@ import type {
   AiControlAuditEntry,
   AiFeatureProfileConfig,
   AiFeatureProfileId,
+  DiagnosticAreaStatus,
   LisekAiBehaviorSettings,
   ModelCapabilityProfile,
+  SystemDiagnosticsReport,
   UnifiedAiStatus,
   UnifiedUsageAggregate,
   UsageRangeKey,
@@ -124,6 +126,7 @@ interface ControlCenterPayload {
   usage: UnifiedUsageAggregate;
   usageAllRanges: Record<UsageRangeKey, UnifiedUsageAggregate>;
   audit: AiControlAuditEntry[];
+  diagnostics?: SystemDiagnosticsReport;
   summary: {
     activeProviders: number;
     availableBindings: number;
@@ -150,6 +153,16 @@ const STATUS_BADGE: Record<UnifiedAiStatus, { label: string; cls: string }> = {
   missing_secret: { label: "Missing secret", cls: "border-[#E98636]/45 bg-[#FDF5EC] text-[#A94D0E]" },
   missing_binding: { label: "Missing binding", cls: "border-[#E98636]/45 bg-[#FDF5EC] text-[#A94D0E]" },
   disabled: { label: "Disabled", cls: "border-[#20252B]/15 bg-slate-100 text-slate-600" },
+};
+
+const DIAG_STATUS_BADGE: Record<DiagnosticAreaStatus, { label: string; cls: string }> = {
+  active: { label: "Aktywny", cls: "border-[#1F4E4A]/30 bg-[#DCE8E6] text-[#1F4E4A]" },
+  configured: { label: "Skonfigurowany", cls: "border-sky-300 bg-sky-50 text-sky-900" },
+  in_memory_only: { label: "Tylko pamiec (fallback)", cls: "border-[#E98636]/45 bg-[#FDF5EC] text-[#A94D0E]" },
+  not_tested: { label: "Nie przetestowano", cls: "border-[#20252B]/20 bg-[#F6F3EE] text-[#20252B]/75" },
+  degraded: { label: "Ostrzezenie", cls: "border-rose-300 bg-rose-50 text-rose-800" },
+  missing_config: { label: "Brak konfiguracji", cls: "border-[#E98636]/55 bg-[#FDF5EC] text-[#A94D0E]" },
+  disabled: { label: "Wylaczony", cls: "border-[#20252B]/15 bg-slate-100 text-slate-600" },
 };
 
 const INPUT_CLS =
@@ -291,6 +304,32 @@ export function AdminAiControlCenter({
       await load(usageRange);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Blad testu Liska AI.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRunDiagnostics = async () => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetchWithRetry(user, "/api/admin/ai-control-center", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "run_diagnostics",
+          reason: reason.trim().length >= 3 ? reason.trim() : "Reczna diagnostyka 12 obszarow systemu",
+        }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !json.ok) {
+        setErrorMsg(json.error || `Blad diagnostyki (HTTP ${res.status}).`);
+        return;
+      }
+      onNotice("Diagnostyka 12 obszarow wykonana (0 platnych wywolan AI).");
+      await load(usageRange);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Blad podczas wykonywania diagnostyki.");
     } finally {
       setBusy(false);
     }
@@ -983,9 +1022,76 @@ export function AdminAiControlCenter({
         <AdminAgentOperationsPanel user={user} onNotice={onNotice} />
       )}
 
-      {/* ==================== 10. HEALTH & AUDIT ==================== */}
+      {/* ==================== 10. HEALTH & 12-AREA DIAGNOSTICS ==================== */}
       {subTab === "health" && data && (
         <div className="space-y-4">
+          {data.diagnostics && (
+            <div className="rounded-2xl border border-[#20252B]/12 bg-white p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-extrabold text-[#20252B]">
+                    Diagnostyka 12 obszarow ekosystemu AI
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[#20252B]/65 tabular-nums">
+                    Stan odczytany bezposrednio z serwera ({fmtTs(data.diagnostics.generatedAt)}). Zero automatycznych i platnych zapytan AI.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleRunDiagnostics()}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#20252B] px-4 py-2 text-xs font-bold text-white hover:bg-[#A94D0E] disabled:opacity-50 cursor-pointer"
+                >
+                  <Activity className="h-3.5 w-3.5 text-[#E98636]" />
+                  Uruchom diagnostyke (0 tokenow)
+                </button>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {data.diagnostics.areas.map((area) => {
+                  const badge = DIAG_STATUS_BADGE[area.status];
+                  return (
+                    <div
+                      key={area.areaId}
+                      className="rounded-xl border border-[#20252B]/12 bg-[#FAF8F4] p-3.5 space-y-1.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-xs font-extrabold text-[#20252B]">{area.title}</span>
+                        <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-bold ${badge.cls}`}>
+                          {badge.label}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#20252B]/80">{area.summary}</p>
+                      <p className="text-[11px] text-[#5B6470] tabular-nums">{area.details}</p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] p-4 space-y-2">
+                <h4 className="text-xs font-extrabold text-[#20252B]">
+                  Ostatnie zanonimizowane bledy ({data.diagnostics.recentErrors.length})
+                </h4>
+                {data.diagnostics.recentErrors.length === 0 ? (
+                  <p className="text-[11px] text-[#5B6470]">
+                    Brak zarejestrowanych bledow AI lub odrzucen w biezacej sesji.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#20252B]/8 text-[11px]">
+                    {data.diagnostics.recentErrors.map((err, idx) => (
+                      <div key={`${err.code}-${idx}`} className="flex flex-wrap items-center justify-between gap-2 py-1.5 tabular-nums">
+                        <span>
+                          <strong className="font-mono text-[#A94D0E]">{err.code}</strong> - {err.target} ({err.source})
+                        </span>
+                        <span className="font-mono text-[#5B6470]">{fmtTs(err.timestamp)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="rounded-2xl border border-[#20252B]/10 bg-white p-5 space-y-3">
             <h3 className="text-sm font-extrabold text-[#20252B]">
               Allowlista bindingow i sekretow (tylko status obecnosci - zero wartosci)
@@ -1041,7 +1147,7 @@ export function AdminAiControlCenter({
                     <div>
                       <span className="font-bold text-[#20252B]">{a.action}</span> - {a.targetId} ({a.reason})
                     </div>
-                    <span className="font-mono text-[11px] text-[#20252B]/50">{fmtTs(a.timestamp)}</span>
+                    <span className="font-mono text-[11px] text-[#20252B]/50 tabular-nums">{fmtTs(a.timestamp)}</span>
                   </div>
                 ))}
               </div>

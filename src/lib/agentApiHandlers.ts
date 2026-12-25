@@ -14,7 +14,7 @@
  */
 
 import { NextResponse } from "next/server";
-import { requireAdminAuth, type AdminAuthOptions } from "./adminAuth";
+import { requireRoleAuth, type AdminAuthOptions } from "./adminAuth";
 import { getSharedAiControlCenterStore } from "./aiControlCenter";
 import { getSharedAgentCaseStore, type AgentCaseStore } from "./agentCaseStore";
 import { inspectNotificationEnvStatus } from "./agentNotifications";
@@ -38,7 +38,13 @@ import {
 import { isTrustedAdminOrigin } from "./aiProviderAdminHandler";
 import { isValidTelegramChatId } from "./aiProviderGuard";
 import { readAiRuntimeFlags } from "./aiRuntimeFlags";
-import { isValidOpaquePublicToken } from "./aiRuntimePublishing";
+import {
+  generateOpaqueSessionId,
+  getSharedAiRuntimeStore,
+  isValidOpaquePublicToken,
+  isValidOpaqueSessionId,
+  sha256Hex,
+} from "./aiRuntimePublishing";
 import {
   apiSecurityHeaders,
   checkRateLimit,
@@ -49,7 +55,7 @@ import {
   readStreamBoundedJson,
   sanitizeSingleLine,
 } from "./apiSecurity";
-import { requireSignedInFirebaseUser } from "./assistantAuth";
+import { resolveAssistantStudioActor } from "./assistantAuth";
 import {
   buildDefaultNotGrantedAccess,
   buildImplicitAdminAccess,
@@ -138,32 +144,65 @@ function resolveAssistantStore(
   });
 }
 
+const AGENT_SESSION_COOKIE_NAME = "calcupdf_ai_sess";
+
+function readAgentSessionCookie(req: Request): string | null {
+  const cookieHeader = req.headers.get("cookie");
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq <= 0) continue;
+    const name = part.slice(0, eq).trim();
+    if (name !== AGENT_SESSION_COOKIE_NAME) continue;
+    const value = part.slice(eq + 1).trim();
+    if (isValidOpaqueSessionId(value)) return value;
+  }
+  return null;
+}
+
+function isAssistantToolEligibleStatus(status: AssistantProfileRecord["status"] | undefined): boolean {
+  return status === "active" || status === "published";
+}
+
 async function resolveOwnerProfile(
   req: Request,
   deps: AgentHandlerDeps | undefined,
   env: Record<string, string | undefined>,
   nowMs: number
 ) {
-  const auth = await requireSignedInFirebaseUser(req, {
+  const auth = await resolveAssistantStudioActor(req, {
     env,
     nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return { ok: false as const, status: auth.status, code: auth.code, error: auth.error };
   }
   const assistantStore = resolveAssistantStore(deps, auth.projectId, auth.token);
   const rawAccess = await assistantStore.getAccess(auth.user.uid);
+  const rbacEffective =
+    auth.rbacStudioAuthorized && (!rawAccess || rawAccess.status === "not_granted")
+      ? {
+          ...(rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email)),
+          status: "active" as const,
+        }
+      : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
   const effective = auth.isAdmin
     ? buildImplicitAdminAccess(auth.user.uid, auth.user.email, rawAccess)
-    : rawAccess ?? buildDefaultNotGrantedAccess(auth.user.uid, auth.user.email);
+    : rbacEffective;
 
   if (!auth.isAdmin && effective.status !== "active") {
     return {
       ok: false as const,
       status: 403,
-      code: "ACCESS_DENIED",
+      code:
+        effective.status === "suspended"
+          ? "ACCESS_SUSPENDED"
+          : effective.status === "revoked"
+            ? "ACCESS_REVOKED"
+            : "ACCESS_DENIED",
       error: "Brak aktywnego dostepu do modulu Asystenci AI.",
     };
   }
@@ -181,6 +220,7 @@ async function resolveOwnerProfile(
   const tenantScope = await deriveTenantScopeId({
     ownerUid: auth.user.uid,
     assistantId: profile.assistantId,
+    hmacSecret: env.KNOWLEDGE_TENANT_HMAC_SECRET,
   });
   return { ok: true as const, user: auth.user, isAdmin: auth.isAdmin, profile, tenantScope };
 }
@@ -253,7 +293,7 @@ export async function handleAgentToolSettingsGet(
     tenantScope: owner.tenantScope,
     assistantId: owner.profile.assistantId,
     ownerUid: owner.user.uid,
-    assistantActive: owner.profile.status === "active",
+    assistantActive: isAssistantToolEligibleStatus(owner.profile.status),
   });
 
   return NextResponse.json(
@@ -371,7 +411,7 @@ export async function handleAgentToolSettingsPatch(
     tenantScope: owner.tenantScope,
     assistantId: owner.profile.assistantId,
     ownerUid: owner.user.uid,
-    assistantActive: owner.profile.status === "active",
+    assistantActive: isAssistantToolEligibleStatus(owner.profile.status),
   });
 
   return NextResponse.json(
@@ -393,6 +433,7 @@ async function resolveToolCallerContext(
       tenantScope: string;
       sessionHash: string;
       conversationId: string;
+      setSessionCookieHeader?: string;
     }
   | { ok: false; status: number; code: string; error: string }
 > {
@@ -418,10 +459,28 @@ async function resolveToolCallerContext(
         error: "Nieprawidlowy identyfikator publiczny asystenta.",
       };
     }
-    const profile = deps?.publicAssistantResolver
-      ? await deps.publicAssistantResolver(publicId)
-      : null;
-    if (!profile || profile.status !== "active") {
+
+    let profile: AssistantProfileRecord | null = null;
+    if (deps?.publicAssistantResolver) {
+      profile = await deps.publicAssistantResolver(publicId);
+    } else {
+      const runtimeStore = getSharedAiRuntimeStore();
+      const tokenHash = await sha256Hex(publicId);
+      const found = runtimeStore.getPublicationByTokenHash(tokenHash);
+      if (found) {
+        const policy = runtimeStore.getPolicy();
+        const isSuspended = policy.suspendedAssistantIds.includes(found.profile.assistantId);
+        if (
+          found.publication.status === "published" &&
+          !policy.globalKillSwitch &&
+          !isSuspended
+        ) {
+          profile = found.profile;
+        }
+      }
+    }
+
+    if (!profile || !isAssistantToolEligibleStatus(profile.status)) {
       return {
         ok: false,
         status: 404,
@@ -432,10 +491,31 @@ async function resolveToolCallerContext(
     const tenantScope = await deriveTenantScopeId({
       ownerUid: profile.ownerUid,
       assistantId: profile.assistantId,
+      hmacSecret: env.KNOWLEDGE_TENANT_HMAC_SECRET,
     });
-    const clientSessionId = sanitizeSingleLine(body.clientSessionId, 80) || "anon";
-    const sessionHash = await sha256HexString(`pub:${publicId}:${clientSessionId}`);
-    return { ok: true, profile, tenantScope, sessionHash, conversationId };
+
+    const cookieSessionId = readAgentSessionCookie(req);
+    let sessionKeyMaterial: string;
+    let setSessionCookieHeader: string | undefined;
+    if (cookieSessionId) {
+      sessionKeyMaterial = cookieSessionId;
+    } else if (deps?.publicAssistantResolver && typeof body.clientSessionId === "string" && body.clientSessionId.trim()) {
+      sessionKeyMaterial = sanitizeSingleLine(body.clientSessionId, 80);
+    } else {
+      const minted = generateOpaqueSessionId();
+      sessionKeyMaterial = minted;
+      setSessionCookieHeader = `${AGENT_SESSION_COOKIE_NAME}=${minted}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=86400`;
+    }
+
+    const sessionHash = await sha256HexString(`pub:${publicId}:${sessionKeyMaterial}`);
+    return {
+      ok: true,
+      profile,
+      tenantScope,
+      sessionHash,
+      conversationId,
+      setSessionCookieHeader,
+    };
   }
 
   const owner = await resolveOwnerProfile(req, deps, env, nowMs);
@@ -548,14 +628,19 @@ export async function handleAgentToolExecutePost(
     },
   });
 
+  const responseHeaders = noIndexHeaders(
+    requestId,
+    caller.setSessionCookieHeader ? { "Set-Cookie": caller.setSessionCookieHeader } : undefined
+  );
+
   if (!res.ok) {
     return NextResponse.json(
       { ok: false, code: res.code, error: res.error, operationId: res.operationId, requestId },
-      { status: res.status, headers: noIndexHeaders(requestId) }
+      { status: res.status, headers: responseHeaders }
     );
   }
 
-  return NextResponse.json({ ...res, requestId }, { status: 200, headers: noIndexHeaders(requestId) });
+  return NextResponse.json({ ...res, requestId }, { status: 200, headers: responseHeaders });
 }
 
 // ============================================================================
@@ -640,6 +725,7 @@ export async function handleAgentConfirmPost(
     );
   }
 
+  const kbState = getSharedKnowledgeState();
   const res = await executeAgentToolCall({
     toolId: typeof parsed.data.toolId === "string" ? parsed.data.toolId : "",
     rawArgs: parsed.data.args,
@@ -650,6 +736,9 @@ export async function handleAgentConfirmPost(
       sessionHash: caller.sessionHash,
       conversationId: caller.conversationId,
       flags,
+      knowledgeRepo: deps?.knowledgeRepo ?? kbState.repo,
+      vectorIndex: deps?.vectorIndex ?? kbState.vectorIndex,
+      embeddingAdapter: deps?.embeddingAdapter,
       env,
       fetchImpl: deps?.fetchImpl,
       nowMs,
@@ -725,7 +814,7 @@ export async function handleOwnerCasesGet(
     tenantScope: owner.tenantScope,
     assistantId: owner.profile.assistantId,
     ownerUid: owner.user.uid,
-    assistantActive: owner.profile.status === "active",
+    assistantActive: isAssistantToolEligibleStatus(owner.profile.status),
   });
 
   return NextResponse.json(
@@ -836,6 +925,17 @@ export async function handleOwnerCasesPatch(
     return NextResponse.json({ ok: true, lead: updated, requestId }, { status: 200, headers: noIndexHeaders(requestId) });
   }
 
+  if (kind === "lead_mark_read") {
+    const updated = store.markLeadRead(owner.tenantScope, owner.profile.assistantId, targetId);
+    if (!updated) {
+      return NextResponse.json(
+        { ok: false, code: "NOT_FOUND", error: "Nie znaleziono leada.", requestId },
+        { status: 404, headers: noIndexHeaders(requestId) }
+      );
+    }
+    return NextResponse.json({ ok: true, lead: updated, requestId }, { status: 200, headers: noIndexHeaders(requestId) });
+  }
+
   if (kind === "handoff_status") {
     const status = sanitizeSingleLine(parsed.data.status, 32) as HandoffStatus;
     if (!(HANDOFF_STATUS_VALUES as readonly string[]).includes(status)) {
@@ -858,6 +958,17 @@ export async function handleOwnerCasesPatch(
           ? null
           : sanitizeSingleLine(parsed.data.assignedTo, 80),
     });
+    if (!updated) {
+      return NextResponse.json(
+        { ok: false, code: "NOT_FOUND", error: "Nie znaleziono sprawy handoff.", requestId },
+        { status: 404, headers: noIndexHeaders(requestId) }
+      );
+    }
+    return NextResponse.json({ ok: true, handoff: updated, requestId }, { status: 200, headers: noIndexHeaders(requestId) });
+  }
+
+  if (kind === "handoff_mark_read") {
+    const updated = store.markHandoffRead(owner.tenantScope, owner.profile.assistantId, targetId);
     if (!updated) {
       return NextResponse.json(
         { ok: false, code: "NOT_FOUND", error: "Nie znaleziono sprawy handoff.", requestId },
@@ -994,11 +1105,12 @@ export async function handleAdminAgentOpsGet(
 ): Promise<NextResponse> {
   const requestId = createRequestId();
   const env = deps?.env ?? process.env;
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireRoleAuth(req, ["ai_runtime"], {
     env,
     nowMs: deps?.nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -1058,11 +1170,12 @@ export async function handleAdminAgentOpsPost(
     );
   }
 
-  const auth = await requireAdminAuth(req, {
+  const auth = await requireRoleAuth(req, ["ai_runtime"], {
     env,
     nowMs: deps?.nowMs,
     fetchImpl: deps?.fetchImpl,
     jwksOverride: deps?.jwksOverride,
+    accessStore: deps?.accessStore,
   });
   if (!auth.ok) {
     return NextResponse.json(
@@ -1107,7 +1220,7 @@ export async function handleAdminAgentOpsPost(
 
   const store = getStore(deps);
   const updated = store.updateAdminPolicy({
-    actorUid: auth.admin.uid,
+    actorUid: auth.principal.uid,
     patch: {
       globalToolKillSwitch:
         typeof parsed.data.globalToolKillSwitch === "boolean"
@@ -1135,9 +1248,9 @@ export async function handleAdminAgentOpsPost(
     toolId: "admin_policy_update",
     operationId: requestId,
     assistantId: "global",
-    ownerUid: auth.admin.uid,
+    ownerUid: auth.principal.uid,
     conversationId: "admin_ops",
-    sessionHash: await sha256HexString(`admin:${auth.admin.uid}`),
+    sessionHash: await sha256HexString(`admin:${auth.principal.uid}`),
     executionStatus: "ok",
     approvalStatus: "confirmed",
     latencyMs: 0,

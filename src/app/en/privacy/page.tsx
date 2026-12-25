@@ -59,7 +59,7 @@ export default function EnPrivacyPage() {
               Global Privacy Policy &amp; Cookie Notice - CalcuPDF
             </h1>
             <p className="mt-2 text-xs text-[#6B7482]">
-              Last updated: December 24, 2026 ·{" "}
+              Last updated: December 25, 2026 -{" "}
               <Link
                 href="/polityka-prywatnosci"
                 className="font-semibold text-[#20252B] underline decoration-[#20252B]/25 underline-offset-2 hover:text-[#A94D0E]"
@@ -67,6 +67,9 @@ export default function EnPrivacyPage() {
                 Wersja polska (RODO / PKE)
               </Link>
             </p>
+            <div className="mt-4 rounded-2xl border border-[#A94D0E]/35 bg-[#FDF5EC] px-4 py-3 text-xs leading-relaxed text-[#7F3609]">
+              <strong>LEGAL REVIEW REQUIRED (AI Beta):</strong> Sections covering Business AI Assistants and public assistant chats (<code className="font-mono">/asystenci-ai</code>, <code className="font-mono">/a/[publicId]</code>) accurately reflect the current Beta architecture and require formal legal sign-off prior to broad public launch.
+            </div>
           </header>
 
           <section className="space-y-2.5">
@@ -137,17 +140,13 @@ export default function EnPrivacyPage() {
               </li>
               <li>
                 <strong className="text-[#20252B]">
-                  Fox AI Assistant (<code className="font-mono text-xs">/api/ai</code>):
+                  Fox AI (<code className="font-mono text-xs">/api/ai</code>) &amp; Business AI Assistants (<code className="font-mono text-xs">/asystenci-ai</code>, <code className="font-mono text-xs">/a/[publicId]</code>):
                 </strong>{" "}
-                An automated AI system (EU AI Act Art. 50) using{" "}
-                <strong className="text-[#20252B]">external AI APIs</strong> (Google Gemini API
-                and/or Groq, Inc.) solely to generate navigational answers.{" "}
+                Automated AI systems (EU AI Act Art. 50) routed through our server-side Provider Manager to the active configured AI API provider (<strong className="text-[#20252B]">Google Gemini API</strong>, <strong className="text-[#20252B]">Groq, Inc.</strong>, <strong className="text-[#20252B]">OpenRouter</strong>, or <strong className="text-[#20252B]">Cloudflare Workers AI</strong>). Assistant owners may upload company RAG documents scoped strictly to their Firebase UID, select conversation retention (<code className="font-mono text-xs">none</code>, <code className="font-mono text-xs">ephemeral</code> 2h, or <code className="font-mono text-xs">limited_24h</code>), and receive voluntary customer inquiry/handoff forms.{" "}
                 <strong className="text-[#20252B]">
-                  Do not enter personal, financial, or confidential data
+                  Do not enter passwords, API keys, payment card numbers, or unnecessary sensitive personal data
                 </strong>{" "}
-                - outside the EEA/UK/Switzerland, external API providers may retain or review prompts
-                to improve their models under their terms. Client-side checks warn before common PII
-                (email, IBAN, tax/national ID) is sent.
+                into AI chat windows.
               </li>
               <li>
                 <strong className="text-[#20252B]">Private B2B Configurators (Tally BV, EU):</strong>{" "}
@@ -197,11 +196,11 @@ export default function EnPrivacyPage() {
                   </tr>
                   <tr>
                     <td className="px-3.5 py-2.5 font-semibold text-[#20252B]">
-                      Google Gemini API / Groq, Inc.
+                      AI API Providers (Google Gemini, Groq, OpenRouter, Cloudflare Workers AI)
                     </td>
-                    <td className="px-3.5 py-2.5">Optional Fox AI navigational chat</td>
-                    <td className="px-3.5 py-2.5">US / EU (DPF / SCCs)</td>
-                    <td className="px-3.5 py-2.5">Transiently per provider API terms</td>
+                    <td className="px-3.5 py-2.5">Optional Fox AI helper &amp; Business AI Assistants (per active server config)</td>
+                    <td className="px-3.5 py-2.5">US / EU / Global Edge (DPF / SCCs)</td>
+                    <td className="px-3.5 py-2.5">Transient per API terms; chat history per owner retention (none / 2h / 24h)</td>
                   </tr>
                   <tr>
                     <td className="px-3.5 py-2.5 font-semibold text-[#20252B]">Tally BV</td>

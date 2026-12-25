@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, Calculator, ClipboardCheck, FileText, Receipt, Search, Truck } from "lucide-react";
+import { ArrowDown, ArrowRight, Bot, Calculator, FileText, Receipt, Search, Truck } from "lucide-react";
 import { Lang } from "@/lib/i18n";
 import { LivingFoxStage } from "@/components/LivingFoxStage";
 import { LiveNbpTicker } from "@/components/LiveNbpTicker";
@@ -15,8 +15,8 @@ interface InteractiveFoxHeroProps {
 
 /**
  * CalcuPDF Studio Hero Workspace Entry:
- * Warm editorial canvas, friendly greeting, 6 Quick Action tiles,
- * instant Ctrl+K Command Palette trigger, and calm Fox desk visual.
+ * Warm editorial canvas, clear value proposition, 6 Quick Action tiles
+ * (including AI Assistants Studio), Ctrl+K Command Palette trigger, and larger Fox desk stage.
  */
 export function InteractiveFoxHero({
   lang,
@@ -63,41 +63,41 @@ export function InteractiveFoxHero({
     ? [
         { href: "/generator-ofert", label: "Nowa oferta", sub: "PDF i JPG A4", icon: FileText },
         { href: "/generator-faktur", label: "Nowa faktura", sub: "VAT i KSeF XML", icon: Receipt },
-        { href: "/dokumenty", label: "Dokument", sub: "14 wzorów A4", icon: FileText },
-        { href: "/kalkulatory", label: "Kalkulator", sub: "Koszty i płace", icon: Calculator },
-        { href: "/generator-cmr", label: "CMR", sub: "4 kopie PDF", icon: Truck },
-        { href: "/protokol-odbioru", label: "Protokół", sub: "Odbiór prac", icon: ClipboardCheck },
+        { href: "/dokumenty", label: "Dokumenty A4", sub: "14 wzorów PDF", icon: FileText },
+        { href: "/kalkulatory", label: "Kalkulatory", sub: "Koszty i płace", icon: Calculator },
+        { href: "/generator-cmr", label: "List CMR", sub: "4 kopie PDF", icon: Truck },
+        { href: "/asystenci-ai", label: "Asystenci AI", sub: "Studio firmowe", icon: Bot },
       ]
     : [
         { href: "/generator-ofert", label: "New quote", sub: "A4 PDF & JPG", icon: FileText },
         { href: "/generator-faktur", label: "New invoice", sub: "VAT & KSeF XML", icon: Receipt },
-        { href: "/dokumenty", label: "Document", sub: "14 A4 templates", icon: FileText },
-        { href: "/kalkulatory", label: "Calculator", sub: "Costs & payroll", icon: Calculator },
-        { href: "/generator-cmr", label: "CMR note", sub: "4-copy PDF", icon: Truck },
-        { href: "/protokol-odbioru", label: "Protocol", sub: "Handover A4", icon: ClipboardCheck },
+        { href: "/dokumenty", label: "A4 Documents", sub: "14 PDF templates", icon: FileText },
+        { href: "/kalkulatory", label: "Calculators", sub: "Costs & payroll", icon: Calculator },
+        { href: "/generator-cmr", label: "CMR Note", sub: "4-copy PDF", icon: Truck },
+        { href: "/asystenci-ai", label: "AI Assistants", sub: "Business Studio", icon: Bot },
       ];
 
   return (
-    <section className="relative mx-auto mb-8 sm:mb-10 grid max-w-[1440px] grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
+    <section className="relative mx-auto mb-8 sm:mb-10 grid max-w-[1440px] grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-8">
       {/* Left: Warm Studio Greeting & Primary Actions */}
-      <div className="relative text-center lg:col-span-7 lg:text-left">
+      <div className="relative text-center lg:col-span-6 lg:text-left">
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
           {pl
-            ? "CalcuPDF Studio · Dokumenty A4 i kalkulatory · 100% lokalnie"
-            : "CalcuPDF Studio · A4 Documents & Calculators · Local-First"}
+            ? "CalcuPDF Studio - Dokumenty A4, Kalkulatory i Asystenci AI"
+            : "CalcuPDF Studio - A4 Documents, Calculators & AI Assistants"}
         </p>
 
-        <h1 className="mt-2.5 text-balance text-[34px] sm:text-5xl xl:text-[52px] font-extrabold tracking-[-0.032em] text-[#20252B] leading-[1.08]">
+        <h1 className="mt-2.5 text-balance text-[34px] sm:text-5xl xl:text-[50px] font-extrabold tracking-[-0.032em] text-[#20252B] leading-[1.08]">
           {pl ? "Dzień dobry! Co dziś przygotujemy?" : `${title1} `}
-          <span className="mt-1 block text-[#A94D0E] text-2xl sm:text-3xl xl:text-[32px] font-bold tracking-[-0.02em]">
+          <span className="mt-1.5 block text-[#A94D0E] text-2xl sm:text-3xl xl:text-[31px] font-bold tracking-[-0.02em]">
             {pl ? `${title1} ${titleAccent}` : titleAccent}
           </span>
         </h1>
 
-        <p className="mt-3 mx-auto lg:mx-0 max-w-xl text-sm sm:text-[15px] leading-relaxed text-[#4E5866]">
+        <p className="mt-3.5 mx-auto lg:mx-0 max-w-xl text-sm sm:text-[15px] leading-relaxed text-[#4E5866]">
           {pl
-            ? "Przygotuj gotową ofertę, fakturę VAT, list CMR lub kosztorys w kilka minut - Twoje dane i pliki PDF powstają wyłącznie w przeglądarce."
-            : "Build polished quotes, VAT invoices, CMR notes, or estimates in minutes - your drafts and PDFs stay strictly inside your browser."}
+            ? "Twórz oferty, faktury VAT, listy CMR i kalkulacje lokalnie w przeglądarce oraz buduj firmowych Asystentów AI z własną bazą wiedzy."
+            : "Create quotes, VAT invoices, CMR notes, and estimates locally in your browser, or build custom business AI Assistants with your own knowledge base."}
         </p>
 
         {/* Primary CTA + Command Palette */}
@@ -116,7 +116,7 @@ export function InteractiveFoxHero({
             className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border border-[#20252B]/14 bg-white px-4 py-3 text-xs sm:text-sm font-semibold text-[#20252B] shadow-[0_2px_10px_-6px_rgba(32,37,43,0.12)] transition-colors hover:border-[#E98636] hover:bg-[#FAF8F4] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Search className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
-            <span>{pl ? "Szukaj narzędzia lub pliku" : "Search tools or files"}</span>
+            <span>{pl ? "Szukaj narzędzia" : "Search tools"}</span>
             <kbd className="rounded bg-[#EFEBE3] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#4E5866]">
               Ctrl+K
             </kbd>
@@ -170,8 +170,8 @@ export function InteractiveFoxHero({
         <LiveNbpTicker lang={lang} />
       </div>
 
-      {/* Right: Calm Frameless Fox Desk Stage */}
-      <div className="relative flex flex-col items-center justify-center lg:col-span-5">
+      {/* Right: Bigger, Sharper Frameless Fox Desk Stage */}
+      <div className="relative flex flex-col items-center justify-center lg:col-span-6">
         <LivingFoxStage lang={lang} />
       </div>
     </section>

@@ -648,7 +648,9 @@ export function BlogArticleClient({ article }: { article: BlogArticle }) {
               href="/blog"
               className="text-xs font-bold text-[#A94D0E] underline-offset-4 hover:underline"
             >
-              {pl ? "Zobacz wszystkie 24 poradniki" : "Browse all 24 guides"}
+              {pl
+                ? `Zobacz wszystkie ${BLOG_ARTICLES.length} poradniki`
+                : `Browse all ${BLOG_ARTICLES.length} guides`}
             </Link>
           </div>
 

@@ -28,12 +28,14 @@ const SHOWCASE_QUIPS_EN = [
 export function FoxMascot({ lang }: FoxMascotProps) {
   const pl = lang === "pl";
   const [glintTick, setGlintTick] = useState(0);
+  const [hopTick, setHopTick] = useState(0);
   const [quipIdx, setQuipIdx] = useState<number | null>(null);
 
   const quips = pl ? SHOWCASE_QUIPS_PL : SHOWCASE_QUIPS_EN;
 
   const triggerDelight = () => {
     setGlintTick((n) => n + 1);
+    setHopTick((n) => n + 1);
     setQuipIdx((prev) => (prev === null ? 0 : (prev + 1) % quips.length));
   };
 
@@ -68,7 +70,13 @@ export function FoxMascot({ lang }: FoxMascotProps) {
                 ? "Portret 3D Liska CalcuPDF - kliknij, żeby wywołać komentarz Liska"
                 : "3D CalcuPDF Fox portrait - click for a playful comment"
             }
-            className="group animate-fox-float relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-2xl border border-[#E98636]/50 bg-[#FAF8F4] p-1 shadow-[0_14px_30px_-14px_rgba(233,134,54,0.45)] transition-transform duration-200 hover:scale-105 motion-reduce:animate-none motion-reduce:hover:scale-100 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E98636]"
+            className={`group relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-2xl border border-[#E98636]/50 bg-[#FAF8F4] p-1 shadow-[0_14px_30px_-14px_rgba(233,134,54,0.45)] transition-transform duration-200 hover:scale-105 motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:scale-100 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E98636] ${
+              hopTick > 0
+                ? hopTick % 2 === 1
+                  ? "animate-fox-click-hop"
+                  : "animate-fox-click-hop-alt"
+                : "animate-fox-float"
+            }`}
           >
             <div className="relative h-full w-full overflow-hidden rounded-[12px] bg-[#FAF8F4]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -79,7 +87,7 @@ export function FoxMascot({ lang }: FoxMascotProps) {
                 height={96}
                 loading="lazy"
                 decoding="async"
-                className="h-full w-full object-cover scale-110 transition-transform duration-300 group-hover:scale-115 motion-reduce:group-hover:scale-110"
+                className="h-full w-full object-cover scale-110 transition-transform duration-300 group-hover:scale-115 motion-reduce:transition-none motion-reduce:group-hover:scale-110"
               />
               {glintTick > 0 && (
                 <span

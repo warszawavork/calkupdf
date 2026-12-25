@@ -11,13 +11,17 @@
  */
 
 import { NextResponse } from "next/server";
-import { requireRoleAuth, type AdminAuthOptions } from "./adminAuth";
+import { parseAdminAllowlist, requireRoleAuth, type AdminAuthOptions } from "./adminAuth";
+import { getSharedAgentCaseStore } from "./agentCaseStore";
+import { readAgentFeatureFlags } from "./agentTypes";
 import {
   AI_FEATURE_PROFILE_IDS,
   getSharedAiControlCenterStore,
   getUnifiedModelCatalog,
   type AiControlCenterStore,
   type AiFeatureProfileId,
+  type SystemDiagnosticArea,
+  type SystemDiagnosticsReport,
   type UsageRangeKey,
 } from "./aiControlCenter";
 import { isTrustedAdminOrigin } from "./aiProviderAdminHandler";
@@ -33,6 +37,7 @@ import {
   type RuntimeEnvSources,
 } from "./aiProviderSecrets";
 import { readAiRuntimeFlags } from "./aiRuntimeFlags";
+import { getSharedAiRuntimeStore } from "./aiRuntimePublishing";
 import {
   apiSecurityHeaders,
   createRequestId,
@@ -41,6 +46,8 @@ import {
   readStreamBoundedResponseJson,
   sanitizeSingleLine,
 } from "./apiSecurity";
+import { getSharedKnowledgeState } from "./knowledgeApiHandlers";
+import { readKnowledgeFeatureFlags } from "./knowledgeBaseTypes";
 
 export interface AiControlCenterDeps extends AdminAuthOptions {
   controlStore?: AiControlCenterStore;
@@ -78,6 +85,270 @@ function parseUsageRange(raw: string | null): UsageRangeKey {
 
 function isFeatureProfileId(raw: unknown): raw is AiFeatureProfileId {
   return typeof raw === "string" && (AI_FEATURE_PROFILE_IDS as readonly string[]).includes(raw);
+}
+
+function buildSystemDiagnostics(params: {
+  env: Record<string, string | undefined>;
+  cfEnv?: Record<string, unknown> | null;
+  store: AiControlCenterStore;
+  providers: ReturnType<AiControlCenterStore["buildProviderOverview"]>;
+  availableBindingsCount: number;
+  totalBindingsCount: number;
+  nowIso: string;
+}): SystemDiagnosticsReport {
+  const { env, cfEnv, store, providers, availableBindingsCount, totalBindingsCount, nowIso } = params;
+  const allowlist = parseAdminAllowlist(env);
+  const rtFlags = readAiRuntimeFlags(env);
+  const kbFlags = readKnowledgeFeatureFlags(env);
+  const agentFlags = readAgentFeatureFlags(env);
+
+  const lisekProfile = store.getProfile("lisek");
+  const assistantProfile = store.getProfile("customer_assistants");
+  const embeddingsProfile = store.getProfile("knowledge_embeddings");
+  const lastLisekTest = store.getLastLisekTest();
+  const lastDiagnosticRun = store.getLastDiagnosticRun();
+  const killSwitch = store.isGlobalKillSwitchActive();
+
+  const runtimeStore = getSharedAiRuntimeStore();
+  const agentStore = getSharedAgentCaseStore();
+  const kbState = getSharedKnowledgeState();
+
+  const usageErrors = store
+    .listUsageEvents()
+    .filter((e) => e.status === "error" || e.status === "timeout" || e.status === "rate_limited")
+    .slice(-10)
+    .reverse()
+    .map((e) => ({
+      source: "usage_ledger" as const,
+      code: e.errorCode ?? e.status.toUpperCase(),
+      target: `${e.featureId}/${e.provider}`,
+      timestamp: e.timestamp,
+    }));
+
+  const agentErrors = agentStore
+    .listAudit({ limit: 40 })
+    .filter((a) => a.executionStatus.startsWith("rejected_") || a.executionStatus === "error" || a.executionStatus === "timeout")
+    .slice(0, 10)
+    .map((a) => ({
+      source: "agent_audit" as const,
+      code: a.errorCode ?? a.executionStatus.toUpperCase(),
+      target: a.toolId,
+      timestamp: a.timestamp,
+    }));
+
+  const recentErrors = [...usageErrors, ...agentErrors]
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+    .slice(0, 12);
+
+  const hasVectorizeBinding = Boolean(cfEnv?.VECTORIZE || env.CLOUDFLARE_VECTORIZE_INDEX?.trim());
+  const hasR2Binding = Boolean(cfEnv?.KNOWLEDGE_BUCKET || env.R2_BUCKET_NAME?.trim());
+  const hasQueueBinding = Boolean(cfEnv?.KNOWLEDGE_QUEUE || cfEnv?.AGENT_QUEUE);
+
+  const activePubs = runtimeStore.listPublications().filter((p) => p.status === "published").length;
+  const activeProvidersCount = providers.filter((p) => p.status === "active" || p.status === "connected").length;
+  const configuredProvidersCount = providers.filter((p) => p.availableBindingsCount > 0).length;
+  const docsCount = kbState.repo.countDocuments();
+
+  const areas: SystemDiagnosticArea[] = [
+    {
+      areaId: "auth_rbac",
+      order: 1,
+      title: "1. Auth / JWKS / Allowlist / RBAC",
+      status: allowlist.projectId && allowlist.configured ? "active" : "missing_config",
+      summary:
+        allowlist.projectId && allowlist.configured
+          ? "Weryfikacja RS256 JWKS oraz serwerowe role RBAC aktywne."
+          : "Brak pelnej konfiguracji FIREBASE_PROJECT_ID lub allowlisty administratorow.",
+      details: `Project ID: ${allowlist.projectId ? "skonfigurowane" : "brak"} | Wpisow UID/Email na allowliscie env: ${allowlist.uids.size + allowlist.emails.size}`,
+      metrics: {
+        projectConfigured: Boolean(allowlist.projectId),
+        allowlistConfigured: allowlist.configured,
+        envAllowlistCount: allowlist.uids.size + allowlist.emails.size,
+      },
+    },
+    {
+      areaId: "ai_runtime",
+      order: 2,
+      title: "2. AI Runtime & Public Chat Flags",
+      status: killSwitch
+        ? "disabled"
+        : rtFlags.AI_RUNTIME_ENABLED
+          ? "active"
+          : "disabled",
+      summary: killSwitch
+        ? "Zablokowane przez Globalny Kill Switch AI."
+        : rtFlags.AI_RUNTIME_ENABLED
+          ? "Silnik runtime asystentow wlaczony po stronie serwera."
+          : "Tryb fail-closed: AI_RUNTIME_ENABLED jest wylaczone.",
+      details: `Public Chat: ${rtFlags.AI_PUBLIC_CHAT_ENABLED ? "ON" : "OFF"} | Streaming: ${rtFlags.AI_STREAMING_ENABLED ? "ON" : "OFF"} | Opublikowanych asystentow w sesji: ${activePubs}`,
+      metrics: {
+        runtimeEnabled: rtFlags.AI_RUNTIME_ENABLED,
+        publicChatEnabled: rtFlags.AI_PUBLIC_CHAT_ENABLED,
+        publishedCount: activePubs,
+        controlToggleEnabled: assistantProfile.enabled,
+      },
+    },
+    {
+      areaId: "providers",
+      order: 3,
+      title: "3. Dostawcy AI (4 providerow)",
+      status: killSwitch
+        ? "disabled"
+        : activeProvidersCount > 0
+          ? "active"
+          : configuredProvidersCount > 0
+            ? "configured"
+            : "missing_config",
+      summary: `${configuredProvidersCount}/${providers.length} dostawcow ma wykryty binding lub klucz (${activeProvidersCount} zweryfikowanych testem/ruchem).`,
+      details: providers.map((p) => `${p.shortName}: ${p.status}`).join(" | "),
+      metrics: {
+        totalProviders: providers.length,
+        configuredProviders: configuredProvidersCount,
+        verifiedProviders: activeProvidersCount,
+      },
+    },
+    {
+      areaId: "keys_secrets",
+      order: 4,
+      title: "4. Klucze i Sekrety Serwerowe",
+      status: availableBindingsCount > 0 ? "configured" : "missing_config",
+      summary: `Dostepne bindingi z allowlisty: ${availableBindingsCount} z ${totalBindingsCount}. Zero surowych wartosci w API.`,
+      details: "Wszystkie klucze i tokeny sa czytane wylacznie z Cloud Secrets / Env po stronie serwera.",
+      metrics: {
+        availableBindings: availableBindingsCount,
+        totalBindings: totalBindingsCount,
+      },
+    },
+    {
+      areaId: "models_lisek",
+      order: 5,
+      title: "5. Katalog Modeli & Lisek AI",
+      status: killSwitch
+        ? "disabled"
+        : !lisekProfile.enabled
+          ? "disabled"
+          : lastLisekTest?.status === "connected"
+            ? "active"
+            : lastLisekTest?.status === "degraded" || lastLisekTest?.status === "rate_limited"
+              ? "degraded"
+              : "not_tested",
+      summary: `Lisek AI: ${lisekProfile.provider}/${lisekProfile.modelId} (katalog: ${getUnifiedModelCatalog().length} modeli).`,
+      details: lastLisekTest
+        ? `Ostatni test (${lastLisekTest.checkedAt.slice(0, 16).replace("T", " ")}): ${lastLisekTest.status}`
+        : "Lisek AI nie byl jeszcze recznie przetestowany w biezacej sesji serwera.",
+      metrics: {
+        lisekEnabled: lisekProfile.enabled,
+        catalogModels: getUnifiedModelCatalog().length,
+        lastTestStatus: lastLisekTest?.status ?? "not_tested",
+      },
+    },
+    {
+      areaId: "embeddings_rag",
+      order: 6,
+      title: "6. Embeddings & Scoped RAG",
+      status: killSwitch
+        ? "disabled"
+        : kbFlags.AI_DOCUMENT_UPLOAD_ENABLED || kbFlags.AI_RAG_RUNTIME_ENABLED || embeddingsProfile.enabled
+          ? "configured"
+          : "disabled",
+      summary: `Model embeddingow: ${embeddingsProfile.provider}/${embeddingsProfile.modelId}. Dokumenty w pamieci sesji: ${docsCount}.`,
+      details: `KB Upload: ${kbFlags.AI_DOCUMENT_UPLOAD_ENABLED ? "ON" : "OFF"} | Vector Search: ${kbFlags.AI_VECTOR_SEARCH_ENABLED ? "ON" : "OFF"} | RAG Runtime: ${kbFlags.AI_RAG_RUNTIME_ENABLED ? "ON" : "OFF"}`,
+      metrics: {
+        kbUploadEnabled: kbFlags.AI_DOCUMENT_UPLOAD_ENABLED,
+        ragRuntimeEnabled: kbFlags.AI_RAG_RUNTIME_ENABLED,
+        documentsCount: docsCount,
+      },
+    },
+    {
+      areaId: "vectorize",
+      order: 7,
+      title: "7. Vectorize Binding & Indeks",
+      status: hasVectorizeBinding ? "configured" : "in_memory_only",
+      summary: hasVectorizeBinding
+        ? "Wykryto konfiguracje Cloudflare Vectorize."
+        : "Brak natywnego bindingu VECTORIZE - dziala izolowany indeks wektorowy w pamieci.",
+      details: `Search flaga: ${kbFlags.AI_VECTOR_SEARCH_ENABLED ? "wlaczona" : "wylaczona"} | Izolacja po tenantScope.`,
+      metrics: {
+        hasVectorizeBinding,
+        vectorSearchEnabled: kbFlags.AI_VECTOR_SEARCH_ENABLED,
+      },
+    },
+    {
+      areaId: "r2_storage",
+      order: 8,
+      title: "8. R2 Object Storage",
+      status: hasR2Binding ? "configured" : "in_memory_only",
+      summary: hasR2Binding
+        ? "Wykryto konfiguracje R2 KNOWLEDGE_BUCKET."
+        : "Brak natywnego bindingu R2 - zalaczniki dzialaja w prywatnym adapterze in-memory.",
+      details: "Pelna trwałość plikow binarnych po stronie chmury wymaga podpiecia R2 w Cloudflare Workers.",
+      metrics: { hasR2Binding },
+    },
+    {
+      areaId: "firestore",
+      order: 9,
+      title: "9. Firestore Persistence & Rules",
+      status: allowlist.projectId ? "configured" : "missing_config",
+      summary: allowlist.projectId
+        ? "Klient REST Firestore skonfigurowany dla projektu Firebase."
+        : "Brak FIREBASE_PROJECT_ID - zapisy chmurowe nieaktywne.",
+      details:
+        "Nowe kolekcje RBAC / Assistant Studio wymagaja recznej weryfikacji i wdrozenia zaproponowanych regul Firestore przez wlasciciela.",
+      metrics: {
+        projectConfigured: Boolean(allowlist.projectId),
+      },
+    },
+    {
+      areaId: "queues_jobs",
+      order: 10,
+      title: "10. Kolejki i Zadania w Tle",
+      status: hasQueueBinding ? "configured" : "in_memory_only",
+      summary: hasQueueBinding
+        ? "Wykryto binding kolejek Cloudflare."
+        : "Brak kolejki asynchronicznej - przetwarzanie chunkow i spraw wykonywane synchronicznie w zadaniu HTTP.",
+      details: `Flagi agenta: TOOLS=${agentFlags.AI_AGENT_TOOLS_ENABLED ? "ON" : "OFF"}, NOTIF=${agentFlags.AI_NOTIFICATIONS_ENABLED ? "ON" : "OFF"}`,
+      metrics: {
+        hasQueueBinding,
+        agentToolsEnabled: agentFlags.AI_AGENT_TOOLS_ENABLED,
+        notificationsEnabled: agentFlags.AI_NOTIFICATIONS_ENABLED,
+      },
+    },
+    {
+      areaId: "recent_errors",
+      order: 11,
+      title: "11. Ostatnie Zanonimizowane Bledy",
+      status: recentErrors.length > 0 ? "degraded" : "active",
+      summary:
+        recentErrors.length > 0
+          ? `Wykryto ${recentErrors.length} bledow / limitow 429 w biezacym rejestrze sesji.`
+          : "Brak zarejestrowanych bledow AI lub odrzucen narzedzi agenta w biezacej sesji.",
+      details: "Rejestr zawiera wylacznie kody bledow i moduly docelowe (zero promptow, zero e-maili, zero kluczy).",
+      metrics: {
+        recentErrorCount: recentErrors.length,
+      },
+    },
+    {
+      areaId: "manual_checks",
+      order: 12,
+      title: "12. Ostatnie Reczne Sprawdzenia (0 tokenow)",
+      status: lastDiagnosticRun ? "active" : "not_tested",
+      summary: lastDiagnosticRun
+        ? `Ostatnia reczna diagnostyka: ${lastDiagnosticRun.checkedAt.slice(0, 16).replace("T", " ")} (${lastDiagnosticRun.healthyAreasCount}/${lastDiagnosticRun.totalAreasCount} ok/skonfig.).`
+        : "Diagnostyka nie byla jeszcze uruchamiana recznie. Zadna automatyczna akcja nie zuzywa platnych tokenow AI.",
+      details: lastDiagnosticRun?.note ?? "Kliknij przycisk diagnostyki, aby zweryfikowac spojnosc srodowiska bez wywolan AI.",
+      metrics: {
+        paidAiCallsExecuted: false,
+        lastCheckedAt: lastDiagnosticRun?.checkedAt ?? null,
+      },
+    },
+  ];
+
+  return {
+    generatedAt: nowIso,
+    areas,
+    recentErrors,
+    lastDiagnosticRun,
+  };
 }
 
 /**
@@ -129,6 +400,17 @@ export async function handleControlCenterGet(
     month: store.getUsageSnapshot("month", deps?.nowMs),
   };
 
+  const nowIso = new Date(deps?.nowMs ?? Date.now()).toISOString();
+  const diagnostics = buildSystemDiagnostics({
+    env,
+    cfEnv: deps?.cfEnv,
+    store,
+    providers,
+    availableBindingsCount: inspectedBindings.filter((b) => b.available).length,
+    totalBindingsCount: inspectedBindings.length,
+    nowIso,
+  });
+
   return NextResponse.json(
     {
       ok: true,
@@ -151,6 +433,7 @@ export async function handleControlCenterGet(
       usage,
       usageAllRanges,
       audit: store.listAudit(60),
+      diagnostics,
       summary: {
         activeProviders: providers.filter((p) => p.status === "active" || p.status === "connected").length,
         availableBindings: inspectedBindings.filter((b) => b.available).length,
@@ -292,6 +575,69 @@ export async function handleControlCenterPatch(
     }
     return NextResponse.json(
       { ok: true, lisekSettings: res.settings, requestId },
+      { status: 200, headers: noIndexHeaders(requestId) }
+    );
+  }
+
+  if (type === "run_diagnostics") {
+    const nowIso = new Date(deps?.nowMs ?? Date.now()).toISOString();
+    const inspectedBindings = await inspectAllAllowlistedBindings(buildEnvSources(env, deps?.cfEnv));
+    const bindingAvailability: Record<string, boolean> = {};
+    const providerBindings: Record<ManagedAiProviderId, string[]> = {
+      gemini: [],
+      groq: [],
+      cloudflare_workers_ai: [],
+      openrouter: [],
+    };
+    for (const b of ALLOWLISTED_SECRET_BINDINGS) {
+      providerBindings[b.provider].push(b.bindingName);
+    }
+    for (const info of inspectedBindings) {
+      bindingAvailability[info.bindingName] = info.available;
+    }
+    const providers = store.buildProviderOverview({
+      bindingAvailability,
+      providerBindings,
+    });
+    const preDiagnostics = buildSystemDiagnostics({
+      env,
+      cfEnv: deps?.cfEnv,
+      store,
+      providers,
+      availableBindingsCount: inspectedBindings.filter((b) => b.available).length,
+      totalBindingsCount: inspectedBindings.length,
+      nowIso,
+    });
+    const healthyAreasCount = preDiagnostics.areas.filter(
+      (a) => a.status === "active" || a.status === "configured"
+    ).length;
+    const warningsCount = preDiagnostics.areas.filter(
+      (a) => a.status === "missing_config" || a.status === "degraded"
+    ).length;
+    store.recordDiagnosticRun(
+      {
+        checkedAt: nowIso,
+        actorUid: auth.principal.uid,
+        paidAiCallsExecuted: false,
+        healthyAreasCount,
+        totalAreasCount: preDiagnostics.areas.length,
+        warningsCount,
+        note: "Reczna weryfikacja 12 obszarow zakonczona bez wykonywania platnych wywolan AI.",
+      },
+      auth.principal.role,
+      reason || "Reczna weryfikacja diagnostyki 12 obszarow."
+    );
+    const updatedDiagnostics = buildSystemDiagnostics({
+      env,
+      cfEnv: deps?.cfEnv,
+      store,
+      providers,
+      availableBindingsCount: inspectedBindings.filter((b) => b.available).length,
+      totalBindingsCount: inspectedBindings.length,
+      nowIso,
+    });
+    return NextResponse.json(
+      { ok: true, diagnostics: updatedDiagnostics, requestId },
       { status: 200, headers: noIndexHeaders(requestId) }
     );
   }

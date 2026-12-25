@@ -36,6 +36,8 @@ import {
   X,
 } from "lucide-react";
 import {
+  clearLastRedirectAuthError,
+  formatFirebaseAuthError,
   isFirebaseConfigured,
   signInWithGoogle,
   signOutUser,
@@ -58,7 +60,6 @@ import {
   FIRESTORE_SECURITY_RULES,
   FIRESTORE_SPARK_QUOTA_BYTES,
   getAppAccessSettings,
-  isAdminEmail,
   listCloudCompaniesForAdmin,
   listPrivateConfigurators,
   listTallySubmissionsForAdmin,
@@ -279,6 +280,7 @@ export function AdminDashboardClient() {
   const [serverAuthDiag, setServerAuthDiag] = useState<AccessAuthDiag | null>(null);
   const [serverAuthError, setServerAuthError] = useState<ServerAuthError | null>(null);
   const [serverAuthChecking, setServerAuthChecking] = useState(false);
+  const [loginErrorMsg, setLoginErrorMsg] = useState<string | null>(null);
 
   const isAdmin = Boolean(serverPrincipal?.isAdmin);
   const canEnterAdmin = Boolean(serverPrincipal?.canAccessAdminPanel);
@@ -331,10 +333,24 @@ export function AdminDashboardClient() {
         }
       } else {
         setServerPrincipal(null);
+        const resolvedCode = data.code || (res.status === 401 ? "INVALID_TOKEN" : res.status === 503 ? "ADMIN_CONFIG_MISSING" : "FORBIDDEN");
+        const fallbackByCode: Record<string, string> = {
+          MISSING_TOKEN: "Brak tokenu autoryzacyjnego Firebase. Zaloguj sie ponownie.",
+          TOKEN_EXPIRED: "Token sesji Firebase wygasl. Odswiez sesje lub zaloguj sie ponownie.",
+          INVALID_TOKEN: "Token autoryzacyjny Firebase jest nieprawidlowy.",
+          EMAIL_NOT_VERIFIED: "Konto wymaga zweryfikowanego adresu e-mail (email_verified = true).",
+          ACCOUNT_SUSPENDED: "Dostep dla tego konta zostal zawieszony przez administratora.",
+          INVITE_REVOKED: "Zaproszenie lub rola dla tego konta zostaly cofniete.",
+          INVITE_EXPIRED: "Zaproszenie wygaslo. Popros administratora o nowe zaproszenie.",
+          INSUFFICIENT_ROLE: "Twoje konto nie posiada roli uprawniajacej do panelu administratora.",
+          ADMIN_CONFIG_MISSING: "Brak pelnej konfiguracji autoryzacji po stronie serwera.",
+          AUTH_SERVICE_UNAVAILABLE: "Usluga weryfikacji tozsamosci (Google JWKS) jest chwilowo niedostepna.",
+          FORBIDDEN: "Zalogowane konto nie znajduje sie na liscie uprawnionych kont po stronie serwera.",
+        };
         setServerAuthError({
           status: res.status,
-          code: data.code || "FORBIDDEN",
-          error: data.error || "Brak uprawnień administratora po stronie serwera.",
+          code: resolvedCode,
+          error: data.error || fallbackByCode[resolvedCode] || fallbackByCode.FORBIDDEN,
         });
       }
     } catch {
@@ -354,11 +370,18 @@ export function AdminDashboardClient() {
     if (!firebaseReady) return;
     let active = true;
     let unsub: (() => void) | null = null;
-    void subscribeAuthState((u) => {
-      if (!active) return;
-      setUser(u);
-      setAuthReady(true);
-    }).then((fn) => {
+    void subscribeAuthState(
+      (u) => {
+        if (!active) return;
+        setUser(u);
+        setAuthReady(true);
+        if (u) setLoginErrorMsg(null);
+      },
+      (redirectErr) => {
+        if (!active) return;
+        setLoginErrorMsg(formatFirebaseAuthError(redirectErr, "pl"));
+      }
+    ).then((fn) => {
       if (active) unsub = fn;
       else fn();
     });
@@ -880,24 +903,45 @@ export function AdminDashboardClient() {
                       Allowlista serwera:{" "}
                       <strong>{serverAuthDiag.allowlistConfigured ? "OK" : "BRAK"}</strong>
                     </span>
+                    <span>
+                      E-mail zweryfikowany:{" "}
+                      <strong>{user.emailVerified ? "TAK" : "NIE"}</strong>
+                    </span>
+                    <span>
+                      Konto OWNER_ADMIN:{" "}
+                      <strong>{serverAuthDiag.hasOwnerEnv ? "OK" : "Brak jawnego env"}</strong>
+                    </span>
                   </div>
                 )}
                 {isConfigMissing && (
                   <p className="text-[11px] leading-relaxed text-amber-900">
                     Skonfiguruj po stronie serwera (Cloudflare Workers lub{" "}
                     <code className="font-mono">.env.local</code>) zmienne{" "}
-                    <code className="font-mono">FIREBASE_PROJECT_ID</code> oraz co najmniej jedną z:{" "}
+                    <code className="font-mono">FIREBASE_PROJECT_ID</code> oraz co najmniej jedna z:{" "}
+                    <code className="font-mono">OWNER_ADMIN_EMAIL</code>,{" "}
+                    <code className="font-mono">OWNER_ADMIN_EMAILS</code>,{" "}
                     <code className="font-mono">OWNER_ADMIN_UIDS</code>,{" "}
                     <code className="font-mono">ADMIN_UIDS</code> lub{" "}
                     <code className="font-mono">ADMIN_EMAILS</code>.
                   </p>
                 )}
-                {errCode === "EMAIL_NOT_VERIFIED" && (
+                {errCode === "TOKEN_EXPIRED" && (
                   <p className="text-[11px] leading-relaxed text-amber-900">
-                    Potwierdź adres e-mail na swoim koncie Firebase, a następnie kliknij
-                    &quot;Sprawdź ponownie&quot;.
+                    Kliknij &quot;Sprawdz ponownie&quot;, aby odswiezyc token sesji Firebase.
                   </p>
                 )}
+                {errCode === "EMAIL_NOT_VERIFIED" && (
+                  <p className="text-[11px] leading-relaxed text-amber-900">
+                    Potwierdz adres e-mail na swoim koncie Firebase, a nastepnie kliknij
+                    &quot;Sprawdz ponownie&quot;.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {loginErrorMsg && (
+              <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-left text-xs font-semibold text-rose-900">
+                {loginErrorMsg}
               </div>
             )}
 
@@ -910,16 +954,22 @@ export function AdminDashboardClient() {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-60 transition-colors cursor-pointer"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${serverAuthChecking ? "animate-spin" : ""}`} />
-                  Sprawdź ponownie
+                  Sprawdz ponownie
                 </button>
               )}
               <button
                 type="button"
-                onClick={() => void signInWithGoogle()}
+                onClick={() => {
+                  clearLastRedirectAuthError();
+                  setLoginErrorMsg(null);
+                  void signInWithGoogle().catch((err) => {
+                    setLoginErrorMsg(formatFirebaseAuthError(err, "pl"));
+                  });
+                }}
                 className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-2.5 text-xs font-bold text-white hover:bg-amber-600 transition-colors cursor-pointer"
               >
                 <LogIn className="h-4 w-4 text-amber-400" />
-                {user ? "Przełącz konto Google" : "Zaloguj się przez Google"}
+                {user ? "Przelacz konto Google" : "Zaloguj sie przez Google"}
               </button>
               {user && (
                 <button
@@ -1742,7 +1792,7 @@ export function AdminDashboardClient() {
                     rows={2}
                     value={formEmails}
                     onChange={(e) => setFormEmails(e.target.value)}
-                    placeholder="np. norvil.ndm.pl@gmail.com, handlowiec@firma.pl"
+                    placeholder="np. wlasciciel@firma.pl, handlowiec@firma.pl"
                     className={INPUT_CLS}
                     required
                   />
@@ -1830,7 +1880,7 @@ export function AdminDashboardClient() {
                   type="email"
                   value={checkEmailInput}
                   onChange={(e) => setCheckEmailInput(e.target.value)}
-                  placeholder="np. klient@gmail.com"
+                  placeholder="np. klient@firma.pl"
                   className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pl-9 pr-8 text-xs font-semibold text-slate-900 focus:bg-white focus:border-slate-900 focus:outline-none"
                 />
                 {checkEmailInput && (
@@ -1847,7 +1897,8 @@ export function AdminDashboardClient() {
 
             {checkEmailInput.trim().includes("@") && (() => {
               const target = checkEmailInput.trim().toLowerCase();
-              const isTargetAdmin = isAdminEmail(target);
+              const isTargetAdmin =
+                Boolean(serverPrincipal?.isAdmin && serverPrincipal.email?.toLowerCase() === target);
               const activeMatches = isTargetAdmin
                 ? configs
                 : configs.filter((c) => c.active && c.allowedEmails.includes(target));

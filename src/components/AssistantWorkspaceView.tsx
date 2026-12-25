@@ -1,0 +1,997 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { User } from "firebase/auth";
+import {
+  AlertTriangle,
+  Archive,
+  BookOpen,
+  Bot,
+  Check,
+  ChevronDown,
+  Edit3,
+  MessageSquare,
+  PanelLeft,
+  Plus,
+  RefreshCw,
+  Search,
+  Send,
+  Square,
+  Trash2,
+  X,
+} from "lucide-react";
+import { AssistantMarkdownMessage } from "@/components/AssistantMarkdownMessage";
+import { WorkspaceQuickGuide } from "@/components/ui/WorkspaceQuickGuide";
+import { ASSISTANT_INDUSTRY_PRESETS } from "@/lib/assistantRolePresets";
+import { getRoleLabel, type AssistantProfileRecord } from "@/lib/assistantStudioTypes";
+import type { KnowledgeSourceCitation } from "@/lib/knowledgeBaseTypes";
+
+interface ConversationSummaryItem {
+  conversationId: string;
+  channel: "customer" | "owner_test";
+  status: "active" | "closed";
+  messageCount: number;
+  lastMessagePreview: string;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt: string | null;
+}
+
+interface WorkspaceMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  createdAt?: string;
+  streaming?: boolean;
+  meta?: string;
+  sources?: KnowledgeSourceCitation[];
+}
+
+interface WorkspaceRuntimeStatus {
+  runtimeEnabled: boolean;
+  hasConfiguredProvider: boolean;
+  gateAllowed: boolean;
+}
+
+const CUSTOM_TITLES_STORAGE_KEY = "calcupdf_ai_workspace_titles_v1";
+
+function loadCustomTitles(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(CUSTOM_TITLES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, string>;
+    }
+  } catch {
+    /* ignore */
+  }
+  return {};
+}
+
+function saveCustomTitles(next: Record<string, string>): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(CUSTOM_TITLES_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore */
+  }
+}
+
+function formatShortTime(iso: string): string {
+  if (!iso) return "-";
+  return iso.slice(0, 16).replace("T", " ");
+}
+
+function deriveThreadTitle(
+  conv: ConversationSummaryItem,
+  customTitles: Record<string, string>
+): string {
+  const custom = customTitles[conv.conversationId]?.trim();
+  if (custom) return custom;
+  const preview = conv.lastMessagePreview?.trim();
+  if (preview) {
+    return preview.length > 44 ? `${preview.slice(0, 44)}...` : preview;
+  }
+  return conv.channel === "customer" ? "Rozmowa z klientem" : "Rozmowa testowa";
+}
+
+export interface AssistantWorkspaceViewProps {
+  user: User;
+  profileRecord: AssistantProfileRecord;
+  onEditProfile?: () => void;
+}
+
+export function AssistantWorkspaceView({
+  user,
+  profileRecord,
+  onEditProfile,
+}: AssistantWorkspaceViewProps) {
+  const [conversations, setConversations] = useState<ConversationSummaryItem[]>([]);
+  const [loadingList, setLoadingList] = useState(true);
+  const [listError, setListError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [channelFilter, setChannelFilter] = useState<"all" | "owner_test" | "customer">("all");
+  const [customTitles, setCustomTitles] = useState<Record<string, string>>({});
+
+  // Active thread state: null means a fresh "Nowa rozmowa" sandbox thread
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [activeChannel, setActiveChannel] = useState<"owner_test" | "customer">("owner_test");
+  const [activeStatus, setActiveStatus] = useState<"active" | "closed">("active");
+  const [messages, setMessages] = useState<WorkspaceMessage[]>([]);
+  const [loadingThread, setLoadingThread] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const [sending, setSending] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const [retryPayload, setRetryPayload] = useState<string | null>(null);
+
+  // Rename state
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
+
+  // Mobile drawer state
+  const [mobileListOpen, setMobileListOpen] = useState(false);
+
+  // Runtime status snapshot
+  const [runtimeStatus, setRuntimeStatus] = useState<WorkspaceRuntimeStatus | null>(null);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const msgSeqRef = useRef(0);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setCustomTitles(loadCustomTitles());
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileListOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileListOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileListOpen]);
+
+  const loadRuntimeStatus = useCallback(async () => {
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch("/api/ai-assistants/publish", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        ok?: boolean;
+        flags?: { AI_RUNTIME_ENABLED?: boolean };
+        hasConfiguredProvider?: boolean;
+        releaseGate?: { allowed?: boolean };
+      };
+      if (data.ok) {
+        setRuntimeStatus({
+          runtimeEnabled: Boolean(data.flags?.AI_RUNTIME_ENABLED),
+          hasConfiguredProvider: Boolean(data.hasConfiguredProvider),
+          gateAllowed: Boolean(data.releaseGate?.allowed),
+        });
+      }
+    } catch {
+      /* non-fatal */
+    }
+  }, [user]);
+
+  const loadConversations = useCallback(async () => {
+    setLoadingList(true);
+    setListError(null);
+    try {
+      const token = await user.getIdToken();
+      const params = new URLSearchParams();
+      if (channelFilter !== "all") params.set("channel", channelFilter);
+      if (searchQuery.trim()) params.set("search", searchQuery.trim());
+      params.set("limit", "50");
+
+      const res = await fetch(`/api/ai-assistants/conversations?${params.toString()}`, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        conversations?: ConversationSummaryItem[];
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setListError(data.error || "Nie udalo sie pobrac listy rozmow.");
+        return;
+      }
+      setConversations(Array.isArray(data.conversations) ? data.conversations : []);
+    } catch {
+      setListError("Blad polaczenia podczas ladowania listy rozmow.");
+    } finally {
+      setLoadingList(false);
+    }
+  }, [user, channelFilter, searchQuery]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      void loadRuntimeStatus();
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [loadRuntimeStatus]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      void loadConversations();
+    }, 120);
+    return () => window.clearTimeout(t);
+  }, [loadConversations]);
+
+  useEffect(() => {
+    if (messages.length > 0) {
+      scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
+  }, [messages]);
+
+  const openConversation = useCallback(
+    async (conv: ConversationSummaryItem) => {
+      setActiveConversationId(conv.conversationId);
+      setActiveChannel(conv.channel);
+      setActiveStatus(conv.status);
+      setChatError(null);
+      setRetryPayload(null);
+      setMobileListOpen(false);
+      setLoadingThread(true);
+      try {
+        const token = await user.getIdToken();
+        const res = await fetch(
+          `/api/ai-assistants/conversations/${encodeURIComponent(conv.conversationId)}`,
+          {
+            method: "GET",
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+          }
+        );
+        const data = (await res.json()) as {
+          ok?: boolean;
+          conversation?: {
+            status: "active" | "closed";
+            messages: { id: string; role: "user" | "assistant"; content: string; createdAt?: string }[];
+          };
+          error?: string;
+        };
+        if (!res.ok || !data.ok || !data.conversation) {
+          setChatError(data.error || "Nie udalo sie odczytac historii tej rozmowy.");
+          setMessages([]);
+          return;
+        }
+        setActiveStatus(data.conversation.status);
+        setMessages(
+          data.conversation.messages.map((m) => ({
+            id: m.id,
+            role: m.role,
+            content: m.content,
+            createdAt: m.createdAt,
+          }))
+        );
+      } catch {
+        setChatError("Blad sieci podczas pobierania tresci rozmowy.");
+        setMessages([]);
+      } finally {
+        setLoadingThread(false);
+      }
+    },
+    [user]
+  );
+
+  const handleNewConversation = () => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+    setSending(false);
+    setActiveConversationId(null);
+    setActiveChannel("owner_test");
+    setActiveStatus("active");
+    setMessages([]);
+    setChatError(null);
+    setRetryPayload(null);
+    setMobileListOpen(false);
+  };
+
+  const handleToggleArchiveConversation = async (conv: ConversationSummaryItem) => {
+    const nextStatus = conv.status === "closed" ? "active" : "closed";
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(
+        `/api/ai-assistants/conversations/${encodeURIComponent(conv.conversationId)}`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ status: nextStatus }),
+        }
+      );
+      if (res.ok) {
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.conversationId === conv.conversationId ? { ...c, status: nextStatus } : c
+          )
+        );
+        if (activeConversationId === conv.conversationId) {
+          setActiveStatus(nextStatus);
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const handleDeleteConversation = async (conv: ConversationSummaryItem) => {
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(
+        `/api/ai-assistants/conversations/${encodeURIComponent(conv.conversationId)}`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      if (res.ok) {
+        setConversations((prev) =>
+          prev.filter((c) => c.conversationId !== conv.conversationId)
+        );
+        if (activeConversationId === conv.conversationId) {
+          handleNewConversation();
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const commitRename = (conversationId: string) => {
+    const trimmed = renameDraft.trim().slice(0, 64);
+    const next = { ...customTitles };
+    if (trimmed) next[conversationId] = trimmed;
+    else delete next[conversationId];
+    setCustomTitles(next);
+    saveCustomTitles(next);
+    setRenamingId(null);
+  };
+
+  const stopGeneration = () => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+    setSending(false);
+  };
+
+  const sendMessage = async (rawText: string) => {
+    const trimmed = rawText.trim();
+    if (!trimmed || sending) return;
+
+    setChatError(null);
+    setRetryPayload(null);
+
+    msgSeqRef.current += 1;
+    const userMsg: WorkspaceMessage = {
+      id: `u_${msgSeqRef.current}`,
+      role: "user",
+      content: trimmed,
+      createdAt: new Date().toISOString(),
+    };
+    const nextHistory = [
+      ...messages.slice(-10).map((m) => ({ role: m.role, content: m.content })),
+      { role: "user" as const, content: trimmed },
+    ];
+
+    setMessages((prev) => [...prev, userMsg]);
+    setInputValue("");
+    setSending(true);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch("/api/ai-assistants/chat", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          conversationId: activeConversationId,
+          messages: nextHistory,
+          stream: false,
+          testMode: true,
+        }),
+        signal: controller.signal,
+      });
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        conversationId?: string;
+        error?: string;
+        message?: { content?: string };
+        sources?: KnowledgeSourceCitation[];
+        meta?: {
+          provider?: string;
+          model?: string;
+          latencyMs?: number;
+          usage?: { totalTokens?: number | null; usageSource?: string };
+        };
+      };
+
+      if (!res.ok || !data.ok || !data.message?.content) {
+        setChatError(
+          data.error || "Nie udalo sie wygenerowac odpowiedzi asystenta."
+        );
+        setRetryPayload(trimmed);
+        return;
+      }
+
+      if (data.conversationId) {
+        setActiveConversationId(data.conversationId);
+      }
+
+      const metaLabel = data.meta
+        ? `${data.meta.provider ?? "-"} / ${data.meta.model ?? "-"} / ${data.meta.latencyMs ?? 0} ms`
+        : undefined;
+
+      msgSeqRef.current += 1;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a_${msgSeqRef.current}`,
+          role: "assistant",
+          content: data.message!.content!,
+          createdAt: new Date().toISOString(),
+          meta: metaLabel,
+          sources: Array.isArray(data.sources) && data.sources.length > 0 ? data.sources : undefined,
+        },
+      ]);
+      void loadConversations();
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === "AbortError")) {
+        setChatError("Przerwano polaczenie z serwerem. Sprawdz siec i ponow probe.");
+        setRetryPayload(trimmed);
+      }
+    } finally {
+      abortRef.current = null;
+      setSending(false);
+    }
+  };
+
+  const sampleQuestions = useMemo(() => {
+    const fromFaq = profileRecord.profile.faq
+      .filter((f) => f.question.trim().length > 4)
+      .slice(0, 3)
+      .map((f) => f.question.trim());
+    if (fromFaq.length > 0) return fromFaq;
+    const presetMatch = ASSISTANT_INDUSTRY_PRESETS.find(
+      (p) => p.patch.roleCategory === profileRecord.profile.roleCategory
+    );
+    const defaults = [
+      presetMatch?.sampleTestQuestion || "Jak wyglada wspolpraca z Wasza firma i co znajduje sie w ofercie?",
+      "Jakie informacje potrzebujesz ode mnie do przygotowania wyceny?",
+      "W jakich godzinach pracujecie i jak moge skontaktowac sie z doradca?",
+    ];
+    return defaults;
+  }, [profileRecord]);
+
+  const activeConversationRecord = conversations.find(
+    (c) => c.conversationId === activeConversationId
+  );
+  const activeWorkTitle = activeConversationRecord
+    ? deriveThreadTitle(activeConversationRecord, customTitles)
+    : messages.length > 0
+      ? messages[0].content.slice(0, 48)
+      : "Nowa rozmowa testowa";
+
+  const statusBadge = !runtimeStatus
+    ? { label: "Sprawdzanie...", cls: "border-[#20252B]/15 bg-[#FAF8F4] text-[#4E5866]" }
+    : !runtimeStatus.runtimeEnabled
+      ? { label: "DISABLED - Silnik AI wylaczony", cls: "border-[#20252B]/18 bg-[#F6F3EE] text-[#4E5866]" }
+      : !runtimeStatus.hasConfiguredProvider
+        ? { label: "BLOCKED - Brak klucza dostawcy", cls: "border-[#A94D0E]/35 bg-[#FDF5EC] text-[#7F3609]" }
+        : { label: "READY - Sandbox aktywny", cls: "border-[#1F4E4A]/35 bg-[#DCE8E6] text-[#1F4E4A]" };
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col bg-[#FAF8F4]">
+      <div className="border-b border-[#20252B]/10 p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={handleNewConversation}
+            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#20252B] px-3.5 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#A94D0E] cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+            <span>Nowa rozmowa</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadConversations()}
+            aria-label="Odswiez liste rozmow"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/15 bg-white text-[#20252B] hover:border-[#A94D0E] cursor-pointer"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loadingList ? "animate-spin" : ""}`} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7380]"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Szukaj w rozmowach..."
+            className="w-full rounded-xl border border-[#20252B]/15 bg-white py-2 pl-8 pr-3 text-xs text-[#20252B] placeholder:text-[#6B7380] focus:border-[#A94D0E] focus:outline-none"
+          />
+        </div>
+
+        <div className="grid grid-cols-3 gap-1">
+          {(
+            [
+              { id: "all", label: "Wszystkie" },
+              { id: "owner_test", label: "Testy" },
+              { id: "customer", label: "Klienci" },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setChannelFilter(f.id)}
+              className={`min-h-[30px] rounded-lg px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                channelFilter === f.id
+                  ? "bg-[#20252B] text-white"
+                  : "border border-[#20252B]/12 bg-white text-[#4E5866] hover:text-[#20252B]"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+        {listError && (
+          <div className="rounded-xl border border-[#9A2C22]/25 bg-[#FBEAE8] p-2.5 text-[11px] font-semibold text-[#9A2C22]">
+            {listError}
+          </div>
+        )}
+
+        {loadingList && conversations.length === 0 ? (
+          <p className="py-8 text-center text-xs text-[#4E5866]">Ladowanie rozmow...</p>
+        ) : conversations.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[#20252B]/18 bg-white/70 p-4 text-center space-y-1.5">
+            <MessageSquare className="mx-auto h-5 w-5 text-[#A94D0E]" aria-hidden="true" />
+            <p className="text-xs font-bold text-[#20252B]">Brak zapisanych rozmow</p>
+            <p className="text-[11px] leading-relaxed text-[#4E5866]">
+              Rozpocznij rozmowe testowa po prawej stronie lub udostepnij asystenta klientom.
+            </p>
+          </div>
+        ) : (
+          conversations.map((conv) => {
+            const isSelected = conv.conversationId === activeConversationId;
+            const title = deriveThreadTitle(conv, customTitles);
+            const isEditing = renamingId === conv.conversationId;
+
+            return (
+              <div
+                key={conv.conversationId}
+                className={`group rounded-2xl border p-2.5 transition-colors ${
+                  isSelected
+                    ? "border-[#20252B] bg-white shadow-xs"
+                    : "border-transparent bg-white/60 hover:border-[#20252B]/15 hover:bg-white"
+                }`}
+              >
+                {isEditing ? (
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="text"
+                      value={renameDraft}
+                      onChange={(e) => setRenameDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") commitRename(conv.conversationId);
+                        if (e.key === "Escape") setRenamingId(null);
+                      }}
+                      autoFocus
+                      className="min-w-0 flex-1 rounded-lg border border-[#20252B]/25 bg-white px-2 py-1 text-xs font-semibold text-[#20252B]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => commitRename(conv.conversationId)}
+                      aria-label="Zapisz nazwe rozmowy"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#1F4E4A] text-white cursor-pointer"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void openConversation(conv)}
+                    className="w-full text-left cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-extrabold text-[#20252B]" title={title}>
+                        {title}
+                      </span>
+                      <span className="shrink-0 text-[10px] font-bold text-[#5B6470]">
+                        {conv.messageCount} wiad.
+                      </span>
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-[#4E5866]">
+                      {conv.lastMessagePreview || "Brak podgladu wiadomosci."}
+                    </p>
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] font-semibold text-[#6B7380]">
+                      <span>
+                        {conv.channel === "customer" ? "Klient" : "Test"}
+                        {conv.status === "closed" ? " - Zamknieta" : ""}
+                      </span>
+                      <span>{formatShortTime(conv.updatedAt)}</span>
+                    </div>
+                  </button>
+                )}
+
+                {!isEditing && (
+                  <div className="mt-2 flex items-center justify-end gap-1 border-t border-[#20252B]/8 pt-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRenamingId(conv.conversationId);
+                        setRenameDraft(title);
+                      }}
+                      aria-label={`Zmień nazwę rozmowy: ${title}`}
+                      title="Zmień nazwę rozmowy"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5B6470] hover:bg-[#FAF8F4] hover:text-[#20252B] cursor-pointer"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleArchiveConversation(conv)}
+                      aria-label={
+                        conv.status === "closed"
+                          ? `Przywróć rozmowę: ${title}`
+                          : `Zamknij lub archiwizuj rozmowę: ${title}`
+                      }
+                      title={conv.status === "closed" ? "Przywróć rozmowę" : "Zamknij / archiwizuj"}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5B6470] hover:bg-[#FAF8F4] hover:text-[#A94D0E] cursor-pointer"
+                    >
+                      <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteConversation(conv)}
+                      aria-label={`Usuń rozmowę: ${title}`}
+                      title="Usuń rozmowę"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5B6470] hover:bg-[#FBEAE8] hover:text-[#9A2C22] cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+
+  const isReadOnlyCustomerThread = activeConversationId !== null && activeChannel === "customer";
+
+  return (
+    <div className="space-y-4">
+      <WorkspaceQuickGuide
+        guideId="assistant-workspace"
+        title="Jak pracować w przestrzeni rozmów AI"
+        steps={[
+          {
+            label: "Przetestuj asystenta",
+            detail: "Zadaj pytanie po prawej stronie, aby sprawdzić styl odpowiedzi i źródła z bazy wiedzy.",
+          },
+          {
+            label: "Porządkuj wątki",
+            detail: "Filtruj rozmowy klientów i testowe, zmieniaj nazwy i archiwizuj zamknięte tematy.",
+          },
+          {
+            label: "Publikuj dla klientów",
+            detail: "Gdy odpowiedzi spełniają standard firmy, włącz link publiczny w zakładce Publikacja.",
+          },
+        ]}
+      />
+      <section className="relative overflow-hidden rounded-3xl border border-[#20252B]/14 bg-white shadow-[0_24px_60px_-34px_rgba(32,37,43,0.18)]">
+        <div className="grid min-h-[620px] grid-cols-1 lg:grid-cols-[310px_minmax(0,1fr)]">
+        {/* Desktop Left Sidebar */}
+        <aside className="hidden border-r border-[#20252B]/12 lg:block">
+          {sidebarContent}
+        </aside>
+
+        {/* Mobile Slide-Over Drawer */}
+        {mobileListOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Lista rozmow">
+            <div
+              className="fixed inset-0 bg-[#20252B]/55"
+              onClick={() => setMobileListOpen(false)}
+            />
+            <div className="relative z-10 flex h-full w-[86vw] max-w-[320px] flex-col bg-[#FAF8F4] shadow-2xl">
+              <div className="flex items-center justify-between border-b border-[#20252B]/12 bg-[#20252B] px-4 py-3 text-white">
+                <span className="text-xs font-extrabold uppercase tracking-[0.12em]">
+                  Historia rozmow
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileListOpen(false)}
+                  aria-label="Zamknij liste rozmow"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-hidden">{sidebarContent}</div>
+            </div>
+          </div>
+        )}
+
+        {/* Right Panel: Active Conversation */}
+        <div className="flex min-w-0 flex-col bg-white">
+          {/* Active Workspace Header */}
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/12 bg-[#FAF8F4] px-4 py-3.5 sm:px-5">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileListOpen(true)}
+                aria-label="Otworz liste rozmow"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/15 bg-white text-[#20252B] lg:hidden cursor-pointer"
+              >
+                <PanelLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
+                <Bot className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2
+                  className="truncate text-sm font-extrabold tracking-tight text-[#20252B] sm:text-base"
+                  title={`${profileRecord.profile.name} - ${activeWorkTitle}`}
+                >
+                  {activeWorkTitle}
+                </h2>
+                <p className="truncate text-[11px] font-semibold text-[#4E5866]">
+                  {profileRecord.profile.name} -{" "}
+                  {getRoleLabel(
+                    profileRecord.profile.roleCategory,
+                    profileRecord.profile.customRoleTitle
+                  )}
+                  {activeStatus === "closed" ? " (Rozmowa zamknieta)" : ""}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-[10.5px] font-extrabold ${statusBadge.cls}`}
+              >
+                {statusBadge.label}
+              </span>
+              {onEditProfile && (
+                <button
+                  type="button"
+                  onClick={onEditProfile}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#20252B]/16 bg-white px-3 py-1.5 text-xs font-bold text-[#20252B] hover:border-[#A94D0E] cursor-pointer"
+                >
+                  <span>Edytuj asystenta</span>
+                </button>
+              )}
+            </div>
+          </header>
+
+          {/* Runtime Disabled Honest Notice */}
+          {runtimeStatus && !runtimeStatus.runtimeEnabled && (
+            <div className="border-b border-[#A94D0E]/25 bg-[#FDF5EC] px-4 py-2.5 text-xs text-[#7F3609] sm:px-5">
+              <span className="font-extrabold">Silnik AI wylaczony (AI_RUNTIME_ENABLED=false):</span>{" "}
+              mozna przegladac zapisane rozmowy i edytowac konfiguracje, a odpowiedzi na zywo uruchomia sie po wlaczeniu runtime po stronie serwera.
+            </div>
+          )}
+
+          {/* Message Stream */}
+          <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 space-y-4">
+            {loadingThread ? (
+              <div className="flex items-center justify-center gap-2 py-16 text-xs font-semibold text-[#4E5866]">
+                <RefreshCw className="h-4 w-4 animate-spin text-[#A94D0E]" aria-hidden="true" />
+                <span>Wczytywanie historii rozmowy...</span>
+              </div>
+            ) : messages.length === 0 ? (
+              <div className="mx-auto my-auto max-w-xl py-8 space-y-5">
+                <div className="rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-5 space-y-2">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#A94D0E]">
+                    Powitanie asystenta
+                  </p>
+                  <p className="text-sm leading-relaxed text-[#20252B]">
+                    {profileRecord.profile.greeting}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#4E5866]">
+                    Szybkie pytania testowe
+                  </p>
+                  <div className="grid grid-cols-1 gap-2">
+                    {sampleQuestions.map((q, idx) => (
+                      <button
+                        key={`${idx}-${q.slice(0, 14)}`}
+                        type="button"
+                        disabled={sending || (runtimeStatus !== null && !runtimeStatus.runtimeEnabled)}
+                        onClick={() => void sendMessage(q)}
+                        className="rounded-xl border border-[#20252B]/14 bg-white px-3.5 py-2.5 text-left text-xs font-semibold text-[#20252B] transition-colors hover:border-[#A94D0E] hover:bg-[#FDF5EC] disabled:opacity-50 cursor-pointer"
+                      >
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
+                >
+                  <article
+                    className={`max-w-[88%] break-words rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[78%] ${
+                      msg.role === "user"
+                        ? "whitespace-pre-wrap bg-[#20252B] text-white"
+                        : "border border-[#20252B]/12 bg-[#FAF8F4] text-[#20252B]"
+                    }`}
+                  >
+                    {msg.role === "assistant" ? (
+                      <AssistantMarkdownMessage content={msg.content} tone="light" />
+                    ) : (
+                      msg.content
+                    )}
+
+                    {msg.role === "assistant" && msg.sources && msg.sources.length > 0 && (
+                      <details className="mt-3 border-t border-[#20252B]/10 pt-2 text-xs">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-bold text-[#1F4E4A]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Zrodla z bazy wiedzy ({msg.sources.length})</span>
+                          </span>
+                          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        </summary>
+                        <ul className="mt-2 space-y-1.5">
+                          {msg.sources.map((src) => (
+                            <li
+                              key={`${msg.id}-${src.chunkId}`}
+                              className="rounded-xl border border-[#20252B]/10 bg-white px-3 py-2 text-[11px] text-[#4E5866]"
+                            >
+                              <p className="font-extrabold text-[#20252B]">
+                                [{src.citationIndex}] {src.documentTitle}
+                                {src.sourcePage !== null ? ` (str. ${src.sourcePage})` : ""}
+                              </p>
+                              <p className="mt-0.5">{src.excerpt}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </article>
+                  {msg.meta && (
+                    <span className="mt-1 font-mono text-[10px] text-[#5B6470]">{msg.meta}</span>
+                  )}
+                </div>
+              ))
+            )}
+            <div ref={scrollEndRef} />
+          </div>
+
+          {chatError && (
+            <div
+              role="alert"
+              className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#9A2C22]/30 bg-[#FBEAE8] px-4 py-2.5 text-xs font-semibold text-[#9A2C22] sm:mx-6"
+            >
+              <div className="flex items-start gap-2 min-w-0">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="break-words">{chatError}</span>
+              </div>
+              {retryPayload && !sending && (
+                <button
+                  type="button"
+                  onClick={() => void sendMessage(retryPayload)}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#9A2C22]/40 bg-white px-2.5 py-1 text-[11px] font-bold text-[#9A2C22] cursor-pointer"
+                >
+                  <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                  <span>Ponow</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Composer */}
+          <footer className="border-t border-[#20252B]/12 bg-white px-4 py-3 sm:px-5">
+            {isReadOnlyCustomerThread ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#20252B]/12 bg-[#FAF8F4] px-3.5 py-2.5 text-xs text-[#4E5866]">
+                <span>Podglad rozmowy klienta (tylko do odczytu).</span>
+                <button
+                  type="button"
+                  onClick={handleNewConversation}
+                  className="font-extrabold text-[#A94D0E] hover:underline cursor-pointer"
+                >
+                  Przejdz do nowej rozmowy testowej
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void sendMessage(inputValue);
+                }}
+                className="flex items-end gap-2"
+              >
+                <label htmlFor="workspace-chat-input" className="sr-only">
+                  Napisz wiadomosc testowa do asystenta
+                </label>
+                <textarea
+                  id="workspace-chat-input"
+                  rows={2}
+                  maxLength={4000}
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void sendMessage(inputValue);
+                    }
+                  }}
+                  disabled={sending || (runtimeStatus !== null && !runtimeStatus.runtimeEnabled)}
+                  placeholder={
+                    runtimeStatus && !runtimeStatus.runtimeEnabled
+                      ? "Silnik AI_RUNTIME_ENABLED jest wylaczony po stronie serwera..."
+                      : "Napisz pytanie testowe (Enter = wyslij, Shift+Enter = nowa linia)..."
+                  }
+                  className="min-h-[48px] max-h-36 flex-1 resize-none rounded-2xl border border-[#20252B]/18 bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#20252B] placeholder:text-[#6B7380] focus:border-[#A94D0E] focus:bg-white focus:outline-none disabled:opacity-60"
+                />
+                {sending ? (
+                  <button
+                    type="button"
+                    onClick={stopGeneration}
+                    className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-[#9A2C22] px-4 py-2.5 text-xs font-extrabold text-white cursor-pointer"
+                    aria-label="Zatrzymaj generowanie"
+                  >
+                    <Square className="h-4 w-4 fill-current" aria-hidden="true" />
+                    <span className="hidden sm:inline">Stop</span>
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={
+                      !inputValue.trim() ||
+                      (runtimeStatus !== null && !runtimeStatus.runtimeEnabled)
+                    }
+                    className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-[#20252B] px-4 py-2.5 text-xs font-extrabold text-white transition-colors hover:bg-[#A94D0E] disabled:opacity-40 cursor-pointer"
+                    aria-label="Wyslij wiadomosc"
+                  >
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                    <span className="hidden sm:inline">Wyslij</span>
+                  </button>
+                )}
+              </form>
+            )}
+          </footer>
+        </div>
+      </div>
+    </section>
+    </div>
+  );
+}

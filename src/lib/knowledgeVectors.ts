@@ -610,74 +610,85 @@ export const NOOP_RERANKER: RerankerAdapter = {
   },
 };
 
-function computeLexicalScore(query: string, text: string): { score: number; exactCodeHit: boolean } {
-  const normQuery = query
+const LEXICAL_STOP_WORDS = new Set([
+  "czy",
+  "jak",
+  "jaka",
+  "jaki",
+  "jakie",
+  "ile",
+  "jest",
+  "macie",
+  "mozna",
+  "kiedy",
+  "gdzie",
+  "na",
+  "do",
+  "od",
+  "po",
+  "ze",
+  "za",
+  "the",
+  "what",
+  "how",
+  "are",
+  "your",
+  "does",
+  "can",
+  "for",
+  "and",
+  "in",
+  "on",
+  "of",
+  "to",
+  "is",
+  "it",
+  "at",
+]);
+
+function normalizeLexicalText(raw: string): string {
+  return raw
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/ł/g, "l");
-  const normText = text
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ł/g, "l");
+}
 
-  const tokens = Array.from(new Set(normQuery.match(/[a-z0-9][a-z0-9._/-]{1,}/g) ?? [])).filter(
-    (t) =>
-      ![
-        "czy",
-        "jak",
-        "jaka",
-        "jaki",
-        "jakie",
-        "ile",
-        "jest",
-        "macie",
-        "mozna",
-        "kiedy",
-        "gdzie",
-        "na",
-        "do",
-        "od",
-        "po",
-        "ze",
-        "za",
-        "the",
-        "what",
-        "how",
-        "are",
-        "your",
-        "does",
-        "can",
-        "for",
-        "and",
-        "in",
-        "on",
-        "of",
-        "to",
-        "is",
-        "it",
-        "at",
-      ].includes(t)
-  );
-  if (tokens.length === 0) return { score: 0, exactCodeHit: false };
+function createQueryLexicalScorer(
+  query: string
+): (text: string) => { score: number; exactCodeHit: boolean } {
+  const normQuery = normalizeLexicalText(query);
+  const rawTokens = Array.from(new Set(normQuery.match(/[a-z0-9][a-z0-9._/-]{1,}/g) ?? []));
+  const prepared: Array<{ tok: string; isCodeLike: boolean; weight: number }> = [];
+  let maxPossible = 0;
 
-  let matched = 0;
-  let exactCodeHit = false;
-  for (const tok of tokens) {
+  for (const tok of rawTokens) {
+    if (LEXICAL_STOP_WORDS.has(tok)) continue;
     const isCodeLike = /\d/.test(tok) || /[-_/]/.test(tok);
-    if (normText.includes(tok)) {
-      matched += isCodeLike ? 1.8 : 1.0;
-      if (isCodeLike && tok.length >= 3) exactCodeHit = true;
-    }
+    const weight = isCodeLike ? 1.8 : 1.0;
+    prepared.push({ tok, isCodeLike, weight });
+    maxPossible += weight;
   }
-  const maxPossible = tokens.reduce(
-    (acc, t) => acc + (/\d/.test(t) || /[-_/]/.test(t) ? 1.8 : 1.0),
-    0
-  );
-  return {
-    score: Math.min(1, matched / Math.max(1, maxPossible)),
-    exactCodeHit,
+
+  if (prepared.length === 0) {
+    return () => ({ score: 0, exactCodeHit: false });
+  }
+
+  const denom = Math.max(1, maxPossible);
+  return (text: string) => {
+    const normText = normalizeLexicalText(text);
+    let matched = 0;
+    let exactCodeHit = false;
+    for (const item of prepared) {
+      if (normText.includes(item.tok)) {
+        matched += item.weight;
+        if (item.isCodeLike && item.tok.length >= 3) exactCodeHit = true;
+      }
+    }
+    return {
+      score: Math.min(1, matched / denom),
+      exactCodeHit,
+    };
   };
 }
 
@@ -757,6 +768,7 @@ export async function hybridRetrieveKnowledge(params: {
 
   const candidates: RerankerCandidate[] = [];
   const seenContentHashes = new Set<string>();
+  const scoreLexical = createQueryLexicalScorer(trimmedQuery);
 
   for (const [chunkId, chunk] of params.activeChunksById.entries()) {
     if (chunk.tenantScope !== params.tenantScope) continue;
@@ -766,7 +778,7 @@ export async function hybridRetrieveKnowledge(params: {
     if (seenContentHashes.has(chunk.contentHash)) continue;
 
     const semScore = semanticMap.get(chunkId) ?? 0;
-    const lex = computeLexicalScore(trimmedQuery, `${chunk.documentTitle} ${chunk.sectionTitle ?? ""} ${chunk.text}`);
+    const lex = scoreLexical(`${chunk.documentTitle} ${chunk.sectionTitle ?? ""} ${chunk.text}`);
 
     const combined =
       lex.exactCodeHit
