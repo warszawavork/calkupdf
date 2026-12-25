@@ -338,7 +338,7 @@ export async function handleAdminTestAiKeyPost(
           secret_token: webhookSecret,
           allowed_updates: ["message"],
         }),
-        redirect: "error",
+        redirect: "follow",
         signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       });
       const latencyMs = Date.now() - started;
@@ -369,7 +369,7 @@ export async function handleAdminTestAiKeyPost(
       try {
         const infoRes = await providerFetch(infoUrlCheck.url.toString(), {
           method: "GET",
-          redirect: "error",
+          redirect: "follow",
           signal: AbortSignal.timeout(WEBHOOK_INFO_TIMEOUT_MS),
         });
         if (infoRes.ok) {
@@ -474,7 +474,7 @@ export async function handleAdminTestAiKeyPost(
           text: `✅ Test z Panelu Admina CalcuPDF (${new Date(nowMs).toLocaleTimeString("pl-PL")})\nPołączenie z botem Telegram działa poprawnie!`,
           disable_web_page_preview: true,
         }),
-        redirect: "error",
+        redirect: "follow",
         signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       });
       const latencyMs = Date.now() - started;
@@ -634,7 +634,7 @@ export async function handleAdminTestAiKeyPost(
       method: "POST",
       headers: fetchHeaders,
       body: JSON.stringify(fetchBody),
-      redirect: "error",
+      redirect: "follow",
       signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
 

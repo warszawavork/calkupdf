@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  Bot,
   Check,
   ChevronDown,
   Cloud,
@@ -518,6 +519,16 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
 
           {/* Direct Navigation Links */}
           <div className="mt-3 space-y-1 border-t border-[#E5E0D8] pt-2">
+            {Boolean(user) && (
+              <Link
+                href="/asystenci-ai"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 rounded-xl border border-[#1F4E4A]/30 bg-[#DCE8E6]/55 px-2.5 py-2 text-xs font-extrabold text-[#1F4E4A] transition-colors hover:bg-[#DCE8E6]"
+              >
+                <Bot className="h-4 w-4 shrink-0 text-[#1F4E4A]" />
+                <span>{pl ? "Otwórz czat z moim asystentem" : "Open My AI Assistant Chat"}</span>
+              </Link>
+            )}
             {Boolean(user && serverIsAdmin) && (
               <Link
                 href="/admin"

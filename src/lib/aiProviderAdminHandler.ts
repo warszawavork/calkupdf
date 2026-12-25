@@ -454,7 +454,7 @@ export async function handleAdminProviderTestPost(
     const upstreamRes = await providerFetch(urlCheck.url.toString(), {
       method: "GET",
       headers: outboundHeaders,
-      redirect: "error",
+      redirect: "follow",
       signal: AbortSignal.timeout(PROVIDER_TEST_TIMEOUT_MS),
     });
     const latencyMs = Date.now() - startedAt;
