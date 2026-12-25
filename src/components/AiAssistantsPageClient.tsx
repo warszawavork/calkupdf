@@ -805,6 +805,7 @@ export function AiAssistantsPageClient() {
               <AssistantWorkspaceView
                 user={user}
                 profileRecord={profileRecord}
+                dailyMessageLimit={isAdminSession ? null : (accessInfo.dailyMessageLimit ?? null)}
                 onEditProfile={
                   profileRecord.status !== "archived"
                     ? () => {

@@ -100,14 +100,29 @@ function deriveThreadTitle(
 export interface AssistantWorkspaceViewProps {
   user: User;
   profileRecord: AssistantProfileRecord;
+  dailyMessageLimit?: number | null;
   onEditProfile?: () => void;
 }
 
 export function AssistantWorkspaceView({
   user,
   profileRecord,
+  dailyMessageLimit = null,
   onEditProfile,
 }: AssistantWorkspaceViewProps) {
+  const [dailyUsedCount, setDailyUsedCount] = useState(0);
+
+  useEffect(() => {
+    if (!dailyMessageLimit) return;
+    try {
+      const todayKey = `calcupdf_asst_daily_${user.uid}_${new Date().toISOString().slice(0, 10)}`;
+      const saved = Number(localStorage.getItem(todayKey) || "0");
+      if (Number.isFinite(saved) && saved >= 0) setDailyUsedCount(saved);
+    } catch {
+      /* ignore */
+    }
+  }, [dailyMessageLimit, user.uid]);
+
   const [conversations, setConversations] = useState<ConversationSummaryItem[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -120,6 +135,20 @@ export function AssistantWorkspaceView({
   const [activeChannel, setActiveChannel] = useState<"owner_test" | "customer">("owner_test");
   const [activeStatus, setActiveStatus] = useState<"active" | "closed">("active");
   const [messages, setMessages] = useState<WorkspaceMessage[]>([]);
+
+  useEffect(() => {
+    if (!dailyMessageLimit) return;
+    const userMsgCount = messages.filter((m) => m.role === "user").length;
+    if (userMsgCount > dailyUsedCount) {
+      setDailyUsedCount(userMsgCount);
+      try {
+        const todayKey = `calcupdf_asst_daily_${user.uid}_${new Date().toISOString().slice(0, 10)}`;
+        localStorage.setItem(todayKey, String(userMsgCount));
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [dailyMessageLimit, dailyUsedCount, messages, user.uid]);
   const [loadingThread, setLoadingThread] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [sending, setSending] = useState(false);
@@ -506,6 +535,14 @@ export function AssistantWorkspaceView({
   const sidebarContent = (
     <div className="flex h-full flex-col bg-[#FAF8F4]">
       <div className="border-b border-[#20252B]/10 p-3.5 space-y-2.5">
+        {dailyMessageLimit !== null && dailyMessageLimit > 0 && (
+          <div className="flex items-center justify-between rounded-xl border border-[#E98636]/35 bg-[#FDF2E7] px-3 py-1.5 text-[11px] font-bold text-[#A94D0E]">
+            <span>Limit dzisiaj (plan darmowy)</span>
+            <span className="tabular-nums">
+              {Math.min(dailyUsedCount, dailyMessageLimit)} / {dailyMessageLimit}
+            </span>
+          </div>
+        )}
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
