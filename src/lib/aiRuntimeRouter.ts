@@ -485,12 +485,12 @@ export async function executeAssistantTurn(
       else aiBinding = secretRes.aiBinding;
     }
 
-    const candidateModel = resolveModelForCandidateProvider(
+    let candidateModel = resolveModelForCandidateProvider(
       current.key.provider,
       preferredProvider,
       model
     );
-    const genRes = await adapter.generate({
+    let genRes = await adapter.generate({
       provider: current.key.provider,
       model: candidateModel,
       systemInstruction: builtPrompt.systemInstruction,
@@ -504,6 +504,29 @@ export async function executeAssistantTurn(
       fetchImpl: ctx.fetchImpl,
       signal: ctx.signal,
     });
+
+    if (
+      !genRes.ok &&
+      genRes.httpStatus === 404 &&
+      current.key.provider === "gemini" &&
+      candidateModel !== "gemini-flash-lite-latest"
+    ) {
+      candidateModel = "gemini-flash-lite-latest";
+      genRes = await adapter.generate({
+        provider: current.key.provider,
+        model: candidateModel,
+        systemInstruction: builtPrompt.systemInstruction,
+        messages: ctx.messages,
+        maxOutputTokens,
+        temperature,
+        timeoutMs: 25_000,
+        stream: false,
+        apiKey,
+        aiBinding,
+        fetchImpl: ctx.fetchImpl,
+        signal: ctx.signal,
+      });
+    }
 
     if (genRes.ok) {
       if (useSharedBreaker) {
@@ -784,113 +807,138 @@ export async function* streamAssistantTurn(
       else aiBinding = secretRes.aiBinding;
     }
 
-    const candidateModel = resolveModelForCandidateProvider(
+    let candidateModel = resolveModelForCandidateProvider(
       candidate.key.provider,
       preferredProvider,
       model
     );
 
+    const streamModelsToTry =
+      candidate.key.provider === "gemini" && candidateModel !== "gemini-flash-lite-latest"
+        ? [candidateModel, "gemini-flash-lite-latest"]
+        : [candidateModel];
+
     let emittedAnyDelta = false;
     let emittedMeta = false;
     let attemptError: RuntimeGenerateFailure | null = null;
 
-    for await (const ev of adapter.stream({
-      provider: candidate.key.provider,
-      model: candidateModel,
-      systemInstruction: builtPrompt.systemInstruction,
-      messages: ctx.messages,
-      maxOutputTokens,
-      temperature,
-      timeoutMs: 30_000,
-      stream: true,
-      apiKey,
-      aiBinding,
-      fetchImpl: ctx.fetchImpl,
-      signal: ctx.signal,
-    })) {
-      if (ev.type === "delta") {
-        if (!emittedMeta) {
-          emittedMeta = true;
-          yield {
-            type: "meta",
-            provider: candidate.key.provider,
-            model: candidateModel,
-            streamed: adapter.supportsStreaming,
-            usedFallback: attempts > 1 || candidate.isFallback,
-            sources: ctx.ragBlocks?.map((b) => b.citation),
-          };
-        }
-        emittedAnyDelta = true;
-        yield ev;
-      } else if (ev.type === "done") {
-        if (!emittedMeta) {
-          emittedMeta = true;
-          yield {
-            type: "meta",
-            provider: candidate.key.provider,
-            model: candidateModel,
-            streamed: adapter.supportsStreaming,
-            usedFallback: attempts > 1 || candidate.isFallback,
-            sources: ctx.ragBlocks?.map((b) => b.citation),
-          };
-        }
-        settled = true;
-        if (useSharedBreaker) {
-          recordQuotaGroupOutcome({
-            quotaGroupId: candidate.key.quotaGroupId,
-            ok: true,
-            nowMs,
-          });
-        }
-        quotaStore?.settle(ctx.requestId, {
-          requestId: ctx.requestId,
-          providerKeyId: candidate.key.id,
-          provider: candidate.key.provider,
-          quotaGroupId: candidate.key.quotaGroupId,
-          model: candidateModel,
-          assistantId: ctx.assistant.assistantId,
-          ownerUid: ctx.assistant.ownerUid,
-          conversationId: ctx.conversationId,
-          visitorSessionHash: ctx.visitorSessionHash,
-          inputTokens: ev.usage.inputTokens,
-          outputTokens: ev.usage.outputTokens,
-          totalTokens: ev.usage.totalTokens,
-          latencyMs: ev.latencyMs,
-          status: "ok",
-          errorCode: null,
-          createdAt: new Date(nowMs).toISOString(),
-          pricingVersion: AI_PROVIDER_PRICING_VERSION,
-          estimatedCostUsd: estimateCostUsdHonest(
-            candidateModel,
-            ev.usage.inputTokens,
-            ev.usage.outputTokens
-          ),
-          usageSource: ev.usage.usageSource,
-          usedFallback: attempts > 1 || candidate.isFallback,
-          isAdminTest: Boolean(ctx.isAdminTest),
-        });
-        yield ev;
-        return;
-      } else if (ev.type === "error") {
-        attemptError = ev.failure;
-        if (useSharedBreaker) {
-          recordQuotaGroupOutcome({
-            quotaGroupId: candidate.key.quotaGroupId,
-            ok: false,
-            errorKind: ev.failure.errorKind,
-            retryAfterSeconds: ev.failure.retryAfterSeconds,
-            nowMs,
-          });
-        }
-        if (emittedAnyDelta) {
-          // Never switch providers mid-stream after text was already sent
+    for (let mIdx = 0; mIdx < streamModelsToTry.length; mIdx += 1) {
+      candidateModel = streamModelsToTry[mIdx];
+      attemptError = null;
+      for await (const ev of adapter.stream({
+        provider: candidate.key.provider,
+        model: candidateModel,
+        systemInstruction: builtPrompt.systemInstruction,
+        messages: ctx.messages,
+        maxOutputTokens,
+        temperature,
+        timeoutMs: 30_000,
+        stream: true,
+        apiKey,
+        aiBinding,
+        fetchImpl: ctx.fetchImpl,
+        signal: ctx.signal,
+      })) {
+        if (ev.type === "delta") {
+          if (!emittedMeta) {
+            emittedMeta = true;
+            yield {
+              type: "meta",
+              provider: candidate.key.provider,
+              model: candidateModel,
+              streamed: adapter.supportsStreaming,
+              usedFallback: attempts > 1 || candidate.isFallback || mIdx > 0,
+              sources: ctx.ragBlocks?.map((b) => b.citation),
+            };
+          }
+          emittedAnyDelta = true;
+          yield ev;
+        } else if (ev.type === "done") {
+          if (!emittedMeta) {
+            emittedMeta = true;
+            yield {
+              type: "meta",
+              provider: candidate.key.provider,
+              model: candidateModel,
+              streamed: adapter.supportsStreaming,
+              usedFallback: attempts > 1 || candidate.isFallback || mIdx > 0,
+              sources: ctx.ragBlocks?.map((b) => b.citation),
+            };
+          }
           settled = true;
-          quotaStore?.release(ctx.requestId);
+          if (useSharedBreaker) {
+            recordQuotaGroupOutcome({
+              quotaGroupId: candidate.key.quotaGroupId,
+              ok: true,
+              nowMs,
+            });
+          }
+          quotaStore?.settle(ctx.requestId, {
+            requestId: ctx.requestId,
+            providerKeyId: candidate.key.id,
+            provider: candidate.key.provider,
+            quotaGroupId: candidate.key.quotaGroupId,
+            model: candidateModel,
+            assistantId: ctx.assistant.assistantId,
+            ownerUid: ctx.assistant.ownerUid,
+            conversationId: ctx.conversationId,
+            visitorSessionHash: ctx.visitorSessionHash,
+            inputTokens: ev.usage.inputTokens,
+            outputTokens: ev.usage.outputTokens,
+            totalTokens: ev.usage.totalTokens,
+            latencyMs: ev.latencyMs,
+            status: "ok",
+            errorCode: null,
+            createdAt: new Date(nowMs).toISOString(),
+            pricingVersion: AI_PROVIDER_PRICING_VERSION,
+            estimatedCostUsd: estimateCostUsdHonest(
+              candidateModel,
+              ev.usage.inputTokens,
+              ev.usage.outputTokens
+            ),
+            usageSource: ev.usage.usageSource,
+            usedFallback: attempts > 1 || candidate.isFallback || mIdx > 0,
+            isAdminTest: Boolean(ctx.isAdminTest),
+          });
           yield ev;
           return;
+        } else if (ev.type === "error") {
+          attemptError = ev.failure;
+          if (
+            !emittedAnyDelta &&
+            ev.failure.httpStatus === 404 &&
+            mIdx + 1 < streamModelsToTry.length
+          ) {
+            break;
+          }
+          if (useSharedBreaker) {
+            recordQuotaGroupOutcome({
+              quotaGroupId: candidate.key.quotaGroupId,
+              ok: false,
+              errorKind: ev.failure.errorKind,
+              retryAfterSeconds: ev.failure.retryAfterSeconds,
+              nowMs,
+            });
+          }
+          if (emittedAnyDelta) {
+            // Never switch providers mid-stream after text was already sent
+            settled = true;
+            quotaStore?.release(ctx.requestId);
+            yield ev;
+            return;
+          }
+          break;
         }
-        break;
       }
+      if (
+        !emittedAnyDelta &&
+        attemptError &&
+        attemptError.httpStatus === 404 &&
+        mIdx + 1 < streamModelsToTry.length
+      ) {
+        continue;
+      }
+      break;
     }
 
     if (attemptError) {
