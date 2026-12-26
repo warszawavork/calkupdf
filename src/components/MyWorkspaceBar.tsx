@@ -101,6 +101,7 @@ import {
 } from "@/types/offer";
 import { STORAGE_KEY_INVOICE_HISTORY } from "@/types/invoice";
 import { DesktopFileIcon } from "@/components/DesktopFileIcon";
+import { RecentCalcHistoryStrip } from "@/components/RecentCalcHistoryStrip";
 import {
   buildSalesRegisterCsv,
   computeDeskFinancialSummary,
@@ -1519,6 +1520,9 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
             </div>
           </div>
         )}
+
+        {/* Zbiorcze Ostatnie kalkulacje ze wszystkich 9 kalkulatorów */}
+        {activeView === "desktop" && <RecentCalcHistoryStrip lang={lang} />}
 
         {/* Inline New Folder Creation Bar */}
         {showNewFolderBar && activeView !== "trash" && (

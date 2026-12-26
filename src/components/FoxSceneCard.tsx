@@ -54,32 +54,42 @@ export function FoxSceneCard({
   const asset = SCENE_ASSETS[variant];
   const imgSize =
     size === "sm"
-      ? "h-24 w-24 sm:h-28 sm:w-28"
-      : "h-28 w-28 sm:h-36 sm:w-36";
+      ? "h-28 w-28 sm:h-36 sm:w-36"
+      : "h-32 w-32 sm:h-44 sm:w-44";
 
   return (
     <div
-      className={`flex items-center gap-3.5 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] px-3.5 py-2.5 shadow-[0_8px_22px_-18px_rgba(32,37,43,0.18)] ${className}`}
+      className={`group relative overflow-hidden flex items-center gap-4 rounded-3xl border border-[#20252B]/10 bg-gradient-to-br from-[#FDFBF7] via-[#FAF6EE] to-[#F3ECE0] px-4 py-3 shadow-[0_14px_32px_-22px_rgba(32,37,43,0.22),inset_0_1px_0_rgba(255,255,255,0.9)] transition-shadow hover:shadow-[0_18px_38px_-20px_rgba(32,37,43,0.28)] ${className}`}
     >
+      {/* Subtle architectural warm studio rim-light behind the 3D Fox */}
       <div
-        className={`relative shrink-0 overflow-hidden rounded-xl bg-[#FAF8F4] ${imgSize}`}
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-6 top-1/2 h-40 w-40 -translate-y-1/2 rounded-full bg-[#E98636]/14 blur-2xl"
+      />
+      <div
+        className={`relative shrink-0 flex items-center justify-center ${imgSize}`}
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-1 left-1/2 h-3 w-3/4 -translate-x-1/2 rounded-full bg-[#20252B]/14 blur-md"
+        />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={asset.src}
           alt={lang === "pl" ? asset.altPl : asset.altEn}
-          width={144}
-          height={144}
+          width={512}
+          height={512}
           loading="lazy"
           decoding="async"
-          className="h-full w-full object-contain mix-blend-multiply animate-fox-scene-float"
+          className="relative h-full w-full object-contain mix-blend-multiply animate-fox-scene-float transition-transform duration-300 group-hover:scale-[1.035] motion-reduce:transition-none"
         />
       </div>
-      <div className="min-w-0 max-w-[230px]">
-        <p className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#A94D0E]">
-          {eyebrow}
+      <div className="relative min-w-0 max-w-[240px]">
+        <p className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#A94D0E]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#E98636]" aria-hidden="true" />
+          <span>{eyebrow}</span>
         </p>
-        <p className="mt-0.5 text-xs leading-relaxed text-[#4E5866]">
+        <p className="mt-1 text-xs sm:text-[13px] leading-relaxed font-medium text-[#3C4552]">
           {caption}
         </p>
       </div>

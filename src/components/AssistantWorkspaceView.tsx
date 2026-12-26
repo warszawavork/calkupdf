@@ -5,10 +5,11 @@ import type { User } from "firebase/auth";
 import {
   AlertTriangle,
   Archive,
+  ArrowRight,
   BookOpen,
-  Bot,
   Check,
   ChevronDown,
+  Copy,
   Edit3,
   MessageSquare,
   PanelLeft,
@@ -16,6 +17,7 @@ import {
   RefreshCw,
   Search,
   Send,
+  Sparkles,
   Square,
   Trash2,
   X,
@@ -150,6 +152,17 @@ export function AssistantWorkspaceView({
 
   // Mobile drawer state
   const [mobileListOpen, setMobileListOpen] = useState(false);
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
+
+  const handleCopyMessage = async (id: string, content: string) => {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedMsgId(id);
+      window.setTimeout(() => setCopiedMsgId((curr) => (curr === id ? null : curr)), 1600);
+    } catch {
+      /* ignore clipboard block */
+    }
+  };
 
   // Runtime status snapshot
   const [runtimeStatus, setRuntimeStatus] = useState<WorkspaceRuntimeStatus | null>(null);
@@ -575,7 +588,7 @@ export function AssistantWorkspaceView({
           <button
             type="button"
             onClick={() => void loadConversations()}
-            aria-label="Odswiez liste rozmow"
+            aria-label="Odśwież listę rozmów"
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/15 bg-white text-[#20252B] hover:border-[#A94D0E] cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadingList ? "animate-spin" : ""}`} aria-hidden="true" />
@@ -628,13 +641,13 @@ export function AssistantWorkspaceView({
         )}
 
         {loadingList && conversations.length === 0 ? (
-          <p className="py-8 text-center text-xs text-[#4E5866]">Ladowanie rozmow...</p>
+          <p className="py-8 text-center text-xs text-[#4E5866]">Ładowanie rozmów...</p>
         ) : conversations.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#20252B]/18 bg-white/70 p-4 text-center space-y-1.5">
+          <div className="rounded-2xl border border-dashed border-[#20252B]/18 bg-white/75 p-4 text-center space-y-1.5">
             <MessageSquare className="mx-auto h-5 w-5 text-[#A94D0E]" aria-hidden="true" />
-            <p className="text-xs font-bold text-[#20252B]">Brak zapisanych rozmow</p>
+            <p className="text-xs font-bold text-[#20252B]">Brak zapisanych rozmów</p>
             <p className="text-[11px] leading-relaxed text-[#4E5866]">
-              Rozpocznij rozmowe testowa po prawej stronie lub udostepnij asystenta klientom.
+              Rozpocznij pierwszą rozmowę po prawej stronie - historia zapisze się automatycznie.
             </p>
           </div>
         ) : (
@@ -778,20 +791,20 @@ export function AssistantWorkspaceView({
 
         {/* Mobile Slide-Over Drawer */}
         {mobileListOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Lista rozmow">
+          <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Lista rozmów">
             <div
-              className="fixed inset-0 bg-[#20252B]/55"
+              className="fixed inset-0 bg-[#20252B]/55 backdrop-blur-[2px]"
               onClick={() => setMobileListOpen(false)}
             />
             <div className="relative z-10 flex h-full w-[86vw] max-w-[320px] flex-col bg-[#FAF8F4] shadow-2xl">
               <div className="flex items-center justify-between border-b border-[#20252B]/12 bg-[#20252B] px-4 py-3 text-white">
                 <span className="text-xs font-extrabold uppercase tracking-[0.12em]">
-                  Historia rozmow
+                  Historia rozmów
                 </span>
                 <button
                   type="button"
                   onClick={() => setMobileListOpen(false)}
-                  aria-label="Zamknij liste rozmow"
+                  aria-label="Zamknij listę rozmów"
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white cursor-pointer"
                 >
                   <X className="h-4 w-4" />
@@ -803,9 +816,9 @@ export function AssistantWorkspaceView({
         )}
 
         {/* Right Panel: Active Conversation */}
-        <div className="flex min-w-0 flex-col bg-white">
+        <div className="flex min-w-0 flex-col bg-gradient-to-b from-[#FAF8F4]/55 to-white">
           {/* Active Workspace Header */}
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/12 bg-[#FAF8F4] px-4 py-3.5 sm:px-5">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/10 bg-white/90 px-4 py-3.5 backdrop-blur-sm sm:px-6">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <button
                 type="button"
@@ -815,8 +828,20 @@ export function AssistantWorkspaceView({
               >
                 <PanelLeft className="h-4 w-4" aria-hidden="true" />
               </button>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
-                <Bot className="h-5 w-5" aria-hidden="true" />
+              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E98636]/35 bg-[#FAF8F4] shadow-xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/fox-scenes/fox-scene-phone.jpg"
+                  alt=""
+                  width={88}
+                  height={88}
+                  decoding="async"
+                  className="h-full w-full scale-110 object-cover object-top mix-blend-multiply"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#1F4E4A]"
+                />
               </div>
               <div className="min-w-0 flex-1">
                 <h2
@@ -871,7 +896,7 @@ export function AssistantWorkspaceView({
 
           {/* Runtime Disabled Honest Notice */}
           {runtimeStatus && !runtimeStatus.runtimeEnabled && (
-            <div className="border-b border-[#A94D0E]/25 bg-[#FDF5EC] px-4 py-2.5 text-xs text-[#7F3609] sm:px-5">
+            <div className="border-b border-[#A94D0E]/25 bg-[#FDF5EC] px-4 py-2.5 text-xs text-[#7F3609] sm:px-6">
               <span className="font-extrabold">Silnik AI wyłączony (AI_RUNTIME_ENABLED=false):</span>{" "}
               można przeglądać zapisane rozmowy i edytować konfigurację, a odpowiedzi na żywo uruchomią się po włączeniu runtime po stronie serwera.
             </div>
@@ -885,18 +910,45 @@ export function AssistantWorkspaceView({
                 <span>Wczytywanie historii rozmowy...</span>
               </div>
             ) : messages.length === 0 ? (
-              <div className="mx-auto my-auto max-w-xl py-8 space-y-5">
-                <div className="rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-5 space-y-2">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#A94D0E]">
-                    Powitanie asystenta
-                  </p>
-                  <p className="text-sm leading-relaxed text-[#20252B]">
-                    {profileRecord.profile.greeting}
-                  </p>
+              <div className="mx-auto my-auto max-w-2xl py-5 sm:py-8 space-y-5">
+                <div className="relative overflow-hidden rounded-3xl border border-[#20252B]/10 bg-gradient-to-br from-[#FDFBF7] via-[#FAF6EE] to-[#F3ECE0] p-5 sm:p-6 shadow-[0_14px_34px_-24px_rgba(32,37,43,0.22)]">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#E98636]/14 blur-2xl"
+                  />
+                  <div className="relative flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+                    <div className="relative flex h-28 w-28 shrink-0 items-center justify-center sm:h-36 sm:w-36">
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-1 left-1/2 h-3 w-3/4 -translate-x-1/2 rounded-full bg-[#20252B]/14 blur-md"
+                      />
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/assets/fox-scenes/fox-scene-phone.jpg"
+                        alt={profileRecord.profile.name}
+                        width={512}
+                        height={512}
+                        decoding="async"
+                        className="relative h-full w-full object-contain mix-blend-multiply animate-fox-scene-float"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E98636]/35 bg-white/85 px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#A94D0E]">
+                        <Sparkles className="h-3 w-3 text-[#E98636]" aria-hidden="true" />
+                        <span>Powitanie asystenta</span>
+                      </div>
+                      <h3 className="text-base sm:text-lg font-extrabold tracking-tight text-[#20252B]">
+                        {profileRecord.profile.name}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-[#3C4552]">
+                        {profileRecord.profile.greeting}
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="space-y-2">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#4E5866]">
+                <div className="space-y-2.5">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#4E5866]">
                     Szybkie pytania testowe
                   </p>
                   <div className="grid grid-cols-1 gap-2">
@@ -906,9 +958,10 @@ export function AssistantWorkspaceView({
                         type="button"
                         disabled={sending || (runtimeStatus !== null && !runtimeStatus.runtimeEnabled)}
                         onClick={() => void sendMessage(q)}
-                        className="rounded-xl border border-[#20252B]/14 bg-white px-3.5 py-2.5 text-left text-xs font-semibold text-[#20252B] transition-colors hover:border-[#A94D0E] hover:bg-[#FDF5EC] disabled:opacity-50 cursor-pointer"
+                        className="group flex items-center justify-between gap-3 rounded-2xl border border-[#20252B]/12 bg-white px-4 py-3 text-left text-xs sm:text-[13px] font-semibold text-[#20252B] shadow-[0_2px_8px_-6px_rgba(32,37,43,0.12)] transition-all hover:-translate-y-0.5 hover:border-[#E98636] hover:bg-[#FDF8F1] disabled:opacity-50 cursor-pointer"
                       >
-                        {q}
+                        <span>{q}</span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#6B7482] transition-transform group-hover:translate-x-0.5 group-hover:text-[#A94D0E]" aria-hidden="true" />
                       </button>
                     ))}
                   </div>
@@ -920,48 +973,90 @@ export function AssistantWorkspaceView({
                   key={msg.id}
                   className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
                 >
-                  <article
-                    className={`max-w-[88%] break-words rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[78%] ${
-                      msg.role === "user"
-                        ? "whitespace-pre-wrap bg-[#20252B] text-white"
-                        : "border border-[#20252B]/12 bg-[#FAF8F4] text-[#20252B]"
+                  <div
+                    className={`flex max-w-[92%] items-start gap-2.5 sm:max-w-[82%] ${
+                      msg.role === "user" ? "flex-row-reverse" : "flex-row"
                     }`}
                   >
-                    {msg.role === "assistant" ? (
-                      <AssistantMarkdownMessage content={msg.content} tone="light" />
-                    ) : (
-                      msg.content
+                    {msg.role === "assistant" && (
+                      <div className="mt-0.5 hidden h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E98636]/30 bg-[#FAF8F4] sm:flex">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src="/assets/fox-scenes/fox-scene-phone.jpg"
+                          alt=""
+                          width={64}
+                          height={64}
+                          decoding="async"
+                          className="h-full w-full scale-110 object-cover object-top mix-blend-multiply"
+                        />
+                      </div>
                     )}
+                    <article
+                      className={`min-w-0 break-words rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                        msg.role === "user"
+                          ? "whitespace-pre-wrap rounded-tr-sm bg-[#20252B] text-white shadow-[0_8px_20px_-12px_rgba(32,37,43,0.45)]"
+                          : "rounded-tl-sm border border-[#20252B]/10 bg-white text-[#20252B] shadow-[0_6px_18px_-14px_rgba(32,37,43,0.18)]"
+                      }`}
+                    >
+                      {msg.role === "assistant" ? (
+                        <AssistantMarkdownMessage content={msg.content} tone="light" />
+                      ) : (
+                        msg.content
+                      )}
 
-                    {msg.role === "assistant" && msg.sources && msg.sources.length > 0 && (
-                      <details className="mt-3 border-t border-[#20252B]/10 pt-2 text-xs">
-                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-bold text-[#1F4E4A]">
-                          <span className="inline-flex items-center gap-1.5">
-                            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Źródła z bazy wiedzy ({msg.sources.length})</span>
+                      {msg.role === "assistant" && msg.sources && msg.sources.length > 0 && (
+                        <details className="mt-3 border-t border-[#20252B]/10 pt-2.5 text-xs">
+                          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-bold text-[#1F4E4A]">
+                            <span className="inline-flex items-center gap-1.5">
+                              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Źródła z bazy wiedzy ({msg.sources.length})</span>
+                            </span>
+                            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          </summary>
+                          <ul className="mt-2 space-y-1.5">
+                            {msg.sources.map((src) => (
+                              <li
+                                key={`${msg.id}-${src.chunkId}`}
+                                className="rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] px-3 py-2 text-[11px] text-[#4E5866]"
+                              >
+                                <p className="font-extrabold text-[#20252B]">
+                                  {src.documentTitle}
+                                  {src.sourcePage !== null ? ` · strona ${src.sourcePage}` : ""}
+                                </p>
+                                <p className="mt-0.5 leading-relaxed">{src.excerpt}</p>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+
+                      {msg.role === "assistant" && !msg.streaming && msg.content.trim().length > 0 && (
+                        <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#20252B]/6 pt-1.5">
+                          <span className="text-[10.5px] font-semibold text-[#6B7482] tabular-nums">
+                            {msg.meta || ""}
                           </span>
-                          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                        </summary>
-                        <ul className="mt-2 space-y-1.5">
-                          {msg.sources.map((src) => (
-                            <li
-                              key={`${msg.id}-${src.chunkId}`}
-                              className="rounded-xl border border-[#20252B]/10 bg-white px-3 py-2 text-[11px] text-[#4E5866]"
-                            >
-                              <p className="font-extrabold text-[#20252B]">
-                                [{src.citationIndex}] {src.documentTitle}
-                                {src.sourcePage !== null ? ` (str. ${src.sourcePage})` : ""}
-                              </p>
-                              <p className="mt-0.5">{src.excerpt}</p>
-                            </li>
-                          ))}
-                        </ul>
-                      </details>
-                    )}
-                  </article>
-                  {msg.meta && (
-                    <span className="mt-1 font-mono text-[10px] text-[#5B6470]">{msg.meta}</span>
-                  )}
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyMessage(msg.id, msg.content)}
+                            aria-label="Kopiuj odpowiedź"
+                            className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-bold text-[#4E5866] transition-colors hover:bg-[#FAF8F4] hover:text-[#20252B] cursor-pointer"
+                          >
+                            {copiedMsgId === msg.id ? (
+                              <>
+                                <Check className="h-3 w-3 text-[#1F4E4A]" aria-hidden="true" />
+                                <span className="text-[#1F4E4A]">Skopiowano</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" aria-hidden="true" />
+                                <span>Kopiuj</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  </div>
                 </div>
               ))
             )}

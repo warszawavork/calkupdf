@@ -475,25 +475,42 @@ export function FoxHelperWidget() {
           </div>
 
           {drawerMode === "assistant" ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-[#F6F3EE] p-6 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1F4E4A] text-white shadow-sm">
-                <Sparkles className="h-6 w-6 text-[#F5D6B8]" aria-hidden="true" />
+            <div className="flex flex-1 flex-col items-center justify-center gap-3.5 bg-gradient-to-b from-[#FAF6EE] to-[#F6F3EE] p-5 text-center">
+              <div className="relative flex h-32 w-32 items-center justify-center">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-2 rounded-full bg-[#E98636]/18 blur-xl"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-1 left-1/2 h-2.5 w-3/4 -translate-x-1/2 rounded-full bg-[#20252B]/14 blur-sm"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/fox-scenes/fox-scene-phone.jpg"
+                  alt={pl ? "Twój firmowy Asystent AI" : "Your Business AI Assistant"}
+                  width={256}
+                  height={256}
+                  loading="lazy"
+                  decoding="async"
+                  className="relative h-full w-full object-contain mix-blend-multiply animate-fox-scene-float"
+                />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <h3 className="text-sm font-extrabold text-[#20252B]">
                   {pl ? "Twój firmowy Asystent AI" : "Your Business AI Assistant"}
                 </h3>
                 <p className="text-xs leading-relaxed text-[#4E5866]">
                   {pl
-                    ? "Otwórz dedykowane okno rozmowy z pełną bazą wiedzy RAG, historią konwersacji i licznikiem limitu."
-                    : "Open the dedicated chat workspace with full RAG knowledge base, history and daily quota counter."}
+                    ? "Otwórz dedykowane okno rozmowy z bazą wiedzy do 200 kafelków, historią wątków i licznikiem 100 odp./dzień."
+                    : "Open the dedicated chat workspace with up to 200 knowledge tiles, thread history and 100 replies/day."}
                 </p>
               </div>
               <div className="flex w-full flex-col gap-2">
                 <Link
                   href="/asystenci-ai"
                   onClick={() => setOpen(false)}
-                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#1F4E4A]"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-4 py-2 text-xs font-extrabold text-white shadow-sm transition-colors hover:bg-[#1F4E4A]"
                 >
                   <span>{pl ? "Otwórz Czat z Asystentem" : "Open Assistant Chat"}</span>
                   <ArrowRight className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
@@ -501,7 +518,7 @@ export function FoxHelperWidget() {
                 <Link
                   href="/asystenci-ai/sprawy"
                   onClick={() => setOpen(false)}
-                  className="inline-flex min-h-[38px] w-full items-center justify-center rounded-xl border border-[#20252B]/15 bg-white px-4 py-1.5 text-xs font-bold text-[#20252B] hover:bg-[#FAF8F4]"
+                  className="inline-flex min-h-[38px] w-full items-center justify-center rounded-xl border border-[#20252B]/15 bg-white px-4 py-1.5 text-xs font-bold text-[#20252B] hover:border-[#E98636] hover:bg-[#FAF8F4]"
                 >
                   {pl ? "Skrzynka spraw i leadów" : "Cases & Leads Inbox"}
                 </Link>

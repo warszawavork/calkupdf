@@ -87,15 +87,23 @@ export function FoxAiStudioCard({ lang = "pl", compact = false }: FoxAiStudioCar
         </span>
       </div>
 
-      {/* Center Stage: Blended Signature 3D Fox + Floating Knowledge Cards */}
-      <div className={`relative mt-4 grid grid-cols-1 items-center gap-4 ${compact ? "sm:grid-cols-[120px_1fr]" : "sm:grid-cols-[155px_1fr]"}`}>
-        {/* Seamless Blended Fox Portrait (zero white sticker edges) */}
-        <div className="relative mx-auto flex flex-col items-center">
+      {/* Center Stage: Super-Natural 3D Fox + Floating Knowledge Cards */}
+      <div className={`relative mt-4 grid grid-cols-1 items-center gap-4 ${compact ? "sm:grid-cols-[140px_1fr]" : "sm:grid-cols-[185px_1fr]"}`}>
+        {/* Seamless Blended 3D Fox Character (zero sticker borders, grounded studio shadow) */}
+        <div className="group relative mx-auto flex flex-col items-center">
           <div
-            className={`relative overflow-hidden rounded-3xl ${
-              compact ? "h-28 w-28" : "h-36 w-36 sm:h-40 sm:w-40"
+            className={`relative flex items-center justify-center ${
+              compact ? "h-32 w-32" : "h-40 w-40 sm:h-48 sm:w-48"
             }`}
           >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-2 rounded-full bg-[#E98636]/14 blur-2xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-1 left-1/2 h-3.5 w-3/4 -translate-x-1/2 rounded-full bg-[#20252B]/14 blur-md"
+            />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/assets/fox-scenes/fox-scene-phone.jpg"
@@ -107,10 +115,10 @@ export function FoxAiStudioCard({ lang = "pl", compact = false }: FoxAiStudioCar
               width={512}
               height={512}
               decoding="async"
-              className="h-full w-full object-contain mix-blend-multiply animate-fox-scene-float"
+              className="relative h-full w-full object-contain mix-blend-multiply animate-fox-scene-float transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
             />
           </div>
-          <span className="mt-1 inline-flex items-center gap-1 rounded-lg bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-[#20252B] shadow-sm border border-[#20252B]/10">
+          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold text-[#20252B] shadow-sm border border-[#20252B]/10">
             <CheckCircle2 className="h-3 w-3 text-[#1F4E4A]" aria-hidden="true" />
             {pl ? "Uczy się z Twoich kafelków" : "Learns from your tiles"}
           </span>

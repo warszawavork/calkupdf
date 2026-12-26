@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   AlertTriangle,
   BookOpen,
-  Bot,
   ChevronDown,
   Info,
   MessageSquarePlus,
@@ -37,13 +36,6 @@ interface ChatBubble {
   sources?: KnowledgeSourceCitation[];
   latencyMs?: number;
 }
-
-const AVATAR_TONE_STYLES: Record<PublicAssistantDto["avatarTone"], string> = {
-  amber: "bg-[#E98636] text-[#20252B]",
-  sage: "bg-[#1F4E4A] text-[#DCE8E6]",
-  graphite: "bg-[#20252B] text-[#E98636]",
-  slate: "bg-[#3C4652] text-white",
-};
 
 const RETENTION_LABELS: Record<PublicAssistantDto["retentionMode"], string> = {
   none: "Historia rozmowy nie jest zapisywana po stronie serwera.",
@@ -385,7 +377,7 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
             className="mx-auto h-6 w-6 animate-spin text-[#A94D0E] motion-reduce:animate-none"
             aria-hidden="true"
           />
-          <p className="text-sm font-bold">Ladowanie asystenta AI...</p>
+          <p className="text-sm font-bold">Ładowanie asystenta AI...</p>
         </div>
       </main>
     );
@@ -406,8 +398,8 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
             </div>
             <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
               {isDisabled
-                ? "Publiczny czat AI jest wylaczony"
-                : "Asystent jest niedostepny"}
+                ? "Publiczny czat AI jest wyłączony"
+                : "Asystent jest niedostępny"}
             </h1>
           </div>
           <div className="space-y-5 p-6 text-center sm:p-8">
@@ -422,13 +414,13 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
                 className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#20252B]/18 bg-white px-4 py-2 text-xs font-bold text-[#20252B] hover:border-[#A94D0E] cursor-pointer"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Sprobuj ponownie</span>
+                <span>Spróbuj ponownie</span>
               </button>
               <Link
                 href="/"
                 className="inline-flex min-h-[42px] items-center justify-center rounded-xl bg-[#20252B] px-5 py-2 text-xs font-extrabold text-white hover:bg-[#313840]"
               >
-                Przejdz do CalcuPDF Studio
+                Przejdź do CalcuPDF Studio
               </Link>
             </div>
           </div>
@@ -443,10 +435,16 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
       <header className="sticky top-0 z-20 border-b border-[#20252B]/12 bg-[#20252B] text-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${AVATAR_TONE_STYLES[assistant.avatarTone]}`}
-            >
-              <Bot className="h-5 w-5" aria-hidden="true" />
+            <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-[#E98636]/45 bg-[#FAF8F4]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/fox-scenes/fox-scene-phone.jpg"
+                alt=""
+                width={80}
+                height={80}
+                decoding="async"
+                className="h-full w-full scale-110 object-cover object-top mix-blend-multiply"
+              />
             </div>
             <div className="min-w-0">
               <h1 className="truncate text-sm font-extrabold tracking-tight sm:text-base">
@@ -464,7 +462,7 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
                 type="button"
                 onClick={handleClearChat}
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-white/20 cursor-pointer"
-                aria-label="Rozpocznij nowa rozmowe"
+                aria-label="Rozpocznij nową rozmowę"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Nowa rozmowa</span>
@@ -485,7 +483,7 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
             href="/polityka-prywatnosci"
             className="shrink-0 font-extrabold underline underline-offset-2 hover:text-[#20252B]"
           >
-            Polityka prywatnosci
+            Polityka prywatności
           </Link>
         </div>
       </div>
@@ -493,12 +491,26 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
       {/* Main Conversation Stream */}
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-5 sm:px-6">
         {messages.length === 0 ? (
-          <section className="my-auto rounded-3xl border border-[#20252B]/12 bg-white p-6 shadow-[0_20px_50px_-34px_rgba(32,37,43,0.16)] sm:p-8 space-y-5">
-            <div className="flex items-start gap-4">
-              <div
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${AVATAR_TONE_STYLES[assistant.avatarTone]}`}
-              >
-                <Bot className="h-6 w-6" aria-hidden="true" />
+          <section className="my-auto overflow-hidden rounded-3xl border border-[#20252B]/12 bg-gradient-to-br from-white via-[#FDFBF7] to-[#FAF4E9] p-6 shadow-[0_20px_50px_-34px_rgba(32,37,43,0.18)] sm:p-8 space-y-5">
+            <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+              <div className="relative flex h-28 w-28 shrink-0 items-center justify-center sm:h-32 sm:w-32">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-2 rounded-full bg-[#E98636]/14 blur-xl"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-1 left-1/2 h-3 w-3/4 -translate-x-1/2 rounded-full bg-[#20252B]/14 blur-md"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/fox-scenes/fox-scene-phone.jpg"
+                  alt={assistant.displayName}
+                  width={512}
+                  height={512}
+                  decoding="async"
+                  className="relative h-full w-full object-contain mix-blend-multiply animate-fox-scene-float"
+                />
               </div>
               <div className="min-w-0 space-y-1.5">
                 <h2 className="text-lg font-extrabold tracking-tight text-[#20252B] sm:text-xl">
@@ -512,7 +524,7 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] px-4 py-3.5 text-sm leading-relaxed text-[#20252B]">
+            <div className="rounded-2xl border border-[#20252B]/10 bg-white/90 px-4 py-3.5 text-sm leading-relaxed text-[#20252B] shadow-xs">
               {assistant.greeting}
             </div>
 

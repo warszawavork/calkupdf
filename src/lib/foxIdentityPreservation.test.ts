@@ -63,6 +63,10 @@ test("All fox components reuse canonical assets with zero recolor/stylization fi
   const allowedSrcs = new Set([
     "/assets/fox-logo-clickable.webp",
     "/assets/fox-hero-exact.webp",
+    "/assets/fox-scenes/fox-scene-documents.jpg",
+    "/assets/fox-scenes/fox-scene-calculators.jpg",
+    "/assets/fox-scenes/fox-scene-phone.jpg",
+    "/assets/fox-scenes/fox-scene-blog.jpg",
   ]);
 
   for (const rel of FOX_COMPONENTS) {
