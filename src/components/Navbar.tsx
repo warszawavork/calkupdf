@@ -168,14 +168,26 @@ export function Navbar({
           className="flex items-center gap-1.5 sm:gap-2.5 text-left group shrink-0 cursor-pointer"
         >
           <FoxLogo lang={lang} className="h-8 w-8 sm:h-10 sm:w-10 transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none" />
-          <span className="text-base sm:text-xl font-extrabold tracking-tight text-[#20252B] whitespace-nowrap shrink-0">
-            Calcu<span className="text-[#A94D0E]">PDF</span>
+          <span className="inline-flex items-center gap-1.5 text-base sm:text-xl font-extrabold tracking-tight text-[#20252B] whitespace-nowrap shrink-0">
+            <span>
+              Calcu<span className="text-[#A94D0E]">PDF</span>
+            </span>
+            <span
+              title={
+                lang === "pl"
+                  ? "CalcuPDF jest aktywnie rozwijanym produktem (wersja BETA)"
+                  : "CalcuPDF is actively developed (BETA)"
+              }
+              className="rounded-md border border-[#E98636]/45 bg-[#FDF1E5] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#A94D0E] leading-none"
+            >
+              BETA
+            </span>
           </span>
         </button>
 
         {/* Zone 2: Minimalist Single-Line Navigation */}
         <nav
-          className="hidden lg:flex items-center gap-3.5 xl:gap-6"
+          className="hidden lg:flex items-center gap-2.5 xl:gap-5"
           aria-label={lang === "pl" ? "Główna nawigacja" : "Main navigation"}
         >
           <button
@@ -227,21 +239,16 @@ export function Navbar({
           <Link
             href="/asystenci-ai"
             title={
-              assistantUnlocked
-                ? lang === "pl"
-                  ? "Asystenci AI - dostęp aktywny"
-                  : "AI Assistants - access active"
-                : lang === "pl"
-                  ? "Asystenci AI - dostęp kontrolowany przez administratora"
-                  : "AI Assistants - administrator-controlled access"
+              lang === "pl"
+                ? "Studio Asystentów AI - 1 darmowy asystent i 100 odpowiedzi dziennie"
+                : "AI Assistants Studio - 1 free assistant and 100 daily replies"
             }
             className={`${navLinkClass(false)} inline-flex items-center gap-1`}
           >
-            {assistantUnlocked ? (
-              <Sparkles className="h-3.5 w-3.5 text-[#1F4E4A] shrink-0" aria-hidden="true" />
-            ) : (
-              <Lock className="h-3.5 w-3.5 text-[#A94D0E] shrink-0" aria-hidden="true" />
-            )}
+            <Sparkles
+              className={`h-3.5 w-3.5 shrink-0 ${assistantUnlocked ? "text-[#1F4E4A]" : "text-[#A94D0E]"}`}
+              aria-hidden="true"
+            />
             <span>{t.navAiAssistants}</span>
           </Link>
 

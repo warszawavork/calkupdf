@@ -1522,6 +1522,7 @@ export function AssistantStudioWizard({
 
             <AssistantKnowledgeTilesPanel
               mode="wizard"
+              user={user}
               tiles={config.knowledgeTiles ?? []}
               roleCategory={config.roleCategory}
               onChangeTiles={(next) => updateField("knowledgeTiles", next)}

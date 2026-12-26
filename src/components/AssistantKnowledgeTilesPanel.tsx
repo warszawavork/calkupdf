@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
+import type { User } from "firebase/auth";
 import {
   BookOpen,
   Building2,
@@ -9,6 +10,7 @@ import {
   Edit3,
   Factory,
   FileText,
+  FileUp,
   Loader2,
   MessageSquare,
   Plus,
@@ -22,6 +24,7 @@ import {
   Trash2,
   Truck,
   Upload,
+  Wand2,
   X,
 } from "lucide-react";
 import {
@@ -39,6 +42,7 @@ import {
 
 export interface AssistantKnowledgeTilesPanelProps {
   mode: "wizard" | "workspace";
+  user?: User | null;
   tiles: AssistantKnowledgeTile[];
   roleCategory?: AssistantRoleCategory;
   saving?: boolean;
@@ -94,6 +98,7 @@ function makeTileId(): string {
 
 export function AssistantKnowledgeTilesPanel({
   mode,
+  user = null,
   tiles,
   roleCategory = "other",
   saving = false,
@@ -105,6 +110,15 @@ export function AssistantKnowledgeTilesPanel({
   const [categoryFilter, setCategoryFilter] = useState<KnowledgeTileCategory | "all">("all");
   const [localError, setLocalError] = useState<string | null>(null);
   const [localNotice, setLocalNotice] = useState<string | null>(null);
+
+  // AI Extractor state (paste text OR upload PDF / DOCX / TXT / CSV -> AI extracts tiles)
+  const [extractorOpen, setExtractorOpen] = useState(false);
+  const [extractorText, setExtractorText] = useState("");
+  const [extracting, setExtracting] = useState(false);
+  const [extractedPreview, setExtractedPreview] = useState<AssistantKnowledgeTile[]>([]);
+  const [selectedExtractedIds, setSelectedExtractedIds] = useState<Record<string, boolean>>({});
+  const [extractorNote, setExtractorNote] = useState<string | null>(null);
+  const aiFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Create form state
   const [composerOpen, setComposerOpen] = useState(false);
@@ -162,6 +176,122 @@ export function AssistantKnowledgeTilesPanel({
   };
 
   const starterPackLabel = getStarterPackLabel(roleCategory);
+
+  const runAiExtractionRequest = async (payload: { text?: string; file?: File }) => {
+    setLocalError(null);
+    setExtractorNote(null);
+    if (!user) {
+      setLocalError("Zaloguj się przez Google, aby uruchomić automatyczne wyciąganie kafelków przez AI.");
+      return;
+    }
+    setExtracting(true);
+    try {
+      const idToken = await user.getIdToken();
+      let res: Response;
+      if (payload.file) {
+        const fd = new FormData();
+        fd.append("file", payload.file);
+        fd.append("lang", "pl");
+        res = await fetch("/api/ai-assistants/knowledge/extract-tiles", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${idToken}` },
+          body: fd,
+        });
+      } else {
+        res = await fetch("/api/ai-assistants/knowledge/extract-tiles", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            text: payload.text ?? "",
+            lang: "pl",
+          }),
+        });
+      }
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        tiles?: AssistantKnowledgeTile[];
+        source?: "ai" | "local_parser";
+        warning?: string | null;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok || !Array.isArray(data.tiles) || data.tiles.length === 0) {
+        setLocalError(
+          data.error ||
+            "Nie udało się wyciągnąć reguł z tego materiału. Sprawdź tekst lub spróbuj innego pliku."
+        );
+        return;
+      }
+
+      setExtractedPreview(data.tiles);
+      const selectedMap: Record<string, boolean> = {};
+      for (const t of data.tiles) {
+        selectedMap[t.id] = true;
+      }
+      setSelectedExtractedIds(selectedMap);
+      setExtractorNote(
+        data.warning ||
+          (data.source === "ai"
+            ? `AI wyciągnęło ${data.tiles.length} gotowych kafelków wiedzy - odznacz niepotrzebne i kliknij „Dodaj wybrane”.`
+            : `Podzielono materiał na ${data.tiles.length} kafelków wiedzy - sprawdź i kliknij „Dodaj wybrane”.`)
+      );
+    } catch {
+      setLocalError("Błąd połączenia podczas analizy materiału przez AI.");
+    } finally {
+      setExtracting(false);
+      if (aiFileInputRef.current) aiFileInputRef.current.value = "";
+    }
+  };
+
+  const handleExtractFromText = async () => {
+    const trimmed = extractorText.trim();
+    if (trimmed.length < 15) {
+      setLocalError("Wklej co najmniej 15 znaków tekstu (np. cennik, ofertę, zasady dostawy lub opis firmy).");
+      return;
+    }
+    await runAiExtractionRequest({ text: trimmed });
+  };
+
+  const handleExtractFromFile = async (file: File | null) => {
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setLocalError("Plik do analizy AI może mieć maksymalnie 4 MB.");
+      if (aiFileInputRef.current) aiFileInputRef.current.value = "";
+      return;
+    }
+    await runAiExtractionRequest({ file });
+  };
+
+  const handleCommitExtractedTiles = async () => {
+    const chosen = extractedPreview.filter((t) => selectedExtractedIds[t.id]);
+    if (chosen.length === 0) {
+      setLocalError("Zaznacz przynajmniej jeden kafelek do dodania.");
+      return;
+    }
+    const remaining = Math.max(0, MAX_KNOWLEDGE_TILES - tiles.length);
+    if (remaining === 0) {
+      setLocalError(`Osiągnięto maksymalny limit ${MAX_KNOWLEDGE_TILES} kafelków wiedzy.`);
+      return;
+    }
+    const toAdd = chosen.slice(0, remaining);
+    const ok = await commitTiles(
+      [...toAdd, ...tiles],
+      mode === "workspace"
+        ? `Dodano ${toAdd.length} kafelków wiedzy wyciągniętych przez AI - bot już z nich korzysta.`
+        : `Dodano ${toAdd.length} kafelków wiedzy do konfiguracji bota.`
+    );
+    if (ok) {
+      setExtractedPreview([]);
+      setSelectedExtractedIds({});
+      setExtractorText("");
+      setExtractorNote(null);
+      setExtractorOpen(false);
+    }
+  };
 
   const handleApplyStarterPack = async () => {
     setLocalError(null);
@@ -402,6 +532,19 @@ export function AssistantKnowledgeTilesPanel({
           <button
             type="button"
             disabled={saving || tiles.length >= MAX_KNOWLEDGE_TILES}
+            onClick={() => {
+              setComposerOpen(false);
+              setExtractorOpen((v) => !v);
+              setLocalError(null);
+            }}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#1F4E4A] px-3.5 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#173D3A] disabled:opacity-50 cursor-pointer"
+          >
+            <Wand2 className="h-3.5 w-3.5 text-[#F5D6B8]" aria-hidden="true" />
+            <span>Wyciągnij z PDF / tekstu (AI)</span>
+          </button>
+          <button
+            type="button"
+            disabled={saving || tiles.length >= MAX_KNOWLEDGE_TILES}
             onClick={() => void handleApplyStarterPack()}
             title={`Wygeneruj 4 gotowe szablony kafelków dla branży: ${starterPackLabel}`}
             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E98636]/45 bg-[#FDF1E5] px-3.5 py-2 text-xs font-extrabold text-[#A94D0E] transition-colors hover:bg-[#FAE4CE] disabled:opacity-50 cursor-pointer"
@@ -492,6 +635,182 @@ export function AssistantKnowledgeTilesPanel({
           className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-800"
         >
           {localError}
+        </div>
+      )}
+
+      {/* AI Auto-Extractor Card (Paste text OR upload PDF/DOCX/TXT/CSV -> AI creates tiles) */}
+      {extractorOpen && (
+        <div className="space-y-4 rounded-2xl border-2 border-[#1F4E4A]/35 bg-[#FAF8F4] p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex items-start gap-2.5">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1F4E4A] text-[#DCE8E6]">
+                <Wand2 className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <h4 className="text-sm font-extrabold text-[#20252B]">
+                  Automatyczne wyciąganie kafelków przez AI (PDF, DOCX, TXT, CSV lub wklejony tekst)
+                </h4>
+                <p className="mt-0.5 text-xs text-[#4E5866]">
+                  Wklej cennik, ofertę, maila lub wgraj plik PDF - AI samo podzieli materiał na gotowe,
+                  uporządkowane kafelki wiedzy z zachowaniem cen, stawek i dat.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setExtractorOpen(false)}
+              aria-label="Zamknij panel AI Extractor"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#4E5866] hover:bg-[#EFEBE3] cursor-pointer"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            <textarea
+              rows={5}
+              maxLength={45000}
+              value={extractorText}
+              onChange={(e) => setExtractorText(e.target.value)}
+              disabled={extracting}
+              placeholder="Wklej tutaj np. swój cennik, ofertę, zasady dostawy (np. 15 zł/km na 26.12.2026), godziny pracy biura, warunki gwarancji lub treść ze strony firmy..."
+              aria-label="Tekst do automatycznego wyciągnięcia kafelków wiedzy przez AI"
+              className="w-full resize-y rounded-xl border border-[#20252B]/16 bg-white px-3.5 py-2.5 text-xs leading-relaxed text-[#20252B] placeholder:text-[#7A828E] focus:border-[#1F4E4A] focus:outline-none disabled:opacity-60"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={aiFileInputRef}
+                  type="file"
+                  accept=".pdf,.docx,.txt,.md,.csv"
+                  className="hidden"
+                  onChange={(e) => void handleExtractFromFile(e.target.files?.[0] ?? null)}
+                />
+                <button
+                  type="button"
+                  disabled={extracting || saving}
+                  onClick={() => aiFileInputRef.current?.click()}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#1F4E4A]/35 bg-white px-3.5 py-2 text-xs font-extrabold text-[#1F4E4A] hover:bg-[#DCE8E6]/50 disabled:opacity-50 cursor-pointer"
+                >
+                  <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Wgraj plik PDF / DOCX / TXT / CSV</span>
+                </button>
+                <span className="text-[11px] text-[#626C7A]">Maks. 4 MB (PDF z warstwą tekstową)</span>
+              </div>
+
+              <button
+                type="button"
+                disabled={extracting || saving || extractorText.trim().length < 15}
+                onClick={() => void handleExtractFromText()}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1F4E4A] px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#173D3A] disabled:opacity-50 cursor-pointer"
+              >
+                {extracting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    <span>AI analizuje i wyciąga kafelki...</span>
+                  </>
+                ) : (
+                  <>
+                    <Wand2 className="h-3.5 w-3.5 text-[#F5D6B8]" aria-hidden="true" />
+                    <span>Wyciągnij kafelki przez AI</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {extractorNote && (
+            <div className="rounded-xl border border-[#1F4E4A]/25 bg-[#DCE8E6]/65 px-3.5 py-2 text-xs font-bold text-[#1F4E4A]">
+              {extractorNote}
+            </div>
+          )}
+
+          {extractedPreview.length > 0 && (
+            <div className="space-y-3 border-t border-[#20252B]/10 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-extrabold text-[#20252B]">
+                  Podgląd wyciągniętych kafelków (
+                  {extractedPreview.filter((t) => selectedExtractedIds[t.id]).length} /{" "}
+                  {extractedPreview.length} zaznaczonych)
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExtractedPreview([]);
+                      setSelectedExtractedIds({});
+                      setExtractorNote(null);
+                    }}
+                    className="rounded-lg border border-[#20252B]/14 bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] hover:text-[#20252B] cursor-pointer"
+                  >
+                    Wyczyść
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving || extractedPreview.every((t) => !selectedExtractedIds[t.id])}
+                    onClick={() => void handleCommitExtractedTiles()}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#20252B] px-4 py-1.5 text-xs font-extrabold text-white hover:bg-[#313840] disabled:opacity-50 cursor-pointer"
+                  >
+                    <Check className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+                    <span>
+                      Dodaj wybrane kafelki (
+                      {extractedPreview.filter((t) => selectedExtractedIds[t.id]).length})
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                {extractedPreview.map((tile) => {
+                  const checked = Boolean(selectedExtractedIds[tile.id]);
+                  const catLabel =
+                    KNOWLEDGE_TILE_CATEGORY_OPTIONS.find((c) => c.id === tile.category)?.label ??
+                    "Inne";
+                  return (
+                    <label
+                      key={tile.id}
+                      className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors ${
+                        checked
+                          ? "border-[#1F4E4A]/45 bg-white shadow-sm"
+                          : "border-[#20252B]/10 bg-[#F4F1EC] opacity-60"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setSelectedExtractedIds((prev) => ({
+                            ...prev,
+                            [tile.id]: e.target.checked,
+                          }))
+                        }
+                        className="mt-1 h-4 w-4 shrink-0 rounded accent-[#1F4E4A]"
+                      />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${CATEGORY_BADGE_STYLE[tile.category]}`}
+                          >
+                            {catLabel}
+                          </span>
+                          {tile.validAsOf && (
+                            <span className="text-[10px] font-semibold text-[#626C7A]">
+                              {tile.validAsOf}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs font-extrabold text-[#20252B]">{tile.title}</p>
+                        <p className="whitespace-pre-wrap text-[11.5px] leading-relaxed text-[#4E5866]">
+                          {tile.content}
+                        </p>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -677,6 +996,18 @@ export function AssistantKnowledgeTilesPanel({
             datą - bot od razu odpowie zgodnie z najnowszą wersją.
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                setComposerOpen(false);
+                setExtractorOpen(true);
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1F4E4A] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#173D3A] disabled:opacity-50 cursor-pointer"
+            >
+              <Wand2 className="h-3.5 w-3.5 text-[#F5D6B8]" aria-hidden="true" />
+              <span>Wklej tekst lub PDF (AI wyciągnie kafelki)</span>
+            </button>
             <button
               type="button"
               disabled={saving}

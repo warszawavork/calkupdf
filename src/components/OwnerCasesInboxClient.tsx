@@ -476,34 +476,34 @@ export function OwnerCasesInboxClient() {
           </div>
           <div>
             <p className="text-[11px] font-bold uppercase tracking-widest text-[#A94D0E]">
-              Strefa właściciela
+              Strefa właściciela · Studio Asystentów AI
             </p>
             <h1 className="text-xl font-extrabold text-[#20252B]">
-              Centrum spraw i leadów AI
+              Skrzynka spraw i zapytań klientów
             </h1>
           </div>
         </div>
         <p className="text-sm text-[#5B6470]">
-          Zaloguj się kontem Google, aby przeglądać zapytania klientów (leady), kolejkę przekazanych spraw (handoff), status powiadomień oraz uprawnienia narzędzi swojego asystenta.
+          Zaloguj się kontem Google, aby przeglądać zapytania od klientów, kolejkę spraw przekazanych do człowieka, status powiadomień oraz ustawienia swojego asystenta.
         </p>
         {errorMsg && (
           <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-900">
             {errorMsg}
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
           <button
             type="button"
             onClick={handleSignIn}
             disabled={!isFirebaseConfigured}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#20252B] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#A94D0E] disabled:opacity-50 cursor-pointer"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#20252B] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#A94D0E] disabled:opacity-50 cursor-pointer"
           >
             <LogIn className="h-4 w-4" aria-hidden="true" />
             Zaloguj się przez Google
           </button>
           <Link
             href="/asystenci-ai"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#20252B]/18 bg-[#FAF8F4] px-4 py-2.5 text-sm font-bold text-[#20252B] hover:border-[#A94D0E]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/18 bg-[#FAF8F4] px-4 py-2.5 text-sm font-bold text-[#20252B] hover:border-[#A94D0E]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Wróć do Studia

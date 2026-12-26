@@ -33,13 +33,16 @@ import { AssistantOwnerRuntimePanel } from "@/components/AssistantOwnerRuntimePa
 import { AssistantProfileView } from "@/components/AssistantProfileView";
 import { AssistantStudioWizard } from "@/components/AssistantStudioWizard";
 import { AssistantWorkspaceView } from "@/components/AssistantWorkspaceView";
+import { FoxAiStudioCard } from "@/components/FoxAiStudioCard";
+import { StudioAdSlot } from "@/components/StudioAdSlot";
 import type { AiAccessStatusResponse } from "@/lib/aiAssistantsContracts";
-import type {
-  AssistantKnowledgeTile,
-  AssistantProfileConfig,
-  AssistantProfileRecord,
-  BusinessProfileConfig,
-  BusinessProfileRecord,
+import {
+  MAX_KNOWLEDGE_TILES,
+  type AssistantKnowledgeTile,
+  type AssistantProfileConfig,
+  type AssistantProfileRecord,
+  type BusinessProfileConfig,
+  type BusinessProfileRecord,
 } from "@/lib/assistantStudioTypes";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 import {
@@ -640,90 +643,85 @@ export function AiAssistantsPageClient() {
 
     return (
       <div className="space-y-6">
-        {/* Studio Header */}
-        <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#20252B] bg-[#20252B] p-6 text-white">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#E98636]/40 bg-[#E98636]/15 text-[#E98636]">
-              {isAdminSession ? (
-                <ShieldCheck className="h-6 w-6" aria-hidden="true" />
-              ) : (
-                <UserCheck className="h-6 w-6" aria-hidden="true" />
-              )}
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#F5D6B8]">
-                <span>
-                  {isAdminSession
-                    ? pl
-                      ? "Dostęp administratora zweryfikowany"
-                      : "Admin Access Verified"
-                    : pl
-                      ? "Dostęp użytkownika aktywny"
-                      : "User Access Active"}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>{planLabel}</span>
+        {/* Premium Calm Editorial Studio Header */}
+        <header className="relative overflow-hidden rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_14px_38px_-28px_rgba(32,37,43,0.18)]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#20252B] via-[#E98636] to-[#1F4E4A]"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-[#E98636]/30 bg-[#FAF8F4] shadow-sm sm:h-14 sm:w-14">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/fox-logo-3d.jpg"
+                  alt={pl ? "Lisek CalcuPDF Studio AI" : "CalcuPDF AI Studio Fox"}
+                  width={128}
+                  height={128}
+                  className="h-full w-full object-cover object-top scale-105"
+                />
               </div>
-              <h1 className="mt-0.5 text-xl font-extrabold tracking-tight text-white sm:text-2xl">
-                {pl ? "Asystenci AI - Studio Kreatora" : "AI Assistants - Creator Studio"}
-              </h1>
-              <p className="mt-0.5 truncate text-xs text-[#C6CDD6]">
-                {user.email || accessInfo.uid} · UID: {accessInfo.uid}
-              </p>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#A94D0E]">
+                  <span>{pl ? "Studio Asystentów AI" : "AI Assistants Studio"}</span>
+                  <span aria-hidden="true" className="text-[#20252B]/30">·</span>
+                  <span className="text-[#1F4E4A]">{planLabel}</span>
+                </div>
+                <h1 className="mt-0.5 truncate text-xl font-extrabold tracking-tight text-[#20252B] sm:text-2xl">
+                  {profileRecord?.profile.name
+                    ? profileRecord.profile.name
+                    : pl
+                      ? "Twój Asystent Firmowy AI"
+                      : "Your Business AI Assistant"}
+                </h1>
+                <p className="mt-0.5 truncate text-xs text-[#626C7A]" title={`UID: ${accessInfo.uid}`}>
+                  {user.email || accessInfo.uid} · {slotText}
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold ${
-                canCreateNew
-                  ? "border-[#DCE8E6]/40 bg-[#1F4E4A] text-[#DCE8E6]"
-                  : "border-[#E98636]/40 bg-[#E98636]/15 text-[#F5D6B8]"
-              }`}
-            >
-              <Bot className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{slotText}</span>
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/asystenci-ai/sprawy"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E98636]/40 bg-[#FDF1E5] px-3.5 py-2 text-xs font-extrabold text-[#A94D0E] transition-colors hover:bg-[#FAE4CE]"
+              >
+                <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {pl ? "Skrzynka spraw" : "Cases Inbox"}
+                  {unreadInboxCount > 0 ? ` (${unreadInboxCount})` : ""}
+                </span>
+              </Link>
 
-            <Link
-              href="/asystenci-ai/sprawy"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E98636]/45 bg-[#E98636] px-3.5 py-2 text-xs font-extrabold text-[#20252B] transition-colors hover:bg-[#F29C54]"
-            >
-              <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {pl ? "Centrum spraw i leadów" : "Cases & Leads"}
-                {unreadInboxCount > 0 ? ` (${unreadInboxCount})` : ""}
-              </span>
-            </Link>
+              {isAdminSession && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowFoundationTab((v) => !v)}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-3 py-2 text-xs font-bold text-[#20252B] transition-colors hover:border-[#20252B]/35 cursor-pointer"
+                  >
+                    <Layers className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
+                    <span>{showFoundationTab ? "Wróć do Studia" : "Architektura"}</span>
+                  </button>
+                  <Link
+                    href="/admin"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#20252B] px-3.5 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#313840]"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+                    <span>{pl ? "Panel Admina" : "Admin"}</span>
+                  </Link>
+                </>
+              )}
 
-            {isAdminSession && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setShowFoundationTab((v) => !v)}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20 cursor-pointer"
-                >
-                  <Layers className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
-                  <span>{showFoundationTab ? "Wróć do Studia" : "Architektura"}</span>
-                </button>
-                <Link
-                  href="/admin"
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#E98636] px-3.5 py-2 text-xs font-extrabold text-[#20252B] transition-colors hover:bg-[#DC7524]"
-                >
-                  <span>{pl ? "Panel Admina" : "Admin Console"}</span>
-                </Link>
-              </>
-            )}
-
-            <button
-              type="button"
-              onClick={() => void handleSignOut()}
-              disabled={busy}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20 cursor-pointer"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{pl ? "Wyloguj" : "Sign out"}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                disabled={busy}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-white px-3.5 py-2 text-xs font-bold text-[#4E5866] transition-colors hover:border-[#20252B]/30 hover:text-[#20252B] cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{pl ? "Wyloguj" : "Sign out"}</span>
+              </button>
+            </div>
           </div>
         </header>
 
@@ -801,53 +799,69 @@ export function AiAssistantsPageClient() {
           />
         ) : profileRecord ? (
           <div className="space-y-5">
-            {/* Clean Workspace Navigation Tabs */}
+            {/* Premium 4-Card Studio Navigation (Zero Ambiguity) */}
             <nav
               aria-label="Sekcje obszaru roboczego Asystenci AI"
-              className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#20252B]/12 bg-white p-2"
+              className="grid grid-cols-2 gap-2.5 lg:grid-cols-4"
             >
               {(
                 [
                   {
                     id: "workspace",
-                    label: pl ? "Czat z asystentem" : "Assistant Chat",
+                    label: pl ? "1. Czat z asystentem" : "1. Assistant Chat",
+                    sub: pl ? "Rozmawiaj i testuj odpowiedzi" : "Talk & test replies live",
                     icon: <MessageSquare className="h-4 w-4" aria-hidden="true" />,
                   },
                   {
                     id: "knowledge",
                     label: pl
-                      ? `Baza wiedzy (${(profileRecord.profile.knowledgeTiles ?? []).filter((t) => t.active !== false).length})`
-                      : `Knowledge Base (${(profileRecord.profile.knowledgeTiles ?? []).filter((t) => t.active !== false).length})`,
+                      ? `2. Baza wiedzy (${(profileRecord.profile.knowledgeTiles ?? []).filter((t) => t.active !== false).length}/${MAX_KNOWLEDGE_TILES})`
+                      : `2. Knowledge (${(profileRecord.profile.knowledgeTiles ?? []).filter((t) => t.active !== false).length}/${MAX_KNOWLEDGE_TILES})`,
+                    sub: pl ? "Kafelki, PDF i AI Extractor" : "Tiles, PDF & AI Extractor",
                     icon: <BookOpen className="h-4 w-4" aria-hidden="true" />,
                   },
                   {
-                    id: "profile",
-                    label: pl ? "Ustawienia i profil" : "Settings & Profile",
-                    icon: <Settings2 className="h-4 w-4" aria-hidden="true" />,
-                  },
-                  {
                     id: "publish",
-                    label: pl ? "Publikacja i zużycie" : "Publishing & Usage",
+                    label: pl ? "3. Udostępnij klientom" : "3. Share with Clients",
+                    sub: pl ? "Link publiczny i statystyki" : "Public link & usage",
                     icon: <Globe className="h-4 w-4" aria-hidden="true" />,
                   },
+                  {
+                    id: "profile",
+                    label: pl ? "4. Profil i styl" : "4. Profile & Tone",
+                    sub: pl ? "Rola, ton i edycja bota" : "Role, voice & bot settings",
+                    icon: <Settings2 className="h-4 w-4" aria-hidden="true" />,
+                  },
                 ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setWorkspaceTab(item.id)}
-                  className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
-                    workspaceTab === item.id
-                      ? "bg-[#20252B] text-white"
-                      : "text-[#4E5866] hover:bg-[#FAF8F4] hover:text-[#20252B]"
-                  }`}
-                >
-                  <span className={workspaceTab === item.id ? "text-[#E98636]" : ""}>
-                    {item.icon}
-                  </span>
-                  <span>{item.label}</span>
-                </button>
-              ))}
+              ).map((item) => {
+                const active = workspaceTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setWorkspaceTab(item.id)}
+                    className={`flex flex-col items-start gap-1 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
+                      active
+                        ? "border-[#20252B] bg-[#20252B] text-white shadow-[0_12px_26px_-18px_rgba(32,37,43,0.55)]"
+                        : "border-[#20252B]/10 bg-white text-[#20252B] hover:border-[#E98636]/60 hover:bg-[#FAF8F4]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className={active ? "text-[#E98636]" : "text-[#A94D0E]"}>
+                        {item.icon}
+                      </span>
+                      <span className="text-xs font-extrabold leading-tight">{item.label}</span>
+                    </div>
+                    <span
+                      className={`text-[11px] leading-snug ${
+                        active ? "text-[#C6CDD6]" : "text-[#626C7A]"
+                      }`}
+                    >
+                      {item.sub}
+                    </span>
+                  </button>
+                );
+              })}
             </nav>
 
             {workspaceTab === "workspace" && (
@@ -890,6 +904,7 @@ export function AiAssistantsPageClient() {
               <div className="space-y-5">
                 <AssistantKnowledgeTilesPanel
                   mode="workspace"
+                  user={user}
                   tiles={profileRecord.profile.knowledgeTiles ?? []}
                   roleCategory={profileRecord.profile.roleCategory}
                   saving={saving}
@@ -912,64 +927,68 @@ export function AiAssistantsPageClient() {
             {workspaceTab === "publish" && (
               <AssistantOwnerRuntimePanel user={user} assistantStatus={profileRecord.status} />
             )}
+
+            <StudioAdSlot lang={lang} />
           </div>
         ) : (
-          /* Empty state: Either ready to create 1 free assistant OR slot already consumed */
-          <section className="rounded-3xl border border-[#20252B]/14 bg-white p-6 sm:p-10 shadow-[0_24px_60px_-34px_rgba(32,37,43,0.18)]">
-            <div className="mx-auto max-w-2xl text-center space-y-5">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#20252B] text-[#E98636]">
-                <Sparkles className="h-7 w-7" aria-hidden="true" />
-              </div>
-
+          /* Empty state: Warm Fox-guided 2-column Welcome before creating 1 free assistant */
+          <div className="space-y-6">
+            <section className="rounded-3xl border border-[#20252B]/10 bg-white p-6 sm:p-8 shadow-[0_24px_60px_-34px_rgba(32,37,43,0.16)]">
               {canCreateNew ? (
-                <>
-                  <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#DCE8E6] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#1F4E4A]">
-                    <span>1 darmowy asystent na konto</span>
-                  </div>
-                  <h2 className="text-2xl font-extrabold tracking-tight text-[#20252B] sm:text-3xl">
-                    Stwórz swojego pierwszego asystenta AI
-                  </h2>
-                  <p className="text-sm leading-relaxed text-[#4E5866]">
-                    W 8 prostych krokach wybierzesz gotowy profil branżowy lub ustawisz od zera rolę,
-                    12 parametrów stylu komunikacji, kafelki bazy wiedzy (cennik, dostawa, oferty) oraz zasady bezpieczeństwa.
-                  </p>
-                  <div className="grid grid-cols-1 gap-3 text-left sm:grid-cols-3 pt-2">
-                    <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">
-                      <p className="text-xs font-extrabold text-[#20252B]">1. Prowadzony kreator</p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#4E5866]">
-                        Gotowe presety zadań, cech stylu, pytań FAQ i reguł bezpieczeństwa.
-                      </p>
+                <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12">
+                  <div className="space-y-4 lg:col-span-6">
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-[#DCE8E6] px-3 py-1 text-[11px] font-extrabold text-[#1F4E4A]">
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>1 darmowy asystent · do {MAX_KNOWLEDGE_TILES} kafelków wiedzy</span>
                     </div>
-                    <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">
-                      <p className="text-xs font-extrabold text-[#20252B]">2. Żywa baza wiedzy</p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#4E5866]">
-                        W każdej chwili dopiszesz nowe kafelki i aktualizacje z datą (np. koszt dostawy), a bot od razu się ich nauczy.
-                      </p>
+                    <h2 className="text-2xl font-extrabold tracking-tight text-[#20252B] sm:text-3xl">
+                      Stwórz swojego pierwszego Asystenta AI
+                    </h2>
+                    <p className="text-sm leading-relaxed text-[#4E5866]">
+                      W kilka minut wybierzesz rolę bota, wkleisz cennik lub plik PDF (AI samo
+                      wyciągnie kafelki z zasadami i stawkami) i od razu przetestujesz go w czacie.
+                    </p>
+                    <div className="pt-1 flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        disabled={Boolean(rulesPendingNotice)}
+                        onClick={() => {
+                          setServerError(null);
+                          setStudioMode("create");
+                        }}
+                        className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#20252B] px-6 py-3 text-sm font-extrabold text-white shadow-[0_12px_26px_-14px_rgba(32,37,43,0.65)] transition-colors hover:bg-[#A94D0E] disabled:opacity-50 cursor-pointer"
+                      >
+                        <Plus className="h-4 w-4 text-[#E98636]" aria-hidden="true" />
+                        <span>Rozpocznij tworzenie asystenta</span>
+                      </button>
                     </div>
-                    <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">
-                      <p className="text-xs font-extrabold text-[#20252B]">3. Bezpieczny zapis</p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#4E5866]">
-                        Profil jest przypisany wyłącznie do Twojego konta Google i dostępny z każdego urządzenia.
-                      </p>
+                    <div className="grid grid-cols-1 gap-2.5 pt-2 sm:grid-cols-3">
+                      <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3">
+                        <p className="text-xs font-extrabold text-[#20252B]">1. Prosty kreator</p>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#4E5866]">
+                          Wybierz branżę i ton odpowiedzi w 1 minutę.
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3">
+                        <p className="text-xs font-extrabold text-[#20252B]">2. PDF / tekst na kafelki AI</p>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#4E5866]">
+                          Wklej cennik lub PDF, a AI samo wyciągnie kafelki wiedzy.
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3">
+                        <p className="text-xs font-extrabold text-[#20252B]">3. Ciągłe aktualizacje</p>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#4E5866]">
+                          Dopisz nową stawkę z datą w dowolnym momencie.
+                        </p>
+                      </div>
                     </div>
                   </div>
-                  <div className="pt-3 flex flex-wrap items-center justify-center gap-3">
-                    <button
-                      type="button"
-                      disabled={Boolean(rulesPendingNotice)}
-                      onClick={() => {
-                        setServerError(null);
-                        setStudioMode("create");
-                      }}
-                      className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#20252B] px-6 py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#313840] disabled:opacity-50 cursor-pointer"
-                    >
-                      <Plus className="h-4 w-4 text-[#E98636]" aria-hidden="true" />
-                      <span>Rozpocznij tworzenie asystenta</span>
-                    </button>
+                  <div className="lg:col-span-6">
+                    <FoxAiStudioCard lang={lang} />
                   </div>
-                </>
+                </div>
               ) : (
-                <>
+                <div className="mx-auto max-w-xl text-center space-y-4 py-4">
                   <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#FDF5EC] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#A94D0E]">
                     <span>Limit darmowego konta wykorzystany</span>
                   </div>
@@ -981,10 +1000,11 @@ export function AiAssistantsPageClient() {
                     profil został zarchiwizowany i potrzebujesz nowego miejsca, skontaktuj się z
                     administratorem.
                   </p>
-                </>
+                </div>
               )}
-            </div>
-          </section>
+            </section>
+            <StudioAdSlot lang={lang} />
+          </div>
         )}
       </div>
     );
@@ -1018,19 +1038,19 @@ export function AiAssistantsPageClient() {
 
   const headingText = isSuspended
     ? pl
-      ? "Dostęp do Asystentów AI jest zawieszony"
-      : "AI Assistants Access Suspended"
+      ? "Dostęp do Studia Asystentów AI jest zawieszony"
+      : "AI Assistants Studio Access Suspended"
     : isRevoked
       ? pl
-        ? "Dostęp do Asystentów AI został cofnięty"
-        : "AI Assistants Access Revoked"
+        ? "Dostęp do Studia Asystentów AI został cofnięty"
+        : "AI Assistants Studio Access Revoked"
       : isNotGranted
         ? pl
           ? "Nie udało się potwierdzić dostępu"
           : "Access Verification Required"
         : pl
-          ? "Asystenci AI - zaloguj się za darmo"
-          : "AI Assistants - Sign In Free";
+          ? "Twój własny Asystent AI, który zna cennik i zasady Twojej firmy"
+          : "Your own AI Assistant that knows your pricing and rules";
 
   const descriptionText = isUnconfigured
     ? accessInfo?.error ||
@@ -1039,171 +1059,197 @@ export function AiAssistantsPageClient() {
         : "Server-side access verification is temporarily unavailable. Please retry in a moment.")
     : isSuspended
       ? pl
-        ? "Twój dostęp do modułu Asystenci AI został tymczasowo zawieszony przez administratora. Twoja zapisana konfiguracja asystenta pozostaje bezpiecznie zachowana."
+        ? "Twój dostęp do Studia Asystentów AI został tymczasowo zawieszony przez administratora. Twoja zapisana konfiguracja asystenta pozostaje bezpiecznie zachowana."
         : "Your AI Assistants access is temporarily suspended by the administrator. Your saved assistant profile remains safely preserved."
       : isRevoked
         ? pl
-          ? "Twój dostęp do modułu Asystenci AI został cofnięty. Zapisane dane nie zostały utracone i mogą zostać przywrócone przez administratora."
+          ? "Twój dostęp do Studia Asystentów AI został cofnięty. Zapisane dane nie zostały utracone i mogą zostać przywrócone przez administratora."
           : "Your AI Assistants access has been revoked. Saved profile data is preserved until restored by an administrator."
         : isNotGranted
           ? pl
-            ? `Konto ${user?.email || ""} jest zalogowane, ale serwer nie potwierdził aktywnego dostępu. Możesz odświeżyć stronę lub przekazać administratorowi swój identyfikator Firebase UID poniżej.`
-            : `Account ${user?.email || ""} is signed in, but server access verification did not complete. Refresh or share your Firebase UID below.`
+            ? `Konto ${user?.email || ""} jest zalogowane, ale serwer nie potwierdził aktywnego dostępu. Odśwież stronę lub przekaż administratorowi swój identyfikator poniżej.`
+            : `Account ${user?.email || ""} is signed in, but server access verification did not complete. Refresh or share your ID below.`
           : pl
-            ? "Twórz własnego asystenta AI dopasowanego do Twojej firmy w 8 prostych krokach. Każdy zalogowany użytkownik otrzymuje 1 darmowego asystenta oraz 100 odpowiedzi AI dziennie."
-            : "Create your own company AI assistant in 8 guided steps. Every signed-in user gets 1 free assistant and 100 AI replies per day.";
+            ? "Wklej cennik, ofertę lub plik PDF, a AI samo zamieni je w uporządkowane kafelki wiedzy. Twój asystent odpowiada klientom 24/7 dokładnie według Twoich stawek."
+            : "Paste your price list, offer, or PDF and AI automatically turns it into structured knowledge tiles. Your assistant replies to clients 24/7 using your exact rules.";
 
   return (
-    <div className="mx-auto max-w-2xl py-8 sm:py-14">
-      <div className="overflow-hidden rounded-3xl border border-[#20252B]/14 bg-white shadow-[0_24px_60px_-30px_rgba(32,37,43,0.2)]">
-        <div className="bg-[#20252B] px-6 py-9 text-center text-white sm:px-10">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#E98636]/40 bg-[#E98636]/15 text-[#E98636]">
-            {isGuest ? (
-              <Bot className="h-7 w-7" aria-hidden="true" />
-            ) : (
-              <Lock className="h-7 w-7" aria-hidden="true" />
+    <div className="mx-auto max-w-5xl py-3 sm:py-8">
+      <div className="relative overflow-hidden rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-8 lg:p-10 shadow-[0_24px_64px_-34px_rgba(32,37,43,0.18)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#20252B] via-[#E98636] to-[#1F4E4A]"
+        />
+
+        <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-9">
+          {/* Left Column: CTA-First Psychology (100% above the fold on 390x844 mobile) */}
+          <div className="space-y-4 lg:col-span-6">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E98636]/35 bg-[#FDF1E5] px-3 py-1 text-[11px] font-extrabold text-[#A94D0E]">
+              {isGuest ? (
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>
+                {isGuest
+                  ? pl
+                    ? "Studio Asystentów AI · Za darmo z kontem Google"
+                    : "AI Assistants Studio · Free with Google"
+                  : badgeText}
+              </span>
+            </div>
+
+            <h1 className="text-balance text-2xl font-extrabold tracking-tight text-[#20252B] leading-[1.14] sm:text-3xl lg:text-[34px]">
+              {headingText}
+            </h1>
+
+            <p className="text-sm leading-relaxed text-[#4E5866]">{descriptionText}</p>
+
+            {authError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-[#9A2C22]/25 bg-[#FBEAE8] p-3 text-xs font-semibold text-[#9A2C22]"
+              >
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{authError}</span>
+              </div>
             )}
-          </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#E98636]/35 bg-[#E98636]/12 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#F5D6B8]">
-            <KeyRound className="h-3 w-3" aria-hidden="true" />
-            <span>{badgeText}</span>
-          </div>
-
-          <h1 className="mt-4 text-balance text-2xl font-extrabold tracking-tight sm:text-3xl">
-            {headingText}
-          </h1>
-
-          <p className="mx-auto mt-3 max-w-lg text-xs leading-relaxed text-[#D2D6DC] sm:text-sm">
-            {descriptionText}
-          </p>
-        </div>
-
-        <div className="space-y-5 p-6 sm:p-8">
-          {/* Show Firebase UID box only for suspended/revoked or unverified access states */}
-          {user && (
-            <div className="rounded-2xl border border-[#20252B]/14 bg-[#FAF8F4] p-4 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#4E5866]">
-                  Twój identyfikator Firebase UID
-                </span>
+            {/* Primary CTA placed immediately after value proposition */}
+            <div className="space-y-2.5 pt-1">
+              {!user ? (
                 <button
                   type="button"
-                  onClick={handleCopyUid}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#20252B]/18 bg-white px-2.5 py-1 text-[11px] font-bold text-[#20252B] hover:border-[#A94D0E] cursor-pointer"
+                  disabled={busy || !cloudReady}
+                  onClick={() => void handleLogin()}
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-5 py-3 text-sm font-extrabold text-white shadow-[0_14px_28px_-14px_rgba(32,37,43,0.65)] transition-colors hover:bg-[#A94D0E] disabled:opacity-50 cursor-pointer"
                 >
-                  {copiedUid ? (
-                    <>
-                      <Check className="h-3 w-3 text-[#1F4E4A]" aria-hidden="true" />
-                      <span>Skopiowano UID</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3 w-3 text-[#A94D0E]" aria-hidden="true" />
-                      <span>Kopiuj UID</span>
-                    </>
-                  )}
+                  <LogIn className="h-4 w-4 text-[#E98636]" aria-hidden="true" />
+                  <span>
+                    {busy
+                      ? pl
+                        ? "Logowanie..."
+                        : "Signing in..."
+                      : pl
+                        ? "Uruchom Asystenta AI przez Google (za darmo)"
+                        : "Start Your AI Assistant with Google (Free)"}
+                  </span>
                 </button>
-              </div>
-              <p className="break-all rounded-xl border border-[#20252B]/10 bg-white px-3 py-2 font-mono text-xs font-semibold text-[#20252B]">
-                {user.uid}
-              </p>
-              <p className="text-[11px] text-[#4E5866]">
-                Administrator może dodać zaproszenie e-mail (bez limitu dziennego planu) lub zarządzać dostępem na podstawie identyfikatora Firebase UID.
-              </p>
-            </div>
-          )}
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleSignOut()}
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-5 py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#313840] disabled:opacity-50 cursor-pointer"
+                >
+                  <LogOut className="h-4 w-4 text-[#E98636]" aria-hidden="true" />
+                  <span>
+                    {pl ? "Wyloguj i przełącz konto Google" : "Sign out and switch account"}
+                  </span>
+                </button>
+              )}
 
-          {/* Honest preview of product scope */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">
-              <div className="flex items-center gap-2 text-xs font-extrabold text-[#20252B]">
-                <Sparkles className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
-                <span>{pl ? "8-etapowy kreator + 7 presetów" : "8-Step Creator + 7 Presets"}</span>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
-                {pl
-                  ? "Definiowanie roli, branży, 12 parametrów stylu komunikacji, wiedzy firmowej RAG i zasad bezpieczeństwa bez prompt engineeringu."
-                  : "Define role, industry, 12 communication style settings, company RAG knowledge, and guardrails in a guided 8-step flow."}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4">
-              <div className="flex items-center gap-2 text-xs font-extrabold text-[#20252B]">
-                <ShieldCheck className="h-4 w-4 text-[#1F4E4A]" aria-hidden="true" />
-                <span>
+              {isGuest && (
+                <p className="text-center text-[11.5px] font-semibold text-[#626C7A] sm:text-left">
                   {pl
-                    ? "1 asystent + 100 odpowiedzi dziennie"
-                    : "1 Assistant + 100 Replies / Day"}
-                </span>
+                    ? `1 darmowy asystent · do ${MAX_KNOWLEDGE_TILES} kafelków wiedzy · 100 odpowiedzi dziennie · bez karty`
+                    : `1 free assistant · up to ${MAX_KNOWLEDGE_TILES} knowledge tiles · 100 replies/day · no card`}
+                </p>
+              )}
+            </div>
+
+            {/* Show Firebase UID box ONLY for suspended/revoked or unverified signed-in states */}
+            {user && (
+              <div className="rounded-2xl border border-[#20252B]/14 bg-[#FAF8F4] p-4 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#4E5866]">
+                    Twój identyfikator konta (UID)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyUid}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#20252B]/18 bg-white px-2.5 py-1 text-[11px] font-bold text-[#20252B] hover:border-[#A94D0E] cursor-pointer"
+                  >
+                    {copiedUid ? (
+                      <>
+                        <Check className="h-3 w-3 text-[#1F4E4A]" aria-hidden="true" />
+                        <span>Skopiowano</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3 text-[#A94D0E]" aria-hidden="true" />
+                        <span>Kopiuj UID</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <p className="break-all rounded-xl border border-[#20252B]/10 bg-white px-3 py-2 font-mono text-xs font-semibold text-[#20252B]">
+                  {user.uid}
+                </p>
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
-                {pl
-                  ? "Pełna izolacja danych konta, klucze API wyłącznie po stronie serwera oraz możliwość edycji własnego profilu. Konta zaproszone e-mail działają bez limitu 100/dzień."
-                  : "Full tenant data isolation, server-only API keys, and profile edits. Email-invited accounts run without the 100/day cap."}
-              </p>
+            )}
+
+            {/* 3 Unmistakable Human Steps */}
+            <div className="grid grid-cols-1 gap-2.5 pt-2 sm:grid-cols-3">
+              <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3">
+                <p className="text-xs font-extrabold text-[#20252B]">
+                  {pl ? "1. Przetestuj czat" : "1. Test chat"}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-[#4E5866]">
+                  {pl
+                    ? "Sprawdź od razu, jak bot odpowiada klientom."
+                    : "See how your bot replies to real questions."}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3">
+                <p className="text-xs font-extrabold text-[#20252B]">
+                  {pl ? "2. Naucz z PDF/tekstu" : "2. Teach via PDF"}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-[#4E5866]">
+                  {pl
+                    ? "Wklej cennik lub PDF - AI zrobi kafelki."
+                    : "Paste pricing or PDF - AI builds tiles."}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3">
+                <p className="text-xs font-extrabold text-[#20252B]">
+                  {pl ? "3. Udostępnij link" : "3. Share link"}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-[#4E5866]">
+                  {pl
+                    ? "Odbieraj gotowe zapytania w Skrzynce spraw."
+                    : "Receive client inquiries in your Inbox."}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 border-t border-[#20252B]/10 pt-3 text-xs font-bold text-[#4E5866]">
+              <Link href="/" className="inline-flex items-center gap-1 hover:text-[#20252B]">
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{pl ? "Wróć na Start" : "Back to Home"}</span>
+              </Link>
+              <Link
+                href="/asystenci-ai/sprawy"
+                className="inline-flex items-center gap-1 text-[#A94D0E] hover:underline"
+              >
+                <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{pl ? "Skrzynka spraw" : "Cases Inbox"}</span>
+              </Link>
+              <Link href="/blog" className="inline-flex items-center gap-1 hover:text-[#20252B]">
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{pl ? "Poradniki" : "Guides"}</span>
+              </Link>
             </div>
           </div>
 
-          {authError && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-xl border border-[#9A2C22]/25 bg-[#FBEAE8] p-3 text-xs font-semibold text-[#9A2C22]"
-            >
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{authError}</span>
-            </div>
-          )}
-
-          {!user ? (
-            <button
-              type="button"
-              disabled={busy || !cloudReady}
-              onClick={() => void handleLogin()}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-5 py-3 text-xs font-extrabold text-white transition-colors hover:bg-[#313840] disabled:opacity-50 cursor-pointer sm:text-sm"
-            >
-              <LogIn className="h-4 w-4 text-[#E98636]" aria-hidden="true" />
-              <span>
-                {busy
-                  ? pl
-                    ? "Logowanie..."
-                    : "Signing in..."
-                  : pl
-                    ? "Zaloguj się przez Google (za darmo)"
-                    : "Sign in with Google (Free)"}
-              </span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleSignOut()}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-5 py-3 text-xs font-extrabold text-white transition-colors hover:bg-[#313840] disabled:opacity-50 cursor-pointer sm:text-sm"
-            >
-              <LogOut className="h-4 w-4 text-[#E98636]" aria-hidden="true" />
-              <span>
-                {pl ? "Wyloguj i przełącz konto Google" : "Sign out and switch account"}
-              </span>
-            </button>
-          )}
-
-          <div className="grid grid-cols-1 gap-2.5 border-t border-[#20252B]/10 pt-4 sm:grid-cols-2">
-            <Link
-              href="/"
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-white px-4 py-2 text-xs font-bold text-[#20252B] transition-colors hover:bg-[#FAF8F4]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{pl ? "Wróć na stronę główną" : "Back to Home"}</span>
-            </Link>
-            <Link
-              href="/blog"
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-4 py-2 text-xs font-bold text-[#20252B] transition-colors hover:border-[#A94D0E]"
-            >
-              <BookOpen className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
-              <span>{pl ? "Przejdź do Bloga i Poradników" : "Explore Blog & Guides"}</span>
-            </Link>
+          {/* Right Column: Bespoke Signature 3D Fox Studio Visual Showcase */}
+          <div className="lg:col-span-6">
+            <FoxAiStudioCard lang={lang} />
           </div>
         </div>
       </div>
+
+      <StudioAdSlot lang={lang} />
     </div>
   );
 }

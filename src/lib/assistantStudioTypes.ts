@@ -19,9 +19,9 @@ import {
 } from "./aiProviderManagerTypes";
 
 export const ASSISTANT_SCHEMA_VERSION = 1;
-export const MAX_ASSISTANT_PAYLOAD_BYTES = 64 * 1024;
+export const MAX_ASSISTANT_PAYLOAD_BYTES = 256 * 1024;
 export const MAX_FAQ_ITEMS = 20;
-export const MAX_KNOWLEDGE_TILES = 30;
+export const MAX_KNOWLEDGE_TILES = 200;
 export const MAX_KNOWLEDGE_TILE_CONTENT_CHARS = 1600;
 
 export type AssistantAccessStatus =

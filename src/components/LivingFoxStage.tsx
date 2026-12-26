@@ -34,17 +34,6 @@ export function LivingFoxStage({ lang }: LivingFoxStageProps) {
           className="h-full w-full object-contain"
         />
       </div>
-      {/* Single platform-wide BETA badge placed on the main CalcuPDF Fox mascot cap */}
-      <span
-        title={
-          pl
-            ? "CalcuPDF jest aktywnie rozwijanym produktem w fazie BETA"
-            : "CalcuPDF is an actively developed BETA product"
-        }
-        className="pointer-events-none absolute top-[5%] left-1/2 -translate-x-1/2 inline-flex items-center rounded-full border border-[#E98636]/70 bg-[#20252B] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F5D6B8] shadow-sm"
-      >
-        BETA
-      </span>
     </div>
   );
 }

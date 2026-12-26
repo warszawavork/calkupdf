@@ -348,7 +348,7 @@ export function buildAssistantSystemPrompt(
 
   const activeTiles = (profile.knowledgeTiles ?? [])
     .filter((t) => t && t.active !== false && t.title.trim() && t.content.trim())
-    .slice(0, 30);
+    .slice(0, 200);
 
   if (activeTiles.length > 0) {
     knowledgeParts.push(

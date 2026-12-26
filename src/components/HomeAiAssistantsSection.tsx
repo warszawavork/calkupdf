@@ -25,8 +25,10 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
                 {pl ? "Studio Asystentów AI" : "AI Assistants Studio"}
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
-                <Lock className="h-3 w-3 text-amber-700" />
-                {pl ? "25 odp./dzień (gość) · 100 odp./dzień (zalogowany)" : "25 replies/day (guest) · 100 replies/day (signed in)"}
+                <Sparkles className="h-3 w-3 text-amber-700" />
+                {pl
+                  ? "Darmowe z Google · 200 kafelków wiedzy · 100 odp./dzień"
+                  : "Free with Google · 200 knowledge tiles · 100 replies/day"}
               </span>
             </div>
             <p className="mt-1 text-sm text-slate-600">
