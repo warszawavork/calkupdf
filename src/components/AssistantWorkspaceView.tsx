@@ -17,7 +17,6 @@ import {
   RefreshCw,
   Search,
   Send,
-  Sparkles,
   Square,
   Trash2,
   X,
@@ -119,13 +118,16 @@ export function AssistantWorkspaceView({
 
   useEffect(() => {
     if (!dailyMessageLimit) return;
-    try {
-      const todayKey = `calcupdf_asst_daily_${user.uid}_${new Date().toISOString().slice(0, 10)}`;
-      const saved = Number(localStorage.getItem(todayKey) || "0");
-      if (Number.isFinite(saved) && saved >= 0) setDailyUsedCount(saved);
-    } catch {
-      /* ignore */
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        const todayKey = `calcupdf_asst_daily_${user.uid}_${new Date().toISOString().slice(0, 10)}`;
+        const saved = Number(localStorage.getItem(todayKey) || "0");
+        if (Number.isFinite(saved) && saved >= 0) setDailyUsedCount(saved);
+      } catch {
+        /* ignore */
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [dailyMessageLimit, user.uid]);
 
   const [conversations, setConversations] = useState<ConversationSummaryItem[]>([]);
@@ -763,10 +765,13 @@ export function AssistantWorkspaceView({
   const isReadOnlyCustomerThread = activeConversationId !== null && activeChannel === "customer";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <WorkspaceQuickGuide
         guideId="assistant-workspace"
         title="Jak pracować w przestrzeni rozmów AI"
+        defaultCollapsed={true}
+        restoreLabel="Jak pracować w przestrzeni rozmów AI"
+        dismissLabel="Zwiń wskazówki"
         steps={[
           {
             label: "Przetestuj asystenta",
@@ -783,7 +788,7 @@ export function AssistantWorkspaceView({
         ]}
       />
       <section className="relative overflow-hidden rounded-3xl border border-[#20252B]/14 bg-white shadow-[0_24px_60px_-34px_rgba(32,37,43,0.18)]">
-        <div className="grid min-h-[620px] grid-cols-1 lg:grid-cols-[310px_minmax(0,1fr)]">
+        <div className="grid min-h-[600px] grid-cols-1 lg:grid-cols-[296px_minmax(0,1fr)]">
         {/* Desktop Left Sidebar */}
         <aside className="hidden border-r border-[#20252B]/12 lg:block">
           {sidebarContent}
@@ -816,9 +821,9 @@ export function AssistantWorkspaceView({
         )}
 
         {/* Right Panel: Active Conversation */}
-        <div className="flex min-w-0 flex-col bg-gradient-to-b from-[#FAF8F4]/55 to-white">
+        <div className="flex min-w-0 flex-col bg-white">
           {/* Active Workspace Header */}
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/10 bg-white/90 px-4 py-3.5 backdrop-blur-sm sm:px-6">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/10 bg-white px-4 py-2.5 sm:px-5">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <button
                 type="button"
@@ -828,19 +833,15 @@ export function AssistantWorkspaceView({
               >
                 <PanelLeft className="h-4 w-4" aria-hidden="true" />
               </button>
-              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E98636]/35 bg-[#FAF8F4] shadow-xs">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] p-0.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/assets/fox-scenes/fox-scene-phone.jpg"
+                  src="/assets/fox-logo-clickable.webp"
                   alt=""
-                  width={88}
-                  height={88}
+                  width={80}
+                  height={80}
                   decoding="async"
-                  className="h-full w-full scale-110 object-cover object-top mix-blend-multiply"
-                />
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#1F4E4A]"
+                  className="h-full w-full object-contain mix-blend-multiply"
                 />
               </div>
               <div className="min-w-0 flex-1">
@@ -850,8 +851,8 @@ export function AssistantWorkspaceView({
                 >
                   {activeWorkTitle}
                 </h2>
-                <p className="truncate text-[11px] font-semibold text-[#4E5866]">
-                  {profileRecord.profile.name} -{" "}
+                <p className="truncate text-[11px] font-semibold text-[#5B6470]">
+                  {profileRecord.profile.name} ·{" "}
                   {getRoleLabel(
                     profileRecord.profile.roleCategory,
                     profileRecord.profile.customRoleTitle
@@ -862,21 +863,24 @@ export function AssistantWorkspaceView({
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center gap-2">
-              {dailyMessageLimit !== null && dailyMessageLimit > 0 && (
-                <span className="inline-flex items-center rounded-lg border border-[#E98636]/35 bg-[#FDF2E7] px-2.5 py-1 text-[10.5px] font-extrabold tabular-nums text-[#A94D0E]">
-                  {formatDailyUsageLabel(dailyUsedCount, dailyMessageLimit, true, "pl")}
-                </span>
-              )}
-              <span
-                className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-[10.5px] font-extrabold ${statusBadge.cls}`}
-              >
-                {statusBadge.label}
-              </span>
+              <div className="hidden items-center gap-2 text-[11px] font-semibold text-[#5B6470] tabular-nums xl:flex">
+                {dailyMessageLimit !== null && dailyMessageLimit > 0 && (
+                  <span className="font-bold text-[#A94D0E]">
+                    {formatDailyUsageLabel(dailyUsedCount, dailyMessageLimit, true, "pl")}
+                  </span>
+                )}
+                {dailyMessageLimit !== null && dailyMessageLimit > 0 && (
+                  <span aria-hidden="true" className="text-[#20252B]/25">
+                    ·
+                  </span>
+                )}
+                <span className="font-bold text-[#1F4E4A]">{statusBadge.label}</span>
+              </div>
               {onOpenKnowledge && (
                 <button
                   type="button"
                   onClick={onOpenKnowledge}
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#1F4E4A]/30 bg-[#DCE8E6] px-3 py-1.5 text-xs font-extrabold text-[#1F4E4A] transition-colors hover:bg-[#CFE1DE] cursor-pointer"
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#1F4E4A]/25 bg-[#DCE8E6] px-3 py-1.5 text-xs font-extrabold text-[#1F4E4A] transition-colors hover:bg-[#CFE1DE] cursor-pointer"
                 >
                   <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Baza wiedzy ({activeTiles.length})</span>
@@ -886,7 +890,7 @@ export function AssistantWorkspaceView({
                 <button
                   type="button"
                   onClick={onEditProfile}
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#20252B]/16 bg-white px-3 py-1.5 text-xs font-bold text-[#20252B] hover:border-[#A94D0E] cursor-pointer"
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-white px-3 py-1.5 text-xs font-bold text-[#20252B] hover:border-[#A94D0E] cursor-pointer"
                 >
                   <span>Edytuj asystenta</span>
                 </button>
@@ -910,34 +914,27 @@ export function AssistantWorkspaceView({
                 <span>Wczytywanie historii rozmowy...</span>
               </div>
             ) : messages.length === 0 ? (
-              <div className="mx-auto my-auto max-w-2xl py-5 sm:py-8 space-y-5">
-                <div className="relative overflow-hidden rounded-3xl border border-[#20252B]/10 bg-gradient-to-br from-[#FDFBF7] via-[#FAF6EE] to-[#F3ECE0] p-5 sm:p-6 shadow-[0_14px_34px_-24px_rgba(32,37,43,0.22)]">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#E98636]/14 blur-2xl"
-                  />
-                  <div className="relative flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-                    <div className="relative flex h-28 w-28 shrink-0 items-center justify-center sm:h-36 sm:w-36">
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute bottom-1 left-1/2 h-3 w-3/4 -translate-x-1/2 rounded-full bg-[#20252B]/14 blur-md"
-                      />
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src="/assets/fox-scenes/fox-scene-phone.jpg"
-                        alt={profileRecord.profile.name}
-                        width={512}
-                        height={512}
-                        decoding="async"
-                        className="relative h-full w-full object-contain mix-blend-multiply fox-scene-seamless animate-fox-scene-float"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E98636]/35 bg-white/85 px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#A94D0E]">
-                        <Sparkles className="h-3 w-3 text-[#E98636]" aria-hidden="true" />
-                        <span>Powitanie asystenta</span>
+              <div className="mx-auto my-auto max-w-2xl py-4 sm:py-6 space-y-5">
+                <div className="overflow-hidden rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-5 sm:p-6">
+                  <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-12">
+                    <div className="flex items-center justify-center sm:col-span-5">
+                      <div className="w-full max-w-[260px] aspect-[1200/896]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src="/assets/fox-scenes/fox-scene-phone.jpg"
+                          alt={profileRecord.profile.name}
+                          width={1200}
+                          height={896}
+                          decoding="async"
+                          className="h-full w-full object-contain mix-blend-multiply"
+                        />
                       </div>
-                      <h3 className="text-base sm:text-lg font-extrabold tracking-tight text-[#20252B]">
+                    </div>
+                    <div className="min-w-0 space-y-2 text-center sm:col-span-7 sm:text-left">
+                      <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#A94D0E]">
+                        Powitanie asystenta
+                      </p>
+                      <h3 className="text-lg font-extrabold tracking-tight text-[#20252B] sm:text-xl">
                         {profileRecord.profile.name}
                       </h3>
                       <p className="text-sm leading-relaxed text-[#3C4552]">
@@ -979,15 +976,15 @@ export function AssistantWorkspaceView({
                     }`}
                   >
                     {msg.role === "assistant" && (
-                      <div className="mt-0.5 hidden h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E98636]/30 bg-[#FAF8F4] sm:flex">
+                      <div className="mt-0.5 hidden h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] p-0.5 sm:flex">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src="/assets/fox-scenes/fox-scene-phone.jpg"
+                          src="/assets/fox-logo-clickable.webp"
                           alt=""
                           width={64}
                           height={64}
                           decoding="async"
-                          className="h-full w-full scale-110 object-cover object-top mix-blend-multiply"
+                          className="h-full w-full object-contain mix-blend-multiply"
                         />
                       </div>
                     )}

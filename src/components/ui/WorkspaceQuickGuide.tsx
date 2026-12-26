@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Compass, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Compass } from "lucide-react";
 
 export interface WorkspaceQuickGuideStep {
   label: string;
@@ -15,13 +15,15 @@ interface WorkspaceQuickGuideProps {
   steps: readonly [WorkspaceQuickGuideStep, WorkspaceQuickGuideStep, WorkspaceQuickGuideStep];
   dismissLabel?: string;
   restoreLabel?: string;
+  /** When true, starts collapsed into a single compact disclosure bar until the user expands it. */
+  defaultCollapsed?: boolean;
   className?: string;
 }
 
 const STORAGE_PREFIX = "calcupdf_quick_guide_dismissed_v1_";
 
 /**
- * Lightweight, dismissible 3-step micro-onboarding strip answering:
+ * Lightweight, collapsible 3-step micro-onboarding strip answering:
  * 1) what you can do here, 2) what to do first, 3) what output you get.
  * Uses Gold Design System 2.0 surfaces with zero decorative pills.
  */
@@ -29,11 +31,12 @@ export function WorkspaceQuickGuide({
   guideId,
   title,
   steps,
-  dismissLabel = "Ukryj wskazówkę",
+  dismissLabel = "Zwiń wskazówki",
   restoreLabel = "Jak zacząć?",
+  defaultCollapsed = false,
   className = "",
 }: WorkspaceQuickGuideProps) {
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissed, setDismissed] = useState(defaultCollapsed);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -41,6 +44,8 @@ export function WorkspaceQuickGuide({
         const stored = window.localStorage.getItem(`${STORAGE_PREFIX}${guideId}`);
         if (stored === "1") {
           setDismissed(true);
+        } else if (stored === "0") {
+          setDismissed(false);
         }
       } catch {
         // Ignore storage access errors (private browsing)
@@ -61,7 +66,7 @@ export function WorkspaceQuickGuide({
   const handleRestore = () => {
     setDismissed(false);
     try {
-      window.localStorage.removeItem(`${STORAGE_PREFIX}${guideId}`);
+      window.localStorage.setItem(`${STORAGE_PREFIX}${guideId}`, "0");
     } catch {
       // Ignore storage write errors
     }
@@ -69,14 +74,17 @@ export function WorkspaceQuickGuide({
 
   if (dismissed) {
     return (
-      <div className={`no-print flex justify-end ${className}`}>
+      <div className={`no-print flex items-center justify-between gap-2 ${className}`}>
         <button
           type="button"
           onClick={handleRestore}
-          className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] transition-colors hover:border-[#E98636] hover:text-[#20252B] cursor-pointer"
+          aria-expanded={false}
+          data-testid={`workspace-quick-guide-toggle-${guideId}`}
+          className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-[#20252B]/10 bg-white px-3 py-1 text-[11.5px] font-bold text-[#4E5866] transition-colors hover:border-[#A94D0E]/50 hover:text-[#20252B] cursor-pointer"
         >
           <Compass className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
           <span>{restoreLabel}</span>
+          <ChevronDown className="h-3.5 w-3.5 text-[#626C7A]" aria-hidden="true" />
         </button>
       </div>
     );
@@ -86,7 +94,7 @@ export function WorkspaceQuickGuide({
     <aside
       aria-label={title}
       data-testid={`workspace-quick-guide-${guideId}`}
-      className={`no-print rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] px-4 py-3.5 shadow-[0_1px_2px_rgba(32,37,43,0.02)] ${className}`}
+      className={`no-print rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] px-4 py-3 shadow-[0_1px_2px_rgba(32,37,43,0.02)] ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
@@ -98,11 +106,14 @@ export function WorkspaceQuickGuide({
         <button
           type="button"
           onClick={handleDismiss}
+          aria-expanded={true}
           aria-label={dismissLabel}
           title={dismissLabel}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#4E5866] transition-colors hover:bg-[#EFEBE3] hover:text-[#20252B] cursor-pointer"
+          data-testid={`workspace-quick-guide-toggle-${guideId}`}
+          className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-[#4E5866] transition-colors hover:bg-[#EFEBE3] hover:text-[#20252B] cursor-pointer"
         >
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{dismissLabel}</span>
+          <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
 

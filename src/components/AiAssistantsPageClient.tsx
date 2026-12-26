@@ -7,11 +7,11 @@ import {
   AlertTriangle,
   ArrowLeft,
   BookOpen,
-  Bot,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Inbox,
-  KeyRound,
   Layers,
   Lock,
   LogIn,
@@ -22,8 +22,6 @@ import {
   Settings2,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
-  UserCheck,
   Globe,
 } from "lucide-react";
 import { AiAssistantWizardPreview } from "@/components/AiAssistantWizardPreview";
@@ -101,8 +99,34 @@ export function AiAssistantsPageClient() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copiedUid, setCopiedUid] = useState(false);
+  const [headerCollapsed, setHeaderCollapsed] = useState(false);
 
   const cloudReady = isFirebaseConfigured();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        if (localStorage.getItem("calcupdf_ai_studio_header_collapsed_v1") === "1") {
+          setHeaderCollapsed(true);
+        }
+      } catch {
+        /* ignore */
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const toggleHeaderCollapsed = () => {
+    setHeaderCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("calcupdf_ai_studio_header_collapsed_v1", next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     const syncLang = () => {
@@ -641,88 +665,253 @@ export function AiAssistantsPageClient() {
           ? "Konto zaproszone: bez limitu dziennego planu"
           : "Invited account: no 100/day cap";
 
+    const activeTileCount = (profileRecord?.profile.knowledgeTiles ?? []).filter(
+      (t) => t.active !== false
+    ).length;
+    const showStudioTabs =
+      Boolean(profileRecord) &&
+      !profileLoading &&
+      studioMode === "view" &&
+      !(isAdminSession && showFoundationTab);
+
+    const studioNavItems = [
+      {
+        id: "workspace" as const,
+        label: pl ? "1. Czat z asystentem" : "1. Assistant Chat",
+        shortLabel: pl ? "Czat" : "Chat",
+        icon: <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+      },
+      {
+        id: "knowledge" as const,
+        label: pl
+          ? `2. Baza wiedzy (${activeTileCount}/${MAX_KNOWLEDGE_TILES})`
+          : `2. Knowledge (${activeTileCount}/${MAX_KNOWLEDGE_TILES})`,
+        shortLabel: pl ? `Wiedza (${activeTileCount})` : `Knowledge (${activeTileCount})`,
+        icon: <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+      },
+      {
+        id: "publish" as const,
+        label: isAdminSession
+          ? pl
+            ? "3. Udostępnij klientom"
+            : "3. Share with Clients"
+          : pl
+            ? "3. Link publiczny"
+            : "3. Public Link",
+        shortLabel: pl ? "Link" : "Link",
+        icon: isAdminSession ? (
+          <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        ) : (
+          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        ),
+      },
+      {
+        id: "profile" as const,
+        label: pl ? "4. Profil i styl" : "4. Profile & Tone",
+        shortLabel: pl ? "Profil" : "Profile",
+        icon: <Settings2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+      },
+    ];
+
+    const assistantDisplayName = profileRecord?.profile.name
+      ? profileRecord.profile.name
+      : pl
+        ? "Twój Asystent Firmowy AI"
+        : "Your Business AI Assistant";
+
     return (
-      <div className="space-y-6">
-        {/* Premium Calm Editorial Studio Header */}
-        <header className="relative overflow-hidden rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_14px_38px_-28px_rgba(32,37,43,0.18)]">
+      <div className="space-y-3">
+        {/* Compact Collapsible Studio Header + Integrated Navigation */}
+        <header className="relative overflow-hidden rounded-2xl border border-[#20252B]/10 bg-white shadow-[0_10px_28px_-24px_rgba(32,37,43,0.18)]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#20252B] via-[#E98636] to-[#1F4E4A]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#20252B] via-[#E98636] to-[#1F4E4A]"
           />
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-3.5">
-              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-[#E98636]/30 bg-[#FAF8F4] shadow-sm sm:h-14 sm:w-14">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/assets/fox-logo-3d.jpg"
-                  alt={pl ? "Lisek CalcuPDF Studio AI" : "CalcuPDF AI Studio Fox"}
-                  width={128}
-                  height={128}
-                  className="h-full w-full object-cover object-top scale-105"
-                />
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#A94D0E]">
-                  <span>{pl ? "Studio Asystentów AI" : "AI Assistants Studio"}</span>
-                  <span aria-hidden="true" className="text-[#20252B]/30">·</span>
-                  <span className="text-[#1F4E4A]">{planLabel}</span>
+
+          {headerCollapsed ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#20252B]/10 bg-[#FAF8F4] p-0.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/assets/fox-logo-clickable.webp"
+                    alt={pl ? "Lisek CalcuPDF Studio AI" : "CalcuPDF AI Studio Fox"}
+                    width={64}
+                    height={64}
+                    className="h-full w-full object-contain mix-blend-multiply"
+                  />
                 </div>
-                <h1 className="mt-0.5 truncate text-xl font-extrabold tracking-tight text-[#20252B] sm:text-2xl">
-                  {profileRecord?.profile.name
-                    ? profileRecord.profile.name
-                    : pl
-                      ? "Twój Asystent Firmowy AI"
-                      : "Your Business AI Assistant"}
+                <h1 className="truncate text-sm font-extrabold tracking-tight text-[#20252B]">
+                  {assistantDisplayName}
                 </h1>
-                <p className="mt-0.5 truncate text-xs text-[#626C7A]" title={`UID: ${accessInfo.uid}`}>
-                  {user.email || accessInfo.uid} · {slotText}
-                </p>
               </div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/asystenci-ai/sprawy"
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E98636]/40 bg-[#FDF1E5] px-3.5 py-2 text-xs font-extrabold text-[#A94D0E] transition-colors hover:bg-[#FAE4CE]"
-              >
-                <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>
-                  {pl ? "Skrzynka spraw" : "Cases Inbox"}
-                  {unreadInboxCount > 0 ? ` (${unreadInboxCount})` : ""}
-                </span>
-              </Link>
-
-              {isAdminSession && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setShowFoundationTab((v) => !v)}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-3 py-2 text-xs font-bold text-[#20252B] transition-colors hover:border-[#20252B]/35 cursor-pointer"
-                  >
-                    <Layers className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
-                    <span>{showFoundationTab ? "Wróć do Studia" : "Architektura"}</span>
-                  </button>
-                  <Link
-                    href="/admin"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#20252B] px-3.5 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#313840]"
-                  >
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
-                    <span>{pl ? "Panel Admina" : "Admin"}</span>
-                  </Link>
-                </>
+              {showStudioTabs && (
+                <nav
+                  aria-label="Sekcje obszaru roboczego Asystenci AI"
+                  className="flex flex-wrap items-center gap-1"
+                >
+                  {studioNavItems.map((item) => {
+                    const active = workspaceTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setWorkspaceTab(item.id)}
+                        className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#20252B] text-white"
+                            : "text-[#4E5866] hover:bg-[#FAF8F4] hover:text-[#20252B]"
+                        }`}
+                      >
+                        <span className={active ? "text-[#E98636]" : "text-[#A94D0E]"}>
+                          {item.icon}
+                        </span>
+                        <span>{item.shortLabel}</span>
+                      </button>
+                    );
+                  })}
+                </nav>
               )}
 
-              <button
-                type="button"
-                onClick={() => void handleSignOut()}
-                disabled={busy}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-white px-3.5 py-2 text-xs font-bold text-[#4E5866] transition-colors hover:border-[#20252B]/30 hover:text-[#20252B] cursor-pointer"
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{pl ? "Wyloguj" : "Sign out"}</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href="/asystenci-ai/sprawy"
+                  className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-[#E98636]/35 bg-[#FDF1E5] px-2.5 py-1 text-xs font-bold text-[#A94D0E] transition-colors hover:bg-[#FAE4CE]"
+                >
+                  <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">
+                    {pl ? "Skrzynka" : "Inbox"}
+                    {unreadInboxCount > 0 ? ` (${unreadInboxCount})` : ""}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={toggleHeaderCollapsed}
+                  aria-expanded={false}
+                  data-testid="studio-header-toggle"
+                  className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-[#20252B]/14 bg-[#FAF8F4] px-2.5 py-1 text-xs font-bold text-[#20252B] transition-colors hover:border-[#A94D0E] cursor-pointer"
+                >
+                  <ChevronDown className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
+                  <span>{pl ? "Rozwiń" : "Expand"}</span>
+                </button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] p-0.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/assets/fox-logo-clickable.webp"
+                      alt={pl ? "Lisek CalcuPDF Studio AI" : "CalcuPDF AI Studio Fox"}
+                      width={80}
+                      height={80}
+                      className="h-full w-full object-contain mix-blend-multiply"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <h1 className="truncate text-base font-extrabold tracking-tight text-[#20252B] sm:text-lg">
+                        {assistantDisplayName}
+                      </h1>
+                      <span className="text-[11px] font-bold text-[#1F4E4A]">{planLabel}</span>
+                    </div>
+                    <p
+                      className="truncate text-[11px] text-[#5B6470] tabular-nums"
+                      title={`UID: ${accessInfo.uid}`}
+                    >
+                      {pl ? "Studio AI" : "AI Studio"} · {user.email || accessInfo.uid} · {slotText}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Link
+                    href="/asystenci-ai/sprawy"
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#E98636]/40 bg-[#FDF1E5] px-3 py-1.5 text-xs font-extrabold text-[#A94D0E] transition-colors hover:bg-[#FAE4CE]"
+                  >
+                    <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {pl ? "Skrzynka spraw" : "Cases Inbox"}
+                      {unreadInboxCount > 0 ? ` (${unreadInboxCount})` : ""}
+                    </span>
+                  </Link>
+
+                  {isAdminSession && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setShowFoundationTab((v) => !v)}
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-2.5 py-1.5 text-xs font-bold text-[#20252B] transition-colors hover:border-[#20252B]/35 cursor-pointer"
+                      >
+                        <Layers className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
+                        <span>{showFoundationTab ? "Wróć do Studia" : "Architektura"}</span>
+                      </button>
+                      <Link
+                        href="/admin"
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-[#20252B] px-3 py-1.5 text-xs font-extrabold text-white transition-colors hover:bg-[#313840]"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+                        <span>{pl ? "Panel Admina" : "Admin"}</span>
+                      </Link>
+                    </>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => void handleSignOut()}
+                    disabled={busy}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-white px-3 py-1.5 text-xs font-bold text-[#4E5866] transition-colors hover:border-[#20252B]/30 hover:text-[#20252B] cursor-pointer"
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{pl ? "Wyloguj" : "Sign out"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={toggleHeaderCollapsed}
+                    aria-expanded={true}
+                    data-testid="studio-header-toggle"
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-2.5 py-1.5 text-xs font-bold text-[#4E5866] transition-colors hover:border-[#A94D0E] hover:text-[#20252B] cursor-pointer"
+                    title={pl ? "Zwiń pasek nagłówka" : "Collapse studio header"}
+                  >
+                    <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{pl ? "Zwiń" : "Collapse"}</span>
+                  </button>
+                </div>
+              </div>
+
+              {showStudioTabs && (
+                <nav
+                  aria-label="Sekcje obszaru roboczego Asystenci AI"
+                  className="grid grid-cols-2 gap-1.5 border-t border-[#20252B]/8 bg-[#FAF8F4] px-3 py-1.5 sm:grid-cols-4 sm:px-4"
+                >
+                  {studioNavItems.map((item) => {
+                    const active = workspaceTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setWorkspaceTab(item.id)}
+                        className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer sm:justify-start ${
+                          active
+                            ? "bg-[#20252B] text-white"
+                            : "border border-[#20252B]/10 bg-white text-[#20252B] hover:border-[#E98636]/55"
+                        }`}
+                      >
+                        <span className={active ? "text-[#E98636]" : "text-[#A94D0E]"}>
+                          {item.icon}
+                        </span>
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </nav>
+              )}
+            </>
+          )}
         </header>
 
         {/* Notices */}
@@ -798,87 +987,7 @@ export function AiAssistantsPageClient() {
             onSubmit={handleUpdateProfile}
           />
         ) : profileRecord ? (
-          <div className="space-y-5">
-            {/* Premium 4-Card Studio Navigation (Zero Ambiguity) */}
-            <nav
-              aria-label="Sekcje obszaru roboczego Asystenci AI"
-              className="grid grid-cols-2 gap-2.5 lg:grid-cols-4"
-            >
-              {(
-                [
-                  {
-                    id: "workspace",
-                    label: pl ? "1. Czat z asystentem" : "1. Assistant Chat",
-                    sub: pl ? "Rozmawiaj i testuj odpowiedzi" : "Talk & test replies live",
-                    icon: <MessageSquare className="h-4 w-4" aria-hidden="true" />,
-                  },
-                  {
-                    id: "knowledge",
-                    label: pl
-                      ? `2. Baza wiedzy (${(profileRecord.profile.knowledgeTiles ?? []).filter((t) => t.active !== false).length}/${MAX_KNOWLEDGE_TILES})`
-                      : `2. Knowledge (${(profileRecord.profile.knowledgeTiles ?? []).filter((t) => t.active !== false).length}/${MAX_KNOWLEDGE_TILES})`,
-                    sub: pl ? "Kafelki, PDF i AI Extractor" : "Tiles, PDF & AI Extractor",
-                    icon: <BookOpen className="h-4 w-4" aria-hidden="true" />,
-                  },
-                  {
-                    id: "publish",
-                    label: isAdminSession
-                      ? pl
-                        ? "3. Udostępnij klientom"
-                        : "3. Share with Clients"
-                      : pl
-                        ? "3. Link publiczny (Admin)"
-                        : "3. Public Link (Admin)",
-                    sub: isAdminSession
-                      ? pl
-                        ? "Link publiczny i statystyki"
-                        : "Public link & usage"
-                      : pl
-                        ? "Zamknięte kłódką · zobacz zużycie"
-                        : "Locked · view usage",
-                    icon: isAdminSession ? (
-                      <Globe className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <Lock className="h-4 w-4" aria-hidden="true" />
-                    ),
-                  },
-                  {
-                    id: "profile",
-                    label: pl ? "4. Profil i styl" : "4. Profile & Tone",
-                    sub: pl ? "Rola, ton i edycja bota" : "Role, voice & bot settings",
-                    icon: <Settings2 className="h-4 w-4" aria-hidden="true" />,
-                  },
-                ] as const
-              ).map((item) => {
-                const active = workspaceTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setWorkspaceTab(item.id)}
-                    className={`flex flex-col items-start gap-1 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
-                      active
-                        ? "border-[#20252B] bg-[#20252B] text-white shadow-[0_12px_26px_-18px_rgba(32,37,43,0.55)]"
-                        : "border-[#20252B]/10 bg-white text-[#20252B] hover:border-[#E98636]/60 hover:bg-[#FAF8F4]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className={active ? "text-[#E98636]" : "text-[#A94D0E]"}>
-                        {item.icon}
-                      </span>
-                      <span className="text-xs font-extrabold leading-tight">{item.label}</span>
-                    </div>
-                    <span
-                      className={`text-[11px] leading-snug ${
-                        active ? "text-[#C6CDD6]" : "text-[#626C7A]"
-                      }`}
-                    >
-                      {item.sub}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
+          <div className="space-y-3">
 
             {workspaceTab === "workspace" && (
               <AssistantWorkspaceView
@@ -957,10 +1066,9 @@ export function AiAssistantsPageClient() {
               {canCreateNew ? (
                 <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12">
                   <div className="space-y-4 lg:col-span-6">
-                    <div className="inline-flex items-center gap-1.5 rounded-full bg-[#DCE8E6] px-3 py-1 text-[11px] font-extrabold text-[#1F4E4A]">
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>1 darmowy asystent · do {MAX_KNOWLEDGE_TILES} kafelków wiedzy</span>
-                    </div>
+                    <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#1F4E4A]">
+                      1 darmowy asystent · do {MAX_KNOWLEDGE_TILES} kafelków wiedzy
+                    </p>
                     <h2 className="text-2xl font-extrabold tracking-tight text-[#20252B] sm:text-3xl">
                       Stwórz swojego pierwszego Asystenta AI
                     </h2>
@@ -1094,22 +1202,18 @@ export function AiAssistantsPageClient() {
             : "Paste your price list, offer, or PDF and AI automatically turns it into structured knowledge tiles. Your assistant replies to clients 24/7 using your exact rules.";
 
   return (
-    <div className="mx-auto max-w-5xl py-3 sm:py-8">
-      <div className="relative overflow-hidden rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-8 lg:p-10 shadow-[0_24px_64px_-34px_rgba(32,37,43,0.18)]">
+    <div className="mx-auto max-w-6xl py-2 sm:py-5">
+      <div className="relative overflow-hidden rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-8 lg:p-10 shadow-[0_24px_64px_-34px_rgba(32,37,43,0.16)]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#20252B] via-[#E98636] to-[#1F4E4A]"
         />
 
-        <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-9">
-          {/* Left Column: CTA-First Psychology (100% above the fold on 390x844 mobile) */}
+        <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
+          {/* Left Column: CTA-First Psychology */}
           <div className="space-y-4 lg:col-span-6">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E98636]/35 bg-[#FDF1E5] px-3 py-1 text-[11px] font-extrabold text-[#A94D0E]">
-              {isGuest ? (
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#A94D0E]">
+              {!isGuest && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
               <span>
                 {isGuest
                   ? pl
@@ -1117,7 +1221,7 @@ export function AiAssistantsPageClient() {
                     : "AI Assistants Studio · Free with Google"
                   : badgeText}
               </span>
-            </div>
+            </p>
 
             <h1 className="text-balance text-2xl font-extrabold tracking-tight text-[#20252B] leading-[1.14] sm:text-3xl lg:text-[34px]">
               {headingText}

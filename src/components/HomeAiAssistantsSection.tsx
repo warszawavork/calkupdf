@@ -11,40 +11,30 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
   return (
     <section
       id="asystenci-ai"
-      className="relative mt-10 sm:mt-12 scroll-mt-32 sm:scroll-mt-24 overflow-hidden rounded-3xl border border-[#20252B]/10 bg-gradient-to-br from-white via-[#FDFBF7] to-[#FAF4E9] p-6 sm:p-8 shadow-[0_20px_50px_-30px_rgba(32,37,43,0.18)]"
+      className="relative mt-10 sm:mt-12 scroll-mt-32 sm:scroll-mt-24 overflow-hidden rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] p-6 sm:p-8 shadow-[0_18px_40px_-28px_rgba(32,37,43,0.14)]"
     >
-      {/* Subtle architectural warm glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-[#E98636]/12 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-20 -left-16 h-56 w-56 rounded-full bg-[#1F4E4A]/8 blur-3xl"
-      />
-
-      <div className="relative grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_220px]">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-extrabold text-[#A94D0E] tabular-nums">04.</span>
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#20252B]">
-              {pl ? "Studio Asystentów AI" : "AI Assistants Studio"}
-            </h2>
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#E98636]/35 bg-[#FDF1E5] px-2.5 py-0.5 text-[11px] font-extrabold text-[#A94D0E]">
-              <Sparkles className="h-3 w-3 text-[#E98636]" aria-hidden="true" />
+      <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="lg:col-span-7">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-xs font-bold text-[#4E5866]">
+            <span className="font-extrabold text-[#A94D0E] tabular-nums">04.</span>
+            <span>
               {pl
                 ? "Do 200 kafelków wiedzy · 100 odp./dzień po zalogowaniu"
                 : "Up to 200 knowledge tiles · 100 replies/day signed in"}
             </span>
           </div>
 
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#4E5866]">
+          <h2 className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#20252B]">
+            {pl ? "Studio Asystentów AI" : "AI Assistants Studio"}
+          </h2>
+
+          <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#4E5866]">
             {pl
               ? "Skonfiguruj własnego Asystenta AI dla swojej firmy (7 presetów branżowych): wklej PDF lub tekst, a system sam wyciągnie kafelki wiedzy z cenami, terminami i regułami do codziennego czatu."
               : "Configure your own business AI Assistant (7 industry presets): paste a PDF or text to extract knowledge tiles with prices, lead times, and rules for daily chat."}
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
             <Link
               href="/asystenci-ai"
               className="group inline-flex min-h-[42px] items-center gap-2 rounded-2xl bg-[#20252B] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-[0_12px_24px_-12px_rgba(32,37,43,0.45)] transition-all hover:-translate-y-0.5 hover:bg-[#2F3640] whitespace-nowrap shrink-0"
@@ -55,7 +45,7 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
             </Link>
             <Link
               href="/asystenci-ai/sprawy"
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border border-[#20252B]/14 bg-white px-4 py-2.5 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FAF8F4] whitespace-nowrap"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border border-[#20252B]/14 bg-white px-4 py-2.5 text-xs font-bold text-[#20252B] transition-colors hover:border-[#A94D0E]/60 hover:bg-[#FDFBF7] whitespace-nowrap shrink-0"
             >
               <Inbox className="h-3.5 w-3.5 text-[#1F4E4A]" aria-hidden="true" />
               <span>{pl ? "Skrzynka spraw i leadów" : "Cases & Leads Inbox"}</span>
@@ -63,31 +53,26 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
           </div>
         </div>
 
-        {/* Super-Natural Full-Body 3D Phone Fox Showcase */}
-        <div className="group relative mx-auto flex flex-col items-center justify-center">
-          <div className="relative flex h-44 w-44 sm:h-48 sm:w-48 items-center justify-center">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-3 rounded-full bg-[#E98636]/16 blur-2xl"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-1 left-1/2 h-3.5 w-3/4 -translate-x-1/2 rounded-full bg-[#20252B]/14 blur-md"
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/assets/fox-scenes/fox-scene-phone.jpg"
-              alt={
-                pl
-                  ? "Lisek CalcuPDF rozmawiający przez telefon - Asystenci AI"
-                  : "CalcuPDF Fox talking on the phone - AI Assistants Studio"
-              }
-              width={512}
-              height={512}
-              loading="lazy"
-              decoding="async"
-              className="relative h-full w-full object-contain mix-blend-multiply fox-scene-seamless animate-fox-scene-float transition-transform duration-300 group-hover:scale-[1.035] motion-reduce:transition-none"
-            />
+        {/* Hero-quality static 3D AI Assistant Fox seamlessly blended onto uniform surface */}
+        <div className="flex items-center justify-center lg:col-span-5">
+          <div className="relative mx-auto w-full max-w-[340px] sm:max-w-[390px] lg:max-w-[430px] select-none">
+            <div className="relative aspect-[1200/896] w-full mix-blend-multiply">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/fox-scenes/fox-scene-phone.jpg"
+                alt={
+                  pl
+                    ? "Lisek CalcuPDF w okularach przy drewnianym biurku z laptopem i telefonem - Asystenci AI"
+                    : "CalcuPDF Fox in glasses at his wooden desk with laptop and phone - AI Assistants Studio"
+                }
+                width={1200}
+                height={896}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-contain"
+              />
+            </div>
           </div>
         </div>
       </div>

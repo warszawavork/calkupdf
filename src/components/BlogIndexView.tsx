@@ -25,7 +25,6 @@ import {
   getCategoryMeta,
 } from "@/data/blogArticles";
 import { BlogCoverImage } from "@/components/BlogCoverImage";
-import { FoxSceneCard } from "@/components/FoxSceneCard";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 
 type BlogSortMode = "latest" | "useful" | "quickest";
@@ -296,19 +295,104 @@ export function BlogIndexView() {
         </div>
       </section>
 
-      {/* 1B. 3D Fox Editorial Companion */}
-      <FoxSceneCard
-        variant="blog"
-        lang={lang}
-        size="sm"
-        eyebrow={pl ? "Lisek Redakcji CalcuPDF" : "CalcuPDF Editorial Fox"}
-        caption={
-          pl
-            ? "Każdy poradnik kończy się dobranymi tematycznie narzędziami A4, spisem treści i listą kontrolną."
-            : "Every guide includes topic-matched A4 tools, a collapsible table of contents, and a practical checklist."
-        }
-        className="w-full sm:w-fit"
-      />
+      {/* 1B. Symmetrical Editorial Fox Showcase (home-hero quality & scale on warm cream card) */}
+      <section
+        aria-labelledby="blog-editorial-fox-heading"
+        className="relative overflow-hidden rounded-3xl border border-[#20252B]/10 bg-gradient-to-br from-[#FDFBF7] via-[#FAF6EE] to-[#F3ECE0] shadow-[0_18px_40px_-28px_rgba(32,37,43,0.16),inset_0_1px_0_rgba(255,255,255,0.92)]"
+      >
+        <div className="grid grid-cols-1 items-center gap-4 px-5 py-6 sm:px-8 sm:py-8 lg:grid-cols-12 lg:gap-10 lg:px-10 lg:py-6">
+          {/* Left: Hero-scale seamless 3D Editorial Fox at wooden desk */}
+          <div className="flex items-center justify-center lg:col-span-6">
+            <div className="relative mx-auto w-full max-w-[420px] sm:max-w-[480px] lg:max-w-[540px] select-none">
+              <div className="relative aspect-[1200/896] w-full mix-blend-multiply">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/fox-scenes/fox-scene-blog.jpg"
+                  alt={
+                    pl
+                      ? "Lisek Redakcji CalcuPDF w okularach przy drewnianym biurku z otwartym poradnikiem i kawą"
+                      : "CalcuPDF Editorial Fox in glasses at his wooden desk with an open guide book and coffee"
+                  }
+                  width={1200}
+                  height={896}
+                  loading="eager"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Balanced editorial narrative matching screenshot warmth & style */}
+          <div className="flex flex-col items-center text-center lg:col-span-6 lg:items-start lg:text-left">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
+              {pl ? "Lisek Redakcji CalcuPDF" : "CalcuPDF Editorial Fox"}
+            </p>
+
+            <h2
+              id="blog-editorial-fox-heading"
+              className="mt-2.5 max-w-xl text-balance text-2xl font-extrabold leading-[1.16] tracking-[-0.025em] text-[#20252B] sm:text-3xl lg:text-[32px]"
+            >
+              {pl
+                ? "Sprawdzone poradniki z przejściem prosto do PDF"
+                : "Practical guides built for real A4 workflows"}
+            </h2>
+
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#4E5866] sm:text-[15px]">
+              {pl
+                ? "Każdy poradnik kończy się dobranymi tematycznie narzędziami A4, spisem treści i listą kontrolną."
+                : "Every guide includes topic-matched A4 tools, a collapsible table of contents, and a practical checklist."}
+            </p>
+
+            <div className="mt-6 grid w-full max-w-xl grid-cols-1 gap-4 border-t border-[#20252B]/10 pt-5 text-center sm:grid-cols-3 sm:text-left">
+              <div>
+                <p className="text-xs font-extrabold text-[#20252B]">
+                  {pl ? "Narzędzia A4" : "A4 Tools"}
+                </p>
+                <p className="mt-0.5 text-xs leading-snug text-[#5A626C]">
+                  {pl ? "Dopasowane do tematu" : "Matched to each topic"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-extrabold text-[#20252B]">
+                  {pl ? "Spis treści" : "Table of contents"}
+                </p>
+                <p className="mt-0.5 text-xs leading-snug text-[#5A626C]">
+                  {pl ? "Szybki skok do sekcji" : "Jump to any section"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-extrabold text-[#20252B]">
+                  {pl ? "Lista kontrolna" : "Checklist"}
+                </p>
+                <p className="mt-0.5 text-xs leading-snug text-[#5A626C]">
+                  {pl ? "Kroki przed wysłaniem" : "Verify before sending"}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+              <Link
+                href={leadArticle ? `/blog/${leadArticle.slug}` : "/generator-ofert"}
+                className="group inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-[#20252B] px-5 py-2.5 text-xs font-bold text-white shadow-[0_12px_24px_-14px_rgba(32,37,43,0.45)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#2C333B] whitespace-nowrap shrink-0 sm:text-sm"
+              >
+                <span>{pl ? "Otwórz wyróżniony poradnik" : "Read featured guide"}</span>
+                <ArrowRight
+                  className="h-4 w-4 text-[#E98636] transition-transform duration-150 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
+              <Link
+                href="/dokumenty"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#20252B]/14 bg-white/85 px-4 py-2.5 text-xs font-bold text-[#20252B] transition-colors hover:border-[#A94D0E]/60 hover:bg-white whitespace-nowrap shrink-0 sm:text-sm"
+              >
+                <span>{pl ? "Przeglądaj wzory A4" : "Browse A4 templates"}</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* 2. CATEGORY TABS + SORT CONTROL */}
       <section aria-label={pl ? "Filtrowanie i sortowanie bloga" : "Blog filters and sorting"}>
