@@ -192,8 +192,18 @@ export function CalculatorHistoryPanel<TInput extends Record<string, unknown>>({
               <thead>
                 <tr className="border-b border-[#1F4E4A]/15 text-[11px] font-bold uppercase tracking-wider text-[#4E5866]">
                   <th className="py-2 pr-3">{pl ? "Parametr" : "Metric"}</th>
-                  <th className="py-2 px-3">{comparison.entryA.title}</th>
-                  <th className="py-2 px-3">{comparison.entryB.title}</th>
+                  <th className="py-2 px-3">
+                    <span className="mr-1 rounded bg-[#1F4E4A]/12 px-1.5 py-0.5 text-[10px] font-extrabold text-[#1F4E4A]">
+                      A
+                    </span>
+                    {comparison.entryA.title}
+                  </th>
+                  <th className="py-2 px-3">
+                    <span className="mr-1 rounded bg-[#E98636]/18 px-1.5 py-0.5 text-[10px] font-extrabold text-[#A94D0E]">
+                      B
+                    </span>
+                    {comparison.entryB.title}
+                  </th>
                   <th className="py-2 pl-3 text-right">{pl ? "Różnica (B - A)" : "Delta (B - A)"}</th>
                 </tr>
               </thead>

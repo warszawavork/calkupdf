@@ -148,7 +148,7 @@ export function Navbar({
   };
 
   const navLinkClass = (active: boolean) =>
-    `relative py-2 px-0.5 xl:px-1 text-[13px] xl:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+    `relative py-2 px-0.5 xl:px-1 text-[12px] xl:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
       active
         ? "text-[#20252B] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[#A94D0E]"
         : "text-[#20252B]/65 hover:text-[#20252B] after:absolute after:inset-x-1 after:bottom-0 after:h-[1.5px] after:origin-center after:scale-x-0 after:rounded-full after:bg-[#A94D0E]/45 after:transition-transform after:duration-200 hover:after:scale-x-100 motion-reduce:after:transition-none"
@@ -160,15 +160,15 @@ export function Navbar({
         aria-hidden="true"
         className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-[#E98636]/45 to-transparent"
       />
-      <div className="mx-auto flex h-14 sm:h-[72px] max-w-[1440px] items-center justify-between gap-1.5 sm:gap-2.5 lg:gap-3 xl:gap-5 px-2.5 sm:px-5 lg:px-4 xl:px-8">
+      <div className="mx-auto flex h-14 sm:h-[72px] max-w-[1440px] items-center justify-between gap-1.5 sm:gap-2 lg:gap-2 xl:gap-5 px-2.5 sm:px-5 lg:px-3 xl:px-8">
         {/* Zone 1: Brand Lockup */}
         <button
           type="button"
           onClick={goHomeTop}
-          className="flex items-center gap-1.5 sm:gap-2.5 text-left group shrink-0 cursor-pointer"
+          className="flex items-center gap-1.5 xl:gap-2.5 text-left group shrink-0 cursor-pointer"
         >
-          <FoxLogo lang={lang} className="h-8 w-8 sm:h-10 sm:w-10 transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none" />
-          <span className="inline-flex items-center gap-1.5 text-base sm:text-xl font-extrabold tracking-tight text-[#20252B] whitespace-nowrap shrink-0">
+          <FoxLogo lang={lang} className="h-8 w-8 xl:h-10 xl:w-10 transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none" />
+          <span className="inline-flex items-center gap-1.5 text-base sm:text-lg lg:text-[17px] xl:text-xl font-extrabold tracking-tight text-[#20252B] whitespace-nowrap shrink-0">
             <span>
               Calcu<span className="text-[#A94D0E]">PDF</span>
             </span>
@@ -187,7 +187,7 @@ export function Navbar({
 
         {/* Zone 2: Minimalist Single-Line Navigation */}
         <nav
-          className="hidden lg:flex items-center gap-2.5 xl:gap-5"
+          className="hidden lg:flex items-center gap-2 xl:gap-5"
           aria-label={lang === "pl" ? "Główna nawigacja" : "Main navigation"}
         >
           <button
@@ -258,19 +258,19 @@ export function Navbar({
         </nav>
 
         {/* Zone 3: Clean Search Trigger + Minimalist PL / EN Switcher */}
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 xl:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("calcupdf-open-search"))}
             aria-label={lang === "pl" ? "Szukaj narzędzia" : "Search tools"}
             title={lang === "pl" ? "Szukaj narzędzia (Ctrl+K)" : "Search tools (Ctrl+K)"}
-            className="group inline-flex h-9 sm:h-10 items-center justify-center gap-2 rounded-xl border border-[#20252B]/12 bg-white px-2 sm:px-3 text-[#20252B] transition-all duration-150 hover:border-[#E98636] hover:bg-[#FAF8F4] hover:shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+            className="group inline-flex h-9 sm:h-10 items-center justify-center gap-2 rounded-xl border border-[#20252B]/12 bg-white px-2 sm:px-3 lg:px-2.5 xl:px-3 text-[#20252B] transition-all duration-150 hover:border-[#E98636] hover:bg-[#FAF8F4] hover:shadow-xs cursor-pointer whitespace-nowrap shrink-0"
           >
             <Search className="h-4 w-4 shrink-0 text-[#20252B]/70 transition-colors group-hover:text-[#A94D0E]" />
-            <span className="hidden sm:inline text-xs font-semibold text-[#20252B]">
+            <span className="hidden sm:inline lg:hidden xl:inline text-xs font-semibold text-[#20252B]">
               {lang === "pl" ? "Szukaj" : "Search"}
             </span>
-            <kbd className="hidden lg:inline-flex items-center rounded border border-[#20252B]/12 bg-[#FAF8F4] px-1.5 py-0.5 text-[10px] font-semibold text-[#20252B]/65">
+            <kbd className="hidden xl:inline-flex items-center rounded border border-[#20252B]/12 bg-[#FAF8F4] px-1.5 py-0.5 text-[10px] font-semibold text-[#20252B]/65">
               Ctrl+K
             </kbd>
           </button>
@@ -280,12 +280,12 @@ export function Navbar({
             aria-label={lang === "pl" ? "Wybierz język" : "Select language"}
             className="inline-flex items-center rounded-xl border border-[#20252B]/12 bg-white/95 p-0.5"
           >
-            <Globe className="hidden sm:block ml-2 mr-1 h-3.5 w-3.5 text-[#20252B]/45" aria-hidden="true" />
+            <Globe className="hidden sm:block lg:hidden xl:block ml-2 mr-1 h-3.5 w-3.5 text-[#20252B]/45" aria-hidden="true" />
             <button
               type="button"
               onClick={() => handleLangClick("pl")}
               aria-pressed={lang === "pl"}
-              className={`rounded-lg px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${
+              className={`rounded-lg px-1.5 sm:px-2 lg:px-1.5 xl:px-2.5 py-1 text-[11px] xl:text-xs font-bold transition-colors cursor-pointer ${
                 lang === "pl"
                   ? "bg-[#20252B] text-white"
                   : "text-[#20252B]/65 hover:text-[#20252B]"
@@ -297,7 +297,7 @@ export function Navbar({
               type="button"
               onClick={() => handleLangClick("en")}
               aria-pressed={lang === "en"}
-              className={`rounded-lg px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${
+              className={`rounded-lg px-1.5 sm:px-2 lg:px-1.5 xl:px-2.5 py-1 text-[11px] xl:text-xs font-bold transition-colors cursor-pointer ${
                 lang === "en"
                   ? "bg-[#20252B] text-white"
                   : "text-[#20252B]/65 hover:text-[#20252B]"

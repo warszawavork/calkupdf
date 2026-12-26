@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Home as HomeIcon } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
+import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { computeHouseBudget } from "@/lib/constructionMath";
 import { formatCurrency } from "@/lib/formatters";
 import { saveCalcToDesk, stageOfferItemsForNavigation } from "@/lib/calcStorage";
@@ -391,6 +392,55 @@ export function HouseBuildCalculator({
           </div>
         </aside>
       </div>
+
+      <CalculatorHistoryPanel
+        calculator="house"
+        lang="pl"
+        currentTitle={`${projectName || "Dom"} (${houseAreaM2} m²)`}
+        currentPrimaryLabel="Razem inwestycja"
+        currentPrimaryValue={fmtIntPln(grandTotal)}
+        currentMetrics={[
+          {
+            key: "grandTotal",
+            labelPl: "Razem inwestycja",
+            labelEn: "Total investment",
+            value: Math.round(grandTotal),
+            unit: "zł",
+            formatted: fmtIntPln(grandTotal),
+          },
+          {
+            key: "costPerM2",
+            labelPl: "Koszt za m²",
+            labelEn: "Cost per m²",
+            value: Math.round(costPerM2),
+            unit: "zł/m²",
+            formatted: `${fmtIntPln(costPerM2)}/m²`,
+          },
+          {
+            key: "baseTotal",
+            labelPl: "Suma etapów",
+            labelEn: "Stages subtotal",
+            value: Math.round(baseTotal),
+            unit: "zł",
+            formatted: fmtIntPln(baseTotal),
+          },
+          {
+            key: "reserveAmount",
+            labelPl: "Rezerwa",
+            labelEn: "Reserve",
+            value: Math.round(reserveAmount),
+            unit: "zł",
+            formatted: fmtIntPln(reserveAmount),
+          },
+        ]}
+        currentInputs={{ projectName, houseAreaM2, reservePct, items }}
+        onRestore={(saved) => {
+          if (typeof saved.projectName === "string") setProjectName(saved.projectName);
+          if (typeof saved.houseAreaM2 === "number") setHouseAreaM2(saved.houseAreaM2);
+          if (typeof saved.reservePct === "number") setReservePct(saved.reservePct);
+          if (Array.isArray(saved.items)) setItems(saved.items as BudgetItem[]);
+        }}
+      />
 
       {/* Off-screen A4 PDF/JPG export */}
       <div

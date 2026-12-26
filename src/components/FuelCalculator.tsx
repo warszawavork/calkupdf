@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check, Download, Fuel, Plus, Trash2, Zap } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
+import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { computeFuelLogSummary, computeFuelStats } from "@/lib/constructionMath";
 import { formatCurrency } from "@/lib/formatters";
 import { saveCalcToDesk } from "@/lib/calcStorage";
@@ -451,6 +452,50 @@ export function FuelCalculator({ onBack }: FuelCalculatorProps) {
           </div>
         )}
       </section>
+
+      <CalculatorHistoryPanel
+        calculator="fuel"
+        lang="pl"
+        currentTitle={`${carBrandModel || "Pojazd"} (${meta.label}) - ${distanceKm} km`}
+        currentPrimaryLabel="Średnie zużycie"
+        currentPrimaryValue={`${stats.consumptionPer100.toFixed(2)} ${meta.unit}/100 km`}
+        currentMetrics={[
+          {
+            key: "consumptionPer100",
+            labelPl: "Średnie zużycie",
+            labelEn: "Avg consumption",
+            value: Number(stats.consumptionPer100.toFixed(2)),
+            unit: `${meta.unit}/100 km`,
+            formatted: `${stats.consumptionPer100.toFixed(2)} ${meta.unit}/100 km`,
+          },
+          {
+            key: "costPer100Km",
+            labelPl: "Koszt 100 km",
+            labelEn: "Cost per 100 km",
+            value: Number(stats.costPer100Km.toFixed(2)),
+            unit: "zł",
+            formatted: fmtPln(stats.costPer100Km),
+          },
+          {
+            key: "totalCost",
+            labelPl: "Koszt tankowania",
+            labelEn: "Total cost",
+            value: Number(stats.totalCost.toFixed(2)),
+            unit: "zł",
+            formatted: fmtPln(stats.totalCost),
+          },
+        ]}
+        currentInputs={{ carBrandModel, fuelType, distanceKm, amount, unitPrice }}
+        onRestore={(saved) => {
+          if (typeof saved.carBrandModel === "string") setCarBrandModel(saved.carBrandModel);
+          if (saved.fuelType === "petrol" || saved.fuelType === "diesel" || saved.fuelType === "ev") {
+            setFuelType(saved.fuelType);
+          }
+          if (typeof saved.distanceKm === "number") setDistanceKm(saved.distanceKm);
+          if (typeof saved.amount === "number") setAmount(saved.amount);
+          if (typeof saved.unitPrice === "number") setUnitPrice(saved.unitPrice);
+        }}
+      />
 
       {/* Off-screen A4 Monthly Report for PDF/JPG */}
       <div

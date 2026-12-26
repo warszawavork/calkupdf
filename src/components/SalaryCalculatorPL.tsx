@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import { BarChart3, Info, Wallet } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
+import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
 import {
   computePolishSalary,
@@ -581,6 +582,86 @@ export function SalaryCalculatorPL({ onBack }: SalaryCalculatorPLProps) {
           </div>
         </aside>
       </div>
+
+      <CalculatorHistoryPanel
+        calculator="salary"
+        lang="pl"
+        currentTitle={`${contractLabels[contract]} - ${formatCurrency("PLN", g, { alwaysTwoDecimals: false })} brutto`}
+        currentPrimaryLabel="Netto na rękę"
+        currentPrimaryValue={fmtPln(res.netSalary)}
+        currentMetrics={[
+          {
+            key: "netSalary",
+            labelPl: "Netto na rękę",
+            labelEn: "Net take-home",
+            value: Number(res.netSalary.toFixed(2)),
+            unit: "zł",
+            formatted: fmtPln(res.netSalary),
+          },
+          {
+            key: "grossSalary",
+            labelPl: "Brutto",
+            labelEn: "Gross salary",
+            value: Number(g.toFixed(2)),
+            unit: "zł",
+            formatted: fmtPln(g),
+          },
+          {
+            key: "zusTotal",
+            labelPl: "Składki ZUS",
+            labelEn: "ZUS contributions",
+            value: Number(res.zusTotal.toFixed(2)),
+            unit: "zł",
+            formatted: fmtPln(res.zusTotal),
+          },
+          {
+            key: "pit",
+            labelPl: "Zaliczka PIT",
+            labelEn: "PIT tax",
+            value: Number(res.pit.toFixed(2)),
+            unit: "zł",
+            formatted: fmtPln(res.pit),
+          },
+          {
+            key: "totalEmployerCost",
+            labelPl: "Koszt pracodawcy",
+            labelEn: "Employer cost",
+            value: Number(res.totalEmployerCost.toFixed(2)),
+            unit: "zł",
+            formatted: fmtPln(res.totalEmployerCost),
+          },
+        ]}
+        currentInputs={{
+          contract,
+          grossSalary,
+          under26,
+          pit2,
+          commutingKup,
+          ppkEnabled,
+          studentZlecenie,
+          voluntaryChorobowe,
+          dzieloKup50,
+          higherBracket,
+          payrollYear,
+          b2bRyczaltPct,
+        }}
+        onRestore={(saved) => {
+          if (saved.contract === "uop" || saved.contract === "zlecenie" || saved.contract === "dzielo") {
+            setContract(saved.contract);
+          }
+          if (typeof saved.grossSalary === "number") setGrossSalary(saved.grossSalary);
+          if (typeof saved.under26 === "boolean") setUnder26(saved.under26);
+          if (typeof saved.pit2 === "boolean") setPit2(saved.pit2);
+          if (typeof saved.commutingKup === "boolean") setCommutingKup(saved.commutingKup);
+          if (typeof saved.ppkEnabled === "boolean") setPpkEnabled(saved.ppkEnabled);
+          if (typeof saved.studentZlecenie === "boolean") setStudentZlecenie(saved.studentZlecenie);
+          if (typeof saved.voluntaryChorobowe === "boolean") setVoluntaryChorobowe(saved.voluntaryChorobowe);
+          if (typeof saved.dzieloKup50 === "boolean") setDzieloKup50(saved.dzieloKup50);
+          if (typeof saved.higherBracket === "boolean") setHigherBracket(saved.higherBracket);
+          if (typeof saved.payrollYear === "number") setPayrollYear(saved.payrollYear);
+          if (typeof saved.b2bRyczaltPct === "number") setB2bRyczaltPct(saved.b2bRyczaltPct);
+        }}
+      />
 
       {/* Podstawa prawna - dynamiczna względem wybranego roku */}
       <section className="mt-6 rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] p-5 text-xs text-[#4E5866]">

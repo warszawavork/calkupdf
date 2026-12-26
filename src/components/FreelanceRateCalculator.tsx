@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Clock } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
+import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
 import { computeFreelanceRate } from "@/lib/calcMath";
 import { getPayrollParamsByYear } from "@/lib/payrollParams";
@@ -288,6 +289,64 @@ export function FreelanceRateCalculator({
           </button>
         </aside>
       </div>
+
+      <CalculatorHistoryPanel
+        calculator="b2b"
+        lang="pl"
+        currentTitle={`${roleName || "Stawka B2B"} (${taxRatePct}% podatek)`}
+        currentPrimaryLabel="Stawka netto / h"
+        currentPrimaryValue={`${fmtIntPln(res.hourlyNet)}/h`}
+        currentMetrics={[
+          {
+            key: "hourlyNet",
+            labelPl: "Stawka netto / h",
+            labelEn: "Hourly net rate",
+            value: Math.ceil(res.hourlyNet),
+            unit: "zł/h",
+            formatted: `${fmtIntPln(res.hourlyNet)}/h`,
+          },
+          {
+            key: "hourlyGross23",
+            labelPl: "Stawka brutto (23% VAT)",
+            labelEn: "Hourly gross (23% VAT)",
+            value: Math.ceil(res.hourlyGross23),
+            unit: "zł/h",
+            formatted: `${fmtIntPln(res.hourlyGross23)}/h`,
+          },
+          {
+            key: "dailyNet8h",
+            labelPl: "Dniówka 8h netto",
+            labelEn: "Daily 8h net",
+            value: Math.ceil(res.dailyNet8h),
+            unit: "zł",
+            formatted: fmtIntPln(res.dailyNet8h),
+          },
+          {
+            key: "monthlyRevenueNet",
+            labelPl: "Faktura netto / mies.",
+            labelEn: "Monthly invoice net",
+            value: Math.ceil(res.monthlyRevenueNet),
+            unit: "zł",
+            formatted: fmtIntPln(res.monthlyRevenueNet),
+          },
+        ]}
+        currentInputs={{
+          roleName,
+          targetNetMonthly,
+          monthlyCosts,
+          taxRatePct,
+          billableHoursPerWeek,
+          vacationWeeksPerYear,
+        }}
+        onRestore={(saved) => {
+          if (typeof saved.roleName === "string") setRoleName(saved.roleName);
+          if (typeof saved.targetNetMonthly === "number") setTargetNetMonthly(saved.targetNetMonthly);
+          if (typeof saved.monthlyCosts === "number") setMonthlyCosts(saved.monthlyCosts);
+          if (typeof saved.taxRatePct === "number") setTaxRatePct(saved.taxRatePct);
+          if (typeof saved.billableHoursPerWeek === "number") setBillableHoursPerWeek(saved.billableHoursPerWeek);
+          if (typeof saved.vacationWeeksPerYear === "number") setVacationWeeksPerYear(saved.vacationWeeksPerYear);
+        }}
+      />
 
       <div
         aria-hidden="true"
