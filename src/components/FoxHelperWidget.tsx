@@ -18,11 +18,19 @@ import { AssistantMarkdownMessage } from "@/components/AssistantMarkdownMessage"
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 import { routeHasBottomGeneratorBar } from "@/lib/phase10Studio";
 import { getFoxContextGuide } from "@/lib/foxContextGuide";
+import {
+  type DailyQuotaSnapshot,
+  formatDailyLimitExhaustedMessage,
+  formatDailyUsageLabel,
+  formatResponseTimeLabel,
+} from "@/lib/aiDailyQuota";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
 
 type Msg = {
   role: "user" | "assistant";
   content: string;
   fallback?: boolean;
+  latencyMs?: number;
 };
 
 const LISEK_SESSION_KEY = "calcupdf_lisek_session_v1";
@@ -74,6 +82,7 @@ export function FoxHelperWidget() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [tired, setTired] = useState(false);
+  const [quota, setQuota] = useState<DailyQuotaSnapshot | null>(null);
   const [transientError, setTransientError] = useState<string | null>(null);
   const [retryPrompt, setRetryPrompt] = useState<string | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
@@ -169,6 +178,45 @@ export function FoxHelperWidget() {
     inputRef.current?.focus();
   };
 
+  const getOptionalAuthHeaders = async (): Promise<Record<string, string>> => {
+    try {
+      if (!isFirebaseConfigured()) return {};
+      const auth = await getFirebaseAuth();
+      const user = auth?.currentUser;
+      if (!user) return {};
+      const token = await user.getIdToken();
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    } catch {
+      return {};
+    }
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const authHeaders = await getOptionalAuthHeaders();
+        const res = await fetch("/api/ai-quota", {
+          method: "GET",
+          headers: authHeaders,
+          cache: "no-store",
+        });
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as { quota?: DailyQuotaSnapshot };
+        if (json.quota && !cancelled) {
+          setQuota(json.quota);
+          setTired(Boolean(json.quota.exhausted));
+        }
+      } catch {
+        /* ignore quota fetch error */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
   const send = async (text?: string, isRetry = false) => {
     const q = (text ?? input).trim();
     if (!q || loading || tired) return;
@@ -194,11 +242,13 @@ export function FoxHelperWidget() {
     saveLisekSession(baseMessages);
     if (!isRetry) setInput("");
     setLoading(true);
+    const startedMs = Date.now();
 
     try {
+      const authHeaders = await getOptionalAuthHeaders();
       const res = await fetch("/api/ai", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({
           messages: baseMessages.map((m) => ({ role: m.role, content: m.content })),
           lang,
@@ -214,6 +264,7 @@ export function FoxHelperWidget() {
         let assembled = "";
         let markedTired = false;
         let isFallback = false;
+        let serverLatencyMs: number | undefined;
 
         setMessages([...baseMessages, { role: "assistant", content: "" }]);
         setLoading(false);
@@ -238,6 +289,8 @@ export function FoxHelperWidget() {
                   done?: boolean;
                   tired?: boolean;
                   fallback?: boolean;
+                  quota?: DailyQuotaSnapshot;
+                  latencyMs?: number;
                 };
                 if (typeof parsed.delta === "string" && parsed.delta.length > 0) {
                   assembled += parsed.delta;
@@ -252,6 +305,12 @@ export function FoxHelperWidget() {
                 }
                 if (parsed.tired) {
                   markedTired = true;
+                }
+                if (parsed.quota) {
+                  setQuota(parsed.quota);
+                }
+                if (typeof parsed.latencyMs === "number") {
+                  serverLatencyMs = parsed.latencyMs;
                 }
               } catch {
                 /* skip malformed SSE chunk */
@@ -268,7 +327,12 @@ export function FoxHelperWidget() {
             : "Could not receive an answer. Please try again.");
         const finalMessages: Msg[] = [
           ...baseMessages,
-          { role: "assistant", content: finalReply, fallback: isFallback },
+          {
+            role: "assistant",
+            content: finalReply,
+            fallback: isFallback,
+            latencyMs: serverLatencyMs ?? Math.max(100, Date.now() - startedMs),
+          },
         ];
         setMessages(finalMessages);
         saveLisekSession(finalMessages);
@@ -279,7 +343,10 @@ export function FoxHelperWidget() {
         reply?: string;
         tired?: boolean;
         fallback?: boolean;
+        quota?: DailyQuotaSnapshot;
+        latencyMs?: number;
       };
+      if (json.quota) setQuota(json.quota);
       if (json.tired) setTired(true);
       const finalMessages: Msg[] = [
         ...baseMessages,
@@ -289,6 +356,7 @@ export function FoxHelperWidget() {
             json.reply ||
             (pl ? "Brak odpowiedzi z serwera." : "No reply received from server."),
           fallback: Boolean(json.fallback),
+          latencyMs: json.latencyMs ?? Math.max(100, Date.now() - startedMs),
         },
       ];
       setMessages(finalMessages);
@@ -309,10 +377,10 @@ export function FoxHelperWidget() {
   return (
     <div
       data-fox-widget
-      className={`fixed right-3 z-40 print:hidden sm:right-5 ${
+      className={`fixed right-2.5 z-40 print:hidden sm:right-5 ${
         hasFullWidthDock
-          ? "bottom-[calc(82px+env(safe-area-inset-bottom))] lg:bottom-[96px]"
-          : "bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-5"
+          ? "bottom-[calc(88px+env(safe-area-inset-bottom))] lg:bottom-[96px]"
+          : "bottom-[calc(0.75rem+env(safe-area-inset-bottom))] sm:bottom-5"
       }`}
     >
       {open && (
@@ -503,6 +571,10 @@ export function FoxHelperWidget() {
                         <span className="text-[10px] font-semibold text-[#646C76]">
                           {pl ? "Tryb awaryjny Liska" : "Fallback guide"}
                         </span>
+                      ) : formatResponseTimeLabel(m.latencyMs, lang) ? (
+                        <span className="text-[10px] font-semibold text-[#646C76] tabular-nums">
+                          {formatResponseTimeLabel(m.latencyMs, lang)}
+                        </span>
                       ) : (
                         <span />
                       )}
@@ -555,6 +627,38 @@ export function FoxHelperWidget() {
           {piiWarning && (
             <div role="alert" className="border-t border-[#E98636]/40 bg-[#FDF2E7] px-3 py-1.5 text-[10.5px] font-semibold text-[#843B09]">
               {piiWarning}
+            </div>
+          )}
+
+          {/* Discreet real backend 25 / 100 daily message counter */}
+          {quota && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E0D8] bg-[#FAF8F4] px-3 py-1.5 text-[10.5px] text-[#4E5866] tabular-nums">
+              <span className="font-semibold">
+                {formatDailyUsageLabel(
+                  quota.used,
+                  quota.limit,
+                  quota.tier === "authenticated",
+                  lang
+                )}
+              </span>
+              {quota.tier === "anonymous" && quota.exhausted && (
+                <Link
+                  href="/asystenci-ai"
+                  onClick={() => setOpen(false)}
+                  className="font-extrabold text-[#A94D0E] underline hover:text-[#20252B]"
+                >
+                  {pl ? "Zaloguj (100/dzień)" : "Sign in (100/day)"}
+                </Link>
+              )}
+            </div>
+          )}
+
+          {tired && (
+            <div className="border-t border-[#E98636]/40 bg-[#FDF5EC] px-3 py-2 text-[11px] font-semibold text-[#843B09]">
+              {formatDailyLimitExhaustedMessage(
+                quota?.tier === "authenticated",
+                lang
+              )}
             </div>
           )}
 
@@ -631,7 +735,7 @@ export function FoxHelperWidget() {
           setTriggerHopTick((n) => n + 1);
           setOpen((v) => !v);
         }}
-        className={`group relative flex h-[54px] w-[54px] items-center justify-center rounded-2xl border-2 border-[#E98636] bg-[#20252B] p-1 text-white shadow-[0_14px_30px_-8px_rgba(32,37,43,0.45)] transition-transform duration-200 hover:-translate-y-0.5 hover:scale-105 motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 cursor-pointer ${
+        className={`group relative flex h-11 w-11 sm:h-[54px] sm:w-[54px] items-center justify-center rounded-2xl border-2 border-[#E98636] bg-[#20252B] p-1 text-white shadow-[0_14px_30px_-8px_rgba(32,37,43,0.45)] transition-transform duration-200 hover:-translate-y-0.5 hover:scale-105 motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 cursor-pointer ${
           triggerHopTick > 0
             ? triggerHopTick % 2 === 1
               ? "animate-fox-click-hop"

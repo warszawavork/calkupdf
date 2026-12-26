@@ -5,12 +5,15 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Building2,
+  Calculator,
   Check,
+  Clock,
   Copy,
   Download,
   Eye,
   EyeOff,
   FileSpreadsheet,
+  FileText,
   FolderOpen,
   FolderPlus,
   HardDrive,
@@ -19,7 +22,9 @@ import {
   Lock,
   Monitor,
   Palette,
+  PenTool,
   Plus,
+  Receipt,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -31,6 +36,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { CALC_HISTORY_EVENT, loadCalcHistory } from "@/lib/calcHistory";
 import {
   createWorkspaceFolder,
   createWorkspaceNote,
@@ -260,6 +266,23 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [encryptedModalOpen, setEncryptedModalOpen] = useState(false);
   const [storageSnapshot, setStorageSnapshot] = useState<Record<string, string | null>>({});
+  const [calcHistoryCount, setCalcHistoryCount] = useState(0);
+  const [lastCalcAt, setLastCalcAt] = useState<number | null>(null);
+
+  useEffect(() => {
+    const syncCalc = () => {
+      const items = loadCalcHistory();
+      setCalcHistoryCount(items.length);
+      setLastCalcAt(items[0]?.createdAt ?? null);
+    };
+    syncCalc();
+    window.addEventListener(CALC_HISTORY_EVENT, syncCalc);
+    window.addEventListener("storage", syncCalc);
+    return () => {
+      window.removeEventListener(CALC_HISTORY_EVENT, syncCalc);
+      window.removeEventListener("storage", syncCalc);
+    };
+  }, []);
 
   const [showNewFolderBar, setShowNewFolderBar] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
@@ -1397,6 +1420,105 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
             </button>
           </div>
         </div>
+
+        {/* Wskaźnik aktywności + Centrum szablonów użytkownika (ETAP 3) */}
+        {activeView === "desktop" && (
+          <div className="border-b border-[#20252B]/8 dark:border-white/[0.07] bg-[#FAF8F4]/65 dark:bg-[#0F141D] px-5 py-3.5 sm:px-7">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              {/* Real Activity Summary (no fake scores or rankings) */}
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="rounded-xl border border-[#20252B]/8 bg-white dark:bg-[#141923] px-3 py-2">
+                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#6B7482]">
+                    {pl ? "Dokumenty" : "Documents"}
+                  </p>
+                  <p className="mt-0.5 text-sm font-extrabold text-[#20252B] dark:text-white tabular-nums">
+                    {documentCount}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#20252B]/8 bg-white dark:bg-[#141923] px-3 py-2">
+                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#6B7482]">
+                    {pl ? "Kalkulacje" : "Calculations"}
+                  </p>
+                  <p className="mt-0.5 text-sm font-extrabold text-[#20252B] dark:text-white tabular-nums">
+                    {calcCount + calcHistoryCount}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#20252B]/8 bg-white dark:bg-[#141923] px-3 py-2">
+                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#6B7482]">
+                    {pl ? "Szablony i projekty" : "Templates & folders"}
+                  </p>
+                  <p className="mt-0.5 text-sm font-extrabold text-[#20252B] dark:text-white tabular-nums">
+                    {templateCount + config.folders.length}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#20252B]/8 bg-white dark:bg-[#141923] px-3 py-2">
+                  <p className="flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-wider text-[#6B7482]">
+                    <Clock className="h-3 w-3" aria-hidden="true" />
+                    <span>{pl ? "Ostatnia aktywność" : "Last activity"}</span>
+                  </p>
+                  <p className="mt-0.5 truncate text-xs font-bold text-[#1F4E4A] dark:text-[#7CD4C8] tabular-nums">
+                    {lastCalcAt
+                      ? new Date(lastCalcAt).toLocaleDateString(pl ? "pl-PL" : "en-GB", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : totalCollected > 0
+                        ? pl
+                          ? "Zapisano lokalnie"
+                          : "Saved locally"
+                        : pl
+                          ? "Gotowe do startu"
+                          : "Ready to start"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Centrum szablonów użytkownika */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] font-extrabold uppercase tracking-wider text-[#A94D0E]">
+                  {pl ? "Centrum szablonów:" : "Template hub:"}
+                </span>
+                <Link
+                  href="/ustawienia-firmy"
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#20252B] hover:border-[#E98636] hover:text-[#A94D0E] transition-colors"
+                >
+                  <Palette className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
+                  <span>{pl ? "Logo, kolory i firma" : "Logo, colors & company"}</span>
+                </Link>
+                <Link
+                  href="/ustawienia-firmy"
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#20252B] hover:border-[#E98636] hover:text-[#A94D0E] transition-colors"
+                >
+                  <PenTool className="h-3.5 w-3.5 text-[#1F4E4A]" aria-hidden="true" />
+                  <span>{pl ? "Podpisy i pieczątka" : "Signatures & stamp"}</span>
+                </Link>
+                <Link
+                  href="/generator-ofert"
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#20252B] hover:border-[#E98636] hover:text-[#A94D0E] transition-colors"
+                >
+                  <FileText className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
+                  <span>{pl ? "Szablony ofert" : "Offer templates"}</span>
+                </Link>
+                <Link
+                  href="/generator-faktur"
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#20252B] hover:border-[#E98636] hover:text-[#A94D0E] transition-colors"
+                >
+                  <Receipt className="h-3.5 w-3.5 text-[#1F4E4A]" aria-hidden="true" />
+                  <span>{pl ? "Szablony faktur" : "Invoice templates"}</span>
+                </Link>
+                <Link
+                  href="/kalkulatory"
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#20252B] hover:border-[#E98636] hover:text-[#A94D0E] transition-colors"
+                >
+                  <Calculator className="h-3.5 w-3.5 text-[#20252B]" aria-hidden="true" />
+                  <span>{pl ? "Kalkulatory" : "Calculators"}</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Inline New Folder Creation Bar */}
         {showNewFolderBar && activeView !== "trash" && (

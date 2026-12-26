@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import { ArrowRight, Layers } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
+import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
 import { computeFlooringNeeds } from "@/lib/constructionMath";
 import { formatCurrency } from "@/lib/formatters";
@@ -274,6 +275,29 @@ export function FlooringCalculator({
           </button>
         </aside>
       </div>
+
+      <CalculatorHistoryPanel
+        calculator="flooring"
+        lang="pl"
+        currentTitle={roomName.trim() || "Kalkulacja paneli"}
+        currentPrimaryLabel="Liczba paczek"
+        currentPrimaryValue={`${packsNeeded} paczek`}
+        currentMetrics={[
+          { key: "netM2", labelPl: "Powierzchnia netto", labelEn: "Net area", value: Number(netM2.toFixed(2)), unit: "m²", formatted: `${netM2.toFixed(2)} m²` },
+          { key: "purchasedM2", labelPl: "Zakup z zapasem", labelEn: "Purchased area", value: Number(purchasedM2.toFixed(2)), unit: "m²", formatted: `${purchasedM2.toFixed(2)} m²` },
+          { key: "packs", labelPl: "Liczba paczek", labelEn: "Boxes", value: packsNeeded, unit: "paczek", formatted: `${packsNeeded} paczek` },
+          { key: "cost", labelPl: "Szacowany koszt", labelEn: "Estimated cost", value: Math.round(estimatedCost), unit: "PLN", formatted: fmtIntPln(estimatedCost) },
+        ]}
+        currentInputs={{ roomName, lengthM, widthM, wastePct, packM2, pricePerM2 }}
+        onRestore={(saved) => {
+          if (typeof saved.roomName === "string") setRoomName(saved.roomName);
+          if (typeof saved.lengthM === "number") setLengthM(saved.lengthM);
+          if (typeof saved.widthM === "number") setWidthM(saved.widthM);
+          if (typeof saved.wastePct === "number") setWastePct(saved.wastePct);
+          if (typeof saved.packM2 === "number") setPackM2(saved.packM2);
+          if (typeof saved.pricePerM2 === "number") setPricePerM2(saved.pricePerM2);
+        }}
+      />
 
       <div
         aria-hidden="true"

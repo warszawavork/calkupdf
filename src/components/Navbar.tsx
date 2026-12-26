@@ -148,7 +148,7 @@ export function Navbar({
   };
 
   const navLinkClass = (active: boolean) =>
-    `relative py-2 px-1 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+    `relative py-2 px-0.5 xl:px-1 text-[13px] xl:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
       active
         ? "text-[#20252B] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[#A94D0E]"
         : "text-[#20252B]/65 hover:text-[#20252B] after:absolute after:inset-x-1 after:bottom-0 after:h-[1.5px] after:origin-center after:scale-x-0 after:rounded-full after:bg-[#A94D0E]/45 after:transition-transform after:duration-200 hover:after:scale-x-100 motion-reduce:after:transition-none"
@@ -160,7 +160,7 @@ export function Navbar({
         aria-hidden="true"
         className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-[#E98636]/45 to-transparent"
       />
-      <div className="mx-auto flex h-14 sm:h-[72px] max-w-[1440px] items-center justify-between gap-1.5 sm:gap-3 lg:gap-5 px-2.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 sm:h-[72px] max-w-[1440px] items-center justify-between gap-1.5 sm:gap-2.5 lg:gap-3 xl:gap-5 px-2.5 sm:px-5 lg:px-4 xl:px-8">
         {/* Zone 1: Brand Lockup */}
         <button
           type="button"
@@ -380,11 +380,10 @@ export function Navbar({
           aria-label={t.navAiAssistants}
           className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-0.5 rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-tight font-semibold text-[#20252B]/75 hover:bg-white hover:text-[#20252B] whitespace-nowrap shrink-0 touch-manipulation"
         >
-          {assistantUnlocked ? (
-            <Sparkles className="h-3 w-3 text-[#1F4E4A] shrink-0" aria-hidden="true" />
-          ) : (
-            <Lock className="h-3 w-3 text-[#A94D0E] shrink-0" aria-hidden="true" />
-          )}
+          <Sparkles
+            className={`h-3 w-3 shrink-0 ${assistantUnlocked ? "text-[#1F4E4A]" : "text-[#A94D0E]"}`}
+            aria-hidden="true"
+          />
           <span>AI</span>
         </Link>
         <Link

@@ -51,6 +51,7 @@ const HouseBuildCalculator = dynamic(
   { ssr: false, loading: () => <ToolLoadingSkeleton /> }
 );
 import { InteractiveFoxHero } from "@/components/InteractiveFoxHero";
+import { HomeRetentionStrip } from "@/components/HomeRetentionStrip";
 import { MyWorkspaceBar } from "@/components/MyWorkspaceBar";
 import { ConfiguratorsSection } from "@/components/ConfiguratorsSection";
 import { HomeAiAssistantsSection } from "@/components/HomeAiAssistantsSection";
@@ -61,6 +62,17 @@ import type { HomeBlogPreviewPayload } from "@/lib/homeBlogPreview";
 import { HomeBusinessToolsStrip } from "@/components/HomeBusinessToolsStrip";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
 import { LANG_STORAGE_KEY, Lang, UI_TEXT } from "@/lib/i18n";
+import {
+  DEFAULT_TOOL_PREFERENCES,
+  loadToolPreferences,
+  recordToolUsageInState,
+  saveToolPreferences,
+  toggleFavoriteToolInState,
+  TOOL_BY_ID,
+  TOOL_PREFS_EVENT,
+  ToolPreferencesState,
+} from "@/lib/toolPreferences";
+import { recordRecentToolVisit } from "@/lib/recentTools";
 import { OfferItem } from "@/types/offer";
 import {
   FileText,
@@ -84,6 +96,8 @@ import {
   Palette,
   ShieldCheck,
   Sparkles,
+  Star,
+  CheckCircle2,
 } from "lucide-react";
 
 export function HomeClient({
@@ -104,6 +118,78 @@ export function HomeClient({
   const [homeCategory, setHomeCategory] = useState<
     "all" | "popular" | "business" | "transport" | "construction"
   >("all");
+  const [toolPrefs, setToolPrefs] = useState<ToolPreferencesState>(
+    DEFAULT_TOOL_PREFERENCES
+  );
+
+  useEffect(() => {
+    const syncPrefs = () => setToolPrefs(loadToolPreferences());
+    syncPrefs();
+    window.addEventListener(TOOL_PREFS_EVENT, syncPrefs);
+    window.addEventListener("storage", syncPrefs);
+    return () => {
+      window.removeEventListener(TOOL_PREFS_EVENT, syncPrefs);
+      window.removeEventListener("storage", syncPrefs);
+    };
+  }, []);
+
+  const handleToggleFav = (toolId: string) => {
+    const next = toggleFavoriteToolInState(toolPrefs, toolId);
+    setToolPrefs(next);
+    saveToolPreferences(next);
+  };
+
+  const trackToolOpen = (toolId: string) => {
+    const meta = TOOL_BY_ID[toolId];
+    if (!meta) return;
+    const next = recordToolUsageInState(toolPrefs, toolId);
+    setToolPrefs(next);
+    saveToolPreferences(next);
+    if (meta.category === "generator" || meta.category === "calculator") {
+      recordRecentToolVisit({
+        id: meta.id,
+        href: meta.href,
+        titlePl: meta.titlePl,
+        titleEn: meta.titleEn,
+        category: meta.category,
+      });
+    }
+  };
+
+  const renderFavStar = (toolId: string, label: string) => {
+    const active = toolPrefs.favoriteToolIds.includes(toolId);
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          handleToggleFav(toolId);
+        }}
+        aria-pressed={active}
+        aria-label={
+          lang === "pl"
+            ? `${active ? "Usuń z" : "Dodaj do"} ulubionych: ${label}`
+            : `${active ? "Remove from" : "Add to"} favorites: ${label}`
+        }
+        title={
+          lang === "pl"
+            ? active
+              ? "Usuń z ulubionych"
+              : "Dodaj do ulubionych"
+            : active
+              ? "Remove favorite"
+              : "Add to favorites"
+        }
+        className={`absolute top-2.5 right-2.5 z-10 inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+          active
+            ? "border-[#E98636]/50 bg-[#FDF5EC] text-[#E98636]"
+            : "border-[#20252B]/10 bg-white/90 text-[#6B7482] opacity-80 hover:opacity-100 hover:border-[#E98636]/50 hover:text-[#E98636]"
+        }`}
+      >
+        <Star className={`h-3.5 w-3.5 ${active ? "fill-current" : ""}`} />
+      </button>
+    );
+  };
 
   useEffect(() => {
     const syncLang = () => {
@@ -204,7 +290,14 @@ export function HomeClient({
               titleAccent={t.heroTitleAccent}
             />
 
-            {/* Personalized "Twoje Biuro" shortcuts bar (only visible once user saves something) */}
+            {/* Local-First Retention Strip: Fox Guide + Favorites + Recently Used */}
+            <HomeRetentionStrip
+              lang={lang}
+              onJumpToAnchor={(anchorId) => navigateTo("home", anchorId)}
+              onOpenSection={(target) => navigateTo(target as ActiveSection)}
+            />
+
+            {/* Personalized "Twoje Biuro" shortcuts bar */}
             <MyWorkspaceBar lang={lang} />
 
             {/* QUICK CATEGORY FILTER TABS (#30) */}
@@ -342,163 +435,206 @@ export function HomeClient({
                   homeCategory === "popular" ||
                   homeCategory === "business" ||
                   homeCategory === "construction") && (
-                <button
-                  type="button"
-                  onClick={() => setSection("offers-choice")}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 sm:p-4 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_12px_24px_-18px_rgba(32,37,43,0.18)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                >
-                  <div>
-                    <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
-                        <FileText className="h-4 w-4" />
+                <div className="relative flex">
+                  {renderFavStar("gen-offers", t.offerTitle)}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackToolOpen("gen-offers");
+                      setSection("offers-choice");
+                    }}
+                    className="group flex w-full flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 sm:p-4 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_12px_24px_-18px_rgba(32,37,43,0.18)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                  >
+                    <div>
+                      <div className="mb-2.5 flex items-center justify-between gap-2 pr-8">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
+                          <FileText className="h-4 w-4" />
+                        </div>
+                        <span className="text-[11px] font-semibold text-[#A94D0E]">
+                          {lang === "pl" ? "2 tryby" : "2 modes"}
+                        </span>
                       </div>
-                      <span className="text-[11px] font-semibold text-[#A94D0E]">
-                        {lang === "pl" ? "2 tryby" : "2 modes"}
-                      </span>
+                      <h3 className="text-sm sm:text-[15px] font-bold text-[#20252B]">
+                        {t.offerTitle}
+                      </h3>
+                      <p className="mt-1 text-xs sm:text-[13px] text-[#20252B]/68 leading-relaxed line-clamp-2">
+                        {lang === "pl"
+                          ? "Szybka oferta A4 lub indywidualny design z logo, pieczątką i podpisem."
+                          : "Quick A4 quote or custom brand design with logo, stamp & signature."}
+                      </p>
+                      <p className="mt-1.5 text-[11px] font-semibold text-[#1F4E4A]">
+                        {lang === "pl" ? "Rezultat: gotowa oferta PDF / JPG" : "Result: branded PDF / JPG quote"}
+                      </p>
                     </div>
-                    <h3 className="text-sm sm:text-[15px] font-bold text-[#20252B]">
-                      {t.offerTitle}
-                    </h3>
-                    <p className="mt-1 text-xs sm:text-[13px] text-[#20252B]/68 leading-relaxed line-clamp-2">
-                      {lang === "pl"
-                        ? "Szybka oferta A4 lub indywidualny design z logo, pieczątką i podpisem."
-                        : "Quick A4 quote or custom brand design with logo, stamp & signature."}
-                    </p>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-[#20252B]/8 pt-2.5 text-xs font-bold text-[#20252B] group-hover:text-[#A94D0E]">
-                    <span>{lang === "pl" ? "Stwórz ofertę A4" : "Create A4 Quote"}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-[#A94D0E] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
-                  </div>
-                </button>
+                    <div className="mt-3 flex items-center justify-between border-t border-[#20252B]/8 pt-2.5 text-xs font-bold text-[#20252B] group-hover:text-[#A94D0E]">
+                      <span>{lang === "pl" ? "Stwórz ofertę A4" : "Create A4 Quote"}</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#A94D0E] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+                    </div>
+                  </button>
+                </div>
                 )}
 
                 {/* 2. Generator Faktur i Dokumentów */}
                 {(homeCategory === "all" ||
                   homeCategory === "popular" ||
                   homeCategory === "business") && (
-                <button
-                  type="button"
-                  onClick={() => navigateTo("invoices-hub")}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 sm:p-4 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_12px_24px_-18px_rgba(32,37,43,0.18)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                >
-                  <div>
-                    <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
-                        <Receipt className="h-4 w-4" />
+                <div className="relative flex">
+                  {renderFavStar("gen-invoices", t.invoiceHubTitle)}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackToolOpen("gen-invoices");
+                      navigateTo("invoices-hub");
+                    }}
+                    className="group flex w-full flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 sm:p-4 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_12px_24px_-18px_rgba(32,37,43,0.18)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                  >
+                    <div>
+                      <div className="mb-2.5 flex items-center justify-between gap-2 pr-8">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
+                          <Receipt className="h-4 w-4" />
+                        </div>
+                        <span className="text-[11px] font-semibold text-[#1F4E4A]">
+                          {t.invoiceHubBadge}
+                        </span>
                       </div>
-                      <span className="text-[11px] font-semibold text-[#1F4E4A]">
-                        {t.invoiceHubBadge}
-                      </span>
+                      <h3 className="text-sm sm:text-[15px] font-bold text-[#20252B]">
+                        {t.invoiceHubTitle}
+                      </h3>
+                      <p className="mt-1 text-xs sm:text-[13px] text-[#20252B]/68 leading-relaxed line-clamp-2">
+                        {t.invoiceHubDesc}
+                      </p>
+                      <p className="mt-1.5 text-[11px] font-semibold text-[#1F4E4A]">
+                        {lang === "pl" ? "Rezultat: faktura PDF + KSeF XML" : "Result: VAT PDF + KSeF XML"}
+                      </p>
                     </div>
-                    <h3 className="text-sm sm:text-[15px] font-bold text-[#20252B]">
-                      {t.invoiceHubTitle}
-                    </h3>
-                    <p className="mt-1 text-xs sm:text-[13px] text-[#20252B]/68 leading-relaxed line-clamp-2">
-                      {t.invoiceHubDesc}
-                    </p>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-[#20252B]/8 pt-2.5 text-xs font-bold text-[#20252B] group-hover:text-[#A94D0E]">
-                    <span>{lang === "pl" ? "Wybierz typ faktury" : "Choose invoice type"}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-[#A94D0E] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
-                  </div>
-                </button>
+                    <div className="mt-3 flex items-center justify-between border-t border-[#20252B]/8 pt-2.5 text-xs font-bold text-[#20252B] group-hover:text-[#A94D0E]">
+                      <span>{lang === "pl" ? "Wybierz typ faktury" : "Choose invoice type"}</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#A94D0E] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+                    </div>
+                  </button>
+                </div>
                 )}
 
                 {/* 3. Generator CMR */}
                 {(homeCategory === "all" || homeCategory === "transport") && (
-                <button
-                  type="button"
-                  onClick={() => navigateTo("cmr-editor")}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 sm:p-4 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_12px_24px_-18px_rgba(32,37,43,0.18)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                >
-                  <div>
-                    <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
-                        <Truck className="h-4 w-4" />
+                <div className="relative flex">
+                  {renderFavStar("gen-cmr", t.cmrTitle)}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackToolOpen("gen-cmr");
+                      navigateTo("cmr-editor");
+                    }}
+                    className="group flex w-full flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 sm:p-4 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_12px_24px_-18px_rgba(32,37,43,0.18)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                  >
+                    <div>
+                      <div className="mb-2.5 flex items-center justify-between gap-2 pr-8">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
+                          <Truck className="h-4 w-4" />
+                        </div>
+                        <span className="text-[11px] font-semibold text-[#1F4E4A]">
+                          {t.cmrBadge}
+                        </span>
                       </div>
-                      <span className="text-[11px] font-semibold text-[#1F4E4A]">
-                        {t.cmrBadge}
-                      </span>
+                      <h3 className="text-sm sm:text-[15px] font-bold text-[#20252B]">
+                        {t.cmrTitle}
+                      </h3>
+                      <p className="mt-1 text-xs sm:text-[13px] text-[#20252B]/68 leading-relaxed line-clamp-2">
+                        {t.cmrDesc}
+                      </p>
+                      <p className="mt-1.5 text-[11px] font-semibold text-[#1F4E4A]">
+                        {lang === "pl" ? "Rezultat: 4 kolorowe kopie CMR PDF" : "Result: 4-copy CMR PDF"}
+                      </p>
                     </div>
-                    <h3 className="text-sm sm:text-[15px] font-bold text-[#20252B]">
-                      {t.cmrTitle}
-                    </h3>
-                    <p className="mt-1 text-xs sm:text-[13px] text-[#20252B]/68 leading-relaxed line-clamp-2">
-                      {t.cmrDesc}
-                    </p>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-[#20252B]/8 pt-2.5 text-xs font-bold text-[#20252B] group-hover:text-[#A94D0E]">
-                    <span>{lang === "pl" ? "Wypełnij list CMR" : "Create CMR note"}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-[#A94D0E] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
-                  </div>
-                </button>
+                    <div className="mt-3 flex items-center justify-between border-t border-[#20252B]/8 pt-2.5 text-xs font-bold text-[#20252B] group-hover:text-[#A94D0E]">
+                      <span>{lang === "pl" ? "Wypełnij list CMR" : "Create CMR note"}</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#A94D0E] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+                    </div>
+                  </button>
+                </div>
                 )}
 
                 {/* 4. Protokół Odbioru Prac */}
                 {(homeCategory === "all" ||
                   homeCategory === "business" ||
                   homeCategory === "construction") && (
-                <button
-                  type="button"
-                  onClick={() => navigateTo("protocol-editor")}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 sm:p-4 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_12px_24px_-18px_rgba(32,37,43,0.18)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                >
-                  <div>
-                    <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
-                        <ClipboardCheck className="h-4 w-4" />
+                <div className="relative flex">
+                  {renderFavStar("gen-protocol", t.protocolTitle)}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackToolOpen("gen-protocol");
+                      navigateTo("protocol-editor");
+                    }}
+                    className="group flex w-full flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 sm:p-4 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_12px_24px_-18px_rgba(32,37,43,0.18)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                  >
+                    <div>
+                      <div className="mb-2.5 flex items-center justify-between gap-2 pr-8">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
+                          <ClipboardCheck className="h-4 w-4" />
+                        </div>
+                        <span className="text-[11px] font-semibold text-[#1F4E4A]">
+                          {lang === "pl" ? "Odbiór robót" : "Handover A4"}
+                        </span>
                       </div>
-                      <span className="text-[11px] font-semibold text-[#1F4E4A]">
-                        {lang === "pl" ? "Odbiór robót" : "Handover A4"}
-                      </span>
+                      <h3 className="text-sm sm:text-[15px] font-bold text-[#20252B]">
+                        {t.protocolTitle}
+                      </h3>
+                      <p className="mt-1 text-xs sm:text-[13px] text-[#20252B]/68 leading-relaxed line-clamp-2">
+                        {t.protocolDesc}
+                      </p>
+                      <p className="mt-1.5 text-[11px] font-semibold text-[#1F4E4A]">
+                        {lang === "pl" ? "Rezultat: protokół A4 + załącznik foto" : "Result: A4 protocol + photo sheet"}
+                      </p>
                     </div>
-                    <h3 className="text-sm sm:text-[15px] font-bold text-[#20252B]">
-                      {t.protocolTitle}
-                    </h3>
-                    <p className="mt-1 text-xs sm:text-[13px] text-[#20252B]/68 leading-relaxed line-clamp-2">
-                      {t.protocolDesc}
-                    </p>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-[#20252B]/8 pt-2.5 text-xs font-bold text-[#20252B] group-hover:text-[#A94D0E]">
-                    <span>{lang === "pl" ? "Utwórz protokół" : "Create protocol"}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-[#A94D0E] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
-                  </div>
-                </button>
+                    <div className="mt-3 flex items-center justify-between border-t border-[#20252B]/8 pt-2.5 text-xs font-bold text-[#20252B] group-hover:text-[#A94D0E]">
+                      <span>{lang === "pl" ? "Utwórz protokół" : "Create protocol"}</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#A94D0E] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+                    </div>
+                  </button>
+                </div>
                 )}
 
                 {/* 5. Umowa Kupna-Sprzedaży Samochodu */}
                 {(homeCategory === "all" ||
                   homeCategory === "popular" ||
                   homeCategory === "transport") && (
-                <Link
-                  href="/umowa-kupna-sprzedazy-samochodu"
-                  className="group flex flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 sm:p-4 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_12px_24px_-18px_rgba(32,37,43,0.18)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
-                >
-                  <div>
-                    <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
-                        <Car className="h-4 w-4" />
+                <div className="relative flex">
+                  {renderFavStar("gen-car", lang === "pl" ? "Umowa Kupna-Sprzedaży Samochodu" : "Car Sale Contract")}
+                  <Link
+                    href="/umowa-kupna-sprzedazy-samochodu"
+                    onClick={() => trackToolOpen("gen-car")}
+                    className="group flex w-full flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 sm:p-4 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_12px_24px_-18px_rgba(32,37,43,0.18)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
+                  >
+                    <div>
+                      <div className="mb-2.5 flex items-center justify-between gap-2 pr-8">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
+                          <Car className="h-4 w-4" />
+                        </div>
+                        <span className="text-[11px] font-semibold text-[#A94D0E]">
+                          {lang === "pl" ? "Druk A4 z VIN" : "VIN & A4 Ready"}
+                        </span>
                       </div>
-                      <span className="text-[11px] font-semibold text-[#A94D0E]">
-                        {lang === "pl" ? "Druk A4 z VIN" : "VIN & A4 Ready"}
-                      </span>
+                      <h3 className="text-sm sm:text-[15px] font-bold text-[#20252B]">
+                        {lang === "pl"
+                          ? "Umowa Kupna-Sprzedaży Samochodu"
+                          : "Car Sale Contract (A4 PDF)"}
+                      </h3>
+                      <p className="mt-1 text-xs sm:text-[13px] text-[#20252B]/68 leading-relaxed line-clamp-2">
+                        {lang === "pl"
+                          ? "Gotowy druk A4 z numerem VIN, przebiegiem, ceną słownie i paragrafami do Wydziału Komunikacji."
+                          : "Ready A4 vehicle sale agreement with VIN, mileage, amount in words, and legal clauses."}
+                      </p>
+                      <p className="mt-1.5 text-[11px] font-semibold text-[#1F4E4A]">
+                        {lang === "pl" ? "Rezultat: umowa A4 + zgłoszenie zbycia" : "Result: A4 contract + sale notice"}
+                      </p>
                     </div>
-                    <h3 className="text-sm sm:text-[15px] font-bold text-[#20252B]">
-                      {lang === "pl"
-                        ? "Umowa Kupna-Sprzedaży Samochodu"
-                        : "Car Sale Contract (A4 PDF)"}
-                    </h3>
-                    <p className="mt-1 text-xs sm:text-[13px] text-[#20252B]/68 leading-relaxed line-clamp-2">
-                      {lang === "pl"
-                        ? "Gotowy druk A4 z numerem VIN, przebiegiem, ceną słownie i paragrafami do Wydziału Komunikacji."
-                        : "Ready A4 vehicle sale agreement with VIN, mileage, amount in words, and legal clauses."}
-                    </p>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-[#20252B]/8 pt-2.5 text-xs font-bold text-[#20252B] group-hover:text-[#A94D0E]">
-                    <span>{lang === "pl" ? "Wypełnij umowę auta" : "Create car contract"}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-[#A94D0E] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
-                  </div>
-                </Link>
+                    <div className="mt-3 flex items-center justify-between border-t border-[#20252B]/8 pt-2.5 text-xs font-bold text-[#20252B] group-hover:text-[#A94D0E]">
+                      <span>{lang === "pl" ? "Wypełnij umowę auta" : "Create car contract"}</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#A94D0E] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+                    </div>
+                  </Link>
+                </div>
                 )}
               </div>
             </section>
@@ -552,266 +688,296 @@ export function HomeClient({
                 {(homeCategory === "all" ||
                   homeCategory === "popular" ||
                   homeCategory === "construction") && (
-                <button
-                  type="button"
-                  onClick={() => setSection("calculators")}
-                  className="group flex items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 text-left text-[#20252B] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                >
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
-                    <Grid2x2 className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
+                <div className="relative flex">
+                  {renderFavStar("calc-tiles", t.tileTitle)}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackToolOpen("calc-tiles");
+                      setSection("calculators");
+                    }}
+                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left text-[#20252B] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
+                      <Grid2x2 className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="truncate text-sm font-bold tracking-tight text-[#20252B]">
                         {t.tileTitle}
                       </h3>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#A94D0E] transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
+                        {t.tileDesc}
+                      </p>
+                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-bold text-[#A94D0E]">
+                        <span>{lang === "pl" ? "Podgląd 3D · Paczki i odpad" : "3D Preview · Boxes & waste"}</span>
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                      {t.tileDesc}
-                    </p>
-                    <span className="mt-1 inline-block text-[10.5px] font-bold text-[#A94D0E]">
-                      {lang === "pl" ? "Podgląd 3D · PDF" : "3D Preview · PDF"}
-                    </span>
-                  </div>
-                </button>
+                  </button>
+                </div>
                 )}
 
                 {/* 2. Kalkulator Marży i VAT */}
                 {(homeCategory === "all" ||
                   homeCategory === "popular" ||
                   homeCategory === "business") && (
-                <button
-                  type="button"
-                  onClick={() => navigateTo("calc-margin")}
-                  className="group flex items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                >
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
-                    <Percent className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
+                <div className="relative flex">
+                  {renderFavStar("calc-margin", t.marginTitle)}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackToolOpen("calc-margin");
+                      navigateTo("calc-margin");
+                    }}
+                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
+                      <Percent className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="truncate text-sm font-bold text-[#20252B]">
                         {t.marginTitle}
                       </h3>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#20252B]/35 transition-transform group-hover:translate-x-0.5 group-hover:text-[#A94D0E] motion-reduce:transition-none" />
+                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
+                        {t.marginDesc}
+                      </p>
+                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                        <span>{lang === "pl" ? "Zysk, narzut i VAT" : "Profit, markup & VAT"}</span>
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                      {t.marginDesc}
-                    </p>
-                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-[#1F4E4A]">
-                      {lang === "pl" ? "Handel i B2B" : "Retail & B2B"}
-                    </span>
-                  </div>
-                </button>
+                  </button>
+                </div>
                 )}
 
                 {/* 3. Kalkulator Farby */}
                 {(homeCategory === "all" || homeCategory === "construction") && (
-                <button
-                  type="button"
-                  onClick={() => navigateTo("calc-paint")}
-                  className="group flex items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                >
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
-                    <PaintBucket className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
+                <div className="relative flex">
+                  {renderFavStar("calc-paint", t.paintTitle)}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackToolOpen("calc-paint");
+                      navigateTo("calc-paint");
+                    }}
+                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
+                      <PaintBucket className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="truncate text-sm font-bold text-[#20252B]">
                         {t.paintTitle}
                       </h3>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#20252B]/35 transition-transform group-hover:translate-x-0.5 group-hover:text-[#A94D0E] motion-reduce:transition-none" />
+                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
+                        {t.paintDesc}
+                      </p>
+                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                        <span>{lang === "pl" ? "Litry i liczba puszek" : "Liters & cans"}</span>
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                      {t.paintDesc}
-                    </p>
-                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-[#1F4E4A]">
-                      {lang === "pl" ? "Malowanie" : "Interior"}
-                    </span>
-                  </div>
-                </button>
+                  </button>
+                </div>
                 )}
 
                 {/* 4. Kalkulator Paneli */}
                 {(homeCategory === "all" || homeCategory === "construction") && (
-                <button
-                  type="button"
-                  onClick={() => navigateTo("calc-flooring")}
-                  className="group flex items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                >
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
-                    <Layers className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
+                <div className="relative flex">
+                  {renderFavStar("calc-floor", t.floorTitle)}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackToolOpen("calc-floor");
+                      navigateTo("calc-flooring");
+                    }}
+                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
+                      <Layers className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="truncate text-sm font-bold text-[#20252B]">
                         {t.floorTitle}
                       </h3>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#20252B]/35 transition-transform group-hover:translate-x-0.5 group-hover:text-[#A94D0E] motion-reduce:transition-none" />
+                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
+                        {t.floorDesc}
+                      </p>
+                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                        <span>{lang === "pl" ? "Paczki + zapas docinek" : "Boxes + waste"}</span>
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                      {t.floorDesc}
-                    </p>
-                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-[#1F4E4A]">
-                      {lang === "pl" ? "Podłogi" : "Flooring"}
-                    </span>
-                  </div>
-                </button>
+                  </button>
+                </div>
                 )}
 
                 {/* 5. Kalkulator Spalania i Dziennik Tankowań */}
                 {(homeCategory === "all" || homeCategory === "transport") && (
-                <button
-                  type="button"
-                  onClick={() => navigateTo("calc-fuel")}
-                  className="group flex items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                >
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
-                    <Fuel className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
+                <div className="relative flex">
+                  {renderFavStar("calc-fuel", lang === "pl" ? "Spalanie i Dziennik Tankowań" : "Fuel Log")}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackToolOpen("calc-fuel");
+                      navigateTo("calc-fuel");
+                    }}
+                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
+                      <Fuel className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="truncate text-sm font-bold text-[#20252B]">
                         {lang === "pl"
                           ? "Spalanie i Dziennik Tankowań"
                           : "Fuel & EV Consumption Log"}
                       </h3>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#20252B]/35 transition-transform group-hover:translate-x-0.5 group-hover:text-[#A94D0E] motion-reduce:transition-none" />
+                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
+                        {lang === "pl"
+                          ? "Benzyna, Diesel i EV - zapisuj tankowania i pobierz miesięczny raport PDF."
+                          : "Save refuels & EV charges in your browser and export a monthly A4 PDF report."}
+                      </p>
+                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                        <span>{lang === "pl" ? "Raport miesięczny PDF" : "Monthly PDF"}</span>
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                      {lang === "pl"
-                        ? "Benzyna, Diesel i EV - zapisuj tankowania i pobierz miesięczny raport PDF."
-                        : "Save refuels & EV charges in your browser and export a monthly A4 PDF report."}
-                    </p>
-                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-[#1F4E4A]">
-                      {lang === "pl" ? "Raport miesięczny" : "Monthly PDF"}
-                    </span>
-                  </div>
-                </button>
+                  </button>
+                </div>
                 )}
 
                 {/* 6. Kalkulator Budowy Domu 2026 */}
                 {(homeCategory === "all" || homeCategory === "construction") && (
-                <button
-                  type="button"
-                  onClick={() => navigateTo("calc-house")}
-                  className="group flex items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                >
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
-                    <HomeIcon className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
+                <div className="relative flex">
+                  {renderFavStar("calc-house", lang === "pl" ? "Budowa Domu - Budżet" : "House Build Budget")}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackToolOpen("calc-house");
+                      navigateTo("calc-house");
+                    }}
+                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
+                      <HomeIcon className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="truncate text-sm font-bold text-[#20252B]">
                         {lang === "pl"
                           ? "Budowa Domu 2026 - Budżet"
                           : "House Construction Budget"}
                       </h3>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#20252B]/35 transition-transform group-hover:translate-x-0.5 group-hover:text-[#A94D0E] motion-reduce:transition-none" />
+                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
+                        {lang === "pl"
+                          ? "Działka, media, fundament, stan surowy, płot i wykończenie z kosztem za m²."
+                          : "Full 6-stage home building budget with per-m² cost, reserve %, and PDF export."}
+                      </p>
+                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                        <span>{lang === "pl" ? "6 etapów budowy + PDF" : "6 build stages + PDF"}</span>
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                      {lang === "pl"
-                        ? "Działka, media, fundament, stan surowy, płot i wykończenie z kosztem za m²."
-                        : "Full 6-stage home building budget with per-m² cost, reserve %, and PDF export."}
-                    </p>
-                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-[#1F4E4A]">
-                      {lang === "pl" ? "6 etapów budowy" : "6 build stages"}
-                    </span>
-                  </div>
-                </button>
+                  </button>
+                </div>
                 )}
 
                 {/* 7. Kalkulator Wynagrodzeń PL 2026/2027 */}
                 {(homeCategory === "all" ||
                   homeCategory === "popular" ||
                   homeCategory === "business") && (
-                <Link
-                  href="/kalkulator-wynagrodzen"
-                  className="group flex items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
-                >
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
-                    <Wallet className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
+                <div className="relative flex">
+                  {renderFavStar("calc-salary", lang === "pl" ? "Wynagrodzenia (Brutto -> Netto)" : "Salary Calculator")}
+                  <Link
+                    href="/kalkulator-wynagrodzen"
+                    onClick={() => trackToolOpen("calc-salary")}
+                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
+                      <Wallet className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="truncate text-sm font-bold text-[#20252B]">
                         {lang === "pl"
                           ? "Wynagrodzenia (Brutto → Netto)"
                           : "Salary Calculator (Gross → Net)"}
                       </h3>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#20252B]/35 transition-transform group-hover:translate-x-0.5 group-hover:text-[#A94D0E] motion-reduce:transition-none" />
+                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
+                        {lang === "pl"
+                          ? "UoP, Zlecenie i Dzieło - ZUS, zdrowotna 9%, PIT-2, ulga do 26 lat i PPK."
+                          : "Full Polish payroll breakdown with ZUS, 9% health, PIT-2, under-26 relief, and PDF."}
+                      </p>
+                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#A94D0E]">
+                        <span>{lang === "pl" ? "ZUS i PIT 2026 / 2027" : "2026 / 2027 Payroll"}</span>
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                      {lang === "pl"
-                        ? "UoP, Zlecenie i Dzieło - ZUS, zdrowotna 9%, PIT-2, ulga do 26 lat i PPK."
-                        : "Full Polish payroll breakdown with ZUS, 9% health, PIT-2, under-26 relief, and PDF."}
-                    </p>
-                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-[#A94D0E]">
-                      {lang === "pl" ? "ZUS i PIT 2026 / 2027" : "2026 / 2027 Payroll"}
-                    </span>
-                  </div>
-                </Link>
+                  </Link>
+                </div>
                 )}
 
                 {/* 8. Kalkulator Stawki Godzinowej B2B */}
                 {(homeCategory === "all" || homeCategory === "business") && (
-                <Link
-                  href="/kalkulator-stawki-godzinowej"
-                  className="group flex items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
-                >
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
-                    <Briefcase className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
+                <div className="relative flex">
+                  {renderFavStar("calc-b2b", lang === "pl" ? "Stawka Godzinowa B2B" : "B2B Hourly Rate")}
+                  <Link
+                    href="/kalkulator-stawki-godzinowej"
+                    onClick={() => trackToolOpen("calc-b2b")}
+                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
+                      <Briefcase className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="truncate text-sm font-bold text-[#20252B]">
                         {lang === "pl"
                           ? "Stawka Godzinowa B2B / Freelance"
                           : "B2B / Freelance Hourly Rate"}
                       </h3>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#20252B]/35 transition-transform group-hover:translate-x-0.5 group-hover:text-[#A94D0E] motion-reduce:transition-none" />
+                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
+                        {lang === "pl"
+                          ? "Uwzględnij ZUS, podatki, urlop i koszty stałe, aby wyznaczyć stawkę netto/h."
+                          : "Factor in taxes, non-billable days, vacation, and overhead for your hourly rate."}
+                      </p>
+                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                        <span>{lang === "pl" ? "Stawka netto/h" : "Net hourly rate"}</span>
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                      {lang === "pl"
-                        ? "Uwzględnij ZUS, podatki, urlop i koszty stałe, aby wyznaczyć stawkę netto/h."
-                        : "Factor in taxes, non-billable days, vacation, and overhead for your hourly rate."}
-                    </p>
-                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-[#1F4E4A]">
-                      {lang === "pl" ? "Freelance i B2B" : "B2B Rate"}
-                    </span>
-                  </div>
-                </Link>
+                  </Link>
+                </div>
                 )}
 
                 {/* 9. Kalkulator Kosztów Transportu TSL */}
                 {(homeCategory === "all" || homeCategory === "transport") && (
-                <Link
-                  href="/kalkulator-transportu"
-                  className="group flex items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
-                >
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
-                    <Route className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
+                <div className="relative flex">
+                  {renderFavStar("calc-tsl", lang === "pl" ? "Koszty Transportu TSL" : "Freight & Per-km Margin")}
+                  <Link
+                    href="/kalkulator-transportu"
+                    onClick={() => trackToolOpen("calc-tsl")}
+                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
+                      <Route className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="truncate text-sm font-bold text-[#20252B]">
                         {lang === "pl"
                           ? "Koszty Transportu i Stawka/km"
                           : "Freight & Per-km Margin"}
                       </h3>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#20252B]/35 transition-transform group-hover:translate-x-0.5 group-hover:text-[#A94D0E] motion-reduce:transition-none" />
+                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
+                        {lang === "pl"
+                          ? "Policz paliwo, myto, kierowcę, leasing i zysk na trasie przed listem CMR."
+                          : "Calculate fuel, road tolls, driver cost, and net route profit before a CMR note."}
+                      </p>
+                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                        <span>{lang === "pl" ? "Stawka/km i marża trasy" : "Per-km rate & profit"}</span>
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                      {lang === "pl"
-                        ? "Policz paliwo, myto, kierowcę, leasing i zysk na trasie przed listem CMR."
-                        : "Calculate fuel, road tolls, driver cost, and net route profit before a CMR note."}
-                    </p>
-                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-[#1F4E4A]">
-                      {lang === "pl" ? "Transport TSL" : "Freight & TSL"}
-                    </span>
-                  </div>
-                </Link>
+                  </Link>
+                </div>
                 )}
               </div>
             </section>
@@ -906,9 +1072,88 @@ export function HomeClient({
               <AdSlot variant="leaderboard" slotId="home-mid-leaderboard" />
             </div>
 
-            {/* Fox Mascot Showcase + 3 Clean Benefit Columns */}
+            {/* Fox Mascot Showcase + Honest Trust & Platform Pillars */}
             <div className="mt-8 space-y-5">
               <FoxMascot lang={lang} />
+              <section
+                aria-label={lang === "pl" ? "Przewagi i przejrzyste zasady CalcuPDF" : "CalcuPDF trust principles"}
+                className="rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-7 shadow-[0_12px_30px_-24px_rgba(32,37,43,0.14)]"
+              >
+                <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#20252B]/8 pb-3.5">
+                  <div>
+                    <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#A94D0E]">
+                      {lang === "pl" ? "Zaufanie i przejrzyste zasady" : "Trust & Clear Rules"}
+                    </p>
+                    <h2 className="mt-0.5 text-lg sm:text-xl font-extrabold tracking-tight text-[#20252B]">
+                      {lang === "pl"
+                        ? "Dlaczego firmy wracają do CalcuPDF?"
+                        : "Why businesses rely on CalcuPDF"}
+                    </h2>
+                  </div>
+                  <span className="text-xs font-semibold text-[#1F4E4A]">
+                    {lang === "pl"
+                      ? "Architektura Local-First · Jasne limity AI"
+                      : "Local-First Architecture · Clear AI Limits"}
+                  </span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  {(
+                    [
+                      {
+                        title: lang === "pl" ? "Start bez obowiązkowego konta" : "Start without mandatory signup",
+                        desc:
+                          lang === "pl"
+                            ? "Podstawowe generatory dokumentów i kalkulatory działają od razu w przeglądarce bez rejestracji."
+                            : "Core document generators and calculators work immediately in your browser.",
+                      },
+                      {
+                        title: lang === "pl" ? "Lokalne generowanie dokumentów" : "Local document generation",
+                        desc:
+                          lang === "pl"
+                            ? "Dane firmy, logo, podpisy i eksport A4 PDF / JPG powstają lokalnie na Twoim urządzeniu."
+                            : "Company data, logo, signatures, and A4 PDF / JPG export stay on your device.",
+                      },
+                      {
+                        title: lang === "pl" ? "Wygodna praca z PDF i DEMO" : "Crisp A4 PDF & DEMO mode",
+                        desc:
+                          lang === "pl"
+                            ? "Sprawdź gotowy przykład DEMO jednym kliknięciem albo zacznij od czystego formularza."
+                            : "Preview realistic DEMO examples in one click or start from a clean form.",
+                      },
+                      {
+                        title: lang === "pl" ? "Narzędzia biznesowe w jednym miejscu" : "Business tools in one hub",
+                        desc:
+                          lang === "pl"
+                            ? "Oferty, faktury VAT + KSeF, CMR, umowy, kalkulatory oraz Twoje Moje Biurko."
+                            : "Quotes, VAT invoices + KSeF, CMR notes, contracts, calculators, and My Desk.",
+                      },
+                      {
+                        title: lang === "pl" ? "Asystenci AI z jasnymi limitami" : "AI Assistants with clear limits",
+                        desc:
+                          lang === "pl"
+                            ? "25 wiadomości dziennie dla gościa oraz 100 wiadomości dziennie po zalogowaniu Google."
+                            : "25 messages/day for guests and 100 messages/day after Google sign-in.",
+                      },
+                    ] as const
+                  ).map((pillar) => (
+                    <div
+                      key={pillar.title}
+                      className="rounded-2xl border border-[#20252B]/8 bg-[#FAF8F4]/70 p-4"
+                    >
+                      <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-xl bg-white border border-[#20252B]/10 text-[#1F4E4A]">
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <h3 className="text-[13.5px] font-bold text-[#20252B] leading-snug">
+                        {pillar.title}
+                      </h3>
+                      <p className="mt-1 text-xs text-[#4E5866] leading-relaxed">
+                        {pillar.desc}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="rounded-2xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_10px_24px_-20px_rgba(32,37,43,0.12)]">
                   <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-[#FDF1E5] text-[#A94D0E]">

@@ -133,7 +133,19 @@ import { OfferStepHeader } from "./documents/OfferStepHeader";
 import { SaveStatusIndicator } from "./documents/SaveStatusIndicator";
 import { DocumentPreviewPanel } from "./documents/DocumentPreviewPanel";
 import { DocumentActionBar } from "./documents/DocumentActionBar";
+import {
+  DemoExportGuardModal,
+  DemoModeBar,
+  DemoPreviewRibbon,
+} from "./documents/DemoModeBar";
 import { DocumentAiReplyAssistant } from "./DocumentAiReplyAssistant";
+import {
+  buildDemoInvoiceData,
+  buildEmptyInvoiceData,
+  detectDemoDataMarkers,
+  evaluateGeneratorValidation,
+  focusValidationField,
+} from "@/lib/demoMode";
 
 const SignaturePad = dynamic(
   () => import("./SignaturePad").then((m) => m.SignaturePad),
@@ -178,70 +190,7 @@ function buildInitialInvoiceData(
   subtype: InvoiceSubtypeId,
   baseDate = "2026-12-20"
 ): InvoiceData {
-  const meta = INVOICE_SUBTYPE_META[subtype];
-  const due = addDaysIso(baseDate, meta.defaultDueDays);
-  const isExemptDoc = subtype === "receipt";
-
-  return {
-    subtype,
-    docNumber: `${meta.prefix}/${baseDate.slice(0, 4)}/${baseDate.slice(5, 7)}/001`,
-    customBadge: meta.badge,
-    showPrices: meta.showPrices,
-    issuePlace: "Warszawa",
-    issueDate: baseDate,
-    saleDate: baseDate,
-    dueDate: due,
-    sellerName: "TWOJA FIRMA SP. Z O.O.",
-    sellerNip: "123-456-32-18",
-    sellerAddress: "ul. Przykładowa 12, 00-001 Warszawa",
-    sellerPhone: "+48 500 000 000",
-    sellerEmail: "kontakt@twojafirma.pl",
-    buyerName: "KLIENT BIZNESOWY SP. Z O.O.",
-    buyerNip: "111-111-11-11",
-    buyerAddress: "ul. Odbiorcza 5, 30-001 Kraków",
-    currency: "zł",
-    discountPercent: 0,
-    nbpExchangeRate: 4.3,
-    nbpTableInfo: "",
-    items: [
-      {
-        id: "1",
-        name: "Usługa projektowa / realizacja zlecenia",
-        description: "",
-        qty: 1,
-        unit: "kpl.",
-        netPrice: 2500,
-        vatRate: isExemptDoc ? "zw" : 23,
-      },
-      {
-        id: "2",
-        name: "Dostawa i materiały pomocnicze",
-        description: "",
-        qty: 2,
-        unit: "szt.",
-        netPrice: 450,
-        vatRate: isExemptDoc ? "zw" : 23,
-      },
-    ],
-    paymentMethod: "Przelew bankowy",
-    paymentStatus: subtype === "receipt" ? "Zapłacono" : "Do zapłaty",
-    paidAmount: 0,
-    bankAccount: "PL 00 0000 0000 0000 0000 0000 0000",
-    isVatExempt: isExemptDoc,
-    vatExemptBasis: isExemptDoc ? VAT_EXEMPT_PRESETS[0].basis : "",
-    splitPayment: false,
-    cashAccounting: false,
-    reverseCharge: false,
-    correctionRefNumber: subtype === "correction-invoice" ? "FV/2026/12/001" : "",
-    correctionRefDate: subtype === "correction-invoice" ? baseDate : "",
-    correctionReason: subtype === "correction-invoice" ? "Zmiana ceny / ilości po uzgodnieniu stron" : "",
-    advanceOrderRef: subtype === "advance-invoice" ? "Zamówienie nr ZAM/2026/12/01" : "",
-    advanceBeforeGross: 0,
-    marginScheme: subtype === "margin-invoice" ? "used-goods" : undefined,
-    notes: "",
-    issuerSignatureLabel: "Osoba upoważniona do wystawienia",
-    buyerSignatureLabel: "Osoba upoważniona do odbioru",
-  };
+  return buildEmptyInvoiceData(subtype, baseDate);
 }
 
 function InvoiceNumberInput({
@@ -354,6 +303,9 @@ export function InvoiceGenerator({
   const [showWatermarkConstructor, setShowWatermarkConstructor] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
   const [lastExported, setLastExported] = useState<"pdf" | "jpg" | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [showValidationErrors, setShowValidationErrors] = useState(false);
+  const [demoGuardAction, setDemoGuardAction] = useState<null | "pdf" | "jpg">(null);
   const [savedNotice, setSavedNotice] = useState(false);
   const [invoiceSavedNotice, setInvoiceSavedNotice] = useState(false);
   const [saveStatus, setSaveStatus] = useState<DocumentSaveStatus>("idle");
@@ -1191,12 +1143,101 @@ export function InvoiceGenerator({
     }));
   };
 
-  const handleExportPDF = async () => {
+  const invoiceValidation = evaluateGeneratorValidation([
+    {
+      fieldId: "invoice-doc-section",
+      stepKey: "s1",
+      label: "Numer i daty dokumentu",
+      valid: Boolean(data.docNumber.trim() && data.issueDate),
+      message: "Podaj numer dokumentu i datę wystawienia.",
+    },
+    {
+      fieldId: "invoice-parties-section",
+      stepKey: "s2",
+      label: "Sprzedawca",
+      valid: data.sellerName.trim().length > 0,
+      message: "Wpisz nazwę firmy sprzedawcy.",
+    },
+    ...(subtype === "packing-slip"
+      ? []
+      : [
+          {
+            fieldId: "invoice-parties-section",
+            stepKey: "s2" as const,
+            label: "Nabywca",
+            valid: data.buyerName.trim().length > 0,
+            message: "Wpisz dane nabywcy dokumentu.",
+          },
+        ]),
+    {
+      fieldId: "invoice-items-section",
+      stepKey: "s3",
+      label: "Pozycje dokumentu",
+      valid:
+        data.items.length > 0 &&
+        data.items.some((it) => it.name.trim().length > 0 && Number(it.qty) > 0),
+      message: "Dodaj co najmniej jedną pozycję z nazwą i ilością.",
+    },
+  ]);
+
+  const hasDemoContent =
+    isDemoMode ||
+    detectDemoDataMarkers([
+      data.customBadge,
+      data.sellerName,
+      data.sellerAddress,
+      data.sellerEmail,
+      data.buyerName,
+      data.buyerNip,
+      data.bankAccount,
+      data.notes,
+    ]).length > 0;
+
+  const handleLoadInvoiceDemo = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    setData(buildDemoInvoiceData(subtype, today));
+    setIsDemoMode(true);
+    setShowValidationErrors(false);
+    setActiveInvoiceId(null);
+  };
+
+  const handleClearInvoiceForm = (restoreSavedCompany: boolean) => {
+    const today = new Date().toISOString().slice(0, 10);
+    let next = buildEmptyInvoiceData(subtype, today);
+    if (restoreSavedCompany) {
+      try {
+        const savedRaw = localStorage.getItem(STORAGE_KEY_COMPANY);
+        if (savedRaw) {
+          const parsed = JSON.parse(savedRaw);
+          next = {
+            ...next,
+            sellerName: parsed.companyName || "",
+            sellerNip: parsed.companyNip || "",
+            sellerAddress: parsed.contactAddress || "",
+            sellerPhone: parsed.contactPhone || "",
+            sellerEmail: parsed.contactEmail || "",
+          };
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    setData(next);
+    setIsDemoMode(false);
+    setShowValidationErrors(false);
+    setActiveInvoiceId(null);
+  };
+
+  const executeExportPDF = async () => {
     if (!exportRef.current) return;
-    saveDraftNow(summary.totalGross);
+    if (!isDemoMode) saveDraftNow(summary.totalGross);
     setExporting("pdf");
     try {
-      const nameParts = [data.docNumber || subtype, data.buyerName]
+      const nameParts = [
+        isDemoMode ? "DEMO" : null,
+        data.docNumber || subtype,
+        data.buyerName,
+      ]
         .filter(Boolean)
         .join("_");
       await exportElementToPdf(exportRef.current, nameParts);
@@ -1209,12 +1250,16 @@ export function InvoiceGenerator({
     }
   };
 
-  const handleExportJPG = async () => {
+  const executeExportJPG = async () => {
     if (!exportRef.current) return;
-    saveDraftNow(summary.totalGross);
+    if (!isDemoMode) saveDraftNow(summary.totalGross);
     setExporting("jpg");
     try {
-      const nameParts = [data.docNumber || subtype, data.buyerName]
+      const nameParts = [
+        isDemoMode ? "DEMO" : null,
+        data.docNumber || subtype,
+        data.buyerName,
+      ]
         .filter(Boolean)
         .join("_");
       await exportElementToJpg(exportRef.current, nameParts);
@@ -1225,6 +1270,38 @@ export function InvoiceGenerator({
     } finally {
       setExporting(null);
     }
+  };
+
+  const handleExportPDF = async () => {
+    if (hasDemoContent) {
+      setDemoGuardAction("pdf");
+      return;
+    }
+    if (!invoiceValidation.isValid) {
+      setShowValidationErrors(true);
+      const first = invoiceValidation.issues[0];
+      if (first?.stepKey) handleSelectStep(first.stepKey);
+      if (first?.fieldId) focusValidationField(first.fieldId);
+      showUiError(`Uzupełnij wymagane pole: ${first?.label ?? "dane formularza"}.`);
+      return;
+    }
+    await executeExportPDF();
+  };
+
+  const handleExportJPG = async () => {
+    if (hasDemoContent) {
+      setDemoGuardAction("jpg");
+      return;
+    }
+    if (!invoiceValidation.isValid) {
+      setShowValidationErrors(true);
+      const first = invoiceValidation.issues[0];
+      if (first?.stepKey) handleSelectStep(first.stepKey);
+      if (first?.fieldId) focusValidationField(first.fieldId);
+      showUiError(`Uzupełnij wymagane pole: ${first?.label ?? "dane formularza"}.`);
+      return;
+    }
+    await executeExportJPG();
   };
 
   const sellerNipStatus = data.sellerNip.trim() ? validateNip(data.sellerNip) : null;
@@ -1784,12 +1861,36 @@ export function InvoiceGenerator({
             <div className="min-w-0">
               {activeView === "edit" ? (
                 <div className="space-y-4">
+                  {/* System DEMO & Real Field Validation Bar */}
+                  <DemoModeBar
+                    isDemoMode={isDemoMode}
+                    onLoadDemo={handleLoadInvoiceDemo}
+                    onStartOwnDocument={() => handleClearInvoiceForm(true)}
+                    onClearExample={() => handleClearInvoiceForm(false)}
+                    validation={invoiceValidation}
+                    showValidationErrors={showValidationErrors}
+                    onJumpToIssue={(issue) => {
+                      if (issue.stepKey) handleSelectStep(issue.stepKey);
+                    }}
+                    documentLabel="faktury"
+                  />
+
                   {/* CalcuPDF Studio Workflow Stepper */}
                   <OfferStepHeader
                     steps={invoiceSteps}
                     openSections={openSections}
                     activeKey={activeStepKey}
                     onSelectStep={handleSelectStep}
+                    overrideProgressPercent={
+                      isDemoMode ? 0 : invoiceValidation.progressPercent
+                    }
+                    missingSummary={
+                      isDemoMode
+                        ? "Tryb DEMO - kliknij Rozpocznij własny dokument"
+                        : !invoiceValidation.isValid
+                          ? `Brakuje: ${invoiceValidation.issues.map((i) => i.label).join(", ")}`
+                          : "Wszystkie wymagane pola uzupełnione"
+                    }
                     onExpandAll={() => setOpenSections({ s1: true, s2: true, s3: true, s4: true, s5: true })}
                     onCollapseAll={() => setOpenSections({ s1: false, s2: false, s3: false, s4: false, s5: false })}
                     ariaLabel="Etapy tworzenia faktury"
@@ -1797,6 +1898,7 @@ export function InvoiceGenerator({
 
                   {/* SECTION 1: DOCUMENT HEADER & DATES */}
                   <section
+                    id="invoice-doc-section"
                     ref={(el) => { sectionRefs.current.s1 = el; }}
                     className={CARD_CLS}
                   >
@@ -3792,6 +3894,7 @@ export function InvoiceGenerator({
                     }
                   >
                     <div className="hidden lg:block">
+                      {isDemoMode && <DemoPreviewRibbon />}
                       <ScaledA4Preview>
                         <InvoicePreviewA4
                           data={deferredData}
@@ -4168,6 +4271,20 @@ export function InvoiceGenerator({
           }}
         />
       )}
+
+      <DemoExportGuardModal
+        open={demoGuardAction !== null}
+        actionLabel={demoGuardAction === "jpg" ? "JPG A4" : "PDF A4"}
+        onClose={() => setDemoGuardAction(null)}
+        onStartOwnDocument={() => handleClearInvoiceForm(true)}
+        onConfirmDemoExport={() => {
+          if (demoGuardAction === "jpg") {
+            void executeExportJPG();
+          } else {
+            void executeExportPDF();
+          }
+        }}
+      />
 
       <SaveToast
         message={

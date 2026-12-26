@@ -94,7 +94,19 @@ import { OfferStepHeader } from "./documents/OfferStepHeader";
 import { SaveStatusIndicator } from "./documents/SaveStatusIndicator";
 import { DocumentPreviewPanel } from "./documents/DocumentPreviewPanel";
 import { DocumentActionBar } from "./documents/DocumentActionBar";
+import {
+  DemoExportGuardModal,
+  DemoModeBar,
+  DemoPreviewRibbon,
+} from "./documents/DemoModeBar";
 import { DocumentAiReplyAssistant } from "./DocumentAiReplyAssistant";
+import {
+  buildDemoOfferData,
+  buildEmptyOfferData,
+  detectDemoDataMarkers,
+  evaluateGeneratorValidation,
+  focusValidationField,
+} from "@/lib/demoMode";
 
 const SignaturePad = dynamic(
   () => import("./SignaturePad").then((m) => m.SignaturePad),
@@ -267,11 +279,16 @@ export function OfferGenerator({
 }: OfferGeneratorProps) {
   const router = useRouter();
   const [mode, setMode] = useState<OfferMode>(initialMode);
-  const [data, setData] = useState<OfferData>(() =>
-    initialItems && initialItems.length > 0
-      ? { ...DEFAULT_OFFER_DATA, items: initialItems }
-      : DEFAULT_OFFER_DATA
-  );
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [showValidationErrors, setShowValidationErrors] = useState(false);
+  const [demoGuardAction, setDemoGuardAction] = useState<null | "pdf" | "jpg">(null);
+  const [data, setData] = useState<OfferData>(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const blank = buildEmptyOfferData(today);
+    return initialItems && initialItems.length > 0
+      ? { ...blank, items: initialItems }
+      : blank;
+  });
   const [style, setStyle] = useState<OfferStyle>(
     initialMode === "quick" ? QUICK_WHITE_STYLE : DEFAULT_OFFER_STYLE
   );
@@ -994,11 +1011,98 @@ export function OfferGenerator({
     }));
   };
 
-  const handleExportPDF = async () => {
+  const offerValidation = evaluateGeneratorValidation([
+    {
+      fieldId: "offer-company-name",
+      stepKey: "s1",
+      label: "Nazwa firmy",
+      valid: data.companyName.trim().length > 0,
+      message: "Wpisz nazwę swojej firmy lub imię i nazwisko.",
+    },
+    {
+      fieldId: "offer-doc-number",
+      stepKey: "s1",
+      label: "Numer oferty",
+      valid: data.docNumber.trim().length > 0,
+      message: "Podaj numer oferty (np. OF/2026/12/001).",
+    },
+    {
+      fieldId: "offer-client-name",
+      stepKey: "s2",
+      label: "Dane klienta",
+      valid: data.clientName.trim().length > 0,
+      message: "Wpisz nazwę firmy lub imię i nazwisko odbiorcy oferty.",
+    },
+    {
+      fieldId: "offer-items-section",
+      stepKey: "s3",
+      label: "Pozycje wyceny",
+      valid:
+        data.items.length > 0 &&
+        data.items.some((it) => it.title.trim().length > 0 && Number(it.quantity) > 0),
+      message: "Dodaj co najmniej jedną pozycję z nazwą i ilością.",
+    },
+  ]);
+
+  const hasDemoContent =
+    isDemoMode ||
+    detectDemoDataMarkers([
+      data.companyName,
+      data.docBadge,
+      data.contactEmail,
+      data.contactAddress,
+      data.clientName,
+      data.clientEmail,
+      data.notesText,
+    ]).length > 0;
+
+  const handleLoadOfferDemo = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    setData(buildDemoOfferData(today));
+    setIsDemoMode(true);
+    setShowValidationErrors(false);
+    setActiveOfferId(null);
+  };
+
+  const handleClearOfferForm = (restoreSavedCompany: boolean) => {
+    const today = new Date().toISOString().slice(0, 10);
+    let next = buildEmptyOfferData(today);
+    if (restoreSavedCompany) {
+      try {
+        const savedRaw = localStorage.getItem(STORAGE_KEY_COMPANY);
+        if (savedRaw) {
+          const parsed = JSON.parse(savedRaw);
+          next = {
+            ...next,
+            companyName: parsed.companyName || "",
+            companyNip: parsed.companyNip || "",
+            companySubtitle: parsed.companySubtitle || "",
+            guaranteeLine: parsed.guaranteeLine || "",
+            contactAddress: parsed.contactAddress || "",
+            contactPhone: parsed.contactPhone || "",
+            contactEmail: parsed.contactEmail || "",
+            issuerSignatureLabel: parsed.issuerSignatureLabel || next.issuerSignatureLabel,
+          };
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    setData(next);
+    setIsDemoMode(false);
+    setShowValidationErrors(false);
+    setActiveOfferId(null);
+  };
+
+  const executeExportPDF = async () => {
     if (!exportRef.current) return;
     setExporting("pdf");
     try {
-      const nameParts = [data.docNumber || "oferta", data.clientName]
+      const nameParts = [
+        isDemoMode ? "DEMO" : null,
+        data.docNumber || "oferta",
+        data.clientName,
+      ]
         .filter(Boolean)
         .join("_");
       await exportElementToPdf(exportRef.current, nameParts);
@@ -1011,11 +1115,15 @@ export function OfferGenerator({
     }
   };
 
-  const handleExportJPG = async () => {
+  const executeExportJPG = async () => {
     if (!exportRef.current) return;
     setExporting("jpg");
     try {
-      const nameParts = [data.docNumber || "oferta", data.clientName]
+      const nameParts = [
+        isDemoMode ? "DEMO" : null,
+        data.docNumber || "oferta",
+        data.clientName,
+      ]
         .filter(Boolean)
         .join("_");
       await exportElementToJpg(exportRef.current, nameParts);
@@ -1026,6 +1134,38 @@ export function OfferGenerator({
     } finally {
       setExporting(null);
     }
+  };
+
+  const handleExportPDF = async () => {
+    if (hasDemoContent) {
+      setDemoGuardAction("pdf");
+      return;
+    }
+    if (!offerValidation.isValid) {
+      setShowValidationErrors(true);
+      const first = offerValidation.issues[0];
+      if (first?.stepKey) handleSelectStep(first.stepKey);
+      if (first?.fieldId) focusValidationField(first.fieldId);
+      showUiError(`Uzupełnij wymagane pole: ${first?.label ?? "dane formularza"}.`);
+      return;
+    }
+    await executeExportPDF();
+  };
+
+  const handleExportJPG = async () => {
+    if (hasDemoContent) {
+      setDemoGuardAction("jpg");
+      return;
+    }
+    if (!offerValidation.isValid) {
+      setShowValidationErrors(true);
+      const first = offerValidation.issues[0];
+      if (first?.stepKey) handleSelectStep(first.stepKey);
+      if (first?.fieldId) focusValidationField(first.fieldId);
+      showUiError(`Uzupełnij wymagane pole: ${first?.label ?? "dane formularza"}.`);
+      return;
+    }
+    await executeExportJPG();
   };
 
   const handleInsertCatalogItem = (item: CatalogItem) => {
@@ -1417,12 +1557,36 @@ export function OfferGenerator({
         <div className="min-w-0">
           {activeView === "edit" ? (
             <div className="space-y-3.5">
+              {/* System DEMO & Real Field Validation Bar */}
+              <DemoModeBar
+                isDemoMode={isDemoMode}
+                onLoadDemo={handleLoadOfferDemo}
+                onStartOwnDocument={() => handleClearOfferForm(true)}
+                onClearExample={() => handleClearOfferForm(false)}
+                validation={offerValidation}
+                showValidationErrors={showValidationErrors}
+                onJumpToIssue={(issue) => {
+                  if (issue.stepKey) handleSelectStep(issue.stepKey);
+                }}
+                documentLabel="oferty handlowej"
+              />
+
               {/* CalcuPDF Studio Workflow Stepper */}
               <OfferStepHeader
                 steps={offerSteps}
                 openSections={openSections}
                 activeKey={activeStepKey}
                 onSelectStep={handleSelectStep}
+                overrideProgressPercent={
+                  isDemoMode ? 0 : offerValidation.progressPercent
+                }
+                missingSummary={
+                  isDemoMode
+                    ? "Tryb DEMO - kliknij Rozpocznij własny dokument"
+                    : !offerValidation.isValid
+                      ? `Brakuje: ${offerValidation.issues.map((i) => i.label).join(", ")}`
+                      : "Wszystkie wymagane pola uzupełnione"
+                }
                 onExpandAll={() =>
                   setOpenSections({
                     s1: true,
@@ -1482,17 +1646,28 @@ export function OfferGenerator({
                 {openSections.s1 && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className={LABEL_CLS}>
-                      Nazwa firmy
+                    <label htmlFor="offer-company-name" className={LABEL_CLS}>
+                      Nazwa firmy *
                     </label>
                     <input
+                      id="offer-company-name"
                       type="text"
                       value={data.companyName}
                       onChange={(e) =>
                         setData({ ...data, companyName: e.target.value })
                       }
-                      className={INPUT_CLS}
+                      placeholder="np. Nazwa Twojej firmy lub imię i nazwisko"
+                      className={`${INPUT_CLS} ${
+                        showValidationErrors && !data.companyName.trim()
+                          ? "border-[#9A2C22] ring-2 ring-[#9A2C22]/15"
+                          : ""
+                      }`}
                     />
+                    {showValidationErrors && !data.companyName.trim() && (
+                      <p className="mt-1 text-[11px] font-semibold text-[#9A2C22]">
+                        Uzupełnij nazwę firmy sprzedawcy.
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className={LABEL_CLS}>
@@ -1804,14 +1979,24 @@ export function OfferGenerator({
                           </span>
                         </div>
                         <input
+                          id="offer-client-name"
                           type="text"
                           value={data.clientName}
                           onChange={(e) =>
                             setData({ ...data, clientName: e.target.value })
                           }
                           placeholder="Imię i nazwisko lub Nazwa firmy klienta"
-                          className={INPUT_CLS}
+                          className={`${INPUT_CLS} ${
+                            showValidationErrors && !data.clientName.trim()
+                              ? "border-[#9A2C22] ring-2 ring-[#9A2C22]/15"
+                              : ""
+                          }`}
                         />
+                        {showValidationErrors && !data.clientName.trim() && (
+                          <p className="text-[11px] font-semibold text-[#9A2C22]">
+                            Podaj nazwę firmy lub imię i nazwisko klienta.
+                          </p>
+                        )}
                         <div>
                           <div className="flex items-center gap-1.5">
                             <input
@@ -3228,6 +3413,7 @@ export function OfferGenerator({
           ) : (
             /* Mobile / Tablet Auto-Scaled A4 Preview */
             <div className="rounded-2xl border border-[#20252B]/10 bg-[#ECE7DF] p-3 sm:p-5">
+              {isDemoMode && <DemoPreviewRibbon />}
               <ScaledA4Preview data={deferredData} style={deferredStyle} />
             </div>
           )}
@@ -3244,7 +3430,11 @@ export function OfferGenerator({
               data.docNumber ||
               "Nowa oferta handlowa"
             }
-            subtitle={`Podgląd A4 - ${data.docNumber || "Oferta handlowa"}`}
+            subtitle={
+              isDemoMode
+                ? `TRYB DEMO · ${data.docNumber || "Przykład"}`
+                : `Podgląd A4 - ${data.docNumber || "Oferta handlowa"}`
+            }
             onExpand={() => setShowPdfPreviewModal(true)}
             expandLabel="Powiększ A4"
             metrics={[
@@ -3265,6 +3455,7 @@ export function OfferGenerator({
               },
             ]}
           >
+            {isDemoMode && <DemoPreviewRibbon />}
             <ScaledA4Preview data={deferredData} style={deferredStyle} />
           </DocumentPreviewPanel>
         </aside>
@@ -3591,6 +3782,20 @@ export function OfferGenerator({
         onDownloadPdf={() => void handleExportPDF()}
         downloading={exporting === "pdf"}
         totalLabel={formattedLiveTotal}
+      />
+
+      <DemoExportGuardModal
+        open={demoGuardAction !== null}
+        actionLabel={demoGuardAction === "jpg" ? "JPG A4" : "PDF A4"}
+        onClose={() => setDemoGuardAction(null)}
+        onStartOwnDocument={() => handleClearOfferForm(true)}
+        onConfirmDemoExport={() => {
+          if (demoGuardAction === "jpg") {
+            void executeExportJPG();
+          } else {
+            void executeExportPDF();
+          }
+        }}
       />
 
       <SaveToast

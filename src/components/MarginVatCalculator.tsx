@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Percent, TrendingUp } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
+import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
 import { computeMarginVat } from "@/lib/calcMath";
 import { formatCurrency } from "@/lib/formatters";
@@ -335,6 +336,29 @@ export function MarginVatCalculator({ onBack, onTransferToOffer }: MarginVatCalc
           </button>
         </section>
       </div>
+
+      <CalculatorHistoryPanel
+        calculator="margin"
+        lang="pl"
+        currentTitle={productName.trim() || "Kalkulacja marży i VAT"}
+        currentPrimaryLabel="Marża handlowa"
+        currentPrimaryValue={`${res.marginPct.toFixed(1)}%`}
+        currentMetrics={[
+          { key: "marginPct", labelPl: "Marża handlowa", labelEn: "Margin", value: Number(res.marginPct.toFixed(2)), unit: "%", formatted: `${res.marginPct.toFixed(1)}%` },
+          { key: "markupPct", labelPl: "Narzut (Markup)", labelEn: "Markup", value: Number(res.markupPct.toFixed(2)), unit: "%", formatted: `${res.markupPct.toFixed(1)}%` },
+          { key: "profitNet", labelPl: "Zysk netto / szt.", labelEn: "Net profit / unit", value: Number(res.profitNet.toFixed(2)), unit: "PLN", formatted: fmtPln(res.profitNet) },
+          { key: "sellGross", labelPl: "Cena brutto", labelEn: "Gross price", value: Number(res.sellGross.toFixed(2)), unit: "PLN", formatted: fmtPln(res.sellGross) },
+          { key: "monthlyProfit", labelPl: "Zysk miesięczny netto", labelEn: "Monthly profit", value: Math.round(res.monthlyProfitNet), unit: "PLN", formatted: fmtPln(res.monthlyProfitNet) },
+        ]}
+        currentInputs={{ productName, costNet, sellNet, vatRate, monthlyUnits }}
+        onRestore={(saved) => {
+          if (typeof saved.productName === "string") setProductName(saved.productName);
+          if (typeof saved.costNet === "number") setCostNet(saved.costNet);
+          if (typeof saved.sellNet === "number") setSellNet(saved.sellNet);
+          if (typeof saved.vatRate === "number") setVatRate(saved.vatRate);
+          if (typeof saved.monthlyUnits === "number") setMonthlyUnits(saved.monthlyUnits);
+        }}
+      />
 
       <div
         aria-hidden="true"

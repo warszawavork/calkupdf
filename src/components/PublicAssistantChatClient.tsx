@@ -20,6 +20,13 @@ import { AssistantLeadHandoffModal } from "@/components/AssistantLeadHandoffModa
 import { AssistantMarkdownMessage } from "@/components/AssistantMarkdownMessage";
 import type { PublicAssistantDto } from "@/lib/aiRuntimePublishing";
 import type { KnowledgeSourceCitation } from "@/lib/knowledgeBaseTypes";
+import {
+  type DailyQuotaSnapshot,
+  formatDailyLimitExhaustedMessage,
+  formatDailyUsageLabel,
+  formatResponseTimeLabel,
+} from "@/lib/aiDailyQuota";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
 
 interface ChatBubble {
   id: string;
@@ -28,6 +35,7 @@ interface ChatBubble {
   streaming?: boolean;
   error?: boolean;
   sources?: KnowledgeSourceCitation[];
+  latencyMs?: number;
 }
 
 const AVATAR_TONE_STYLES: Record<PublicAssistantDto["avatarTone"], string> = {
@@ -62,6 +70,31 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
   const [chatError, setChatError] = useState<string | null>(null);
   const [retryPayload, setRetryPayload] = useState<string | null>(null);
   const [caseModalMode, setCaseModalMode] = useState<"lead" | "handoff" | null>(null);
+  const [quota, setQuota] = useState<DailyQuotaSnapshot | null>(null);
+
+  const loadQuota = useCallback(async () => {
+    try {
+      const headers: Record<string, string> = {};
+      if (isFirebaseConfigured()) {
+        const auth = await getFirebaseAuth();
+        const user = auth?.currentUser;
+        if (user) {
+          const token = await user.getIdToken();
+          if (token) headers.Authorization = `Bearer ${token}`;
+        }
+      }
+      const res = await fetch("/api/ai-quota", {
+        method: "GET",
+        headers,
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const json = (await res.json()) as { quota?: DailyQuotaSnapshot };
+      if (json.quota) setQuota(json.quota);
+    } catch {
+      /* ignore quota refresh error */
+    }
+  }, []);
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
@@ -106,12 +139,13 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void loadMeta();
+      void loadQuota();
     }, 0);
     return () => {
       window.clearTimeout(timer);
       if (abortRef.current) abortRef.current.abort();
     };
-  }, [loadMeta]);
+  }, [loadMeta, loadQuota]);
 
   useEffect(() => {
     if (messages.length > 0) {
@@ -158,6 +192,7 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
     ]);
     setInputValue("");
     setSending(true);
+    const turnStartedMs = Date.now();
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -229,6 +264,7 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
                   )
                 );
               } else if (ev.type === "done") {
+                const elapsedMs = Math.max(100, Date.now() - turnStartedMs);
                 setMessages((prev) =>
                   prev.map((m) =>
                     m.id === assistantBubbleId
@@ -236,10 +272,12 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
                           ...m,
                           content: m.content || "Brak tresci odpowiedzi od modelu.",
                           streaming: false,
+                          latencyMs: elapsedMs,
                         }
                       : m
                   )
                 );
+                void loadQuota();
               } else if (ev.type === "error") {
                 const errMsg =
                   ev.quotaError?.error ||
@@ -291,6 +329,7 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
                 ...m,
                 content: data.message!.content!,
                 streaming: false,
+                latencyMs: Math.max(100, Date.now() - turnStartedMs),
                 sources:
                   Array.isArray(data.sources) && data.sources.length > 0
                     ? data.sources
@@ -299,6 +338,7 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
             : m
         )
       );
+      void loadQuota();
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         setMessages((prev) =>
@@ -534,31 +574,58 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
                       aria-hidden="true"
                     />
                   )}
+                  {msg.role === "assistant" && !msg.streaming && formatResponseTimeLabel(msg.latencyMs, "pl") && (
+                    <p className="mt-2 text-[10.5px] font-semibold text-[#6B7482] tabular-nums">
+                      {formatResponseTimeLabel(msg.latencyMs, "pl")}
+                    </p>
+                  )}
                   {msg.role === "assistant" && msg.sources && msg.sources.length > 0 && (
-                    <details className="mt-3 border-t border-[#20252B]/10 pt-2.5 text-xs">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-bold text-[#1F4E4A] hover:text-[#20252B]">
-                        <span className="inline-flex items-center gap-1.5">
+                    <div className="mt-3 border-t border-[#20252B]/10 pt-2.5 text-xs space-y-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1F4E4A]">
                           <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Zrodla ({msg.sources.length})</span>
+                          <span>Źródła:</span>
                         </span>
-                        <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      </summary>
-                      <ul className="mt-2 space-y-2">
-                        {msg.sources.map((src) => (
-                          <li
-                            key={`${msg.id}-${src.chunkId}`}
-                            className="rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] px-3 py-2 text-[11px] leading-snug text-[#4E5866]"
-                          >
-                            <p className="font-extrabold text-[#20252B]">
-                              [{src.citationIndex}] {src.documentTitle}
-                              {src.sourcePage !== null ? ` (str. ${src.sourcePage})` : ""}
-                              {src.sectionTitle ? ` - ${src.sectionTitle}` : ""}
-                            </p>
-                            <p className="mt-1 whitespace-normal break-words">{src.excerpt}</p>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
+                        {msg.sources.map((src) => {
+                          const readableLabel = [
+                            src.documentTitle,
+                            src.sourcePage !== null ? `strona ${src.sourcePage}` : null,
+                            src.sectionTitle ? src.sectionTitle : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ");
+                          return (
+                            <span
+                              key={`pill-${msg.id}-${src.chunkId}`}
+                              className="inline-flex items-center rounded-lg border border-[#1F4E4A]/20 bg-[#DCE8E6]/45 px-2 py-0.5 text-[11px] font-semibold text-[#1F4E4A]"
+                            >
+                              {readableLabel}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <details className="text-xs">
+                        <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[11px] font-bold text-[#4E5866] hover:text-[#20252B]">
+                          <span>Pokaż podgląd cytowanych fragmentów ({msg.sources.length})</span>
+                          <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        </summary>
+                        <ul className="mt-2 space-y-2">
+                          {msg.sources.map((src) => (
+                            <li
+                              key={`${msg.id}-${src.chunkId}`}
+                              className="rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] px-3 py-2 text-[11px] leading-snug text-[#4E5866]"
+                            >
+                              <p className="font-extrabold text-[#20252B]">
+                                {src.documentTitle}
+                                {src.sourcePage !== null ? ` · strona ${src.sourcePage}` : ""}
+                                {src.sectionTitle ? ` · ${src.sectionTitle}` : ""}
+                              </p>
+                              <p className="mt-1 whitespace-normal break-words">{src.excerpt}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    </div>
                   )}
                 </article>
               </div>
@@ -591,8 +658,28 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
       </main>
 
       {/* Composer */}
-      <footer className="sticky bottom-0 border-t border-[#20252B]/12 bg-white/95 px-4 py-3 backdrop-blur-xs sm:px-6">
+      <footer className="sticky bottom-0 border-t border-[#20252B]/12 bg-white/95 px-4 py-3 backdrop-blur-xs sm:px-6 safe-area-pb">
         <form onSubmit={handleSubmit} className="mx-auto max-w-4xl space-y-2">
+          {quota && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#4E5866] tabular-nums">
+              <span className="font-semibold">
+                {formatDailyUsageLabel(
+                  quota.used,
+                  quota.limit,
+                  quota.tier === "authenticated",
+                  "pl"
+                )}
+              </span>
+              {quota.exhausted && (
+                <span className="font-bold text-[#A94D0E]">
+                  {formatDailyLimitExhaustedMessage(
+                    quota.tier === "authenticated",
+                    "pl"
+                  )}
+                </span>
+              )}
+            </div>
+          )}
           <div className="flex items-end gap-2">
             <label htmlFor="public-chat-input" className="sr-only">
               Napisz wiadomosc do asystenta AI

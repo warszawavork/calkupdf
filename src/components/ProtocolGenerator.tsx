@@ -28,7 +28,18 @@ import {
 } from "@/components/documents/DocumentActionBar";
 import { DocumentPreviewPanel } from "@/components/documents/DocumentPreviewPanel";
 import { SaveStatusIndicator } from "@/components/documents/SaveStatusIndicator";
+import {
+  DemoExportGuardModal,
+  DemoModeBar,
+} from "@/components/documents/DemoModeBar";
 import { DocumentAiReplyAssistant } from "@/components/DocumentAiReplyAssistant";
+import {
+  buildDemoProtocolPayload,
+  buildEmptyProtocolPayload,
+  detectDemoDataMarkers,
+  evaluateGeneratorValidation,
+  focusValidationField,
+} from "@/lib/demoMode";
 import {
   DocumentSaveStatus,
   DocumentStepState,
@@ -110,21 +121,23 @@ const STUDIO_INPUT_CLS =
   "w-full min-w-0 rounded-xl border border-[#20252B]/14 bg-white px-3 py-2 text-sm text-[#20252B] placeholder:text-[#626C7A]/75 transition-colors focus:border-[#E98636] focus:outline-none focus:ring-2 focus:ring-[#E98636]/20";
 
 export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [showValidationErrors, setShowValidationErrors] = useState(false);
+  const [demoGuardAction, setDemoGuardAction] = useState<null | "pdf" | "jpg">(null);
   const [protocolType, setProtocolType] = useState<ProtocolType>("koncowy");
-  const [protocolNo, setProtocolNo] = useState("PO/2026/12/001");
-  const [date, setDate] = useState("2026-12-18");
-  const [location, setLocation] = useState("Warszawa, ul. Przykładowa 12");
-  const [contractRef, setContractRef] = useState("Umowa / Zlecenie nr 12/2026");
-  const [contractor, setContractor] = useState("TWOJA FIRMA SP. Z O.O., NIP: 123-456-78-90");
-  const [client, setClient] = useState("Jan Kowalski");
-  const [scope, setScope] = useState(
-    "1. Przygotowanie podłoża i gruntowanie powierzchni.\n2. Układanie płytek gresowych w łazience i korytarzu.\n3. Fugowanie, silikonowanie i sprzątanie po pracach."
-  );
+  const [protocolNo, setProtocolNo] = useState(() => {
+    const now = new Date();
+    return `PO/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/001`;
+  });
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [location, setLocation] = useState("");
+  const [contractRef, setContractRef] = useState("");
+  const [contractor, setContractor] = useState("");
+  const [client, setClient] = useState("");
+  const [scope, setScope] = useState("");
   const [status, setStatus] = useState("Bez zastrzeżeń i usterek");
   const [defectDeadline, setDefectDeadline] = useState("");
-  const [remarks, setRemarks] = useState(
-    "Brak uwag. Prace wykonano zgodnie ze sztuką budowlaną, projektem i zawartą umową."
-  );
+  const [remarks, setRemarks] = useState("");
   const [warrantyMonths, setWarrantyMonths] = useState("24 miesiące");
   const [settlementAmount, setSettlementAmount] = useState("");
   const [handoverKeys, setHandoverKeys] = useState(false);
@@ -303,26 +316,132 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
     }
   };
 
-  const handleExportPDF = async () => {
+  const protocolValidation = evaluateGeneratorValidation([
+    {
+      fieldId: "proto-no",
+      stepKey: "s1",
+      label: "Numer protokołu",
+      valid: protocolNo.trim().length > 0,
+      message: "Podaj numer protokołu odbioru.",
+    },
+    {
+      fieldId: "proto-location",
+      stepKey: "s1",
+      label: "Miejsce realizacji",
+      valid: location.trim().length > 0,
+      message: "Wpisz adres lub miejsce wykonania prac.",
+    },
+    {
+      fieldId: "proto-no",
+      stepKey: "s1",
+      label: "Wykonawca i Zamawiający",
+      valid: Boolean(contractor.trim() && client.trim()),
+      message: "Podaj dane Wykonawcy oraz Zamawiającego.",
+    },
+    {
+      fieldId: "proto-no",
+      stepKey: "s2",
+      label: "Zakres wykonanych prac",
+      valid: scope.trim().length > 0,
+      message: "Opisz odbierany zakres robót.",
+    },
+  ]);
+
+  const hasDemoContent =
+    isDemoMode ||
+    detectDemoDataMarkers([protocolNo, location, contractor, client, remarks]).length > 0;
+
+  const applyProtocolPayload = (
+    payload: ReturnType<typeof buildDemoProtocolPayload>,
+    demo: boolean
+  ) => {
+    setProtocolNo(payload.protocolNo);
+    setDate(payload.date);
+    setLocation(payload.location);
+    setContractRef(payload.contractRef);
+    setContractor(payload.contractor);
+    setClient(payload.client);
+    setScope(payload.scope);
+    setStatus(payload.status);
+    setRemarks(payload.remarks);
+    setWarrantyMonths(payload.warrantyMonths);
+    setSettlementAmount(payload.settlementAmount);
+    setIsDemoMode(demo);
+    setShowValidationErrors(false);
+  };
+
+  const handleLoadProtocolDemo = () => {
+    applyProtocolPayload(
+      buildDemoProtocolPayload(new Date().toISOString().slice(0, 10)),
+      true
+    );
+  };
+
+  const handleClearProtocolForm = () => {
+    applyProtocolPayload(
+      buildEmptyProtocolPayload(new Date().toISOString().slice(0, 10)),
+      false
+    );
+  };
+
+  const executeExportPDF = async () => {
     if (!exportRef.current) return;
-    persistDraft();
+    if (!isDemoMode) persistDraft();
     setExporting("pdf");
     try {
-      await exportElementToPdf(exportRef.current, `protokol_${protocolNo}`);
+      await exportElementToPdf(
+        exportRef.current,
+        `${isDemoMode ? "DEMO_" : ""}protokol_${protocolNo}`
+      );
     } finally {
       setExporting(null);
     }
   };
 
-  const handleExportJPG = async () => {
+  const executeExportJPG = async () => {
     if (!exportRef.current) return;
-    persistDraft();
+    if (!isDemoMode) persistDraft();
     setExporting("jpg");
     try {
-      await exportElementToJpg(exportRef.current, `protokol_${protocolNo}`);
+      await exportElementToJpg(
+        exportRef.current,
+        `${isDemoMode ? "DEMO_" : ""}protokol_${protocolNo}`
+      );
     } finally {
       setExporting(null);
     }
+  };
+
+  const handleExportPDF = async () => {
+    if (hasDemoContent) {
+      setDemoGuardAction("pdf");
+      return;
+    }
+    if (!protocolValidation.isValid) {
+      setShowValidationErrors(true);
+      const first = protocolValidation.issues[0];
+      if (first?.stepKey) handleSelectStep(first.stepKey);
+      if (first?.fieldId) focusValidationField(first.fieldId);
+      setSaveError(`Uzupełnij wymagane pole: ${first?.label ?? "dane protokołu"}.`);
+      return;
+    }
+    await executeExportPDF();
+  };
+
+  const handleExportJPG = async () => {
+    if (hasDemoContent) {
+      setDemoGuardAction("jpg");
+      return;
+    }
+    if (!protocolValidation.isValid) {
+      setShowValidationErrors(true);
+      const first = protocolValidation.issues[0];
+      if (first?.stepKey) handleSelectStep(first.stepKey);
+      if (first?.fieldId) focusValidationField(first.fieldId);
+      setSaveError(`Uzupełnij wymagane pole: ${first?.label ?? "dane protokołu"}.`);
+      return;
+    }
+    await executeExportJPG();
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1068,11 +1187,34 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
             mobileView === "preview" ? "hidden lg:block" : "block"
           }`}
         >
+          <DemoModeBar
+            isDemoMode={isDemoMode}
+            onLoadDemo={handleLoadProtocolDemo}
+            onStartOwnDocument={handleClearProtocolForm}
+            onClearExample={handleClearProtocolForm}
+            validation={protocolValidation}
+            showValidationErrors={showValidationErrors}
+            onJumpToIssue={(issue) => {
+              if (issue.stepKey) handleSelectStep(issue.stepKey);
+            }}
+            documentLabel="protokołu odbioru prac"
+          />
+
           <OfferStepHeader
             steps={protocolSteps}
             openSections={openSections}
             activeKey={activeStepKey}
             onSelectStep={handleSelectStep}
+            overrideProgressPercent={
+              isDemoMode ? 0 : protocolValidation.progressPercent
+            }
+            missingSummary={
+              isDemoMode
+                ? "Tryb DEMO - kliknij Rozpocznij własny dokument"
+                : !protocolValidation.isValid
+                  ? `Brakuje: ${protocolValidation.issues.map((i) => i.label).join(", ")}`
+                  : "Wszystkie wymagane pola uzupełnione"
+            }
             onExpandAll={expandAll}
             onCollapseAll={collapseAll}
             ariaLabel="Etapy przygotowania protokołu odbioru"
@@ -1638,6 +1780,17 @@ export function ProtocolGenerator({ onBack }: ProtocolGeneratorProps) {
           initialCompany={contractor.split(",")[0] || ""}
         />
       )}
+
+      <DemoExportGuardModal
+        open={demoGuardAction !== null}
+        actionLabel={demoGuardAction === "jpg" ? "JPG A4" : "PDF A4"}
+        onClose={() => setDemoGuardAction(null)}
+        onStartOwnDocument={handleClearProtocolForm}
+        onConfirmDemoExport={() => {
+          if (demoGuardAction === "jpg") void executeExportJPG();
+          else void executeExportPDF();
+        }}
+      />
 
       <SaveToast
         message={saveError || (savedNotice ? "Protokół zapisany lokalnie w Moim Biurku" : null)}

@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
+import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { computeTileNeeds } from "@/lib/constructionMath";
 import { formatCurrency } from "@/lib/formatters";
 import { buildCalcScenarioId, saveCalcToDesk } from "@/lib/calcStorage";
@@ -616,6 +617,32 @@ export function TileCalculator({
           <AdSlot variant="rectangle" slotId="tile-sidebar-rect" />
         </aside>
       </div>
+
+      <CalculatorHistoryPanel
+        calculator="tiles"
+        lang="pl"
+        currentTitle={projectName.trim() || "Kalkulacja płytek 3D"}
+        currentPrimaryLabel="Liczba paczek"
+        currentPrimaryValue={`${calc.boxesNeeded} paczek`}
+        currentMetrics={[
+          { key: "netArea", labelPl: "Powierzchnia netto", labelEn: "Net area", value: Number(calc.totalNetM2.toFixed(2)), unit: "m²", formatted: `${calc.totalNetM2.toFixed(2)} m²` },
+          { key: "withWaste", labelPl: "Z zapasem na docinki", labelEn: "With waste", value: Number(calc.totalWithWasteM2.toFixed(2)), unit: "m²", formatted: `${calc.totalWithWasteM2.toFixed(2)} m²` },
+          { key: "boxes", labelPl: "Liczba paczek", labelEn: "Boxes", value: calc.boxesNeeded, unit: "paczek", formatted: `${calc.boxesNeeded} paczek` },
+          { key: "cost", labelPl: "Szacowany koszt", labelEn: "Estimated cost", value: Math.round(calc.estimatedCost), unit: "PLN", formatted: fmtIntPln(calc.estimatedCost) },
+        ]}
+        currentInputs={{ projectName, tileWidthCm, tileHeightCm, wastePercent, boxAreaM2, pricePerM2, surfaces }}
+        onRestore={(saved) => {
+          if (typeof saved.projectName === "string") setProjectName(saved.projectName);
+          if (typeof saved.tileWidthCm === "number") setTileWidthCm(saved.tileWidthCm);
+          if (typeof saved.tileHeightCm === "number") setTileHeightCm(saved.tileHeightCm);
+          if (typeof saved.wastePercent === "number") setWastePercent(saved.wastePercent);
+          if (typeof saved.boxAreaM2 === "number") setBoxAreaM2(saved.boxAreaM2);
+          if (typeof saved.pricePerM2 === "number") setPricePerM2(saved.pricePerM2);
+          if (Array.isArray(saved.surfaces) && saved.surfaces.length > 0) {
+            setSurfaces(saved.surfaces as Surface[]);
+          }
+        }}
+      />
 
       {/* Off-screen A4 Shopping List / Calculation Sheet */}
       <div

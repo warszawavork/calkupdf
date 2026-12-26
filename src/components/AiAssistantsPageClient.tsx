@@ -822,9 +822,25 @@ export function AiAssistantsPageClient() {
                   },
                   {
                     id: "publish",
-                    label: pl ? "3. Udostępnij klientom" : "3. Share with Clients",
-                    sub: pl ? "Link publiczny i statystyki" : "Public link & usage",
-                    icon: <Globe className="h-4 w-4" aria-hidden="true" />,
+                    label: isAdminSession
+                      ? pl
+                        ? "3. Udostępnij klientom"
+                        : "3. Share with Clients"
+                      : pl
+                        ? "3. Link publiczny (Admin)"
+                        : "3. Public Link (Admin)",
+                    sub: isAdminSession
+                      ? pl
+                        ? "Link publiczny i statystyki"
+                        : "Public link & usage"
+                      : pl
+                        ? "Zamknięte kłódką · zobacz zużycie"
+                        : "Locked · view usage",
+                    icon: isAdminSession ? (
+                      <Globe className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Lock className="h-4 w-4" aria-hidden="true" />
+                    ),
                   },
                   {
                     id: "profile",
@@ -925,7 +941,11 @@ export function AiAssistantsPageClient() {
             )}
 
             {workspaceTab === "publish" && (
-              <AssistantOwnerRuntimePanel user={user} assistantStatus={profileRecord.status} />
+              <AssistantOwnerRuntimePanel
+                user={user}
+                assistantStatus={profileRecord.status}
+                isAdmin={isAdminSession}
+              />
             )}
 
             <StudioAdSlot lang={lang} />

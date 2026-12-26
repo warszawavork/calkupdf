@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import { ArrowRight, PaintBucket } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
+import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
 import { computePaintNeeds } from "@/lib/constructionMath";
 import { formatCurrency } from "@/lib/formatters";
@@ -304,6 +305,31 @@ export function PaintCalculator({
           </button>
         </aside>
       </div>
+
+      <CalculatorHistoryPanel
+        calculator="paint"
+        lang="pl"
+        currentTitle={roomName.trim() || "Kalkulacja malowania"}
+        currentPrimaryLabel="Liczba opakowań"
+        currentPrimaryValue={`${bucketsNeeded} × ${bucketLiters} L`}
+        currentMetrics={[
+          { key: "netArea", labelPl: "Powierzchnia netto", labelEn: "Net area", value: Number(netArea.toFixed(2)), unit: "m²", formatted: `${netArea.toFixed(1)} m²` },
+          { key: "liters", labelPl: "Litry farby", labelEn: "Paint liters", value: Number(litersNeeded.toFixed(2)), unit: "L", formatted: `${litersNeeded.toFixed(1)} L` },
+          { key: "buckets", labelPl: "Opakowania", labelEn: "Buckets", value: bucketsNeeded, unit: "szt.", formatted: `${bucketsNeeded} szt.` },
+          { key: "cost", labelPl: "Szacowany koszt", labelEn: "Estimated cost", value: Math.round(estimatedCost), unit: "PLN", formatted: fmtIntPln(estimatedCost) },
+        ]}
+        currentInputs={{ roomName, wallAreaM2, ceilingAreaM2, deductM2, coats, coverageM2PerL, bucketLiters, pricePerBucket }}
+        onRestore={(saved) => {
+          if (typeof saved.roomName === "string") setRoomName(saved.roomName);
+          if (typeof saved.wallAreaM2 === "number") setWallAreaM2(saved.wallAreaM2);
+          if (typeof saved.ceilingAreaM2 === "number") setCeilingAreaM2(saved.ceilingAreaM2);
+          if (typeof saved.deductM2 === "number") setDeductM2(saved.deductM2);
+          if (typeof saved.coats === "number") setCoats(saved.coats);
+          if (typeof saved.coverageM2PerL === "number") setCoverageM2PerL(saved.coverageM2PerL);
+          if (typeof saved.bucketLiters === "number") setBucketLiters(saved.bucketLiters);
+          if (typeof saved.pricePerBucket === "number") setPricePerBucket(saved.pricePerBucket);
+        }}
+      />
 
       <div
         aria-hidden="true"

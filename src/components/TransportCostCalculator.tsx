@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Truck } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
+import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
 import { computeTransportCost } from "@/lib/calcMath";
 import { formatCurrency } from "@/lib/formatters";
@@ -112,6 +113,52 @@ export function TransportCostCalculator({
         onExportPDF={handleExportPDF}
         exporting={exporting}
       />
+
+      {/* Visual Cost Structure Breakdown Bar (ETAP 7) */}
+      {(() => {
+        const total = Math.max(1, res.suggestedFreightNet);
+        const fuelPct = Math.max(0, Math.min(100, (res.fuelCost / total) * 100));
+        const tollsPct = Math.max(0, Math.min(100, (tollsCost / total) * 100));
+        const driverPct = Math.max(0, Math.min(100, (driverAndOtherCost / total) * 100));
+        const profitPct = Math.max(0, Math.min(100, (res.profitNet / total) * 100));
+        return (
+          <div className="mb-6 rounded-3xl bg-[#20252B] p-5 sm:p-6 text-white shadow-[0_18px_40px_-24px_rgba(32,37,43,0.45)]">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-[#F4B179] uppercase tracking-[0.08em]">
+                Struktura frachtu netto ({fmtIntPln(res.suggestedFreightNet)})
+              </span>
+              <span className="text-white/80 tabular-nums">
+                Stawka: <strong className="text-white">{fmtPln(res.ratePerKm)}/km</strong> · Zysk:{" "}
+                <strong className="text-[#7CD4C8]">{fmtIntPln(res.profitNet)}</strong>
+              </span>
+            </div>
+            <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-white/12">
+              <div style={{ width: `${fuelPct}%` }} className="bg-[#E98636]" title="Paliwo" />
+              <div style={{ width: `${tollsPct}%` }} className="bg-[#F4B179]" title="Opłaty drogowe / myto" />
+              <div style={{ width: `${driverPct}%` }} className="bg-slate-400" title="Kierowca i amortyzacja" />
+              <div style={{ width: `${profitPct}%` }} className="bg-[#34D399]" title="Zysk netto" />
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-white/80 tabular-nums">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#E98636]" />
+                Paliwo {fuelPct.toFixed(0)}%
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#F4B179]" />
+                Myto {tollsPct.toFixed(0)}%
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-slate-400" />
+                Kierowca {driverPct.toFixed(0)}%
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#34D399]" />
+                Zysk {profitPct.toFixed(0)}%
+              </span>
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <section className="rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.12)] space-y-5">
@@ -295,6 +342,31 @@ export function TransportCostCalculator({
           </button>
         </aside>
       </div>
+
+      <CalculatorHistoryPanel
+        calculator="transport"
+        lang="pl"
+        currentTitle={routeName.trim() || "Kalkulacja trasy TSL"}
+        currentPrimaryLabel="Fracht netto"
+        currentPrimaryValue={fmtIntPln(res.suggestedFreightNet)}
+        currentMetrics={[
+          { key: "freightNet", labelPl: "Sugerowany fracht netto", labelEn: "Suggested freight net", value: Math.round(res.suggestedFreightNet), unit: "PLN", formatted: fmtIntPln(res.suggestedFreightNet) },
+          { key: "ratePerKm", labelPl: "Stawka za 1 km", labelEn: "Rate per km", value: Number(res.ratePerKm.toFixed(2)), unit: "PLN/km", formatted: `${fmtPln(res.ratePerKm)}/km` },
+          { key: "fuelCost", labelPl: "Koszt paliwa", labelEn: "Fuel cost", value: Math.round(res.fuelCost), unit: "PLN", formatted: fmtIntPln(res.fuelCost) },
+          { key: "totalCost", labelPl: "Koszt własny", labelEn: "Own cost", value: Math.round(res.totalCost), unit: "PLN", formatted: fmtIntPln(res.totalCost) },
+          { key: "profitNet", labelPl: "Zysk netto", labelEn: "Net profit", value: Math.round(res.profitNet), unit: "PLN", formatted: fmtIntPln(res.profitNet) },
+        ]}
+        currentInputs={{ routeName, distanceKm, fuelPer100Km, fuelPricePerL, tollsCost, driverAndOtherCost, targetMarginPct }}
+        onRestore={(saved) => {
+          if (typeof saved.routeName === "string") setRouteName(saved.routeName);
+          if (typeof saved.distanceKm === "number") setDistanceKm(saved.distanceKm);
+          if (typeof saved.fuelPer100Km === "number") setFuelPer100Km(saved.fuelPer100Km);
+          if (typeof saved.fuelPricePerL === "number") setFuelPricePerL(saved.fuelPricePerL);
+          if (typeof saved.tollsCost === "number") setTollsCost(saved.tollsCost);
+          if (typeof saved.driverAndOtherCost === "number") setDriverAndOtherCost(saved.driverAndOtherCost);
+          if (typeof saved.targetMarginPct === "number") setTargetMarginPct(saved.targetMarginPct);
+        }}
+      />
 
       <div
         aria-hidden="true"

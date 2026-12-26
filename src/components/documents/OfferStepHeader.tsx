@@ -15,6 +15,8 @@ interface OfferStepHeaderProps {
   onExpandAll: () => void;
   onCollapseAll: () => void;
   ariaLabel?: string;
+  overrideProgressPercent?: number;
+  missingSummary?: string | null;
 }
 
 /**
@@ -30,9 +32,15 @@ export function OfferStepHeader({
   onExpandAll,
   onCollapseAll,
   ariaLabel = "Etapy tworzenia dokumentu",
+  overrideProgressPercent,
+  missingSummary,
 }: OfferStepHeaderProps) {
   const completedCount = steps.filter((s) => s.complete).length;
-  const progressPct = computeStepProgressPercent(steps);
+  const computedPct = computeStepProgressPercent(steps);
+  const progressPct =
+    typeof overrideProgressPercent === "number"
+      ? Math.max(0, Math.min(100, overrideProgressPercent))
+      : computedPct;
   const allExpanded = steps.every((s) => openSections[s.key]);
 
   return (
@@ -40,13 +48,21 @@ export function OfferStepHeader({
       aria-label={ariaLabel}
       className="rounded-2xl border border-[#20252B]/10 bg-white p-3 sm:px-4 sm:py-3 shadow-[0_1px_2px_rgba(32,37,43,0.03)]"
     >
-      <div className="mb-2.5 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs text-[#4E5866] tabular-nums">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[#4E5866] tabular-nums">
           <span className="font-bold text-[#20252B]">
             Postęp: {completedCount}/{steps.length}
           </span>
           <span aria-hidden="true">·</span>
-          <span>{progressPct}%</span>
+          <span className="font-bold text-[#A94D0E]">{progressPct}%</span>
+          {missingSummary && (
+            <>
+              <span aria-hidden="true" className="hidden sm:inline">·</span>
+              <span className="text-[11px] font-semibold text-[#4E5866]">
+                {missingSummary}
+              </span>
+            </>
+          )}
         </div>
 
         <button

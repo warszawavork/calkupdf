@@ -35,7 +35,18 @@ import {
 } from "@/components/documents/DocumentActionBar";
 import { DocumentPreviewPanel } from "@/components/documents/DocumentPreviewPanel";
 import { SaveStatusIndicator } from "@/components/documents/SaveStatusIndicator";
+import {
+  DemoExportGuardModal,
+  DemoModeBar,
+} from "@/components/documents/DemoModeBar";
 import { DocumentAiReplyAssistant } from "@/components/DocumentAiReplyAssistant";
+import {
+  buildDemoCmrPayload,
+  buildEmptyCmrPayload,
+  detectDemoDataMarkers,
+  evaluateGeneratorValidation,
+  focusValidationField,
+} from "@/lib/demoMode";
 import { computeCmrLoadMetrics, getCmrComplianceIssues } from "@/lib/cmrMath";
 import {
   DocumentSaveStatus,
@@ -150,42 +161,33 @@ const STUDIO_COMPACT_INPUT_CLS =
   "w-full min-w-0 rounded-lg border border-[#20252B]/14 bg-white px-2.5 py-1.5 text-xs text-[#20252B] placeholder:text-[#626C7A]/75 transition-colors focus:border-[#E98636] focus:outline-none focus:ring-2 focus:ring-[#E98636]/20";
 
 export function CmrGenerator({ onBack }: CmrGeneratorProps) {
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [showValidationErrors, setShowValidationErrors] = useState(false);
+  const [demoGuardAction, setDemoGuardAction] = useState<null | "pdf" | "jpg" | "bundle">(null);
   const [copyType, setCopyType] = useState<CmrCopyType>("red");
   const [cmrLang, setCmrLang] = useState<CmrLangMode>("eu");
   const [cmrNumber, setCmrNumber] = useState(() => {
     const now = new Date();
     return `CMR/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/001`;
   });
-  const [sender, setSender] = useState(
-    "TWOJA FIRMA SP. Z O.O.\nul. Przykładowa 12, 00-001 Warszawa, POLSKA\nNIP: PL1234567890"
-  );
-  const [consignee, setConsignee] = useState(
-    "EURO LOGISTICS GMBH\nIndustriestrasse 44, 10115 Berlin, NIEMCY"
-  );
-  const [deliveryPlace, setDeliveryPlace] = useState("10115 Berlin, NIEMCY");
-  const [loadingPlaceDate, setLoadingPlaceDate] = useState(
-    "Warszawa, POLSKA · 2026-12-18"
-  );
+  const [sender, setSender] = useState("");
+  const [consignee, setConsignee] = useState("");
+  const [deliveryPlace, setDeliveryPlace] = useState("");
+  const [loadingPlaceDate, setLoadingPlaceDate] = useState("");
   const [loadingTime, setLoadingTime] = useState("");
-  const [attachedDocs, setAttachedDocs] = useState(
-    "Faktura VAT, Specyfikacja wysyłkowa (Packing List)"
-  );
-  const [carrier, setCarrier] = useState(
-    "TRANS-EXPERT SP. Z O.O.\nul. Transportowa 8, 60-001 Poznań, POLSKA"
-  );
+  const [attachedDocs, setAttachedDocs] = useState("");
+  const [carrier, setCarrier] = useState("");
   const [successiveCarriers, setSuccessiveCarriers] = useState("");
-  const [tractorPlate, setTractorPlate] = useState("WX 12345");
-  const [trailerPlate, setTrailerPlate] = useState("WX 67890");
+  const [tractorPlate, setTractorPlate] = useState("");
+  const [trailerPlate, setTrailerPlate] = useState("");
   const [reservations, setReservations] = useState("");
   const [specialAgreements, setSpecialAgreements] = useState("");
-  const [toBePaidBySender, setToBePaidBySender] = useState("Wg zlecenia");
-  const [toBePaidByConsignee, setToBePaidByConsignee] = useState("-");
-  const [instructions, setInstructions] = useState(
-    "Awizacja telefoniczna 2h przed rozładunkiem. Wymiana palet EPAL: NIE."
-  );
+  const [toBePaidBySender, setToBePaidBySender] = useState("");
+  const [toBePaidByConsignee, setToBePaidByConsignee] = useState("");
+  const [instructions, setInstructions] = useState("");
   const [paymentTerms, setPaymentTerms] = useState("Przewoźne opłacone (Franco)");
-  const [cashOnDelivery, setCashOnDelivery] = useState("Brak (0,00 EUR)");
-  const [establishedIn, setEstablishedIn] = useState("Warszawa, 2026-12-18");
+  const [cashOnDelivery, setCashOnDelivery] = useState("");
+  const [establishedIn, setEstablishedIn] = useState("");
   const [arrivalTime, setArrivalTime] = useState("");
   const [departureTime, setDepartureTime] = useState("");
 
@@ -199,13 +201,13 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
   const [cargoRows, setCargoRows] = useState<CmrCargoRow[]>([
     {
       id: "c1",
-      marks: "PAL-01..12",
-      packages: "12 szt.",
-      packing: "Europalety EPAL",
-      nature: "Towar handlowy - zabezpieczony folią stretch i pasami",
-      statNumber: "8479.89",
-      weightKg: 4800,
-      volumeM3: 18.5,
+      marks: "",
+      packages: "",
+      packing: "",
+      nature: "",
+      statNumber: "",
+      weightKg: 0,
+      volumeM3: 0,
     },
   ]);
 
@@ -483,40 +485,183 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
     setOpenSections({ s1: false, s2: false, s3: false, s4: false, s5: false });
   };
 
-  const handleExportPDF = async () => {
+  const cmrValidation = evaluateGeneratorValidation([
+    {
+      fieldId: "cmr-number",
+      stepKey: "s1",
+      label: "Numer CMR",
+      valid: cmrNumber.trim().length > 0,
+      message: "Podaj numer listu przewozowego CMR.",
+    },
+    {
+      fieldId: "cmr-number",
+      stepKey: "s1",
+      label: "Nadawca (pole 1)",
+      valid: sender.trim().length > 0,
+      message: "Wpisz dane nadawcy przesyłki.",
+    },
+    {
+      fieldId: "cmr-number",
+      stepKey: "s1",
+      label: "Odbiorca (pole 2)",
+      valid: consignee.trim().length > 0,
+      message: "Wpisz dane odbiorcy przesyłki.",
+    },
+    {
+      fieldId: "cmr-established",
+      stepKey: "s2",
+      label: "Miejsce dostawy i przewoźnik",
+      valid: Boolean(deliveryPlace.trim() && carrier.trim()),
+      message: "Uzupełnij miejsce dostawy oraz dane przewoźnika.",
+    },
+    {
+      fieldId: "cmr-number",
+      stepKey: "s3",
+      label: "Opis towaru",
+      valid: cargoRows.some((r) => r.nature.trim().length > 0),
+      message: "Dodaj nazwę/opis towaru w tabeli ładunku.",
+    },
+  ]);
+
+  const hasDemoContent =
+    isDemoMode ||
+    detectDemoDataMarkers([sender, consignee, carrier, cmrNumber, cargoRows[0]?.nature]).length > 0;
+
+  const applyCmrPayload = (payload: ReturnType<typeof buildDemoCmrPayload>, demo: boolean) => {
+    setCmrNumber(payload.cmrNumber);
+    setSender(payload.sender);
+    setConsignee(payload.consignee);
+    setDeliveryPlace(payload.deliveryPlace);
+    setLoadingPlaceDate(payload.loadingPlaceDate);
+    setAttachedDocs(payload.attachedDocs);
+    setCarrier(payload.carrier);
+    setTractorPlate(payload.tractorPlate);
+    setTrailerPlate(payload.trailerPlate);
+    setToBePaidBySender(payload.toBePaidBySender);
+    setToBePaidByConsignee(payload.toBePaidByConsignee);
+    setInstructions(payload.instructions);
+    setPaymentTerms(payload.paymentTerms);
+    setCashOnDelivery(payload.cashOnDelivery);
+    setEstablishedIn(payload.establishedIn);
+    setCargoRows(payload.cargoRows);
+    setIsDemoMode(demo);
+    setShowValidationErrors(false);
+  };
+
+  const handleLoadCmrDemo = () => {
+    applyCmrPayload(buildDemoCmrPayload(new Date().toISOString().slice(0, 10)), true);
+  };
+
+  const handleClearCmrForm = (restoreSaved: boolean) => {
+    const empty = buildEmptyCmrPayload(new Date().toISOString().slice(0, 10));
+    if (restoreSaved) {
+      try {
+        const raw = localStorage.getItem(CMR_PROFILE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p.sender) empty.sender = p.sender;
+          if (p.carrier) empty.carrier = p.carrier;
+          if (p.tractorPlate) empty.tractorPlate = p.tractorPlate;
+          if (p.trailerPlate) empty.trailerPlate = p.trailerPlate;
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    applyCmrPayload(empty, false);
+  };
+
+  const executeExportPDF = async () => {
     if (!exportRef.current) return;
-    saveProfile();
+    if (!isDemoMode) saveProfile();
     setExporting("pdf");
     try {
-      await exportElementToPdf(exportRef.current, cmrNumber || "cmr");
+      await exportElementToPdf(
+        exportRef.current,
+        `${isDemoMode ? "DEMO_" : ""}${cmrNumber || "cmr"}`
+      );
     } finally {
       setExporting(null);
     }
   };
 
-  const handleExportJPG = async () => {
+  const executeExportJPG = async () => {
     if (!exportRef.current) return;
-    saveProfile();
+    if (!isDemoMode) saveProfile();
     setExporting("jpg");
     try {
-      await exportElementToJpg(exportRef.current, cmrNumber || "cmr");
+      await exportElementToJpg(
+        exportRef.current,
+        `${isDemoMode ? "DEMO_" : ""}${cmrNumber || "cmr"}`
+      );
     } finally {
       setExporting(null);
     }
   };
 
-  const handleExportBundlePDF = async () => {
+  const executeExportBundlePDF = async () => {
     const nodes = [redRef.current, blueRef.current, greenRef.current, blackRef.current].filter(
       (el): el is HTMLDivElement => el !== null
     );
     if (nodes.length === 0) return;
-    saveProfile();
+    if (!isDemoMode) saveProfile();
     setExporting("bundle");
     try {
-      await exportElementsToMultiPagePdf(nodes, `${cmrNumber || "cmr"}_komplet_4_kopie`);
+      await exportElementsToMultiPagePdf(
+        nodes,
+        `${isDemoMode ? "DEMO_" : ""}${cmrNumber || "cmr"}_komplet_4_kopie`
+      );
     } finally {
       setExporting(null);
     }
+  };
+
+  const handleExportPDF = async () => {
+    if (hasDemoContent) {
+      setDemoGuardAction("pdf");
+      return;
+    }
+    if (!cmrValidation.isValid) {
+      setShowValidationErrors(true);
+      const first = cmrValidation.issues[0];
+      if (first?.stepKey) handleSelectStep(first.stepKey);
+      if (first?.fieldId) focusValidationField(first.fieldId);
+      setSaveError(`Uzupełnij wymagane pole: ${first?.label ?? "dane CMR"}.`);
+      return;
+    }
+    await executeExportPDF();
+  };
+
+  const handleExportJPG = async () => {
+    if (hasDemoContent) {
+      setDemoGuardAction("jpg");
+      return;
+    }
+    if (!cmrValidation.isValid) {
+      setShowValidationErrors(true);
+      const first = cmrValidation.issues[0];
+      if (first?.stepKey) handleSelectStep(first.stepKey);
+      if (first?.fieldId) focusValidationField(first.fieldId);
+      setSaveError(`Uzupełnij wymagane pole: ${first?.label ?? "dane CMR"}.`);
+      return;
+    }
+    await executeExportJPG();
+  };
+
+  const handleExportBundlePDF = async () => {
+    if (hasDemoContent) {
+      setDemoGuardAction("bundle");
+      return;
+    }
+    if (!cmrValidation.isValid) {
+      setShowValidationErrors(true);
+      const first = cmrValidation.issues[0];
+      if (first?.stepKey) handleSelectStep(first.stepKey);
+      if (first?.fieldId) focusValidationField(first.fieldId);
+      setSaveError(`Uzupełnij wymagane pole: ${first?.label ?? "dane CMR"}.`);
+      return;
+    }
+    await executeExportBundlePDF();
   };
 
   const handleSaveCurrentRoute = () => {
@@ -1524,11 +1669,34 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
             mobileView === "preview" ? "hidden lg:block" : "block"
           }`}
         >
+          <DemoModeBar
+            isDemoMode={isDemoMode}
+            onLoadDemo={handleLoadCmrDemo}
+            onStartOwnDocument={() => handleClearCmrForm(true)}
+            onClearExample={() => handleClearCmrForm(false)}
+            validation={cmrValidation}
+            showValidationErrors={showValidationErrors}
+            onJumpToIssue={(issue) => {
+              if (issue.stepKey) handleSelectStep(issue.stepKey);
+            }}
+            documentLabel="listu przewozowego CMR"
+          />
+
           <OfferStepHeader
             steps={cmrSteps}
             openSections={openSections}
             activeKey={activeStepKey}
             onSelectStep={handleSelectStep}
+            overrideProgressPercent={
+              isDemoMode ? 0 : cmrValidation.progressPercent
+            }
+            missingSummary={
+              isDemoMode
+                ? "Tryb DEMO - kliknij Rozpocznij własny dokument"
+                : !cmrValidation.isValid
+                  ? `Brakuje: ${cmrValidation.issues.map((i) => i.label).join(", ")}`
+                  : "Wszystkie wymagane pola uzupełnione"
+            }
             onExpandAll={expandAll}
             onCollapseAll={collapseAll}
             ariaLabel="Etapy przygotowania listu CMR"
@@ -2425,6 +2593,24 @@ export function CmrGenerator({ onBack }: CmrGeneratorProps) {
         initialCompany={sender.split("\n")[0] || ""}
         initialAddress={sender.split("\n")[1] || ""}
         initialNip={sender.split("\n")[2] || ""}
+      />
+
+      <DemoExportGuardModal
+        open={demoGuardAction !== null}
+        actionLabel={
+          demoGuardAction === "bundle"
+            ? "4 kopie CMR PDF"
+            : demoGuardAction === "jpg"
+              ? "JPG A4"
+              : "PDF A4"
+        }
+        onClose={() => setDemoGuardAction(null)}
+        onStartOwnDocument={() => handleClearCmrForm(true)}
+        onConfirmDemoExport={() => {
+          if (demoGuardAction === "bundle") void executeExportBundlePDF();
+          else if (demoGuardAction === "jpg") void executeExportJPG();
+          else void executeExportPDF();
+        }}
       />
 
       <SaveToast

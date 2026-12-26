@@ -25,6 +25,7 @@ import {
   getCategoryMeta,
 } from "@/data/blogArticles";
 import { BlogCoverImage } from "@/components/BlogCoverImage";
+import { FoxSceneCard } from "@/components/FoxSceneCard";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 
 type BlogSortMode = "latest" | "useful" | "quickest";
@@ -294,6 +295,20 @@ export function BlogIndexView() {
           </div>
         </div>
       </section>
+
+      {/* 1B. 3D Fox Editorial Companion */}
+      <FoxSceneCard
+        variant="blog"
+        lang={lang}
+        size="sm"
+        eyebrow={pl ? "Lisek Redakcji CalcuPDF" : "CalcuPDF Editorial Fox"}
+        caption={
+          pl
+            ? "Każdy poradnik kończy się dobranymi tematycznie narzędziami A4, spisem treści i listą kontrolną."
+            : "Every guide includes topic-matched A4 tools, a collapsible table of contents, and a practical checklist."
+        }
+        className="w-full sm:w-fit"
+      />
 
       {/* 2. CATEGORY TABS + SORT CONTROL */}
       <section aria-label={pl ? "Filtrowanie i sortowanie bloga" : "Blog filters and sorting"}>

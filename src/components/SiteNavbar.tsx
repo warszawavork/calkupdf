@@ -115,7 +115,7 @@ export function SiteNavbar() {
   const isBlog = pathname.startsWith("/blog");
 
   const navLinkClass = (active: boolean) =>
-    `relative py-2 px-1 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+    `relative py-2 px-0.5 xl:px-1 text-[13px] xl:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
       active
         ? "text-[#20252B] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[#A94D0E]"
         : "text-[#20252B]/65 hover:text-[#20252B] after:absolute after:inset-x-1 after:bottom-0 after:h-[1.5px] after:origin-center after:scale-x-0 after:rounded-full after:bg-[#A94D0E]/45 after:transition-transform after:duration-200 hover:after:scale-x-100 motion-reduce:after:transition-none"
@@ -127,7 +127,7 @@ export function SiteNavbar() {
         aria-hidden="true"
         className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-[#E98636]/45 to-transparent"
       />
-      <div className="mx-auto flex h-14 sm:h-[72px] max-w-[1440px] items-center justify-between gap-1.5 sm:gap-3 lg:gap-5 px-2.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 sm:h-[72px] max-w-[1440px] items-center justify-between gap-1.5 sm:gap-2.5 lg:gap-3 xl:gap-5 px-2.5 sm:px-5 lg:px-4 xl:px-8">
         <Link href={routes.home} className="flex items-center gap-1.5 sm:gap-2.5 text-left group shrink-0">
           <FoxLogo lang={lang} className="h-8 w-8 sm:h-10 sm:w-10 transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none" />
           <span className="inline-flex items-center gap-1.5 text-base sm:text-xl font-extrabold tracking-tight text-[#20252B] whitespace-nowrap shrink-0">
@@ -324,11 +324,12 @@ export function SiteNavbar() {
               : "text-[#20252B]/75 hover:bg-white"
           }`}
         >
-          {assistantUnlocked ? (
-            <Sparkles className="h-3 w-3 text-[#1F4E4A] shrink-0" aria-hidden="true" />
-          ) : (
-            <Lock className="h-3 w-3 text-[#A94D0E] shrink-0" aria-hidden="true" />
-          )}
+          <Sparkles
+            className={`h-3 w-3 shrink-0 ${
+              isAiAssistants ? "text-[#E98636]" : assistantUnlocked ? "text-[#1F4E4A]" : "text-[#A94D0E]"
+            }`}
+            aria-hidden="true"
+          />
           <span>AI</span>
         </Link>
         <Link

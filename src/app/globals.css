@@ -1110,3 +1110,24 @@ body {
   min-height: 100dvh;
   max-height: 100dvh;
 }
+
+/* Filar A: Gentle GPU-only 3D Fox scene breathing micro-motion */
+@keyframes foxSceneFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(0.6deg);
+  }
+}
+
+.animate-fox-scene-float {
+  animation: foxSceneFloat 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fox-scene-float {
+    animation: none;
+  }
+}

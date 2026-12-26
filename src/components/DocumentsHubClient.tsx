@@ -33,6 +33,7 @@ import {
   sortDocumentHubItems,
 } from "@/lib/phase10Studio";
 import { WorkspaceQuickGuide } from "@/components/ui/WorkspaceQuickGuide";
+import { FoxSceneCard } from "@/components/FoxSceneCard";
 
 const SLUG_ICON_MAP = {
   "umowa-najmu-mieszkania": KeyRound,
@@ -218,14 +219,27 @@ export function DocumentsHubClient() {
           </p>
         </div>
 
-        <Link
-          href={pl ? "/#moje-biurko" : "/en#moje-biurko"}
-          className="inline-flex min-h-[42px] w-fit shrink-0 items-center gap-2 rounded-xl border border-[#20252B]/14 bg-white px-4 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FDF1E5] whitespace-nowrap"
-        >
-          <FolderOpen className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
-          <span>{pl ? "Zapisane w Moim Biurku" : "Saved in My Desk"}</span>
-          <ArrowRight className="h-3.5 w-3.5 text-[#626C7A]" aria-hidden="true" />
-        </Link>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end xl:flex-row xl:items-center shrink-0">
+          <FoxSceneCard
+            variant="documents"
+            lang={lang}
+            size="sm"
+            eyebrow={pl ? "Lisek Dokumentów A4" : "A4 Documents Fox"}
+            caption={
+              pl
+                ? "Każdy generator ma teraz tryb DEMO i walidację pól przed pobraniem PDF."
+                : "Every generator now includes DEMO preview and field validation before PDF export."
+            }
+          />
+          <Link
+            href={pl ? "/#moje-biurko" : "/en#moje-biurko"}
+            className="inline-flex min-h-[42px] w-fit shrink-0 items-center gap-2 rounded-xl border border-[#20252B]/14 bg-white px-4 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FDF1E5] whitespace-nowrap"
+          >
+            <FolderOpen className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
+            <span>{pl ? "Zapisane w Moim Biurku" : "Saved in My Desk"}</span>
+            <ArrowRight className="h-3.5 w-3.5 text-[#626C7A]" aria-hidden="true" />
+          </Link>
+        </div>
       </header>
 
       <WorkspaceQuickGuide

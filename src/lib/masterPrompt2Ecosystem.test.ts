@@ -586,8 +586,8 @@ describe("MASTER PROMPT 2 - Complete CalcuPDF AI Ecosystem End-to-End", () => {
     assert.ok(Array.isArray(ownerChatBody.sources) && ownerChatBody.sources.length >= 1);
     assert.equal(ownerChatBody.sources![0].documentId, docA.document.documentId);
 
-    // Publish public customer link
-    const pubRes = await handleAssistantPublishPost(
+    // Non-admin cannot publish public customer link (locked to Admin only)
+    const pubBlocked = await handleAssistantPublishPost(
       reqWithToken(`${BASE_URL}/api/ai-assistants/publish`, ownerJwt, {
         method: "POST",
         origin: BASE_URL,
@@ -599,6 +599,27 @@ describe("MASTER PROMPT 2 - Complete CalcuPDF AI Ecosystem End-to-End", () => {
         }),
       }),
       sharedDeps
+    );
+    assert.equal(pubBlocked.status, 403);
+    assert.equal(((await pubBlocked.json()) as { code: string }).code, "PUBLIC_LINK_ADMIN_ONLY");
+
+    // Admin can publish public customer link
+    const adminPublishDeps = {
+      ...sharedDeps,
+      env: { ...env, ADMIN_UIDS: uid },
+    };
+    const pubRes = await handleAssistantPublishPost(
+      reqWithToken(`${BASE_URL}/api/ai-assistants/publish`, ownerJwt, {
+        method: "POST",
+        origin: BASE_URL,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "publish",
+          termsAccepted: true,
+          retentionMode: "limited_24h",
+        }),
+      }),
+      adminPublishDeps
     );
     assert.equal(pubRes.status, 200);
     const pubBody = (await pubRes.json()) as { ok: boolean; publicId: string };
@@ -637,7 +658,7 @@ describe("MASTER PROMPT 2 - Complete CalcuPDF AI Ecosystem End-to-End", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "pause" }),
       }),
-      sharedDeps
+      adminPublishDeps
     );
     assert.equal(pauseRes.status, 200);
 
@@ -671,7 +692,7 @@ describe("MASTER PROMPT 2 - Complete CalcuPDF AI Ecosystem End-to-End", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "resume" }),
       }),
-      sharedDeps
+      adminPublishDeps
     );
     assert.equal(resumeRes.status, 200);
     const metaResumed = await handlePublicAssistantMetaGet(

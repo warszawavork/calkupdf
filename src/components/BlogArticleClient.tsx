@@ -26,6 +26,7 @@ import {
 } from "@/data/blogArticles";
 import { BlogCoverImage } from "@/components/BlogCoverImage";
 import {
+  BlogBackToTop,
   BlogReadingProgress,
   BlogShareButton,
   BlogToc,
@@ -273,9 +274,9 @@ export function BlogArticleClient({ article }: { article: BlogArticle }) {
               </ul>
             </section>
 
-            {/* MOBILE TOC */}
+            {/* MOBILE COLLAPSIBLE TOC */}
             <div className="lg:hidden">
-              <BlogToc items={tocItems} lang={lang} />
+              <BlogToc items={tocItems} lang={lang} collapsible />
             </div>
 
             {/* ARTICLE CORE SECTIONS */}
@@ -531,7 +532,7 @@ export function BlogArticleClient({ article }: { article: BlogArticle }) {
             >
               <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#F5D6B8]">
                 <Wrench className="h-4 w-4 text-[#E98636]" aria-hidden="true" />
-                <span>{pl ? "Kiedy użyć narzędzia CalcuPDF?" : "When to use CalcuPDF"}</span>
+                <span>{pl ? "Przydatne narzędzia CalcuPDF" : "Useful CalcuPDF Tools"}</span>
               </div>
               <h2
                 id="article-cta-heading"
@@ -696,6 +697,7 @@ export function BlogArticleClient({ article }: { article: BlogArticle }) {
           </div>
         </section>
       </article>
+      <BlogBackToTop lang={lang} />
     </>
   );
 }

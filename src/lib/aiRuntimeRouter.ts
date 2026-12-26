@@ -51,6 +51,7 @@ import {
 } from "./assistantPromptBuilder";
 import type { AssistantProfileRecord } from "./assistantStudioTypes";
 import type { KnowledgeSourceCitation } from "./knowledgeBaseTypes";
+import { validateAndCleanRagReply } from "./ragQualityGuard";
 
 export interface RuntimeExecutionContext {
   requestId: string;
@@ -435,8 +436,10 @@ export async function executeAssistantTurn(
     };
   }
 
+  const latestUserMsg = [...ctx.messages].reverse().find((m) => m.role === "user")?.content;
   const builtPrompt = buildAssistantSystemPrompt(ctx.assistant.profile, {
     ragBlocks: ctx.ragBlocks,
+    userQuery: latestUserMsg,
   });
   const { temperature, maxOutputTokens } = resolveEffectiveGenerationControls(
     ctx,
@@ -565,10 +568,17 @@ export async function executeAssistantTurn(
         isAdminTest: Boolean(ctx.isAdminTest),
       });
 
+      const hasRagSources = (ctx.ragBlocks?.length ?? 0) > 0;
+      const ragCleaned =
+        hasRagSources || /^\s*(?:\[\d{1,3}\]\s*[.,;:]?\s*)+$/.test(genRes.text)
+          ? validateAndCleanRagReply(genRes.text, ctx.ragBlocks?.length ?? 0)
+          : null;
+
       return {
         ok: true,
         result: {
           ...genRes,
+          text: ragCleaned ? ragCleaned.cleanedReply : genRes.text,
           usedFallback: attempts > 1 || current.isFallback,
           attemptCount: attempts,
           providerKeyId: current.key.id,
@@ -757,8 +767,10 @@ export async function* streamAssistantTurn(
     return;
   }
 
+  const latestUserMsg = [...ctx.messages].reverse().find((m) => m.role === "user")?.content;
   const builtPrompt = buildAssistantSystemPrompt(ctx.assistant.profile, {
     ragBlocks: ctx.ragBlocks,
+    userQuery: latestUserMsg,
   });
   const { temperature, maxOutputTokens } = resolveEffectiveGenerationControls(
     ctx,

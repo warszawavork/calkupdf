@@ -611,6 +611,19 @@ export async function handleAssistantPublishPost(
             }
           : buildFreeStandardAccess(auth.user.uid, auth.user.email, rawAccess);
 
+    if (!auth.isAdmin) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "PUBLIC_LINK_ADMIN_ONLY",
+          error:
+            "Publikacja i udostępnianie zewnętrznego linku publicznego (/a/[publicId]) jest trwale zablokowane i dostępne wyłącznie dla administratora.",
+          requestId,
+        },
+        { status: 403, headers }
+      );
+    }
+
     if (!auth.isAdmin && effective.status !== "active") {
       return NextResponse.json(
         { ok: false, code: "ACCESS_DENIED", error: "Brak aktywnego dostępu.", requestId },

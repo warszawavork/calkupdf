@@ -28,6 +28,11 @@ import {
 } from "@/lib/aiRuntimeAdapters";
 import { resolveAllowlistedSecretHandle } from "@/lib/aiProviderSecrets";
 import type { ManagedAiProviderId } from "@/lib/aiProviderRegistry";
+import {
+  type DailyQuotaSnapshot,
+  getSharedDailyAiQuotaStore,
+} from "@/lib/aiDailyQuota";
+import { resolveDailyQuotaIdentity } from "@/lib/aiQuotaRequest";
 
 /**
  * CalcuPDF AI Helper ("Lisek AI").
@@ -151,6 +156,8 @@ function buildStaticSseStream(
     requestId: string;
     tired?: boolean;
     fallback?: boolean;
+    quota?: DailyQuotaSnapshot | null;
+    latencyMs?: number;
   },
   extraHeaders?: Record<string, string>
 ) {
@@ -167,6 +174,8 @@ function buildStaticSseStream(
               tired: Boolean(meta.tired),
               fallback: Boolean(meta.fallback),
               requestId: meta.requestId,
+              ...(meta.quota ? { quota: meta.quota } : {}),
+              ...(typeof meta.latencyMs === "number" ? { latencyMs: meta.latencyMs } : {}),
             })}\n\n`
           )
         );
@@ -319,32 +328,78 @@ export async function POST(req: Request) {
       );
     }
 
-    const rl = checkRateLimit(`ai:${ip}`, effectiveDaily, 24 * 60 * 60_000);
-    const rlHeaders = rateLimitHeaders(rl, effectiveDaily);
+    const turnStartedMs = Date.now();
+    const quotaIdentity = await resolveDailyQuotaIdentity(req);
+    const dailyQuotaStore = getSharedDailyAiQuotaStore();
+    const quotaReservation = dailyQuotaStore.reserve({
+      reservationId: requestId,
+      uid: quotaIdentity.uid,
+      sessionId: quotaIdentity.sessionId,
+      ipKey: quotaIdentity.ipKey,
+      lang: lang === "en" ? "en" : "pl",
+      nowMs: turnStartedMs,
+    });
+
+    const rl = checkRateLimit(`ai:${ip}`, Math.max(effectiveDaily, quotaReservation.snapshot.limit), 24 * 60 * 60_000);
+    const rlHeaders: Record<string, string> = {
+      ...rateLimitHeaders(rl, quotaReservation.snapshot.limit),
+      ...(quotaIdentity.setCookieHeader ? { "Set-Cookie": quotaIdentity.setCookieHeader } : {}),
+    };
     const headers = apiSecurityHeaders(requestId, rlHeaders);
 
-    if (!rl.allowed) {
+    if (!quotaReservation.ok) {
       if (wantStream) {
-        const msg =
-          lang === "en"
-            ? "Lisek AI has reached today's message limit for this connection and will be back tomorrow. Meanwhile, all tools work normally - press Ctrl+K to search."
-            : "Lisek AI osiągnął dzisiejszy limit wiadomości dla tego połączenia i wróci jutro. Wszystkie narzędzia działają normalnie - naciśnij Ctrl+K.";
-        return buildStaticSseStream(msg, { source: "limit", requestId, tired: true }, rlHeaders);
+        return buildStaticSseStream(
+          quotaReservation.message,
+          {
+            source: "limit",
+            requestId,
+            tired: true,
+            quota: quotaReservation.snapshot,
+          },
+          rlHeaders
+        );
       }
-      return tiredResponse(lang, requestId, rlHeaders, "limit");
+      return NextResponse.json(
+        {
+          tired: true,
+          fallback: false,
+          source: "limit",
+          requestId,
+          reply: quotaReservation.message,
+          quota: quotaReservation.snapshot,
+        },
+        { status: 200, headers }
+      );
     }
 
     const latestUser = [...messages].reverse().find((m) => m.role === "user");
     const latestUserText = latestUser?.content ?? "";
     if (lisekBehavior.allowedFeatures.injectionGuard && latestUser && INJECTION_RE.test(latestUserText)) {
+      dailyQuotaStore.release(requestId);
+      const currentSnapshot = dailyQuotaStore.getSnapshot({
+        uid: quotaIdentity.uid,
+        sessionId: quotaIdentity.sessionId,
+        ipKey: quotaIdentity.ipKey,
+      });
       const safeRefusal =
         lang === "en"
           ? "I can only help with CalcuPDF generators, calculators, and guides. Press Ctrl+K or pick a tool from the menu."
           : "Pomagam wyłącznie w obsłudze generatorów, kalkulatorów i poradników CalcuPDF. Naciśnij Ctrl+K lub wybierz narzędzie z menu.";
       return wantStream
-        ? buildStaticSseStream(safeRefusal, { source: "guard", requestId }, rlHeaders)
+        ? buildStaticSseStream(
+            safeRefusal,
+            { source: "guard", requestId, quota: currentSnapshot },
+            rlHeaders
+          )
         : NextResponse.json(
-            { reply: safeRefusal, source: "guard", fallback: false, requestId },
+            {
+              reply: safeRefusal,
+              source: "guard",
+              fallback: false,
+              requestId,
+              quota: currentSnapshot,
+            },
             { headers }
           );
     }
@@ -378,15 +433,36 @@ export async function POST(req: Request) {
     );
 
     if (!routePlan.ok || routePlan.candidates.length === 0) {
+      dailyQuotaStore.release(requestId);
+      const currentSnapshot = dailyQuotaStore.getSnapshot({
+        uid: quotaIdentity.uid,
+        sessionId: quotaIdentity.sessionId,
+        ipKey: quotaIdentity.ipKey,
+      });
       const staticReply = buildStaticGuideFallback(latestUserText, lang);
       return wantStream
         ? buildStaticSseStream(
             staticReply,
-            { source: "fallback", requestId, fallback: true, tired: false },
+            {
+              source: "fallback",
+              requestId,
+              fallback: true,
+              tired: false,
+              quota: currentSnapshot,
+              latencyMs: Date.now() - turnStartedMs,
+            },
             rlHeaders
           )
         : NextResponse.json(
-            { reply: staticReply, source: "fallback", fallback: true, tired: false, requestId },
+            {
+              reply: staticReply,
+              source: "fallback",
+              fallback: true,
+              tired: false,
+              requestId,
+              quota: currentSnapshot,
+              latencyMs: Date.now() - turnStartedMs,
+            },
             { headers }
           );
     }
@@ -485,6 +561,8 @@ export async function POST(req: Request) {
                     currency: null,
                     pricingLabel: "free_documented",
                   });
+                  const committedQuota =
+                    dailyQuotaStore.commit(requestId) ?? quotaReservation.snapshot;
                   safeSend(
                     `data: ${JSON.stringify({
                       done: true,
@@ -492,6 +570,8 @@ export async function POST(req: Request) {
                       fallback: false,
                       tired: false,
                       requestId,
+                      quota: committedQuota,
+                      latencyMs: Date.now() - turnStartedMs,
                     })}\n\n`
                   );
                   break;
@@ -542,6 +622,8 @@ export async function POST(req: Request) {
                 if (emittedAnyDelta) {
                   // Already streamed partial text - close cleanly without duplicating
                   delivered = true;
+                  const committedQuota =
+                    dailyQuotaStore.commit(requestId) ?? quotaReservation.snapshot;
                   safeSend(
                     `data: ${JSON.stringify({
                       done: true,
@@ -549,6 +631,8 @@ export async function POST(req: Request) {
                       fallback: false,
                       tired: false,
                       requestId,
+                      quota: committedQuota,
+                      latencyMs: Date.now() - turnStartedMs,
                     })}\n\n`
                   );
                   break;
@@ -573,6 +657,12 @@ export async function POST(req: Request) {
             }
 
             if (!delivered && !closed) {
+              dailyQuotaStore.release(requestId);
+              const currentSnapshot = dailyQuotaStore.getSnapshot({
+                uid: quotaIdentity.uid,
+                sessionId: quotaIdentity.sessionId,
+                ipKey: quotaIdentity.ipKey,
+              });
               const staticReply = buildStaticGuideFallback(latestUserText, lang);
               safeSend(`data: ${JSON.stringify({ delta: staticReply })}\n\n`);
               safeSend(
@@ -582,6 +672,8 @@ export async function POST(req: Request) {
                   fallback: true,
                   tired: false,
                   requestId,
+                  quota: currentSnapshot,
+                  latencyMs: Date.now() - turnStartedMs,
                 })}\n\n`
               );
             }
@@ -668,6 +760,8 @@ export async function POST(req: Request) {
           currency: null,
           pricingLabel: "free_documented",
         });
+        const committedQuota =
+          dailyQuotaStore.commit(requestId) ?? quotaReservation.snapshot;
         return NextResponse.json(
           {
             reply: genRes.text.slice(0, MAX_AI_REPLY_CHARS),
@@ -675,6 +769,8 @@ export async function POST(req: Request) {
             fallback: false,
             tired: false,
             requestId,
+            quota: committedQuota,
+            latencyMs: Date.now() - turnStartedMs,
           },
           { headers }
         );
@@ -727,6 +823,12 @@ export async function POST(req: Request) {
       break;
     }
 
+    dailyQuotaStore.release(requestId);
+    const currentSnapshot = dailyQuotaStore.getSnapshot({
+      uid: quotaIdentity.uid,
+      sessionId: quotaIdentity.sessionId,
+      ipKey: quotaIdentity.ipKey,
+    });
     const staticReply = buildStaticGuideFallback(latestUserText, lang);
     return NextResponse.json(
       {
@@ -735,6 +837,8 @@ export async function POST(req: Request) {
         fallback: true,
         tired: false,
         requestId,
+        quota: currentSnapshot,
+        latencyMs: Date.now() - turnStartedMs,
       },
       { headers }
     );

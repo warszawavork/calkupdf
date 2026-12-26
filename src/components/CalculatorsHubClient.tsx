@@ -22,6 +22,7 @@ import { getDocumentHubGridClass } from "@/lib/phase10Studio";
 import { LegalDisclaimerBanner } from "@/components/LegalDisclaimerBanner";
 import { AdSlot } from "@/components/AdSlot";
 import { WorkspaceQuickGuide } from "@/components/ui/WorkspaceQuickGuide";
+import { FoxSceneCard } from "@/components/FoxSceneCard";
 
 type CalcCategoryId = "all" | "construction" | "finance" | "transport";
 
@@ -241,14 +242,27 @@ export function CalculatorsHubClient() {
           </p>
         </div>
 
-        <Link
-          href={pl ? "/#moje-biurko" : "/en#moje-biurko"}
-          className="inline-flex min-h-[42px] w-fit shrink-0 items-center gap-2 rounded-xl border border-[#20252B]/14 bg-white px-4 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FDF1E5] whitespace-nowrap"
-        >
-          <FolderOpen className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
-          <span>{pl ? "Zapisane w Moim Biurku" : "Saved in My Desk"}</span>
-          <ArrowRight className="h-3.5 w-3.5 text-[#626C7A]" aria-hidden="true" />
-        </Link>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end xl:flex-row xl:items-center shrink-0">
+          <FoxSceneCard
+            variant="calculators"
+            lang={lang}
+            size="sm"
+            eyebrow={pl ? "Lisek Kalkulatorów 3D" : "3D Calculators Fox"}
+            caption={
+              pl
+                ? "Zapisuj warianty w historii Local-First i porównuj po 2 wyniki obok siebie."
+                : "Save runs in Local-First history and compare any 2 results side-by-side."
+            }
+          />
+          <Link
+            href={pl ? "/#moje-biurko" : "/en#moje-biurko"}
+            className="inline-flex min-h-[42px] w-fit shrink-0 items-center gap-2 rounded-xl border border-[#20252B]/14 bg-white px-4 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-[#FDF1E5] whitespace-nowrap"
+          >
+            <FolderOpen className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
+            <span>{pl ? "Zapisane w Moim Biurku" : "Saved in My Desk"}</span>
+            <ArrowRight className="h-3.5 w-3.5 text-[#626C7A]" aria-hidden="true" />
+          </Link>
+        </div>
       </header>
 
       <WorkspaceQuickGuide

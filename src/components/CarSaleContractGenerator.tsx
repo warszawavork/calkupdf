@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { DEMO_PERSON_BUYER, DEMO_PERSON_SELLER } from "@/lib/demoData";
 import { getWarsawTodayIso } from "@/lib/warsawDate";
 import { useRouter } from "next/navigation";
 import {
@@ -26,8 +25,18 @@ import { SaveToast } from "@/components/SaveToast";
 import { ScaledA4Preview } from "@/components/ScaledA4Preview";
 import { DocumentPreviewPanel } from "@/components/documents/DocumentPreviewPanel";
 import { SaveStatusIndicator } from "@/components/documents/SaveStatusIndicator";
+import {
+  DemoExportGuardModal,
+  DemoModeBar,
+} from "@/components/documents/DemoModeBar";
 import { WorkspaceQuickGuide } from "@/components/ui/WorkspaceQuickGuide";
 import { DocumentAiReplyAssistant } from "@/components/DocumentAiReplyAssistant";
+import {
+  buildDemoCarContractPayload,
+  buildEmptyCarContractPayload,
+  detectDemoDataMarkers,
+  evaluateGeneratorValidation,
+} from "@/lib/demoMode";
 import { type DocumentSaveStatus } from "@/lib/documentStudio";
 import {
   exportElementToJpg,
@@ -57,42 +66,41 @@ const DOTS_SHORT = "........................";
 export function CarSaleContractGenerator({
   onBack,
 }: CarSaleContractGeneratorProps) {
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [showValidationErrors, setShowValidationErrors] = useState(false);
+  const [demoGuardAction, setDemoGuardAction] = useState<null | "pdf" | "jpg" | "bundle">(null);
   const [fillMode, setFillMode] = useState<FillMode>("blank-buyer");
   const [contractLang, setContractLang] = useState<ContractLang>("pl");
   const [activeDocTab, setActiveDocTab] = useState<ActiveDocTab>("contract");
-  const [city, setCity] = useState("Warszawa");
+  const [city, setCity] = useState("");
   const [date, setDate] = useState(() => getWarsawTodayIso());
   const [handoverTime, setHandoverTime] = useState("");
   const [leaveTimeBlank, setLeaveTimeBlank] = useState(true);
   const [leavePriceBlank, setLeavePriceBlank] = useState(false);
   const [hasCoOwner, setHasCoOwner] = useState(false);
 
-  const [sellerName, setSellerName] = useState<string>(DEMO_PERSON_SELLER.fullName);
-  const [sellerAddress, setSellerAddress] = useState<string>(DEMO_PERSON_SELLER.address);
+  const [sellerName, setSellerName] = useState<string>("");
+  const [sellerAddress, setSellerAddress] = useState<string>("");
   const [sellerPesel, setSellerPesel] = useState<string>("");
-  const [sellerIdCard, setSellerIdCard] = useState<string>(DEMO_PERSON_SELLER.idCardPlaceholder);
+  const [sellerIdCard, setSellerIdCard] = useState<string>("");
 
-  const [buyerName, setBuyerName] = useState<string>(DEMO_PERSON_BUYER.fullName);
-  const [buyerAddress, setBuyerAddress] = useState<string>(DEMO_PERSON_BUYER.address);
+  const [buyerName, setBuyerName] = useState<string>("");
+  const [buyerAddress, setBuyerAddress] = useState<string>("");
   const [buyerPesel, setBuyerPesel] = useState<string>("");
-  const [buyerIdCard, setBuyerIdCard] = useState<string>(DEMO_PERSON_BUYER.idCardPlaceholder);
+  const [buyerIdCard, setBuyerIdCard] = useState<string>("");
 
-  const [carBrandModel, setCarBrandModel] = useState(
-    "Toyota Corolla 1.8 Hybrid"
-  );
-  const [carYear, setCarYear] = useState("2021");
-  const [carVin, setCarVin] = useState("SB1K93BE00E123456");
-  const [carPlate, setCarPlate] = useState("WX 12345");
-  const [carRegDoc, setCarRegDoc] = useState("DR/BAL 1234567");
-  const [carMileage, setCarMileage] = useState("68 500 km");
-  const [carColor, setCarColor] = useState("Srebrny metalik");
+  const [carBrandModel, setCarBrandModel] = useState("");
+  const [carYear, setCarYear] = useState("");
+  const [carVin, setCarVin] = useState("");
+  const [carPlate, setCarPlate] = useState("");
+  const [carRegDoc, setCarRegDoc] = useState("");
+  const [carMileage, setCarMileage] = useState("");
+  const [carColor, setCarColor] = useState("");
   const [keysCount, setKeysCount] = useState("2");
-  const [ocPolicy, setOcPolicy] = useState("PZU / nr polisy ................");
-  const [knownDefects, setKnownDefects] = useState(
-    "Brak ukrytych wad; drobne ślady normalnego użytkowania."
-  );
+  const [ocPolicy, setOcPolicy] = useState("");
+  const [knownDefects, setKnownDefects] = useState("");
 
-  const [pricePln, setPricePln] = useState(89000);
+  const [pricePln, setPricePln] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState(
     "Gotówka / Przelew bankowy"
   );
@@ -222,52 +230,181 @@ export function CarSaleContractGenerator({
     }
   };
 
-  const handleExportPDF = async () => {
+  const carValidation = evaluateGeneratorValidation(
+    fillMode === "blank-all"
+      ? []
+      : [
+          {
+            fieldId: "car-contract-form",
+            label: "Sprzedający",
+            valid: isSellerBlank || sellerName.trim().length > 0,
+            message: "Wpisz dane Sprzedającego.",
+          },
+          ...(fillMode === "full"
+            ? [
+                {
+                  fieldId: "car-contract-form",
+                  label: "Kupujący",
+                  valid: buyerName.trim().length > 0,
+                  message: "Wpisz dane Kupującego.",
+                },
+              ]
+            : []),
+          {
+            fieldId: "car-contract-form",
+            label: "Marka i model pojazdu",
+            valid: isCarBlank || carBrandModel.trim().length > 0,
+            message: "Wpisz markę i model pojazdu.",
+          },
+          {
+            fieldId: "car-contract-form",
+            label: "Numer VIN / Rejestracja",
+            valid: isCarBlank || Boolean(carVin.trim() || carPlate.trim()),
+            message: "Podaj numer VIN lub numer rejestracyjny pojazdu.",
+          },
+        ]
+  );
+
+  const hasDemoContent =
+    isDemoMode ||
+    detectDemoDataMarkers([
+      sellerName,
+      sellerAddress,
+      sellerIdCard,
+      buyerName,
+      buyerAddress,
+      carBrandModel,
+      ocPolicy,
+    ]).length > 0;
+
+  const applyCarPayload = (
+    payload: ReturnType<typeof buildDemoCarContractPayload>,
+    demo: boolean
+  ) => {
+    setCity(payload.city);
+    setSellerName(payload.sellerName);
+    setSellerAddress(payload.sellerAddress);
+    setSellerPesel(payload.sellerPesel);
+    setSellerIdCard(payload.sellerIdCard);
+    setBuyerName(payload.buyerName);
+    setBuyerAddress(payload.buyerAddress);
+    setBuyerPesel(payload.buyerPesel);
+    setBuyerIdCard(payload.buyerIdCard);
+    setCarBrandModel(payload.carBrandModel);
+    setCarYear(payload.carYear);
+    setCarVin(payload.carVin);
+    setCarPlate(payload.carPlate);
+    setCarRegDoc(payload.carRegDoc);
+    setCarMileage(payload.carMileage);
+    setCarColor(payload.carColor);
+    setKeysCount(payload.keysCount);
+    setOcPolicy(payload.ocPolicy);
+    setKnownDefects(payload.knownDefects);
+    setPricePln(payload.pricePln);
+    setIsDemoMode(demo);
+    setShowValidationErrors(false);
+  };
+
+  const handleLoadCarDemo = () => {
+    setFillMode("full");
+    applyCarPayload(buildDemoCarContractPayload(), true);
+  };
+
+  const handleClearCarForm = () => {
+    applyCarPayload(buildEmptyCarContractPayload(), false);
+  };
+
+  const executeExportPDF = async () => {
     const targetNode = activeDocTab === "notice" ? noticeRef.current : exportRef.current;
     if (!targetNode) return;
-    persistCarDraftSilent();
+    if (!isDemoMode) persistCarDraftSilent();
     setExporting("pdf");
     try {
       await exportElementToPdf(
         targetNode,
         activeDocTab === "notice"
-          ? `zgloszenie_zbycia_${isCarBlank ? "wzor" : carPlate || "pojazd"}`
-          : `umowa_auta_${isCarBlank ? "wzor" : carPlate || "pojazd"}`
+          ? `${isDemoMode ? "DEMO_" : ""}zgloszenie_zbycia_${isCarBlank ? "wzor" : carPlate || "pojazd"}`
+          : `${isDemoMode ? "DEMO_" : ""}umowa_auta_${isCarBlank ? "wzor" : carPlate || "pojazd"}`
       );
     } finally {
       setExporting(null);
     }
   };
 
-  const handleExportJPG = async () => {
+  const executeExportJPG = async () => {
     const targetNode = activeDocTab === "notice" ? noticeRef.current : exportRef.current;
     if (!targetNode) return;
-    persistCarDraftSilent();
+    if (!isDemoMode) persistCarDraftSilent();
     setExporting("jpg");
     try {
       await exportElementToJpg(
         targetNode,
         activeDocTab === "notice"
-          ? `zgloszenie_zbycia_${isCarBlank ? "wzor" : carPlate || "pojazd"}`
-          : `umowa_auta_${isCarBlank ? "wzor" : carPlate || "pojazd"}`
+          ? `${isDemoMode ? "DEMO_" : ""}zgloszenie_zbycia_${isCarBlank ? "wzor" : carPlate || "pojazd"}`
+          : `${isDemoMode ? "DEMO_" : ""}umowa_auta_${isCarBlank ? "wzor" : carPlate || "pojazd"}`
       );
     } finally {
       setExporting(null);
     }
   };
 
-  const handleExportBundlePDF = async () => {
+  const executeExportBundlePDF = async () => {
     if (!exportRef.current || !noticeRef.current) return;
-    persistCarDraftSilent();
+    if (!isDemoMode) persistCarDraftSilent();
     setExporting("bundle");
     try {
       await exportElementsToMultiPagePdf(
         [exportRef.current, noticeRef.current],
-        `umowa_i_zgloszenie_${isCarBlank ? "wzor" : carPlate || "pojazd"}`
+        `${isDemoMode ? "DEMO_" : ""}umowa_i_zgloszenie_${isCarBlank ? "wzor" : carPlate || "pojazd"}`
       );
     } finally {
       setExporting(null);
     }
+  };
+
+  const handleExportPDF = async () => {
+    if (hasDemoContent) {
+      setDemoGuardAction("pdf");
+      return;
+    }
+    if (!carValidation.isValid) {
+      setShowValidationErrors(true);
+      setSaveError(
+        `Uzupełnij wymagane pole: ${carValidation.issues[0]?.label ?? "dane umowy"} lub wybierz tryb czystego druku.`
+      );
+      return;
+    }
+    await executeExportPDF();
+  };
+
+  const handleExportJPG = async () => {
+    if (hasDemoContent) {
+      setDemoGuardAction("jpg");
+      return;
+    }
+    if (!carValidation.isValid) {
+      setShowValidationErrors(true);
+      setSaveError(
+        `Uzupełnij wymagane pole: ${carValidation.issues[0]?.label ?? "dane umowy"} lub wybierz tryb czystego druku.`
+      );
+      return;
+    }
+    await executeExportJPG();
+  };
+
+  const handleExportBundlePDF = async () => {
+    if (hasDemoContent) {
+      setDemoGuardAction("bundle");
+      return;
+    }
+    if (!carValidation.isValid) {
+      setShowValidationErrors(true);
+      setSaveError(
+        `Uzupełnij wymagane pole: ${carValidation.issues[0]?.label ?? "dane umowy"} lub wybierz tryb czystego druku.`
+      );
+      return;
+    }
+    await executeExportBundlePDF();
   };
 
   useGeneratorShortcuts({
@@ -956,6 +1093,19 @@ export function CarSaleContractGenerator({
         </div>
       </div>
 
+      {/* System DEMO & Real Field Validation Bar */}
+      <div id="car-contract-form" className="mb-4">
+        <DemoModeBar
+          isDemoMode={isDemoMode}
+          onLoadDemo={handleLoadCarDemo}
+          onStartOwnDocument={handleClearCarForm}
+          onClearExample={handleClearCarForm}
+          validation={fillMode === "blank-all" ? null : carValidation}
+          showValidationErrors={showValidationErrors}
+          documentLabel="umowy sprzedaży samochodu"
+        />
+      </div>
+
       {/* 3 Smart Fill Modes */}
       <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <button
@@ -1539,6 +1689,24 @@ export function CarSaleContractGenerator({
       >
         {activeDocTab === "notice" ? renderNoticeSheet() : renderContractSheet()}
       </MobileA4PreviewSheet>
+
+      <DemoExportGuardModal
+        open={demoGuardAction !== null}
+        actionLabel={
+          demoGuardAction === "bundle"
+            ? "Pakiet Umowa + Zbycie PDF"
+            : demoGuardAction === "jpg"
+              ? "JPG A4"
+              : "PDF A4"
+        }
+        onClose={() => setDemoGuardAction(null)}
+        onStartOwnDocument={handleClearCarForm}
+        onConfirmDemoExport={() => {
+          if (demoGuardAction === "bundle") void executeExportBundlePDF();
+          else if (demoGuardAction === "jpg") void executeExportJPG();
+          else void executeExportPDF();
+        }}
+      />
 
       <SaveToast
         message={saveError || (savedCarNotice ? "Umowa auta zapisana w Moim Biurku" : null)}

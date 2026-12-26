@@ -405,29 +405,49 @@ export function DocumentAiReplyAssistant({
           ? `Mini Asystent AI odpowiedzi do ${uiMeta.genitive}`
           : `Mini AI Reply Assistant for ${uiMeta.genitive}`
       }
-      className="no-print mt-8 overflow-hidden rounded-3xl border-2 border-[#E98636]/45 bg-white shadow-[0_18px_42px_-26px_rgba(32,37,43,0.28)]"
+      className="no-print mt-8 overflow-hidden rounded-3xl border border-[#20252B]/14 bg-white shadow-[0_22px_54px_-30px_rgba(32,37,43,0.28)]"
     >
-      {/* Prominent Executive Dark Header */}
-      <div className="bg-gradient-to-r from-[#20252B] via-[#252C34] to-[#1F4E4A] px-5 py-5 text-white sm:px-7">
+      {/* Premium CalcuPDF Executive Charcoal Header + Signature Fox Avatar */}
+      <div className="relative bg-[#20252B] px-5 py-5 text-white sm:px-7">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#E98636] via-[#F5D6B8] to-[#1F4E4A]"
+        />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E98636] text-[#20252B] shadow-md">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-[#E98636]/45 bg-[#FAF8F4] shadow-md">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/fox-scenes/fox-scene-phone.jpg"
+                alt={pl ? "Lisek Korespondencji AI" : "AI Correspondence Fox"}
+                width={96}
+                height={96}
+                className="h-full w-full object-contain mix-blend-multiply animate-fox-scene-float"
+              />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-extrabold tracking-tight text-white sm:text-xl">
-                  {pl
-                    ? "Asystent AI Odpowiedzi - E-mail i WhatsApp"
-                    : "AI Reply Assistant - E-mail & WhatsApp"}
+                  {pl ? (
+                    <>
+                      Asystent AI Odpowiedzi -{" "}
+                      <span className="whitespace-nowrap">E-mail</span> i WhatsApp
+                    </>
+                  ) : (
+                    <>
+                      AI Reply Assistant - <span className="whitespace-nowrap">E-mail</span> &amp;
+                      WhatsApp
+                    </>
+                  )}
                 </h2>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#E98636]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#F5D6B8] ring-1 ring-[#E98636]/45">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E98636]/18 px-2.5 py-0.5 text-[11px] font-bold text-[#F5D6B8] ring-1 ring-[#E98636]/45">
+                  <Sparkles className="h-3 w-3 text-[#E98636]" aria-hidden="true" />
                   {pl
                     ? `Widzi dane Twojego dokumentu (${uiMeta.genitive}) na żywo`
                     : `Sees your live ${uiMeta.genitive} details`}
                 </span>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-200 sm:text-sm">
+              <p className="mt-1 text-xs leading-relaxed text-[#C6CDD6] sm:text-sm">
                 {pl
                   ? "Napisz jednym kliknięciem profesjonalnego maila lub szybką wiadomość na WhatsApp z dokładnymi danymi dokumentu. Możesz też wkleić wiadomość od klienta, a AI przygotuje gotową odpowiedź."
                   : "Draft a complete email or quick WhatsApp message in one click using exact document details. Optionally paste a client message and AI will write a tailored reply."}
@@ -684,20 +704,98 @@ export function DocumentAiReplyAssistant({
           )}
 
           {!generatedReply ? (
-            <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#20252B]/15 bg-[#FAF8F4]/70 px-5 py-10 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#20252B] text-[#E98636]">
-                <Sparkles className="h-5 w-5" aria-hidden="true" />
+            <div className="flex flex-1 flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-gradient-to-b from-[#FAF8F4] to-[#F4EFE7] p-4 sm:p-5">
+              {/* Realistic Live Mockup Preview (Email or WhatsApp depending on active channel) */}
+              {channel === "whatsapp_short" ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between border-b border-[#20252B]/10 pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#1F4E4A] text-white">
+                        <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <p className="text-xs font-extrabold text-[#20252B]">
+                          {documentContext.buyerName || (pl ? "Klient (WhatsApp / SMS)" : "Client (WhatsApp / SMS)")}
+                        </p>
+                        <p className="text-[10px] font-semibold text-[#1F4E4A]">
+                          {pl ? "Podgląd krótkiej wiadomości" : "Quick message preview"}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-[#626C7A] border border-[#20252B]/10">
+                      WhatsApp
+                    </span>
+                  </div>
+                  <div className="ml-auto max-w-[90%] rounded-2xl rounded-tr-sm border border-[#1F4E4A]/20 bg-[#DCE8E6]/75 p-3.5 text-xs leading-relaxed text-[#20252B] shadow-sm">
+                    <p className="font-semibold">
+                      {pl
+                        ? `Dzień dobry! Przesyłam ${documentContext.docTitle.toLowerCase()} nr ${documentContext.docNumber || "-"}`
+                        : `Hi! Sending ${documentContext.docTitle} #${documentContext.docNumber || "-"}`}
+                      {documentContext.totalGrossLabel ? ` (${documentContext.totalGrossLabel})` : ""}...
+                    </p>
+                    <div className="mt-2 space-y-1.5 opacity-45">
+                      <div className="h-2 w-4/5 rounded bg-[#1F4E4A]/30" />
+                      <div className="h-2 w-3/5 rounded bg-[#1F4E4A]/25" />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3 rounded-xl border border-[#20252B]/10 bg-white p-4 shadow-sm">
+                  <div className="flex items-center justify-between border-b border-[#20252B]/8 pb-2.5 text-[11px]">
+                    <div className="min-w-0">
+                      <p className="truncate font-extrabold text-[#20252B]">
+                        {pl ? "Temat: " : "Subject: "}
+                        {documentContext.docTitle} {documentContext.docNumber || ""}
+                        {documentContext.totalGrossLabel ? ` (${documentContext.totalGrossLabel})` : ""}
+                      </p>
+                      <p className="mt-0.5 truncate text-[#626C7A]">
+                        {pl ? "Do: " : "To: "}
+                        {recipientEmail || documentContext.buyerName || (pl ? "Adres e-mail klienta" : "Client email")}
+                      </p>
+                    </div>
+                    <Mail className="h-4 w-4 shrink-0 text-[#A94D0E]" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-2 text-xs leading-relaxed text-[#4E5866]">
+                    <p>
+                      {pl ? "Dzień dobry," : "Hello,"}
+                    </p>
+                    <p>
+                      {pl
+                        ? `W załączeniu przesyłam ${documentContext.docTitle.toLowerCase()} nr ${documentContext.docNumber || "-"}`
+                        : `Please find attached ${documentContext.docTitle} #${documentContext.docNumber || "-"}`}
+                      {documentContext.totalGrossLabel
+                        ? pl
+                          ? ` na kwotę ${documentContext.totalGrossLabel}`
+                          : ` for ${documentContext.totalGrossLabel}`
+                        : ""}
+                      ...
+                    </p>
+                    <div className="space-y-1.5 pt-1 opacity-55">
+                      <div className="h-2 w-full rounded bg-[#20252B]/12" />
+                      <div className="h-2 w-5/6 rounded bg-[#20252B]/10" />
+                      <div className="h-2 w-2/3 rounded bg-[#20252B]/10" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-4 flex items-center gap-3 rounded-xl border border-[#E98636]/25 bg-white/85 px-3.5 py-2.5">
+                <div className="h-9 w-9 shrink-0 overflow-hidden rounded-xl bg-[#FAF8F4]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/assets/fox-logo-3d.jpg"
+                    alt=""
+                    width={64}
+                    height={64}
+                    className="h-full w-full object-contain mix-blend-multiply scale-105"
+                  />
+                </div>
+                <p className="text-[11.5px] leading-snug text-[#4E5866]">
+                  {pl
+                    ? "Kliknij pomarańczowy przycisk po lewej, aby w 3 sekundy zamienić ten podgląd w gotową, dopracowaną wiadomość z Twoimi kwotami."
+                    : "Click the orange button on the left to turn this live preview into a polished message with your exact numbers in 3 seconds."}
+                </p>
               </div>
-              <p className="mt-3 text-sm font-extrabold text-[#20252B]">
-                {pl
-                  ? "Gotowy do napisania wiadomości w 3 sekundy"
-                  : "Ready to draft your message in 3 seconds"}
-              </p>
-              <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#5A626C]">
-                {pl
-                  ? "Wybierz po lewej format (długi e-mail, WhatsApp albo przypomnienie), opcjonalnie wklej pytanie od klienta i kliknij pomarańczowy przycisk."
-                  : "Choose a format on the left (full email, WhatsApp, or follow-up), optionally paste a client message, and click the orange button."}
-              </p>
             </div>
           ) : (
             <div className="flex flex-1 flex-col gap-3">

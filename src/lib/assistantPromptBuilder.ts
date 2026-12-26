@@ -30,6 +30,10 @@ import {
   type AssistantStyleSettings,
 } from "./assistantStudioTypes";
 import type { KnowledgeSourceCitation } from "./knowledgeBaseTypes";
+import {
+  detectConflictingKnowledgeFacts,
+  rankHybridKnowledgeCandidates,
+} from "./ragQualityGuard";
 
 const MAX_SYSTEM_PROMPT_CHARS = 20_000;
 const MAX_FIELD_CHARS = 3_000;
@@ -79,6 +83,7 @@ export interface RagPromptBlock {
 
 export interface BuildSystemPromptOptions {
   ragBlocks?: readonly RagPromptBlock[];
+  userQuery?: string;
 }
 
 export interface AssistantGenerationParams {
@@ -346,15 +351,39 @@ export function buildAssistantSystemPrompt(
     knowledgeParts.push(`Obszar dzialania: ${sanitizePromptDataBlock(profile.serviceArea, 400)}`);
   }
 
-  const activeTiles = (profile.knowledgeTiles ?? [])
+  const rawActiveTiles = (profile.knowledgeTiles ?? [])
     .filter((t) => t && t.active !== false && t.title.trim() && t.content.trim())
     .slice(0, 200);
 
-  if (activeTiles.length > 0) {
+  let orderedTiles = rawActiveTiles;
+  const trimmedQuery = (options?.userQuery ?? "").trim();
+  if (rawActiveTiles.length > 12 && trimmedQuery.length >= 2) {
+    const ranked = rankHybridKnowledgeCandidates(
+      trimmedQuery,
+      rawActiveTiles.map((tile) => ({
+        id: tile.id,
+        documentId: tile.id,
+        documentTitle: tile.title,
+        sourcePage: null,
+        sectionTitle: tile.category ?? null,
+        text: `${tile.title} ${tile.content}`,
+        validAsOf: tile.validAsOf ?? null,
+      })),
+      Math.min(25, rawActiveTiles.length)
+    );
+    const rankedIds = new Set(ranked.map((r) => r.id));
+    const topMatches = ranked
+      .map((r) => rawActiveTiles.find((t) => t.id === r.id))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t));
+    const rest = rawActiveTiles.filter((t) => !rankedIds.has(t.id));
+    orderedTiles = [...topMatches, ...rest];
+  }
+
+  if (orderedTiles.length > 0) {
     knowledgeParts.push(
       "AKTUALNE KAFELKI BAZY WIEDZY FIRMY (nadrzedne wobec starszych opisow - zawsze sprawdzaj date aktualizacji):"
     );
-    for (const tile of activeTiles) {
+    for (const tile of orderedTiles) {
       const catLabel =
         KNOWLEDGE_TILE_CATEGORY_OPTIONS.find((c) => c.id === tile.category)?.label ?? "Inne";
       const safeTitle = sanitizePromptDataBlock(tile.title, 100);
@@ -363,6 +392,22 @@ export function buildAssistantSystemPrompt(
       knowledgeParts.push(
         `[${catLabel.toUpperCase()}] ${safeTitle}${dateNote}\n${safeContent}`
       );
+    }
+
+    const contradictions = detectConflictingKnowledgeFacts(
+      orderedTiles.slice(0, 20).map((t) => ({
+        documentTitle: t.title,
+        text: `${t.title}: ${t.content}`,
+      }))
+    );
+    if (contradictions.length > 0) {
+      const notes = contradictions
+        .slice(0, 3)
+        .map(
+          (c) =>
+            `Uwaga na rozbieznosc (${c.topic}): "${c.sourceA}" podaje ${c.valueA}, natomiast "${c.sourceB}" podaje ${c.valueB} - wybierz wpis z nowsza data lub poinformuj klienta wprost.`
+        );
+      knowledgeParts.push(notes.join("\n"));
     }
   }
 

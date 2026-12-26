@@ -112,7 +112,7 @@ const STATIC_ENTRIES: CommandEntry[] = [
     subPl: "Logo, znak wodny, podpis, 10 palet → PDF/JPG",
     subEn: "Logo, watermark, signature, 10 palettes → PDF/JPG",
     href: "/generator-ofert",
-    keywords: "oferta wycena kosztorys pdf jpg logo",
+    keywords: "oferta dla klienta wycena kosztorys pdf jpg logo handlowa",
   },
   {
     id: "gen-invoices",
@@ -162,7 +162,7 @@ const STATIC_ENTRIES: CommandEntry[] = [
     subPl: "Wizualizacja pokoju, odpad, paczki → PDF / Oferta",
     subEn: "3D room preview, waste, boxes → PDF / Quote",
     href: "/kalkulator-plytek",
-    keywords: "plytki glazura lazienka 3d",
+    keywords: "obliczanie ilosci plytek plytki glazura lazienka 3d m2",
   },
   {
     id: "calc-margin",
@@ -283,6 +283,16 @@ const STATIC_ENTRIES: CommandEntry[] = [
     subEn: "Practical guides on KSeF, CMR & pricing",
     href: "/blog",
     keywords: "blog poradniki artykuly aktualizacje",
+  },
+  {
+    id: "ai-studio-hub",
+    group: "action",
+    titlePl: "Studio Asystentów AI i Lisek AI",
+    titleEn: "AI Assistants Studio & Fox AI",
+    subPl: "Twój asystent z bazą wiedzy (25 wiadomości bez konta / 100 po zalogowaniu)",
+    subEn: "Knowledge AI assistant (25 guest / 100 signed-in daily messages)",
+    href: "/asystenci-ai",
+    keywords: "asystent ai asystenci lisek czat bot baza wiedzy rag 25 100",
   },
 ];
 

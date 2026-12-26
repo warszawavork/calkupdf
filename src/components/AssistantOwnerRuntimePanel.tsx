@@ -69,9 +69,11 @@ interface TestBubble {
 export function AssistantOwnerRuntimePanel({
   user,
   assistantStatus,
+  isAdmin = false,
 }: {
   user: User;
   assistantStatus: AssistantProfileStatus;
+  isAdmin?: boolean;
 }) {
   const [tab, setTab] = useState<OwnerTab>("share");
   const [loading, setLoading] = useState(true);
@@ -364,6 +366,22 @@ export function AssistantOwnerRuntimePanel({
             <span>Pobieranie stanu runtime z serwera...</span>
           </div>
         ) : tab === "share" ? (
+          !isAdmin ? (
+            <div className="rounded-2xl border border-[#20252B]/14 bg-[#FAF8F4] p-6 sm:p-8 text-center space-y-3">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#20252B] text-[#E98636]">
+                <Lock className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h3 className="text-base font-extrabold text-[#20252B]">
+                Udostępnianie publicznego linku zamknięte (tylko administrator)
+              </h3>
+              <p className="mx-auto max-w-lg text-xs leading-relaxed text-[#4E5866]">
+                Publikowanie zewnętrznego linku publicznego do asystenta jest obecnie trwale
+                zablokowane dla zwykłych kont i dostępne wyłącznie dla administratora. Możesz bez
+                przeszkód korzystać z prywatnego <strong>Czatu z asystentem</strong> oraz{" "}
+                <strong>Bazy wiedzy (do 200 kafelków + AI Extractor z PDF/tekstu)</strong>.
+              </p>
+            </div>
+          ) : (
           <div className="space-y-5">
             {/* Release Gate Blockers */}
             {!gateAllowed && (
@@ -526,6 +544,7 @@ export function AssistantOwnerRuntimePanel({
               )}
             </div>
           </div>
+          )
         ) : tab === "test" ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1F4E4A]/25 bg-[#DCE8E6]/50 px-4 py-2.5 text-xs text-[#1F4E4A]">
