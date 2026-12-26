@@ -49,6 +49,7 @@ describe("Phase 16 / 16.1 Pre-Release Security, Indexing, Assets & Typography Ga
       "assets/fox-hero-exact.webp",
       "assets/fox-logo-3d.jpg",
       "assets/fox-logo-clickable.webp",
+      "assets/fox-scenes/fox-scene-blog.jpg",
       "assets/fox-scenes/fox-scene-calculators.jpg",
       "assets/fox-scenes/fox-scene-documents.jpg",
       "assets/fox-scenes/fox-scene-phone.jpg",

@@ -24,9 +24,9 @@ const SCENE_ASSETS: Record<
     altEn: "CalcuPDF Fox chatting with a client on the phone",
   },
   blog: {
-    src: "/assets/fox-scenes/fox-scene-documents.jpg",
-    altPl: "Lisek CalcuPDF sprawdzający poradniki i dokumenty",
-    altEn: "CalcuPDF Fox reviewing business guides and documents",
+    src: "/assets/fox-scenes/fox-scene-blog.jpg",
+    altPl: "Lisek CalcuPDF czytający poradnik przy kawie",
+    altEn: "CalcuPDF Fox reading a business guide with coffee",
   },
 };
 
