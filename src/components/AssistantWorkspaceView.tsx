@@ -24,6 +24,7 @@ import { AssistantMarkdownMessage } from "@/components/AssistantMarkdownMessage"
 import { WorkspaceQuickGuide } from "@/components/ui/WorkspaceQuickGuide";
 import { ASSISTANT_INDUSTRY_PRESETS } from "@/lib/assistantRolePresets";
 import { getRoleLabel, type AssistantProfileRecord } from "@/lib/assistantStudioTypes";
+import { formatDailyUsageLabel, formatResponseTimeLabel } from "@/lib/aiDailyQuota";
 import type { KnowledgeSourceCitation } from "@/lib/knowledgeBaseTypes";
 
 interface ConversationSummaryItem {
@@ -458,9 +459,7 @@ export function AssistantWorkspaceView({
         setActiveConversationId(data.conversationId);
       }
 
-      const metaLabel = data.meta
-        ? `${data.meta.provider ?? "-"} / ${data.meta.model ?? "-"} / ${data.meta.latencyMs ?? 0} ms`
-        : undefined;
+      const metaLabel = formatResponseTimeLabel(data.meta?.latencyMs, "pl") ?? undefined;
 
       msgSeqRef.current += 1;
       setMessages((prev) => [
@@ -840,7 +839,7 @@ export function AssistantWorkspaceView({
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               {dailyMessageLimit !== null && dailyMessageLimit > 0 && (
                 <span className="inline-flex items-center rounded-lg border border-[#E98636]/35 bg-[#FDF2E7] px-2.5 py-1 text-[10.5px] font-extrabold tabular-nums text-[#A94D0E]">
-                  Dzisiaj: {Math.min(dailyUsedCount, dailyMessageLimit)} / {dailyMessageLimit}
+                  {formatDailyUsageLabel(dailyUsedCount, dailyMessageLimit, true, "pl")}
                 </span>
               )}
               <span

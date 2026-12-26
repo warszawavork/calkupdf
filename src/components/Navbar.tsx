@@ -243,9 +243,6 @@ export function Navbar({
               <Lock className="h-3.5 w-3.5 text-[#A94D0E] shrink-0" aria-hidden="true" />
             )}
             <span>{t.navAiAssistants}</span>
-            <span className="hidden xl:inline-flex rounded border border-[#20252B]/15 bg-[#FAF8F4] px-1 py-0.5 text-[9px] font-extrabold tracking-wider text-[#A94D0E]">
-              BETA
-            </span>
           </Link>
 
           <Link href="/blog" className={navLinkClass(false)}>

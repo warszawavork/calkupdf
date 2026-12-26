@@ -32,18 +32,18 @@ export const metadata: Metadata = {
   other: { "google-adsense-account": ADSENSE_CLIENT },
   icons: {
     icon: [
-      { url: "/icon-96.png?v=11", type: "image/png", sizes: "96x96" },
-      { url: "/icon-48.png?v=11", type: "image/png", sizes: "48x48" },
-      { url: "/icon-192.png?v=11", type: "image/png", sizes: "192x192" },
-      { url: "/favicon.ico?v=11", sizes: "any" },
-      { url: "/icon.svg?v=11", type: "image/svg+xml" },
+      { url: "/icon-96.png?v=12", type: "image/png", sizes: "96x96" },
+      { url: "/icon-48.png?v=12", type: "image/png", sizes: "48x48" },
+      { url: "/icon-192.png?v=12", type: "image/png", sizes: "192x192" },
+      { url: "/favicon.ico?v=12", sizes: "any" },
+      { url: "/icon.svg?v=12", type: "image/svg+xml" },
     ],
-    shortcut: "/favicon.ico?v=11",
-    apple: "/apple-icon.png?v=11",
+    shortcut: "/favicon.ico?v=12",
+    apple: "/apple-icon.png?v=12",
   },
-  title: "CalcuPDF - Generator Ofert PDF, Faktur VAT KSeF, Umów i Kalkulatory 2026",
+  title: "CalcuPDF - Generator Ofert, Faktur PDF, Umów i Kalkulatory",
   description:
-    "Twórz profesjonalne oferty handlowe A4 (także bez VAT), faktury VAT KSeF FA(3), listy CMR, umowy kupna-sprzedaży samochodu i kosztorysy z eksportem do PDF i JPG. Własne logo, pieczątka, podpis i katalog usług.",
+    "Darmowe narzędzia dla firm: generator ofert A4, faktur VAT KSeF, listów CMR, umów PDF, 9 kalkulatorów oraz własny Asystent AI. Bez rejestracji, prosto do PDF.",
   keywords: [
     "generator ofert pdf",
     "generator ofert handlowych",
@@ -55,29 +55,30 @@ export const metadata: Metadata = {
     "kalkulator budowy domu 2026",
     "kalkulator wynagrodzeń 2026",
     "kalkulator marży i narzutu",
+    "asystent ai dla firmy",
     "calcupdf",
   ],
   openGraph: {
     type: "website",
     locale: "pl_PL",
     siteName: "CalcuPDF",
-    title: "CalcuPDF - Generator Ofert PDF/JPG, Faktur VAT KSeF i Kalkulatory",
+    title: "CalcuPDF - Generator Ofert, Faktur PDF, Umów i Kalkulatory",
     description:
-      "Profesjonalne narzędzia biznesowe dla firm i wykonawców: oferty A4 z własnym logo i pieczątką, faktury VAT KSeF, umowy, protokoły oraz 9 kalkulatorów z eksportem do PDF i JPG.",
+      "Darmowe narzędzia dla firm: generator ofert A4, faktur VAT KSeF, listów CMR, umów PDF, 9 kalkulatorów oraz własny Asystent AI. Bez rejestracji, prosto do PDF.",
     images: [
       {
         url: "/assets/fox-logo-3d.jpg",
         width: 1024,
         height: 1024,
-        alt: "CalcuPDF 3D Origami Fox Mascot",
+        alt: "CalcuPDF - Lisek AI i narzędzia PDF",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "CalcuPDF - Generator Ofert PDF/JPG i Kalkulatory",
+    title: "CalcuPDF - Generator Ofert, Faktur PDF, Umów i Kalkulatory",
     description:
-      "Twórz oferty A4 z własnym logo i znakiem wodnym oraz kalkulacje prosto do PDF i JPG - bez rejestracji.",
+      "Darmowe narzędzia dla firm: oferty A4, faktury VAT KSeF, CMR, umowy PDF, 9 kalkulatorów oraz własny Asystent AI - bez rejestracji.",
     images: ["/assets/fox-logo-3d.jpg"],
   },
   robots: {
@@ -86,14 +87,24 @@ export const metadata: Metadata = {
   },
 };
 
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "CalcuPDF",
+  alternateName: ["CalcuPDF.com", "CalcuPDF"],
+  url: `${SITE_URL}/`,
+  inLanguage: "pl-PL",
+};
+
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   name: "CalcuPDF",
+  url: `${SITE_URL}/`,
   applicationCategory: "BusinessApplication",
   operatingSystem: "Any",
   description:
-    "Profesjonalny generator ofert A4 PDF/JPG, 9 typów faktur (w tym korygująca, zaliczkowa, VAT marża) ze szkicem XML KSeF FA(3), pełny CMR (4 kopie PDF), 9 wzorów umów/pism oraz kalkulatory budowlane i wynagrodzeń 2026 działające lokalnie w przeglądarce.",
+    "Darmowe narzędzia dla firm: generator ofert A4 PDF/JPG, 9 typów faktur VAT KSeF FA(3), pełny CMR, 9 wzorów umów, 9 kalkulatorów oraz własny Asystent AI działające lokalnie w przeglądarce.",
 };
 
 const faqJsonLd = {
@@ -164,6 +175,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full flex flex-col bg-[#F6F3EE] text-[#20252B] font-sans">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

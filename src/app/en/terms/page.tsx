@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ActiveDevelopmentNotice } from "@/components/ActiveDevelopmentNotice";
 import { HtmlLangSync } from "@/components/HtmlLangSync";
 import { SITE_URL } from "@/lib/siteConfig";
 
@@ -68,6 +69,8 @@ export default function EnTermsPage() {
               </Link>
             </p>
           </header>
+
+          <ActiveDevelopmentNotice lang="en" />
 
           <section className="space-y-2">
             <h2 className="text-base font-bold text-[#20252B]">

@@ -22,11 +22,11 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
               <span className="text-xs font-bold text-amber-700 tabular-nums">04.</span>
               <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">
-                {pl ? "Asystenci AI - Studio Bota Firmowego" : "AI Assistants - Business Bot Studio"}
+                {pl ? "Studio Asystentów AI" : "AI Assistants Studio"}
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
                 <Lock className="h-3 w-3 text-amber-700" />
-                {pl ? "BETA · 100 odp./dzień po zalogowaniu Google" : "BETA · 100 replies/day with Google Login"}
+                {pl ? "25 odp./dzień (gość) · 100 odp./dzień (zalogowany)" : "25 replies/day (guest) · 100 replies/day (signed in)"}
               </span>
             </div>
             <p className="mt-1 text-sm text-slate-600">

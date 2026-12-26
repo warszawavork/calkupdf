@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ActiveDevelopmentNotice } from "@/components/ActiveDevelopmentNotice";
 import { SITE_URL } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
@@ -69,6 +70,8 @@ export default function PrivacyPolicyPage() {
               <strong>LEGAL REVIEW REQUIRED (Beta AI):</strong> Sekcja dotycząca modułu Asystenci AI oraz publicznych stron czatu (<code className="font-mono">/asystenci-ai</code>, <code className="font-mono">/a/[publicId]</code>) opisuje aktualną architekturę techniczną w wersji Beta i wymaga finalnego przeglądu prawnego przed szerokim uruchomieniem produkcyjnym.
             </div>
           </header>
+
+          <ActiveDevelopmentNotice lang="pl" />
 
           <section className="space-y-2.5">
             <h2 className="text-base font-bold text-[#20252B]">

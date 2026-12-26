@@ -163,7 +163,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link href="/asystenci-ai" prefetch={false} className={linkClass}>
-                  {pl ? "Asystenci AI (Beta)" : "AI Assistants (Beta)"}
+                  {pl ? "Studio Asystentów AI" : "AI Assistants Studio"}
                 </Link>
               </li>
               <li>

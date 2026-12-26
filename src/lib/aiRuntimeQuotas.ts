@@ -24,6 +24,7 @@
 
 import type { ManagedAiProviderId } from "./aiProviderRegistry";
 import { AI_PROVIDER_PRICING_VERSION } from "./aiProviderRegistry";
+import { getWarsawDayKey } from "./aiDailyQuota";
 
 export type UsageSourceKind = "provider_reported" | "estimated" | "missing";
 
@@ -168,11 +169,11 @@ export interface QuotaSnapshotForAssistant {
 }
 
 export function utcDayKey(nowMs: number): string {
-  return new Date(nowMs).toISOString().slice(0, 10);
+  return getWarsawDayKey(nowMs);
 }
 
 export function utcMonthKey(nowMs: number): string {
-  return new Date(nowMs).toISOString().slice(0, 7);
+  return getWarsawDayKey(nowMs).slice(0, 7);
 }
 
 export function estimateTokensFromText(text: string): number {

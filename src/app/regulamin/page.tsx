@@ -2,6 +2,7 @@ import { SiteNavbar } from "@/components/SiteNavbar";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ActiveDevelopmentNotice } from "@/components/ActiveDevelopmentNotice";
 import { SITE_URL } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
@@ -66,6 +67,8 @@ export default function TermsPage() {
               </Link>
             </p>
           </header>
+
+          <ActiveDevelopmentNotice lang="pl" />
 
           <section className="space-y-2">
             <h2 className="text-base font-bold text-[#20252B]">

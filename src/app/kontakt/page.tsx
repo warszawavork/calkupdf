@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Mail, Scale, ShieldCheck, Wrench } from "lucide-react";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ActiveDevelopmentNotice } from "@/components/ActiveDevelopmentNotice";
 import { ContactFormClient } from "@/components/ContactFormClient";
 import { SITE_URL } from "@/lib/siteConfig";
 
@@ -56,6 +57,8 @@ export default function ContactPage() {
               baza wiedzy dla firm i wykonawców w Polsce i UE.
             </p>
           </header>
+
+          <ActiveDevelopmentNotice lang="pl" />
 
           <section className="space-y-3 max-w-[68ch]">
             <h2 className="text-base font-extrabold text-[#20252B]">

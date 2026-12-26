@@ -1095,3 +1095,18 @@ button:not(:disabled):active {
   font-size: 16px !important;
   line-height: 1.35 !important;
 }
+
+/* Mobile 320px-430px & iOS Safe Area Ergonomics */
+html,
+body {
+  overflow-x: clip;
+}
+
+.safe-area-pb {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.chat-viewport-mobile {
+  min-height: 100dvh;
+  max-height: 100dvh;
+}

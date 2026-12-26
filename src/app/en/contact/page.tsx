@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Mail, Scale, ShieldCheck, Wrench } from "lucide-react";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ActiveDevelopmentNotice } from "@/components/ActiveDevelopmentNotice";
 import { ContactFormClient } from "@/components/ContactFormClient";
 import { HtmlLangSync } from "@/components/HtmlLangSync";
 import { SITE_URL } from "@/lib/siteConfig";
@@ -58,6 +59,8 @@ export default function EnContactPage() {
               calculators, and practical reference guides for businesses in Poland and the EU.
             </p>
           </header>
+
+          <ActiveDevelopmentNotice lang="en" />
 
           <section className="space-y-3 max-w-[68ch]">
             <h2 className="text-base font-extrabold text-[#20252B]">Our Mission</h2>

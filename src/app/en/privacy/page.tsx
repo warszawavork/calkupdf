@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ActiveDevelopmentNotice } from "@/components/ActiveDevelopmentNotice";
 import { HtmlLangSync } from "@/components/HtmlLangSync";
 import { SITE_URL } from "@/lib/siteConfig";
 
@@ -71,6 +72,8 @@ export default function EnPrivacyPage() {
               <strong>LEGAL REVIEW REQUIRED (AI Beta):</strong> Sections covering Business AI Assistants and public assistant chats (<code className="font-mono">/asystenci-ai</code>, <code className="font-mono">/a/[publicId]</code>) accurately reflect the current Beta architecture and require formal legal sign-off prior to broad public launch.
             </div>
           </header>
+
+          <ActiveDevelopmentNotice lang="en" />
 
           <section className="space-y-2.5">
             <h2 className="text-base font-bold text-[#20252B]">1. Data Controller &amp; Contact</h2>
