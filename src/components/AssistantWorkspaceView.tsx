@@ -833,16 +833,8 @@ export function AssistantWorkspaceView({
               >
                 <PanelLeft className="h-4 w-4" aria-hidden="true" />
               </button>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] p-0.5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/assets/fox-logo-clickable.webp"
-                  alt=""
-                  width={80}
-                  height={80}
-                  decoding="async"
-                  className="h-full w-full object-contain mix-blend-multiply"
-                />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] text-[#A94D0E]">
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
                 <h2
@@ -914,27 +906,25 @@ export function AssistantWorkspaceView({
                 <span>Wczytywanie historii rozmowy...</span>
               </div>
             ) : messages.length === 0 ? (
-              <div className="mx-auto my-auto max-w-2xl py-4 sm:py-6 space-y-5">
-                <div className="overflow-hidden rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-5 sm:p-6">
-                  <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-12">
-                    <div className="flex items-center justify-center sm:col-span-5">
-                      <div className="w-full max-w-[260px] aspect-[1200/896]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src="/assets/fox-scenes/fox-scene-phone.jpg"
-                          alt={profileRecord.profile.name}
-                          width={1200}
-                          height={896}
-                          decoding="async"
-                          className="h-full w-full object-contain mix-blend-multiply"
-                        />
-                      </div>
+              <div className="mx-auto my-auto max-w-xl py-2.5 sm:py-4 space-y-4">
+                <div className="overflow-hidden rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] px-4 py-4 sm:px-5 sm:py-4">
+                  <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-left">
+                    <div className="w-[104px] shrink-0 aspect-[896/1200] sm:w-[122px]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/assets/fox-scenes/fox-scene-phone.jpg"
+                        alt={profileRecord.profile.name}
+                        width={896}
+                        height={1200}
+                        decoding="async"
+                        className="h-full w-full object-contain mix-blend-multiply"
+                      />
                     </div>
-                    <div className="min-w-0 space-y-2 text-center sm:col-span-7 sm:text-left">
+                    <div className="min-w-0 flex-1 space-y-1.5">
                       <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#A94D0E]">
                         Powitanie asystenta
                       </p>
-                      <h3 className="text-lg font-extrabold tracking-tight text-[#20252B] sm:text-xl">
+                      <h3 className="text-base font-extrabold tracking-tight text-[#20252B] sm:text-lg">
                         {profileRecord.profile.name}
                       </h3>
                       <p className="text-sm leading-relaxed text-[#3C4552]">
@@ -976,15 +966,15 @@ export function AssistantWorkspaceView({
                     }`}
                   >
                     {msg.role === "assistant" && (
-                      <div className="mt-0.5 hidden h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] p-0.5 sm:flex">
+                      <div className="mt-0.5 hidden h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] sm:flex">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src="/assets/fox-logo-clickable.webp"
+                          src="/assets/fox-scenes/fox-scene-phone.jpg"
                           alt=""
                           width={64}
-                          height={64}
+                          height={86}
                           decoding="async"
-                          className="h-full w-full object-contain mix-blend-multiply"
+                          className="h-full w-full object-cover object-[52%_10%] origin-[52%_18%] scale-[1.55] mix-blend-multiply"
                         />
                       </div>
                     )}

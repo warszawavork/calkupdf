@@ -435,15 +435,15 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
       <header className="sticky top-0 z-20 border-b border-[#20252B]/12 bg-[#20252B] text-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E98636]/35 bg-[#FAF8F4] p-0.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E98636]/35 bg-[#FAF8F4]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/assets/fox-logo-clickable.webp"
+                src="/assets/fox-scenes/fox-scene-phone.jpg"
                 alt=""
                 width={80}
-                height={80}
+                height={107}
                 decoding="async"
-                className="h-full w-full object-contain mix-blend-multiply"
+                className="h-full w-full object-cover object-[52%_10%] origin-[52%_18%] scale-[1.55] mix-blend-multiply"
               />
             </div>
             <div className="min-w-0">
@@ -491,22 +491,20 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
       {/* Main Conversation Stream */}
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-5 sm:px-6">
         {messages.length === 0 ? (
-          <section className="my-auto overflow-hidden rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] p-6 sm:p-8 space-y-5">
-            <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-12">
-              <div className="flex items-center justify-center sm:col-span-5">
-                <div className="w-full max-w-[280px] aspect-[1200/896]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/assets/fox-scenes/fox-scene-phone.jpg"
-                    alt={assistant.displayName}
-                    width={1200}
-                    height={896}
-                    decoding="async"
-                    className="h-full w-full object-contain mix-blend-multiply"
-                  />
-                </div>
+          <section className="my-auto overflow-hidden rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] p-5 sm:p-7 space-y-5">
+            <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-6 sm:text-left">
+              <div className="w-[116px] shrink-0 aspect-[896/1200] sm:w-[136px]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/fox-scenes/fox-scene-phone.jpg"
+                  alt={assistant.displayName}
+                  width={896}
+                  height={1200}
+                  decoding="async"
+                  className="h-full w-full object-contain mix-blend-multiply"
+                />
               </div>
-              <div className="min-w-0 space-y-2 text-center sm:col-span-7 sm:text-left">
+              <div className="min-w-0 flex-1 space-y-1.5">
                 <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#A94D0E]">
                   Asystent AI firmy
                 </p>

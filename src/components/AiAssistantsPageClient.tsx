@@ -731,14 +731,14 @@ export function AiAssistantsPageClient() {
           {headerCollapsed ? (
             <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
               <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#20252B]/10 bg-[#FAF8F4] p-0.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#20252B]/10 bg-[#FAF8F4]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/assets/fox-logo-clickable.webp"
+                    src="/assets/fox-scenes/fox-scene-phone.jpg"
                     alt={pl ? "Lisek CalcuPDF Studio AI" : "CalcuPDF AI Studio Fox"}
                     width={64}
-                    height={64}
-                    className="h-full w-full object-contain mix-blend-multiply"
+                    height={86}
+                    className="h-full w-full object-cover object-[52%_10%] origin-[52%_18%] scale-[1.55] mix-blend-multiply"
                   />
                 </div>
                 <h1 className="truncate text-sm font-extrabold tracking-tight text-[#20252B]">
@@ -801,14 +801,14 @@ export function AiAssistantsPageClient() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] p-0.5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#20252B]/10 bg-[#FAF8F4]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/assets/fox-logo-clickable.webp"
+                      src="/assets/fox-scenes/fox-scene-phone.jpg"
                       alt={pl ? "Lisek CalcuPDF Studio AI" : "CalcuPDF AI Studio Fox"}
                       width={80}
-                      height={80}
-                      className="h-full w-full object-contain mix-blend-multiply"
+                      height={107}
+                      className="h-full w-full object-cover object-[52%_10%] origin-[52%_18%] scale-[1.55] mix-blend-multiply"
                     />
                   </div>
                   <div className="min-w-0">

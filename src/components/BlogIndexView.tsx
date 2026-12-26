@@ -295,13 +295,13 @@ export function BlogIndexView() {
         </div>
       </section>
 
-      {/* 1B. Symmetrical Editorial Fox Showcase (home-hero quality & scale on warm cream card) */}
+      {/* 1B. Symmetrical Editorial Fox Showcase (home-hero quality & scale on uniform warm card) */}
       <section
         aria-labelledby="blog-editorial-fox-heading"
-        className="relative overflow-hidden rounded-3xl border border-[#20252B]/10 bg-gradient-to-br from-[#FDFBF7] via-[#FAF6EE] to-[#F3ECE0] shadow-[0_18px_40px_-28px_rgba(32,37,43,0.16),inset_0_1px_0_rgba(255,255,255,0.92)]"
+        className="relative overflow-hidden rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] shadow-[0_18px_40px_-28px_rgba(32,37,43,0.14)]"
       >
         <div className="grid grid-cols-1 items-center gap-4 px-5 py-6 sm:px-8 sm:py-8 lg:grid-cols-12 lg:gap-10 lg:px-10 lg:py-6">
-          {/* Left: Hero-scale seamless 3D Editorial Fox at wooden desk */}
+          {/* Left: Hero-scale seamless 3D Editorial Fox reading in armchair */}
           <div className="flex items-center justify-center lg:col-span-6">
             <div className="relative mx-auto w-full max-w-[420px] sm:max-w-[480px] lg:max-w-[540px] select-none">
               <div className="relative aspect-[1200/896] w-full mix-blend-multiply">
@@ -310,8 +310,8 @@ export function BlogIndexView() {
                   src="/assets/fox-scenes/fox-scene-blog.jpg"
                   alt={
                     pl
-                      ? "Lisek Redakcji CalcuPDF w okularach przy drewnianym biurku z otwartym poradnikiem i kawą"
-                      : "CalcuPDF Editorial Fox in glasses at his wooden desk with an open guide book and coffee"
+                      ? "Lisek Redakcji CalcuPDF w okularach w fotelu z otwartym poradnikiem i kawą"
+                      : "CalcuPDF Editorial Fox in glasses reading an open guide book in an armchair with coffee"
                   }
                   width={1200}
                   height={896}

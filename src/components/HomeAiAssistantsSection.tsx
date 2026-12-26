@@ -53,20 +53,20 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
           </div>
         </div>
 
-        {/* Hero-quality static 3D AI Assistant Fox seamlessly blended onto uniform surface */}
+        {/* Hero-quality static 3D Standing AI Assistant Fox seamlessly blended onto uniform surface */}
         <div className="flex items-center justify-center lg:col-span-5">
-          <div className="relative mx-auto w-full max-w-[340px] sm:max-w-[390px] lg:max-w-[430px] select-none">
-            <div className="relative aspect-[1200/896] w-full mix-blend-multiply">
+          <div className="relative mx-auto w-full max-w-[195px] sm:max-w-[225px] lg:max-w-[245px] select-none">
+            <div className="relative aspect-[896/1200] w-full mix-blend-multiply">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/assets/fox-scenes/fox-scene-phone.jpg"
                 alt={
                   pl
-                    ? "Lisek CalcuPDF w okularach przy drewnianym biurku z laptopem i telefonem - Asystenci AI"
-                    : "CalcuPDF Fox in glasses at his wooden desk with laptop and phone - AI Assistants Studio"
+                    ? "Lisek CalcuPDF stojący z telefonem i kawą - Asystenci AI"
+                    : "CalcuPDF Fox standing with smartphone and coffee - AI Assistants Studio"
                 }
-                width={1200}
-                height={896}
+                width={896}
+                height={1200}
                 loading="lazy"
                 decoding="async"
                 referrerPolicy="no-referrer"
