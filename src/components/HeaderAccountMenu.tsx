@@ -255,10 +255,10 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={pl ? "Twoje konto, logowanie i ustawienia" : "Your account, login & settings"}
-        className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 sm:px-3 text-xs font-bold transition-colors cursor-pointer ${
+        className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-bold transition-all duration-150 cursor-pointer ${
           open
             ? "border-[#20252B] bg-[#20252B] text-white shadow-xs"
-            : "border-[#D8D1C6] bg-white text-[#20252B] hover:border-[#E98636] hover:bg-[#FAF8F4]"
+            : "border-[#20252B]/10 bg-white/85 text-[#20252B] shadow-[0_2px_8px_-6px_rgba(32,37,43,0.16)] hover:border-[#E98636] hover:bg-white"
         }`}
       >
         {user?.photoURL ? (
