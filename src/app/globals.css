@@ -1126,6 +1126,12 @@ body {
   will-change: transform;
 }
 
+/* Soft radial edge dissolve so 3D Fox JPGs blend 100% invisibly on any cream/gradient card */
+.fox-scene-seamless {
+  -webkit-mask-image: radial-gradient(ellipse 76% 78% at 50% 50%, #000 62%, transparent 98%);
+  mask-image: radial-gradient(ellipse 76% 78% at 50% 50%, #000 62%, transparent 98%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fox-scene-float {
     animation: none;

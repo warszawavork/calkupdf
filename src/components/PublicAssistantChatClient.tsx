@@ -509,7 +509,7 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
                   width={512}
                   height={512}
                   decoding="async"
-                  className="relative h-full w-full object-contain mix-blend-multiply animate-fox-scene-float"
+                  className="relative h-full w-full object-contain mix-blend-multiply fox-scene-seamless animate-fox-scene-float"
                 />
               </div>
               <div className="min-w-0 space-y-1.5">

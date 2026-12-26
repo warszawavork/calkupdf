@@ -86,7 +86,7 @@ export function HomeAiAssistantsSection({ lang = "pl" }: { lang?: Lang }) {
               height={512}
               loading="lazy"
               decoding="async"
-              className="relative h-full w-full object-contain mix-blend-multiply animate-fox-scene-float transition-transform duration-300 group-hover:scale-[1.035] motion-reduce:transition-none"
+              className="relative h-full w-full object-contain mix-blend-multiply fox-scene-seamless animate-fox-scene-float transition-transform duration-300 group-hover:scale-[1.035] motion-reduce:transition-none"
             />
           </div>
         </div>

@@ -115,7 +115,7 @@ export function FoxAiStudioCard({ lang = "pl", compact = false }: FoxAiStudioCar
               width={512}
               height={512}
               decoding="async"
-              className="relative h-full w-full object-contain mix-blend-multiply animate-fox-scene-float transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+              className="relative h-full w-full object-contain mix-blend-multiply fox-scene-seamless animate-fox-scene-float transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
             />
           </div>
           <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold text-[#20252B] shadow-sm border border-[#20252B]/10">

@@ -493,7 +493,7 @@ export function FoxHelperWidget() {
                   height={256}
                   loading="lazy"
                   decoding="async"
-                  className="relative h-full w-full object-contain mix-blend-multiply animate-fox-scene-float"
+                  className="relative h-full w-full object-contain mix-blend-multiply fox-scene-seamless animate-fox-scene-float"
                 />
               </div>
               <div className="space-y-1">

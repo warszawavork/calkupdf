@@ -81,7 +81,7 @@ export function FoxSceneCard({
           height={512}
           loading="lazy"
           decoding="async"
-          className="relative h-full w-full object-contain mix-blend-multiply animate-fox-scene-float transition-transform duration-300 group-hover:scale-[1.035] motion-reduce:transition-none"
+          className="relative h-full w-full object-contain mix-blend-multiply fox-scene-seamless animate-fox-scene-float transition-transform duration-300 group-hover:scale-[1.035] motion-reduce:transition-none"
         />
       </div>
       <div className="relative min-w-0 max-w-[240px]">
