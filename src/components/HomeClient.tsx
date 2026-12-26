@@ -51,7 +51,6 @@ const HouseBuildCalculator = dynamic(
   { ssr: false, loading: () => <ToolLoadingSkeleton /> }
 );
 import { InteractiveFoxHero } from "@/components/InteractiveFoxHero";
-import { HomeRetentionStrip } from "@/components/HomeRetentionStrip";
 import { MyWorkspaceBar } from "@/components/MyWorkspaceBar";
 import { ConfiguratorsSection } from "@/components/ConfiguratorsSection";
 import { HomeAiAssistantsSection } from "@/components/HomeAiAssistantsSection";
@@ -288,13 +287,6 @@ export function HomeClient({
               lang={lang}
               title1={t.heroTitle1}
               titleAccent={t.heroTitleAccent}
-            />
-
-            {/* Local-First Retention Strip: Fox Guide + Favorites + Recently Used */}
-            <HomeRetentionStrip
-              lang={lang}
-              onJumpToAnchor={(anchorId) => navigateTo("home", anchorId)}
-              onOpenSection={(target) => navigateTo(target as ActiveSection)}
             />
 
             {/* Personalized "Twoje Biuro" shortcuts bar */}
