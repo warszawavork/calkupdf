@@ -1169,24 +1169,9 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
   return (
     <section
       id="moje-biurko"
-      className={`mt-[76px] sm:mt-[88px] lg:mt-[106px] mb-8 scroll-mt-32 sm:scroll-mt-24 animate-fade-in ${largeIcons ? "desk-large-mode" : ""}`}
+      className={`mt-5 sm:mt-6 lg:mt-7 mb-12 sm:mb-14 lg:mb-16 scroll-mt-32 sm:scroll-mt-24 animate-fade-in ${largeIcons ? "desk-large-mode" : ""}`}
     >
       <div className="relative overflow-visible rounded-3xl border border-[#20252B]/10 dark:border-white/[0.08] bg-white dark:bg-[#10141B] shadow-[0_22px_50px_-28px_rgba(32,37,43,0.14),0_2px_6px_rgba(32,37,43,0.03)] dark:shadow-[0_28px_60px_-28px_rgba(0,0,0,0.85)]">
-        {/* 3D Fox perched on top edge ("roof") of the Moje Biurko block */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute z-20 right-3 -top-[67px] w-[72px] sm:right-8 sm:-top-[86px] sm:w-[94px] lg:right-auto lg:left-[54%] xl:left-[56%] lg:-translate-x-1/2 lg:-top-[107px] lg:w-[116px] xl:-top-[115px] xl:w-[124px]"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/assets/fox-scenes/fox-scene-desk-roof.png"
-            alt=""
-            width={660}
-            height={825}
-            decoding="async"
-            className="block w-full h-auto drop-shadow-[0_8px_12px_rgba(32,37,43,0.14)]"
-          />
-        </div>
         {/* Subtle CalcuPDF Studio Fox Amber top hairline */}
         <div
           aria-hidden="true"
@@ -1490,8 +1475,8 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
 
         {/* Filter Tabs + Status Filter + Sort Row */}
         {activeView === "desktop" && totalCollected > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-white/[0.07] px-5 py-2.5 sm:px-7 overflow-x-auto">
-            <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-white/[0.07] px-5 py-2.5 sm:px-7">
+            <div className="flex flex-wrap items-center gap-1.5">
               {filterTabs.map((tab) => {
                 const active = activeFilter === tab.id;
                 return (
@@ -1694,7 +1679,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
         )}
 
         {/* MAIN DESKTOP SURFACE (warm CalcuPDF Studio canvas) */}
-        <div className="rounded-b-3xl bg-[#FAF8F4] bg-[radial-gradient(rgba(32,37,43,0.10)_0.85px,transparent_0.85px)] [background-size:20px_20px] dark:bg-[#0C1016] px-4 py-5 sm:px-7 sm:py-6 shadow-[inset_0_1px_0_rgba(32,37,43,0.03)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="rounded-b-3xl bg-[#FAF8F4] bg-[radial-gradient(rgba(32,37,43,0.10)_0.85px,transparent_0.85px)] [background-size:20px_20px] dark:bg-[#0C1016] px-4 pt-5 pb-16 sm:px-7 sm:py-6 shadow-[inset_0_1px_0_rgba(32,37,43,0.03)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
           {/* 1. TRASH / RECYCLE BIN VIEW */}
           {activeView === "trash" ? (
             <div>
@@ -2750,6 +2735,22 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
               )}
             </div>
           )}
+        </div>
+
+        {/* 3D Fox perched cleanly on the bottom-right edge of Moje Biurko (to the right of Kosz) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute z-20 right-3 -bottom-[24px] w-[78px] sm:right-6 sm:-bottom-[32px] sm:w-[104px] lg:right-8 lg:-bottom-[36px] lg:w-[118px] xl:right-10 xl:-bottom-[40px] xl:w-[128px]"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/assets/fox-scenes/fox-scene-desk-roof.png"
+            alt=""
+            width={660}
+            height={825}
+            decoding="async"
+            className="block w-full h-auto drop-shadow-[0_10px_14px_rgba(32,37,43,0.16)]"
+          />
         </div>
       </div>
 

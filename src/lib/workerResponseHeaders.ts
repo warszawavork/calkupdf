@@ -45,6 +45,7 @@ export function normalizeEdgeHtmlCacheHeaders(
 
   const nextHeaders = new Headers(response.headers);
   nextHeaders.set("Cache-Control", SAFE_HTML_CACHE_CONTROL);
+  nextHeaders.set("CDN-Cache-Control", "no-store");
 
   return new Response(response.body, {
     status: response.status,

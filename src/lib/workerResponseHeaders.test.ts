@@ -17,6 +17,7 @@ test("workerResponseHeaders rewrites stale long-lived Cache-Control on prerender
 
   const normalized = normalizeEdgeHtmlCacheHeaders("/asystenci-ai", htmlRes);
   assert.equal(normalized.headers.get("cache-control"), SAFE_HTML_CACHE_CONTROL);
+  assert.equal(normalized.headers.get("cdn-cache-control"), "no-store");
   assert.equal(normalized.headers.get("etag"), '"abc123"');
 
   const rscRes = new Response("0:{}", {
