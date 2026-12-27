@@ -143,7 +143,7 @@ export function OwnerCasesInboxClient() {
   const [requireApproval, setRequireApproval] = useState(false);
 
   useEffect(() => {
-    if (!isFirebaseConfigured) {
+    if (!isFirebaseConfigured()) {
       const t = window.setTimeout(() => setAuthReady(true), 0);
       return () => window.clearTimeout(t);
     }
@@ -468,46 +468,63 @@ export function OwnerCasesInboxClient() {
   }
 
   if (!user) {
+    const firebaseReady = isFirebaseConfigured();
     return (
-      <section className="mx-auto max-w-2xl rounded-3xl border border-[#20252B]/14 bg-white p-6 sm:p-10 shadow-[0_24px_60px_-34px_rgba(32,37,43,0.18)] space-y-5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#20252B] text-[#E98636]">
-            <Lock className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-[#A94D0E]">
-              Strefa właściciela · Studio Asystentów AI
+      <section className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-[#20252B]/12 bg-white shadow-[0_24px_60px_-34px_rgba(32,37,43,0.18)]">
+        <div className="flex flex-col sm:flex-row sm:items-stretch">
+          <div className="flex-1 p-6 sm:p-9 space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#20252B] text-[#E98636]">
+                <Lock className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-[#A94D0E]">
+                  Strefa właściciela · Studio Asystentów AI
+                </p>
+                <h1 className="text-xl font-extrabold text-[#20252B]">
+                  Skrzynka spraw i zapytań klientów
+                </h1>
+              </div>
+            </div>
+            <p className="text-sm leading-relaxed text-[#4E5866]">
+              Zaloguj się kontem Google, aby przeglądać zapytania od klientów, kolejkę spraw przekazanych do człowieka, status powiadomień oraz ustawienia swojego asystenta.
             </p>
-            <h1 className="text-xl font-extrabold text-[#20252B]">
-              Skrzynka spraw i zapytań klientów
-            </h1>
+            {errorMsg && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-900">
+                {errorMsg}
+              </div>
+            )}
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+              <button
+                type="button"
+                onClick={handleSignIn}
+                disabled={!firebaseReady}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#20252B] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#323A44] disabled:opacity-50 cursor-pointer"
+              >
+                <LogIn className="h-4 w-4 text-[#E98636]" aria-hidden="true" />
+                Zaloguj się przez Google
+              </button>
+              <Link
+                href="/asystenci-ai"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/18 bg-[#FAF8F4] px-4 py-2.5 text-sm font-bold text-[#20252B] hover:border-[#A94D0E]"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Wróć do Studia
+              </Link>
+            </div>
           </div>
-        </div>
-        <p className="text-sm text-[#5B6470]">
-          Zaloguj się kontem Google, aby przeglądać zapytania od klientów, kolejkę spraw przekazanych do człowieka, status powiadomień oraz ustawienia swojego asystenta.
-        </p>
-        {errorMsg && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-900">
-            {errorMsg}
+
+          <div className="flex shrink-0 items-center justify-center border-t sm:border-t-0 sm:border-l border-[#20252B]/8 bg-[#FAF8F4] px-6 py-6 sm:w-[228px]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/fox-scenes/fox-scene-inbox.jpg"
+              alt="Lisek CalcuPDF z kopertą i skrzynką spraw klientów"
+              width={973}
+              height={939}
+              decoding="async"
+              className="w-[136px] sm:w-[162px] h-auto object-contain mix-blend-multiply select-none pointer-events-none"
+            />
           </div>
-        )}
-        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
-          <button
-            type="button"
-            onClick={handleSignIn}
-            disabled={!isFirebaseConfigured}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#20252B] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#A94D0E] disabled:opacity-50 cursor-pointer"
-          >
-            <LogIn className="h-4 w-4" aria-hidden="true" />
-            Zaloguj się przez Google
-          </button>
-          <Link
-            href="/asystenci-ai"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/18 bg-[#FAF8F4] px-4 py-2.5 text-sm font-bold text-[#20252B] hover:border-[#A94D0E]"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Wróć do Studia
-          </Link>
         </div>
       </section>
     );
@@ -679,8 +696,23 @@ export function OwnerCasesInboxClient() {
           </div>
 
           {leads.length === 0 ? (
-            <div className="rounded-3xl border border-[#20252B]/14 bg-white p-8 text-center text-sm text-[#5B6470]">
-              Brak zapytan klientow (leadow) dla wybranych filtrow.
+            <div className="flex flex-col items-center justify-center rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] px-6 py-8 text-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/fox-scenes/fox-scene-inbox.jpg"
+                alt="Lisek CalcuPDF z kopertą i skrzynką spraw klientów"
+                width={973}
+                height={939}
+                loading="lazy"
+                decoding="async"
+                className="w-[128px] sm:w-[144px] h-auto object-contain mix-blend-multiply select-none pointer-events-none"
+              />
+              <p className="mt-3 text-sm font-bold text-[#20252B]">
+                Skrzynka leadów jest pusta
+              </p>
+              <p className="mt-1 max-w-md text-xs text-[#4E5866]">
+                Brak zapytań klientów (leadów) dla wybranych filtrów.
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -876,8 +908,23 @@ export function OwnerCasesInboxClient() {
           </div>
 
           {handoffs.length === 0 ? (
-            <div className="rounded-3xl border border-[#20252B]/14 bg-white p-8 text-center text-sm text-[#5B6470]">
-              Brak spraw oczekujacych na czlowieka (handoff).
+            <div className="flex flex-col items-center justify-center rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] px-6 py-8 text-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/fox-scenes/fox-scene-inbox.jpg"
+                alt="Lisek CalcuPDF z kopertą i skrzynką spraw klientów"
+                width={973}
+                height={939}
+                loading="lazy"
+                decoding="async"
+                className="w-[128px] sm:w-[144px] h-auto object-contain mix-blend-multiply select-none pointer-events-none"
+              />
+              <p className="mt-3 text-sm font-bold text-[#20252B]">
+                Wszystkie sprawy opanowane
+              </p>
+              <p className="mt-1 max-w-md text-xs text-[#4E5866]">
+                Brak spraw oczekujących na człowieka (handoff).
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -1081,8 +1128,23 @@ export function OwnerCasesInboxClient() {
               Wczytywanie historii rozmow...
             </div>
           ) : conversations.length === 0 ? (
-            <div className="rounded-3xl border border-[#20252B]/14 bg-white p-8 text-center text-sm text-[#5B6470]">
-              Brak zapisanych rozmow dla wybranych filtrow. Upewnij sie, ze retencja rozmow nie jest ustawiona na tryb bez zapisu.
+            <div className="flex flex-col items-center justify-center rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] px-6 py-8 text-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/fox-scenes/fox-scene-inbox.jpg"
+                alt="Lisek CalcuPDF z kopertą i skrzynką spraw klientów"
+                width={973}
+                height={939}
+                loading="lazy"
+                decoding="async"
+                className="w-[128px] sm:w-[144px] h-auto object-contain mix-blend-multiply select-none pointer-events-none"
+              />
+              <p className="mt-3 text-sm font-bold text-[#20252B]">
+                Brak zapisanych rozmów
+              </p>
+              <p className="mt-1 max-w-md text-xs text-[#4E5866]">
+                Brak zapisanych rozmów dla wybranych filtrów. Upewnij się, że retencja rozmów nie jest ustawiona na tryb bez zapisu.
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

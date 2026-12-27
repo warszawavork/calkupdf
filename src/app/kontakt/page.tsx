@@ -125,24 +125,38 @@ export default function ContactPage() {
           </section>
 
           <section className="rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-5 sm:p-6">
-            <div className="flex items-start gap-3">
-              <Mail className="mt-1 h-5 w-5 shrink-0 text-[#A94D0E]" aria-hidden="true" />
-              <div className="space-y-1.5">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#626C7A]">
-                  Bezpośredni kontakt z operatorem i redakcją
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="flex items-start gap-3 min-w-0">
+                <Mail className="mt-1 h-5 w-5 shrink-0 text-[#A94D0E]" aria-hidden="true" />
+                <div className="space-y-1.5 min-w-0">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#626C7A]">
+                    Bezpośredni kontakt z operatorem i redakcją
+                  </div>
+                  <a
+                    href="mailto:kontakt@calcupdf.com"
+                    className="block text-xl font-extrabold text-[#20252B] hover:text-[#A94D0E] transition-colors"
+                  >
+                    kontakt@calcupdf.com
+                  </a>
+                  <p className="text-xs text-[#4E5866] leading-relaxed">
+                    Napisz w sprawach: propozycji nowych kalkulatorów lub wzorów
+                    A4, poprawek merytorycznych do poradników na blogu, błędów
+                    technicznych, współpracy, reklamacji oraz zapytań dotyczących
+                    prywatności (RODO / DSA). Odpowiadamy bez zbędnej zwłoki (do 14 dni).
+                  </p>
                 </div>
-                <a
-                  href="mailto:kontakt@calcupdf.com"
-                  className="block text-xl font-extrabold text-[#20252B] hover:text-[#A94D0E] transition-colors"
-                >
-                  kontakt@calcupdf.com
-                </a>
-                <p className="text-xs text-[#4E5866] leading-relaxed">
-                  Napisz w sprawach: propozycji nowych kalkulatorów lub wzorów
-                  A4, poprawek merytorycznych do poradników na blogu, błędów
-                  technicznych, współpracy, reklamacji oraz zapytań dotyczących
-                  prywatności (RODO / DSA). Odpowiadamy bez zbędnej zwłoki (do 14 dni).
-                </p>
+              </div>
+              <div className="flex shrink-0 items-end justify-center self-center sm:self-end">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/fox-scenes/fox-scene-phone.jpg"
+                  alt="Lisek CalcuPDF stojący z telefonem i kawą"
+                  width={896}
+                  height={1200}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-[108px] sm:w-[132px] h-auto object-contain mix-blend-multiply select-none pointer-events-none"
+                />
               </div>
             </div>
           </section>

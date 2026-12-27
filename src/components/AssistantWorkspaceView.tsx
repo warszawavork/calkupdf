@@ -886,13 +886,13 @@ export function AssistantWorkspaceView({
               <div className="mx-auto my-auto max-w-2xl py-1 sm:py-2 space-y-3.5">
                 <div className="overflow-hidden rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] px-4 py-3 sm:px-5 sm:py-3.5">
                   <div className="flex flex-col items-center gap-3.5 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-left">
-                    <div className="w-[96px] shrink-0 aspect-[896/1200] sm:w-[112px]">
+                    <div className="w-[104px] shrink-0 aspect-[705/833] sm:w-[120px]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src="/assets/fox-scenes/fox-scene-phone.jpg"
+                        src="/assets/fox-scenes/fox-scene-ai-studio.jpg"
                         alt={profileRecord.profile.name}
-                        width={896}
-                        height={1200}
+                        width={705}
+                        height={833}
                         decoding="async"
                         className="h-full w-full object-contain mix-blend-multiply"
                       />
@@ -946,12 +946,12 @@ export function AssistantWorkspaceView({
                       <div className="mt-0.5 hidden h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] sm:flex">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src="/assets/fox-scenes/fox-scene-phone.jpg"
+                          src="/assets/fox-scenes/fox-scene-ai-studio.jpg"
                           alt=""
                           width={64}
-                          height={86}
+                          height={76}
                           decoding="async"
-                          className="h-full w-full object-cover object-[52%_10%] origin-[52%_18%] scale-[1.55] mix-blend-multiply"
+                          className="h-full w-full object-cover object-[34%_10%] origin-[34%_16%] scale-[1.85] mix-blend-multiply"
                         />
                       </div>
                     )}

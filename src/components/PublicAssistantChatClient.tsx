@@ -438,12 +438,12 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
             <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E98636]/35 bg-[#FAF8F4]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/assets/fox-scenes/fox-scene-phone.jpg"
+                src="/assets/fox-scenes/fox-scene-ai-studio.jpg"
                 alt=""
                 width={80}
-                height={107}
+                height={95}
                 decoding="async"
-                className="h-full w-full object-cover object-[52%_10%] origin-[52%_18%] scale-[1.55] mix-blend-multiply"
+                className="h-full w-full object-cover object-[34%_10%] origin-[34%_16%] scale-[1.85] mix-blend-multiply"
               />
             </div>
             <div className="min-w-0">
@@ -493,13 +493,13 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
         {messages.length === 0 ? (
           <section className="my-auto overflow-hidden rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] p-5 sm:p-7 space-y-5">
             <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-6 sm:text-left">
-              <div className="w-[116px] shrink-0 aspect-[896/1200] sm:w-[136px]">
+              <div className="w-[122px] shrink-0 aspect-[705/833] sm:w-[140px]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/assets/fox-scenes/fox-scene-phone.jpg"
+                  src="/assets/fox-scenes/fox-scene-ai-studio.jpg"
                   alt={assistant.displayName}
-                  width={896}
-                  height={1200}
+                  width={705}
+                  height={833}
                   decoding="async"
                   className="h-full w-full object-contain mix-blend-multiply"
                 />

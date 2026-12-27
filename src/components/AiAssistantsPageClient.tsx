@@ -726,11 +726,11 @@ export function AiAssistantsPageClient() {
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#20252B]/10 bg-[#FAF8F4]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/assets/fox-scenes/fox-scene-phone.jpg"
+                    src="/assets/fox-scenes/fox-scene-ai-studio.jpg"
                     alt={pl ? "Lisek CalcuPDF Studio AI" : "CalcuPDF AI Studio Fox"}
                     width={64}
-                    height={86}
-                    className="h-full w-full object-cover object-[52%_10%] origin-[52%_18%] scale-[1.55] mix-blend-multiply"
+                    height={76}
+                    className="h-full w-full object-cover object-[34%_10%] origin-[34%_16%] scale-[1.85] mix-blend-multiply"
                   />
                 </div>
                 <h1 className="truncate text-sm font-extrabold tracking-tight text-[#20252B]">
@@ -796,11 +796,11 @@ export function AiAssistantsPageClient() {
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#20252B]/10 bg-[#FAF8F4]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/assets/fox-scenes/fox-scene-phone.jpg"
+                      src="/assets/fox-scenes/fox-scene-ai-studio.jpg"
                       alt={pl ? "Lisek CalcuPDF Studio AI" : "CalcuPDF AI Studio Fox"}
                       width={80}
-                      height={107}
-                      className="h-full w-full object-cover object-[52%_10%] origin-[52%_18%] scale-[1.55] mix-blend-multiply"
+                      height={95}
+                      className="h-full w-full object-cover object-[34%_10%] origin-[34%_16%] scale-[1.85] mix-blend-multiply"
                     />
                   </div>
                   <div className="min-w-0">

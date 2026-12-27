@@ -75,24 +75,24 @@ export function FoxAiStudioCard({ lang = "pl", compact = false }: FoxAiStudioCar
         </span>
       </div>
 
-      {/* Hero-style Standing Fox Stage seamlessly blended onto uniform warm surface */}
+      {/* Hero-style Seated AI Studio Fox seamlessly blended onto uniform warm surface */}
       <div className="mt-3 flex flex-col items-center">
         <div
           className={`relative mx-auto w-full select-none ${
-            compact ? "max-w-[155px]" : "max-w-[195px] sm:max-w-[215px]"
+            compact ? "max-w-[155px]" : "max-w-[188px] sm:max-w-[205px]"
           }`}
         >
-          <div className="relative aspect-[896/1200] w-full mix-blend-multiply">
+          <div className="relative aspect-[705/833] w-full mix-blend-multiply">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/assets/fox-scenes/fox-scene-phone.jpg"
+              src="/assets/fox-scenes/fox-scene-ai-studio.jpg"
               alt={
                 pl
-                  ? "Lisek CalcuPDF stojący z telefonem i kawą - Studio Asystentów AI"
-                  : "CalcuPDF Fox standing with smartphone and coffee - AI Assistants Studio"
+                  ? "Lisek CalcuPDF w słuchawce AI siedzący na pufie z tabletem - Studio Asystentów AI"
+                  : "CalcuPDF Fox wearing a minimalist AI headset sitting on a studio pouf with a tablet"
               }
-              width={896}
-              height={1200}
+              width={705}
+              height={833}
               decoding="async"
               referrerPolicy="no-referrer"
               className="h-full w-full object-contain"
@@ -164,12 +164,12 @@ export function FoxAiStudioCard({ lang = "pl", compact = false }: FoxAiStudioCar
             <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#20252B]/10 bg-[#FAF8F4]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/assets/fox-scenes/fox-scene-phone.jpg"
+                src="/assets/fox-scenes/fox-scene-ai-studio.jpg"
                 alt=""
                 width={56}
-                height={75}
+                height={66}
                 decoding="async"
-                className="h-full w-full object-cover object-[52%_10%] origin-[52%_18%] scale-[1.55] mix-blend-multiply"
+                className="h-full w-full object-cover object-[34%_10%] origin-[34%_16%] scale-[1.85] mix-blend-multiply"
               />
             </div>
             <div className="rounded-2xl rounded-tl-sm border border-[#20252B]/8 bg-[#FAF8F4] px-3 py-2 text-[11.5px] leading-relaxed text-[#20252B]">

@@ -252,18 +252,35 @@ export function KonfiguratoryHubView() {
   if (!lockedGlobally && !requestedSlug && !isAdmin && allowedRules.length === 0) {
     return (
       <>
-        <div className="max-w-3xl">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#A94D0E]">
-            {pl
-              ? "WebGL Studio 3D · Specyfikacja A4 · 1-Click do Oferty"
-              : "WebGL 3D Studio · A4 Spec Export · 1-Click to Quote"}
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] px-5 py-4 sm:px-7 sm:py-5">
+          <div className="max-w-2xl">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#A94D0E]">
+              {pl
+                ? "WebGL Studio 3D · Specyfikacja A4 · 1-Click do Oferty"
+                : "WebGL 3D Studio · A4 Spec Export · 1-Click to Quote"}
+            </div>
+            <h1 className="mt-1 text-balance text-2xl font-extrabold tracking-tight text-[#20252B] sm:text-3xl">
+              {pl ? "Interaktywne Konfiguratory " : "Interactive 3D Industry "}
+              <span className="text-[#A94D0E]">
+                {pl ? "Branżowe 3D → PDF" : "Configurators → PDF"}
+              </span>
+            </h1>
           </div>
-          <h1 className="mt-1 text-balance text-3xl font-extrabold tracking-tight text-[#20252B] sm:text-4xl">
-            {pl ? "Interaktywne Konfiguratory " : "Interactive 3D Industry "}
-            <span className="text-[#A94D0E]">
-              {pl ? "Branżowe 3D → PDF" : "Configurators → PDF"}
-            </span>
-          </h1>
+          <div className="hidden sm:flex shrink-0 items-end justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/fox-scenes/fox-scene-configurators.jpg"
+              alt={
+                pl
+                  ? "Lisek CalcuPDF z projektem 3D i tabletem konfiguratora"
+                  : "CalcuPDF Fox with 3D blueprint scroll and configurator tablet"
+              }
+              width={760}
+              height={1100}
+              decoding="async"
+              className="w-[96px] sm:w-[110px] h-auto object-contain mix-blend-multiply select-none pointer-events-none"
+            />
+          </div>
         </div>
         <IndustryConfigurator lang={lang} />
       </>
@@ -273,28 +290,42 @@ export function KonfiguratoryHubView() {
   // CASE 1: NOT SIGNED IN -> PADLOCK LOGIN GATE
   if (!user) {
     return (
-      <div className="mx-auto max-w-xl py-10 sm:py-16">
-        <div className="overflow-hidden rounded-3xl border border-[#D8D1C6] bg-white shadow-[0_24px_60px_-24px_rgba(32,37,43,0.18)]">
-          <div className="bg-[#20252B] px-6 py-8 text-center text-white sm:px-8">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#E98636]/40 bg-[#E98636]/15 text-[#E98636]">
-              <Lock className="h-8 w-8" />
+      <div className="mx-auto max-w-2xl py-8 sm:py-14">
+        <div className="overflow-hidden rounded-3xl border border-[#20252B]/12 bg-white shadow-[0_24px_60px_-24px_rgba(32,37,43,0.16)]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 border-b border-[#20252B]/10 bg-[#FAF8F4] px-6 py-6 sm:px-8 sm:py-7">
+            <div className="space-y-2.5 text-left min-w-0">
+              <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
+                <KeyRound className="h-3.5 w-3.5 shrink-0" />
+                <span>{pl ? "Strefa Prywatna B2B" : "Private B2B Zone"}</span>
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight text-[#20252B] sm:text-[26px] leading-tight">
+                {pl ? "Konfiguratory Firmowe - Dostęp Zamknięty" : "Private Company Configurators"}
+              </h1>
+              <p className="text-xs leading-relaxed text-[#4E5866] sm:text-sm">
+                {requestedSlug
+                  ? pl
+                    ? `Zaloguj się uprawnionym kontem Google, aby otworzyć prywatny konfigurator: ${requestedSlug}.`
+                    : `Sign in with an authorized Google account to open private configurator: ${requestedSlug}.`
+                  : pl
+                    ? "Panel konfiguratorów jest obecnie zamknięty dla użytkowników publicznych. Zaloguj się kontem Google przypisanym do Twojej firmy, aby przejść do swojego konfiguratora."
+                    : "The configurator studio is currently locked for public visitors. Sign in with your authorized company Google account to enter."}
+              </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E98636]/35 bg-[#E98636]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#F5D6B8]">
-              <KeyRound className="h-3 w-3" />
-              {pl ? "Strefa Prywatna B2B" : "Private B2B Zone"}
-            </span>
-            <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
-              {pl ? "Konfiguratory Firmowe - Dostęp Zamknięty" : "Private Company Configurators"}
-            </h1>
-            <p className="mt-2 text-xs leading-relaxed text-[#D2D6DC] sm:text-sm">
-              {requestedSlug
-                ? pl
-                  ? `Zaloguj się uprawnionym kontem Google, aby otworzyć prywatny konfigurator: ${requestedSlug}.`
-                  : `Sign in with an authorized Google account to open private configurator: ${requestedSlug}.`
-                : pl
-                  ? "Panel konfiguratorów jest obecnie zamknięty dla użytkowników publicznych. Zaloguj się kontem Google przypisanym do Twojej firmy, aby przejść do swojego konfiguratora."
-                  : "The configurator studio is currently locked for public visitors. Sign in with your authorized company Google account to enter."}
-            </p>
+            <div className="flex shrink-0 items-end justify-center self-center sm:self-end">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/fox-scenes/fox-scene-configurators.jpg"
+                alt={
+                  pl
+                    ? "Lisek CalcuPDF z projektem 3D i tabletem konfiguratora"
+                    : "CalcuPDF Fox with 3D blueprint scroll and configurator tablet"
+                }
+                width={760}
+                height={1100}
+                decoding="async"
+                className="w-[104px] sm:w-[122px] h-auto object-contain mix-blend-multiply select-none pointer-events-none"
+              />
+            </div>
           </div>
 
           <div className="space-y-4 p-6 sm:p-8">
@@ -352,9 +383,21 @@ export function KonfiguratoryHubView() {
   if (!isAdmin && allowedRules.length === 0) {
     return (
       <div className="mx-auto max-w-xl py-10 sm:py-16">
-        <div className="space-y-4 overflow-hidden rounded-3xl border border-[#D8D1C6] bg-white p-6 text-center shadow-xs sm:p-8">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FDF2E7] text-[#A94D0E]">
-            <Lock className="h-7 w-7" />
+        <div className="space-y-4 overflow-hidden rounded-3xl border border-[#20252B]/12 bg-[#FAF8F4] p-6 text-center shadow-xs sm:p-8">
+          <div className="mx-auto flex justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/fox-scenes/fox-scene-configurators.jpg"
+              alt={
+                pl
+                  ? "Lisek CalcuPDF z projektem 3D i tabletem konfiguratora"
+                  : "CalcuPDF Fox with 3D blueprint scroll and configurator tablet"
+              }
+              width={760}
+              height={1100}
+              decoding="async"
+              className="w-[104px] sm:w-[116px] h-auto object-contain mix-blend-multiply select-none pointer-events-none"
+            />
           </div>
           <h1 className="text-xl font-extrabold text-[#20252B] sm:text-2xl">
             {pl ? "Brak przypisanego konfiguratora" : "No Private Configurator Assigned"}

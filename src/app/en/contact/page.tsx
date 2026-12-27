@@ -120,23 +120,37 @@ export default function EnContactPage() {
           </section>
 
           <section className="rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-5 sm:p-6">
-            <div className="flex items-start gap-3">
-              <Mail className="mt-1 h-5 w-5 shrink-0 text-[#A94D0E]" aria-hidden="true" />
-              <div className="space-y-1.5">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#626C7A]">
-                  Direct contact (Support, Editorial, GDPR / CCPA, DSA)
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="flex items-start gap-3 min-w-0">
+                <Mail className="mt-1 h-5 w-5 shrink-0 text-[#A94D0E]" aria-hidden="true" />
+                <div className="space-y-1.5 min-w-0">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#626C7A]">
+                    Direct contact (Support, Editorial, GDPR / CCPA, DSA)
+                  </div>
+                  <a
+                    href="mailto:kontakt@calcupdf.com"
+                    className="block text-xl font-extrabold text-[#20252B] hover:text-[#A94D0E] transition-colors"
+                  >
+                    kontakt@calcupdf.com
+                  </a>
+                  <p className="text-xs text-[#4E5866] leading-relaxed">
+                    Reach out for new calculator or template suggestions, guide corrections, bug
+                    reports, complaints, or GDPR/DSA requests. We reply promptly (within 14 days for
+                    complaints and up to 30 days for statutory privacy requests).
+                  </p>
                 </div>
-                <a
-                  href="mailto:kontakt@calcupdf.com"
-                  className="block text-xl font-extrabold text-[#20252B] hover:text-[#A94D0E] transition-colors"
-                >
-                  kontakt@calcupdf.com
-                </a>
-                <p className="text-xs text-[#4E5866] leading-relaxed">
-                  Reach out for new calculator or template suggestions, guide corrections, bug
-                  reports, complaints, or GDPR/DSA requests. We reply promptly (within 14 days for
-                  complaints and up to 30 days for statutory privacy requests).
-                </p>
+              </div>
+              <div className="flex shrink-0 items-end justify-center self-center sm:self-end">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/fox-scenes/fox-scene-phone.jpg"
+                  alt="CalcuPDF Fox standing with smartphone and coffee"
+                  width={896}
+                  height={1200}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-[108px] sm:w-[132px] h-auto object-contain mix-blend-multiply select-none pointer-events-none"
+                />
               </div>
             </div>
           </section>

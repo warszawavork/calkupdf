@@ -415,19 +415,15 @@ export function DocumentAiReplyAssistant({
         />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-2xl border border-[#E98636]/50 bg-gradient-to-b from-[#FDFBF7] to-[#F3ECE0] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.45)]">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-2xl bg-[radial-gradient(circle_at_50%_40%,rgba(233,134,54,0.18),transparent_70%)]"
-              />
+            <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-2xl border border-[#E98636]/40 bg-[#FAF8F4] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.45)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/assets/fox-scenes/fox-scene-phone.jpg"
+                src="/assets/fox-scenes/fox-scene-ai-studio.jpg"
                 alt={pl ? "Lisek Korespondencji AI" : "AI Correspondence Fox"}
-                width={256}
-                height={256}
+                width={160}
+                height={189}
                 decoding="async"
-                className="relative h-full w-full scale-105 object-cover object-top mix-blend-multiply animate-fox-scene-float"
+                className="h-full w-full object-cover object-[34%_10%] origin-[34%_16%] scale-[1.85] mix-blend-multiply"
               />
             </div>
             <div>

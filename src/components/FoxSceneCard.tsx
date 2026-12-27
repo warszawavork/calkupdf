@@ -2,31 +2,75 @@
 
 import React from "react";
 
-export type FoxSceneVariant = "documents" | "calculators" | "phone" | "blog";
+export type FoxSceneVariant =
+  | "documents"
+  | "calculators"
+  | "phone"
+  | "blog"
+  | "configurators"
+  | "company"
+  | "inbox"
+  | "notFound";
 
 const SCENE_ASSETS: Record<
   FoxSceneVariant,
-  { src: string; altPl: string; altEn: string }
+  { src: string; altPl: string; altEn: string; width: number; height: number }
 > = {
   documents: {
     src: "/assets/fox-scenes/fox-scene-documents.jpg",
     altPl: "Lisek CalcuPDF sprawdzający dokument A4",
     altEn: "CalcuPDF Fox reviewing an A4 document",
+    width: 829,
+    height: 1113,
   },
   calculators: {
     src: "/assets/fox-scenes/fox-scene-calculators.jpg",
     altPl: "Lisek CalcuPDF w okularach oparty o ścianę z kalkulatorem",
     altEn: "CalcuPDF Fox in glasses leaning against the wall with a calculator",
+    width: 808,
+    height: 1200,
   },
   phone: {
     src: "/assets/fox-scenes/fox-scene-phone.jpg",
     altPl: "Lisek CalcuPDF stojący z telefonem i kawą",
     altEn: "CalcuPDF Fox standing with smartphone and coffee",
+    width: 896,
+    height: 1200,
   },
   blog: {
     src: "/assets/fox-scenes/fox-scene-blog.jpg",
     altPl: "Lisek CalcuPDF w fotelu czytający poradnik przy kawie",
     altEn: "CalcuPDF Fox reading a business guide in an armchair with coffee",
+    width: 896,
+    height: 1200,
+  },
+  configurators: {
+    src: "/assets/fox-scenes/fox-scene-configurators.jpg",
+    altPl: "Lisek CalcuPDF z projektem 3D i tabletem konfiguratora",
+    altEn: "CalcuPDF Fox with 3D blueprint scroll and configurator tablet",
+    width: 760,
+    height: 1100,
+  },
+  company: {
+    src: "/assets/fox-scenes/fox-scene-company.jpg",
+    altPl: "Lisek CalcuPDF z pieczątką firmową i wzornikiem kolorów",
+    altEn: "CalcuPDF Fox holding a company rubber stamp and brand color swatches",
+    width: 769,
+    height: 984,
+  },
+  inbox: {
+    src: "/assets/fox-scenes/fox-scene-inbox.jpg",
+    altPl: "Lisek CalcuPDF z kopertą i skrzynką spraw klientów",
+    altEn: "CalcuPDF Fox with an envelope beside a correspondence inbox tray",
+    width: 973,
+    height: 939,
+  },
+  notFound: {
+    src: "/assets/fox-scenes/fox-scene-404.jpg",
+    altPl: "Lisek CalcuPDF z lupą szukający zaginionej strony",
+    altEn: "CalcuPDF Fox with a magnifying glass searching for a missing page",
+    width: 802,
+    height: 987,
   },
 };
 
@@ -75,8 +119,8 @@ export function FoxSceneCard({
         <img
           src={asset.src}
           alt={lang === "pl" ? asset.altPl : asset.altEn}
-          width={isLeaningCalculators ? 808 : 896}
-          height={1200}
+          width={asset.width}
+          height={asset.height}
           loading="lazy"
           decoding="async"
           className={`relative h-full w-full object-contain mix-blend-multiply ${
