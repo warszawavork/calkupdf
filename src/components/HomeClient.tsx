@@ -639,346 +639,386 @@ export function HomeClient({
               </div>
             </section>
 
-            {/* FULL-WIDTH SECTION 3: KALKULATORY (CalcuPDF Studio Hairline Grid) */}
+            {/* FULL-WIDTH SECTION 3: KALKULATORY (Left 3x3 Grid + Right Leaning Fox Wing) */}
             <section
               id="kalkulatory-sekcja"
-              className="mt-7 sm:mt-8 scroll-mt-32 sm:scroll-mt-24 cv-auto rounded-3xl border border-[#20252B]/10 bg-white p-4 sm:p-6 shadow-[0_12px_32px_-24px_rgba(32,37,43,0.14)]"
+              className="mt-7 sm:mt-8 scroll-mt-32 sm:scroll-mt-24 cv-auto overflow-hidden rounded-3xl border border-[#20252B]/10 bg-white shadow-[0_12px_32px_-24px_rgba(32,37,43,0.14)]"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/8 pb-3.5">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636] shadow-[0_6px_14px_-8px_rgba(32,37,43,0.4)]">
-                    <Calculator className="h-4.5 w-4.5" />
+              <div className="grid grid-cols-1 lg:grid-cols-12">
+                {/* Left Column: Header + Proportionally Compact 3x3 Calculator Tiles */}
+                <div className="p-4 sm:p-5 lg:col-span-9 lg:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/8 pb-3.5">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636] shadow-[0_6px_14px_-8px_rgba(32,37,43,0.4)]">
+                        <Calculator className="h-4.5 w-4.5" />
+                      </div>
+                      <div>
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          <span className="text-xs font-bold text-[#A94D0E] tabular-nums">
+                            02.
+                          </span>
+                          <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#20252B]">
+                            {lang === "pl"
+                              ? "Kalkulatory Materiałów, Kosztów i Wynagrodzeń"
+                              : "Material, Cost & Salary Calculators"}
+                          </h2>
+                          <span className="text-xs font-semibold text-[#1F4E4A] tabular-nums">
+                            · {lang === "pl" ? "9 kalkulatorów → PDF i JPG" : "9 PDF calculators"}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs sm:text-[13px] text-[#20252B]/68">
+                          {lang === "pl"
+                            ? "Policz dokładne ilości, marżę, budżet budowy lub pensję netto - pobierz raport A4 lub przenieś prosto do oferty."
+                            : "Calculate exact quantities, margin, build budget, or net pay - export an A4 report or send straight to a Quote."}
+                        </p>
+                      </div>
+                    </div>
+
+                    <Link
+                      href="/kalkulatory"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#20252B]/12 bg-[#FAF8F4] px-3 py-1.5 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-white whitespace-nowrap shrink-0"
+                    >
+                      <span>
+                        {lang === "pl" ? "Wszystkie 9 kalkulatorów" : "Open all 9 calculators"}
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#A94D0E]" />
+                    </Link>
                   </div>
-                  <div>
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span className="text-xs font-bold text-[#A94D0E] tabular-nums">
-                        02.
-                      </span>
-                      <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#20252B]">
-                        {lang === "pl"
-                          ? "Kalkulatory Materiałów, Kosztów i Wynagrodzeń"
-                          : "Material, Cost & Salary Calculators"}
-                      </h2>
-                      <span className="text-xs font-semibold text-[#1F4E4A] tabular-nums">
-                        · {lang === "pl" ? "9 kalkulatorów → PDF i JPG" : "9 PDF calculators"}
-                      </span>
+
+                  {/* Proportionally Tightened 3x3 CalcuPDF Studio Grid */}
+                  <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {/* 1. Flagship: Kalkulator Płytek 3D */}
+                    {(homeCategory === "all" ||
+                      homeCategory === "popular" ||
+                      homeCategory === "construction") && (
+                    <div className="relative flex">
+                      {renderFavStar("calc-tiles", t.tileTitle)}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          trackToolOpen("calc-tiles");
+                          setSection("calculators");
+                        }}
+                        className="group flex w-full items-start gap-2.5 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3 pr-10 text-left text-[#20252B] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                      >
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
+                          <Grid2x2 className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-[13px] font-bold tracking-tight text-[#20252B]">
+                            {t.tileTitle}
+                          </h3>
+                          <p className="mt-0.5 text-[11.5px] text-[#20252B]/68 leading-snug line-clamp-2">
+                            {t.tileDesc}
+                          </p>
+                          <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-bold text-[#A94D0E]">
+                            <span>{lang === "pl" ? "Podgląd 3D · Paczki i odpad" : "3D Preview · Boxes & waste"}</span>
+                            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </button>
                     </div>
-                    <p className="mt-0.5 text-xs sm:text-[13px] text-[#20252B]/68">
-                      {lang === "pl"
-                        ? "Policz dokładne ilości, marżę, budżet budowy lub pensję netto - pobierz raport A4 lub przenieś prosto do oferty."
-                        : "Calculate exact quantities, margin, build budget, or net pay - export an A4 report or send straight to a Quote."}
-                    </p>
+                    )}
+
+                    {/* 2. Kalkulator Marży i VAT */}
+                    {(homeCategory === "all" ||
+                      homeCategory === "popular" ||
+                      homeCategory === "business") && (
+                    <div className="relative flex">
+                      {renderFavStar("calc-margin", t.marginTitle)}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          trackToolOpen("calc-margin");
+                          navigateTo("calc-margin");
+                        }}
+                        className="group flex w-full items-start gap-2.5 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                      >
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
+                          <Percent className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-[13px] font-bold text-[#20252B]">
+                            {t.marginTitle}
+                          </h3>
+                          <p className="mt-0.5 text-[11.5px] text-[#20252B]/68 leading-snug line-clamp-2">
+                            {t.marginDesc}
+                          </p>
+                          <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                            <span>{lang === "pl" ? "Zysk, narzut i VAT" : "Profit, markup & VAT"}</span>
+                            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                    )}
+
+                    {/* 3. Kalkulator Farby */}
+                    {(homeCategory === "all" || homeCategory === "construction") && (
+                    <div className="relative flex">
+                      {renderFavStar("calc-paint", t.paintTitle)}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          trackToolOpen("calc-paint");
+                          navigateTo("calc-paint");
+                        }}
+                        className="group flex w-full items-start gap-2.5 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                      >
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
+                          <PaintBucket className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-[13px] font-bold text-[#20252B]">
+                            {t.paintTitle}
+                          </h3>
+                          <p className="mt-0.5 text-[11.5px] text-[#20252B]/68 leading-snug line-clamp-2">
+                            {t.paintDesc}
+                          </p>
+                          <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                            <span>{lang === "pl" ? "Litry i liczba puszek" : "Liters & cans"}</span>
+                            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                    )}
+
+                    {/* 4. Kalkulator Paneli */}
+                    {(homeCategory === "all" || homeCategory === "construction") && (
+                    <div className="relative flex">
+                      {renderFavStar("calc-floor", t.floorTitle)}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          trackToolOpen("calc-floor");
+                          navigateTo("calc-flooring");
+                        }}
+                        className="group flex w-full items-start gap-2.5 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                      >
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
+                          <Layers className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-[13px] font-bold text-[#20252B]">
+                            {t.floorTitle}
+                          </h3>
+                          <p className="mt-0.5 text-[11.5px] text-[#20252B]/68 leading-snug line-clamp-2">
+                            {t.floorDesc}
+                          </p>
+                          <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                            <span>{lang === "pl" ? "Paczki + zapas docinek" : "Boxes + waste"}</span>
+                            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                    )}
+
+                    {/* 5. Kalkulator Spalania i Dziennik Tankowań */}
+                    {(homeCategory === "all" || homeCategory === "transport") && (
+                    <div className="relative flex">
+                      {renderFavStar("calc-fuel", lang === "pl" ? "Spalanie i Dziennik Tankowań" : "Fuel Log")}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          trackToolOpen("calc-fuel");
+                          navigateTo("calc-fuel");
+                        }}
+                        className="group flex w-full items-start gap-2.5 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                      >
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
+                          <Fuel className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-[13px] font-bold text-[#20252B]">
+                            {lang === "pl"
+                              ? "Spalanie i Dziennik Tankowań"
+                              : "Fuel & EV Consumption Log"}
+                          </h3>
+                          <p className="mt-0.5 text-[11.5px] text-[#20252B]/68 leading-snug line-clamp-2">
+                            {lang === "pl"
+                              ? "Benzyna, Diesel i EV - zapisuj tankowania i pobierz miesięczny raport PDF."
+                              : "Save refuels & EV charges in your browser and export a monthly A4 PDF report."}
+                          </p>
+                          <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                            <span>{lang === "pl" ? "Raport miesięczny PDF" : "Monthly PDF"}</span>
+                            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                    )}
+
+                    {/* 6. Kalkulator Budowy Domu 2026 */}
+                    {(homeCategory === "all" || homeCategory === "construction") && (
+                    <div className="relative flex">
+                      {renderFavStar("calc-house", lang === "pl" ? "Budowa Domu - Budżet" : "House Build Budget")}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          trackToolOpen("calc-house");
+                          navigateTo("calc-house");
+                        }}
+                        className="group flex w-full items-start gap-2.5 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
+                      >
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
+                          <HomeIcon className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-[13px] font-bold text-[#20252B]">
+                            {lang === "pl"
+                              ? "Budowa Domu 2026 - Budżet"
+                              : "House Construction Budget"}
+                          </h3>
+                          <p className="mt-0.5 text-[11.5px] text-[#20252B]/68 leading-snug line-clamp-2">
+                            {lang === "pl"
+                              ? "Działka, media, fundament, stan surowy, płot i wykończenie z kosztem za m²."
+                              : "Full 6-stage home building budget with per-m² cost, reserve %, and PDF export."}
+                          </p>
+                          <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                            <span>{lang === "pl" ? "6 etapów budowy + PDF" : "6 build stages + PDF"}</span>
+                            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                    )}
+
+                    {/* 7. Kalkulator Wynagrodzeń PL 2026/2027 */}
+                    {(homeCategory === "all" ||
+                      homeCategory === "popular" ||
+                      homeCategory === "business") && (
+                    <div className="relative flex">
+                      {renderFavStar("calc-salary", lang === "pl" ? "Wynagrodzenia (Brutto -> Netto)" : "Salary Calculator")}
+                      <Link
+                        href="/kalkulator-wynagrodzen"
+                        onClick={() => trackToolOpen("calc-salary")}
+                        className="group flex w-full items-start gap-2.5 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
+                      >
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
+                          <Wallet className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-[13px] font-bold text-[#20252B]">
+                            {lang === "pl"
+                              ? "Wynagrodzenia (Brutto → Netto)"
+                              : "Salary Calculator (Gross → Net)"}
+                          </h3>
+                          <p className="mt-0.5 text-[11.5px] text-[#20252B]/68 leading-snug line-clamp-2">
+                            {lang === "pl"
+                              ? "UoP, Zlecenie i Dzieło - ZUS, zdrowotna 9%, PIT-2, ulga do 26 lat i PPK."
+                              : "Full Polish payroll breakdown with ZUS, 9% health, PIT-2, under-26 relief, and PDF."}
+                          </p>
+                          <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#A94D0E]">
+                            <span>{lang === "pl" ? "ZUS i PIT 2026 / 2027" : "2026 / 2027 Payroll"}</span>
+                            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </Link>
+                    </div>
+                    )}
+
+                    {/* 8. Kalkulator Stawki Godzinowej B2B */}
+                    {(homeCategory === "all" || homeCategory === "business") && (
+                    <div className="relative flex">
+                      {renderFavStar("calc-b2b", lang === "pl" ? "Stawka Godzinowa B2B" : "B2B Hourly Rate")}
+                      <Link
+                        href="/kalkulator-stawki-godzinowej"
+                        onClick={() => trackToolOpen("calc-b2b")}
+                        className="group flex w-full items-start gap-2.5 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
+                      >
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
+                          <Briefcase className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-[13px] font-bold text-[#20252B]">
+                            {lang === "pl"
+                              ? "Stawka Godzinowa B2B / Freelance"
+                              : "B2B / Freelance Hourly Rate"}
+                          </h3>
+                          <p className="mt-0.5 text-[11.5px] text-[#20252B]/68 leading-snug line-clamp-2">
+                            {lang === "pl"
+                              ? "Uwzględnij ZUS, podatki, urlop i koszty stałe, aby wyznaczyć stawkę netto/h."
+                              : "Factor in taxes, non-billable days, vacation, and overhead for your hourly rate."}
+                          </p>
+                          <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                            <span>{lang === "pl" ? "Stawka netto/h" : "Net hourly rate"}</span>
+                            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </Link>
+                    </div>
+                    )}
+
+                    {/* 9. Kalkulator Kosztów Transportu TSL */}
+                    {(homeCategory === "all" || homeCategory === "transport") && (
+                    <div className="relative flex">
+                      {renderFavStar("calc-tsl", lang === "pl" ? "Koszty Transportu TSL" : "Freight & Per-km Margin")}
+                      <Link
+                        href="/kalkulator-transportu"
+                        onClick={() => trackToolOpen("calc-tsl")}
+                        className="group flex w-full items-start gap-2.5 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
+                      >
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
+                          <Route className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-[13px] font-bold text-[#20252B]">
+                            {lang === "pl"
+                              ? "Koszty Transportu i Stawka/km"
+                              : "Freight & Per-km Margin"}
+                          </h3>
+                          <p className="mt-0.5 text-[11.5px] text-[#20252B]/68 leading-snug line-clamp-2">
+                            {lang === "pl"
+                              ? "Policz paliwo, myto, kierowcę, leasing i zysk na trasie przed listem CMR."
+                              : "Calculate fuel, road tolls, driver cost, and net route profit before a CMR note."}
+                          </p>
+                          <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
+                            <span>{lang === "pl" ? "Stawka/km i marża trasy" : "Per-km rate & profit"}</span>
+                            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </Link>
+                    </div>
+                    )}
                   </div>
                 </div>
 
-                <Link
-                  href="/kalkulatory"
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#20252B]/12 bg-[#FAF8F4] px-3.5 py-1.5 text-xs font-bold text-[#20252B] transition-colors hover:border-[#E98636] hover:bg-white whitespace-nowrap shrink-0"
-                >
-                  <span>
-                    {lang === "pl" ? "Wszystkie 9 kalkulatorów" : "Open all 9 calculators"}
-                  </span>
-                  <ArrowRight className="h-3.5 w-3.5 text-[#A94D0E]" />
-                </Link>
-              </div>
-
-              {/* Compact 3x3 CalcuPDF Studio Grid */}
-              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {/* 1. Flagship: Kalkulator Płytek 3D */}
-                {(homeCategory === "all" ||
-                  homeCategory === "popular" ||
-                  homeCategory === "construction") && (
-                <div className="relative flex">
-                  {renderFavStar("calc-tiles", t.tileTitle)}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackToolOpen("calc-tiles");
-                      setSection("calculators");
-                    }}
-                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left text-[#20252B] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                  >
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
-                      <Grid2x2 className="h-4 w-4" />
+                {/* Right Column: Uniform #FAF8F4 Architectural Wing with Fox Leaning Flush Against the Wall */}
+                <div className="relative flex items-end justify-start border-t border-[#20252B]/10 bg-[#FAF8F4] pt-4 pr-4 pb-3 pl-0 lg:col-span-3 lg:border-t-0 lg:border-l lg:border-[#20252B]/12 lg:pt-3 lg:pr-4 lg:pb-2 lg:pl-0">
+                  <div className="flex w-full items-center gap-4 lg:flex-col lg:items-start lg:justify-end">
+                    <div className="w-[150px] shrink-0 select-none sm:w-[175px] lg:w-full lg:max-w-[282px] xl:max-w-[294px]">
+                      <div className="relative aspect-[808/1200] w-full mix-blend-multiply">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src="/assets/fox-scenes/fox-scene-calculators.jpg"
+                          alt={
+                            lang === "pl"
+                              ? "Lisek CalcuPDF w okularach oparty o ścianę z kalkulatorem"
+                              : "CalcuPDF Fox in glasses leaning casually against the wall with a calculator"
+                          }
+                          width={808}
+                          height={1200}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-contain object-left-bottom"
+                        />
+                      </div>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-bold tracking-tight text-[#20252B]">
-                        {t.tileTitle}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                        {t.tileDesc}
+                    <div className="pr-2 lg:hidden">
+                      <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#A94D0E]">
+                        {lang === "pl" ? "Szybkie wyliczenia A4" : "Fast A4 Estimates"}
                       </p>
-                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-bold text-[#A94D0E]">
-                        <span>{lang === "pl" ? "Podgląd 3D · Paczki i odpad" : "3D Preview · Boxes & waste"}</span>
-                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-                  </button>
-                </div>
-                )}
-
-                {/* 2. Kalkulator Marży i VAT */}
-                {(homeCategory === "all" ||
-                  homeCategory === "popular" ||
-                  homeCategory === "business") && (
-                <div className="relative flex">
-                  {renderFavStar("calc-margin", t.marginTitle)}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackToolOpen("calc-margin");
-                      navigateTo("calc-margin");
-                    }}
-                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                  >
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
-                      <Percent className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-bold text-[#20252B]">
-                        {t.marginTitle}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                        {t.marginDesc}
+                      <p className="mt-1 text-xs leading-relaxed text-[#4E5866]">
+                        {lang === "pl"
+                          ? "Każdy wynik zapiszesz jako gotowy raport PDF/JPG albo przeniesiesz do oferty."
+                          : "Export every estimate to a clean A4 PDF/JPG report or send straight to a Quote."}
                       </p>
-                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
-                        <span>{lang === "pl" ? "Zysk, narzut i VAT" : "Profit, markup & VAT"}</span>
-                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                      </span>
                     </div>
-                  </button>
+                  </div>
                 </div>
-                )}
-
-                {/* 3. Kalkulator Farby */}
-                {(homeCategory === "all" || homeCategory === "construction") && (
-                <div className="relative flex">
-                  {renderFavStar("calc-paint", t.paintTitle)}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackToolOpen("calc-paint");
-                      navigateTo("calc-paint");
-                    }}
-                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                  >
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
-                      <PaintBucket className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-bold text-[#20252B]">
-                        {t.paintTitle}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                        {t.paintDesc}
-                      </p>
-                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
-                        <span>{lang === "pl" ? "Litry i liczba puszek" : "Liters & cans"}</span>
-                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-                  </button>
-                </div>
-                )}
-
-                {/* 4. Kalkulator Paneli */}
-                {(homeCategory === "all" || homeCategory === "construction") && (
-                <div className="relative flex">
-                  {renderFavStar("calc-floor", t.floorTitle)}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackToolOpen("calc-floor");
-                      navigateTo("calc-flooring");
-                    }}
-                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                  >
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
-                      <Layers className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-bold text-[#20252B]">
-                        {t.floorTitle}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                        {t.floorDesc}
-                      </p>
-                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
-                        <span>{lang === "pl" ? "Paczki + zapas docinek" : "Boxes + waste"}</span>
-                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-                  </button>
-                </div>
-                )}
-
-                {/* 5. Kalkulator Spalania i Dziennik Tankowań */}
-                {(homeCategory === "all" || homeCategory === "transport") && (
-                <div className="relative flex">
-                  {renderFavStar("calc-fuel", lang === "pl" ? "Spalanie i Dziennik Tankowań" : "Fuel Log")}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackToolOpen("calc-fuel");
-                      navigateTo("calc-fuel");
-                    }}
-                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                  >
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
-                      <Fuel className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-bold text-[#20252B]">
-                        {lang === "pl"
-                          ? "Spalanie i Dziennik Tankowań"
-                          : "Fuel & EV Consumption Log"}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                        {lang === "pl"
-                          ? "Benzyna, Diesel i EV - zapisuj tankowania i pobierz miesięczny raport PDF."
-                          : "Save refuels & EV charges in your browser and export a monthly A4 PDF report."}
-                      </p>
-                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
-                        <span>{lang === "pl" ? "Raport miesięczny PDF" : "Monthly PDF"}</span>
-                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-                  </button>
-                </div>
-                )}
-
-                {/* 6. Kalkulator Budowy Domu 2026 */}
-                {(homeCategory === "all" || homeCategory === "construction") && (
-                <div className="relative flex">
-                  {renderFavStar("calc-house", lang === "pl" ? "Budowa Domu - Budżet" : "House Build Budget")}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackToolOpen("calc-house");
-                      navigateTo("calc-house");
-                    }}
-                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none cursor-pointer"
-                  >
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
-                      <HomeIcon className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-bold text-[#20252B]">
-                        {lang === "pl"
-                          ? "Budowa Domu 2026 - Budżet"
-                          : "House Construction Budget"}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                        {lang === "pl"
-                          ? "Działka, media, fundament, stan surowy, płot i wykończenie z kosztem za m²."
-                          : "Full 6-stage home building budget with per-m² cost, reserve %, and PDF export."}
-                      </p>
-                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
-                        <span>{lang === "pl" ? "6 etapów budowy + PDF" : "6 build stages + PDF"}</span>
-                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-                  </button>
-                </div>
-                )}
-
-                {/* 7. Kalkulator Wynagrodzeń PL 2026/2027 */}
-                {(homeCategory === "all" ||
-                  homeCategory === "popular" ||
-                  homeCategory === "business") && (
-                <div className="relative flex">
-                  {renderFavStar("calc-salary", lang === "pl" ? "Wynagrodzenia (Brutto -> Netto)" : "Salary Calculator")}
-                  <Link
-                    href="/kalkulator-wynagrodzen"
-                    onClick={() => trackToolOpen("calc-salary")}
-                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
-                  >
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
-                      <Wallet className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-bold text-[#20252B]">
-                        {lang === "pl"
-                          ? "Wynagrodzenia (Brutto → Netto)"
-                          : "Salary Calculator (Gross → Net)"}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                        {lang === "pl"
-                          ? "UoP, Zlecenie i Dzieło - ZUS, zdrowotna 9%, PIT-2, ulga do 26 lat i PPK."
-                          : "Full Polish payroll breakdown with ZUS, 9% health, PIT-2, under-26 relief, and PDF."}
-                      </p>
-                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#A94D0E]">
-                        <span>{lang === "pl" ? "ZUS i PIT 2026 / 2027" : "2026 / 2027 Payroll"}</span>
-                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-                  </Link>
-                </div>
-                )}
-
-                {/* 8. Kalkulator Stawki Godzinowej B2B */}
-                {(homeCategory === "all" || homeCategory === "business") && (
-                <div className="relative flex">
-                  {renderFavStar("calc-b2b", lang === "pl" ? "Stawka Godzinowa B2B" : "B2B Hourly Rate")}
-                  <Link
-                    href="/kalkulator-stawki-godzinowej"
-                    onClick={() => trackToolOpen("calc-b2b")}
-                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
-                  >
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#A94D0E] transition-colors group-hover:bg-[#20252B] group-hover:text-[#E98636]">
-                      <Briefcase className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-bold text-[#20252B]">
-                        {lang === "pl"
-                          ? "Stawka Godzinowa B2B / Freelance"
-                          : "B2B / Freelance Hourly Rate"}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                        {lang === "pl"
-                          ? "Uwzględnij ZUS, podatki, urlop i koszty stałe, aby wyznaczyć stawkę netto/h."
-                          : "Factor in taxes, non-billable days, vacation, and overhead for your hourly rate."}
-                      </p>
-                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
-                        <span>{lang === "pl" ? "Stawka netto/h" : "Net hourly rate"}</span>
-                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-                  </Link>
-                </div>
-                )}
-
-                {/* 9. Kalkulator Kosztów Transportu TSL */}
-                {(homeCategory === "all" || homeCategory === "transport") && (
-                <div className="relative flex">
-                  {renderFavStar("calc-tsl", lang === "pl" ? "Koszty Transportu TSL" : "Freight & Per-km Margin")}
-                  <Link
-                    href="/kalkulator-transportu"
-                    onClick={() => trackToolOpen("calc-tsl")}
-                    className="group flex w-full items-start gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/65 p-3.5 pr-10 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/80 hover:bg-white hover:shadow-[0_10px_22px_-16px_rgba(32,37,43,0.16)] motion-reduce:hover:translate-y-0 motion-reduce:transition-none"
-                  >
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/10 bg-white text-[#1F4E4A] transition-colors group-hover:bg-[#1F4E4A] group-hover:text-white">
-                      <Route className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-bold text-[#20252B]">
-                        {lang === "pl"
-                          ? "Koszty Transportu i Stawka/km"
-                          : "Freight & Per-km Margin"}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-[#20252B]/68 leading-snug line-clamp-2">
-                        {lang === "pl"
-                          ? "Policz paliwo, myto, kierowcę, leasing i zysk na trasie przed listem CMR."
-                          : "Calculate fuel, road tolls, driver cost, and net route profit before a CMR note."}
-                      </p>
-                      <span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1F4E4A]">
-                        <span>{lang === "pl" ? "Stawka/km i marża trasy" : "Per-km rate & profit"}</span>
-                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-                  </Link>
-                </div>
-                )}
               </div>
             </section>
 
