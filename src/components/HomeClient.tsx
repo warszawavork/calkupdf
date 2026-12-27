@@ -8,7 +8,6 @@ import { ToolLoadingSkeleton } from "@/components/ToolLoadingSkeleton";
 import type { OfferMode } from "@/components/OfferGenerator";
 import type { InvoiceSubtypeId } from "@/components/InvoiceGenerator";
 import { SiteFooter } from "@/components/SiteFooter";
-import { FoxMascot } from "@/components/FoxMascot";
 
 const OfferGenerator = dynamic(
   () => import("@/components/OfferGenerator").then((m) => m.OfferGenerator),
@@ -51,13 +50,10 @@ const HouseBuildCalculator = dynamic(
   { ssr: false, loading: () => <ToolLoadingSkeleton /> }
 );
 import { InteractiveFoxHero } from "@/components/InteractiveFoxHero";
-import { HomeRetentionStrip } from "@/components/HomeRetentionStrip";
 import { MyWorkspaceBar } from "@/components/MyWorkspaceBar";
 import { ConfiguratorsSection } from "@/components/ConfiguratorsSection";
 import { HomeAiAssistantsSection } from "@/components/HomeAiAssistantsSection";
 import { AdSlot } from "@/components/AdSlot";
-import { HomeTrustFaqSection } from "@/components/HomeTrustFaqSection";
-import { HomeBlogPreviewSection } from "@/components/HomeBlogPreviewSection";
 import type { HomeBlogPreviewPayload } from "@/lib/homeBlogPreview";
 import { HomeBusinessToolsStrip } from "@/components/HomeBusinessToolsStrip";
 import { INVOICE_SUBTYPES } from "@/data/siteMap";
@@ -288,13 +284,6 @@ export function HomeClient({
               lang={lang}
               title1={t.heroTitle1}
               titleAccent={t.heroTitleAccent}
-            />
-
-            {/* Local-First Retention Strip: Fox Guide + Favorites + Recently Used */}
-            <HomeRetentionStrip
-              lang={lang}
-              onJumpToAnchor={(anchorId) => navigateTo("home", anchorId)}
-              onOpenSection={(target) => navigateTo(target as ActiveSection)}
             />
 
             {/* Personalized "Twoje Biuro" shortcuts bar */}
@@ -1108,224 +1097,13 @@ export function HomeClient({
             {/* FULL-WIDTH SECTION 5: ASYSTENCI AI - STUDIO BOTA FIRMOWEGO */}
             <HomeAiAssistantsSection lang={lang} />
 
-            {/* 3-Step Visual Workflow ("Jak to działa w 3 krokach") */}
-            <section className="mt-10 sm:mt-12 cv-auto rounded-3xl border border-[#20252B]/10 bg-white p-6 sm:p-8 shadow-[0_14px_34px_-24px_rgba(32,37,43,0.12)]">
-              <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 border-b border-[#20252B]/8 pb-4">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#A94D0E]">
-                    {lang === "pl" ? "Proces pracy · 3 minuty" : "Workflow · 3 Minutes"}
-                  </p>
-                  <h2 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-[#20252B]">
-                    {lang === "pl"
-                      ? "Jak działa CalcuPDF w 3 krokach?"
-                      : "How CalcuPDF Works in 3 Steps"}
-                  </h2>
-                </div>
-                <p className="text-sm text-[#4E5866]">
-                  {lang === "pl"
-                    ? "Bez rejestracji, prosto w przeglądarce"
-                    : "No registration, directly in your browser"}
-                </p>
-              </div>
-              <div className="grid grid-cols-1 divide-y divide-[#20252B]/8 sm:grid-cols-3 sm:divide-y-0 sm:divide-x">
-                {[
-                  {
-                    step: "01",
-                    title: lang === "pl" ? "Wybierz dokument lub kalkulator" : "Pick a Tool",
-                    desc:
-                      lang === "pl"
-                        ? "Kliknij Generator Ofert, Fakturę VAT, list CMR, umowę samochodu lub kalkulator powyżej."
-                        : "Open Offer Generator, VAT Invoice, CMR Note, Car Contract, or a materials calculator.",
-                  },
-                  {
-                    step: "02",
-                    title: lang === "pl" ? "Uzupełnij dane i własne logo" : "Enter Data & Brand",
-                    desc:
-                      lang === "pl"
-                        ? "Wgraj logo, znak wodny i podpis - Twoja praca zapisze się automatycznie w Moim Biurku."
-                        : "Upload your logo, watermark, and signature - your work saves automatically on My Desk.",
-                  },
-                  {
-                    step: "03",
-                    title: lang === "pl" ? "Pobierz gotowy PDF lub JPG A4" : "Export Crisp A4 PDF or JPG",
-                    desc:
-                      lang === "pl"
-                        ? "Jednym kliknięciem wygeneruj czysty dokument A4 przygotowany do wysłania klientowi albo druku."
-                        : "Generate a clean A4 document in one click, ready for client delivery or print.",
-                  },
-                ].map((s, idx) => (
-                  <div
-                    key={s.step}
-                    className={`py-4 sm:py-1 ${
-                      idx === 0
-                        ? "sm:pr-7"
-                        : idx === 1
-                          ? "sm:px-7"
-                          : "sm:pl-7"
-                    }`}
-                  >
-                    <div className="mb-3 flex items-center gap-3">
-                      <span className="font-mono text-xl font-extrabold tracking-tight text-[#A94D0E] tabular-nums">
-                        {s.step}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="h-px flex-1 bg-gradient-to-r from-[#E98636]/40 to-transparent"
-                      />
-                    </div>
-                    <h3 className="text-base font-bold text-[#20252B]">{s.title}</h3>
-                    <p className="mt-1.5 text-[13.5px] sm:text-sm text-[#4E5866] leading-relaxed">
-                      {s.desc}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
             {/* Optional Extra Utility: MF VAT White List & NBP FX Rate Lookup */}
             <HomeBusinessToolsStrip lang={lang} />
 
             {/* AdSense-ready Horizontal Slot (CLS-safe, generous clearance from CTAs) */}
-            <div className="my-10">
+            <div className="mt-10 mb-4">
               <AdSlot variant="leaderboard" slotId="home-mid-leaderboard" />
             </div>
-
-            {/* Fox Mascot Showcase + Honest Trust & Platform Pillars */}
-            <div className="mt-8 space-y-5">
-              <FoxMascot lang={lang} />
-              <section
-                aria-label={lang === "pl" ? "Przewagi i przejrzyste zasady CalcuPDF" : "CalcuPDF trust principles"}
-                className="rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-7 shadow-[0_12px_30px_-24px_rgba(32,37,43,0.14)]"
-              >
-                <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#20252B]/8 pb-3.5">
-                  <div>
-                    <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#A94D0E]">
-                      {lang === "pl" ? "Zaufanie i przejrzyste zasady" : "Trust & Clear Rules"}
-                    </p>
-                    <h2 className="mt-0.5 text-lg sm:text-xl font-extrabold tracking-tight text-[#20252B]">
-                      {lang === "pl"
-                        ? "Dlaczego firmy wracają do CalcuPDF?"
-                        : "Why businesses rely on CalcuPDF"}
-                    </h2>
-                  </div>
-                  <span className="text-xs font-semibold text-[#1F4E4A]">
-                    {lang === "pl"
-                      ? "Architektura Local-First · Jasne limity AI"
-                      : "Local-First Architecture · Clear AI Limits"}
-                  </span>
-                </div>
-
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                  {(
-                    [
-                      {
-                        title: lang === "pl" ? "Start bez obowiązkowego konta" : "Start without mandatory signup",
-                        desc:
-                          lang === "pl"
-                            ? "Podstawowe generatory dokumentów i kalkulatory działają od razu w przeglądarce bez rejestracji."
-                            : "Core document generators and calculators work immediately in your browser.",
-                      },
-                      {
-                        title: lang === "pl" ? "Lokalne generowanie dokumentów" : "Local document generation",
-                        desc:
-                          lang === "pl"
-                            ? "Dane firmy, logo, podpisy i eksport A4 PDF / JPG powstają lokalnie na Twoim urządzeniu."
-                            : "Company data, logo, signatures, and A4 PDF / JPG export stay on your device.",
-                      },
-                      {
-                        title: lang === "pl" ? "Wygodna praca z PDF i DEMO" : "Crisp A4 PDF & DEMO mode",
-                        desc:
-                          lang === "pl"
-                            ? "Sprawdź gotowy przykład DEMO jednym kliknięciem albo zacznij od czystego formularza."
-                            : "Preview realistic DEMO examples in one click or start from a clean form.",
-                      },
-                      {
-                        title: lang === "pl" ? "Narzędzia biznesowe w jednym miejscu" : "Business tools in one hub",
-                        desc:
-                          lang === "pl"
-                            ? "Oferty, faktury VAT + KSeF, CMR, umowy, kalkulatory oraz Twoje Moje Biurko."
-                            : "Quotes, VAT invoices + KSeF, CMR notes, contracts, calculators, and My Desk.",
-                      },
-                      {
-                        title: lang === "pl" ? "Asystenci AI z jasnymi limitami" : "AI Assistants with clear limits",
-                        desc:
-                          lang === "pl"
-                            ? "25 wiadomości dziennie dla gościa oraz 100 wiadomości dziennie po zalogowaniu Google."
-                            : "25 messages/day for guests and 100 messages/day after Google sign-in.",
-                      },
-                    ] as const
-                  ).map((pillar) => (
-                    <div
-                      key={pillar.title}
-                      className="rounded-2xl border border-[#20252B]/8 bg-[#FAF8F4]/70 p-4"
-                    >
-                      <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-xl bg-white border border-[#20252B]/10 text-[#1F4E4A]">
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                      </div>
-                      <h3 className="text-[13.5px] font-bold text-[#20252B] leading-snug">
-                        {pillar.title}
-                      </h3>
-                      <p className="mt-1 text-xs text-[#4E5866] leading-relaxed">
-                        {pillar.desc}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="rounded-2xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_10px_24px_-20px_rgba(32,37,43,0.12)]">
-                  <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-[#FDF1E5] text-[#A94D0E]">
-                    <Sparkles className="h-4.5 w-4.5" />
-                  </div>
-                  <h3 className="text-[15px] sm:text-base font-bold text-[#20252B]">
-                    {lang === "pl"
-                      ? "Własny branding na każdym PDF"
-                      : "Your Own Brand on Every PDF"}
-                  </h3>
-                  <p className="mt-1.5 text-[13.5px] sm:text-sm text-[#4E5866] leading-relaxed">
-                    {lang === "pl"
-                      ? "Wgraj logo, znak wodny i podpis odręczny raz - Moje Biurko zbierze Twój szablon na kolejne dokumenty."
-                      : "Upload your logo, watermark, and handwritten signature once - My Desk collects your template."}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_10px_24px_-20px_rgba(32,37,43,0.12)]">
-                  <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-[#FAF8F4] border border-[#20252B]/10 text-[#20252B]">
-                    <Zap className="h-4.5 w-4.5 text-[#E98636]" />
-                  </div>
-                  <h3 className="text-[15px] sm:text-base font-bold text-[#20252B]">
-                    {lang === "pl"
-                      ? "Z kalkulatora prosto do oferty"
-                      : "Calculator Straight to Quote"}
-                  </h3>
-                  <p className="mt-1.5 text-[13.5px] sm:text-sm text-[#4E5866] leading-relaxed">
-                    {lang === "pl"
-                      ? "Policz płytki, farbę lub panele i jednym kliknięciem przenieś gotowe pozycje do oferty PDF."
-                      : "Calculate tiles, paint, or flooring and transfer the items into a client-ready PDF quote in 1 click."}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_10px_24px_-20px_rgba(32,37,43,0.12)]">
-                  <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCE8E6] text-[#1F4E4A]">
-                    <ShieldCheck className="h-4.5 w-4.5" />
-                  </div>
-                  <h3 className="text-[15px] sm:text-base font-bold text-[#20252B]">
-                    {lang === "pl"
-                      ? "Prywatność Local-First (RODO)"
-                      : "Local-First Privacy (GDPR)"}
-                  </h3>
-                  <p className="mt-1.5 text-[13.5px] sm:text-sm text-[#4E5866] leading-relaxed">
-                    {lang === "pl"
-                      ? "Dokumenty i szkice powstają lokalnie w Twojej przeglądarce bez zakładania konta. Wyłącznie dobrowolny czat Lisek AI korzysta z /api/ai."
-                      : "Documents and drafts stay locally in your browser with no signup required. Only optional Fox AI chat calls /api/ai."}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Editorial Blog & Guides Showcase (original high-value content) */}
-            <HomeBlogPreviewSection lang={lang} preview={blogPreview} />
-
-            {/* Editorial E-E-A-T Legal Standards, International Scope & FAQ */}
-            <HomeTrustFaqSection lang={lang} />
             </div>
           </div>
         )}

@@ -13,8 +13,10 @@ import {
   FileText,
   FolderOpen,
   Search,
+  ShieldCheck,
   Sparkles,
   X,
+  Zap,
 } from "lucide-react";
 import {
   BLOG_ARTICLES,
@@ -25,6 +27,7 @@ import {
   getCategoryMeta,
 } from "@/data/blogArticles";
 import { BlogCoverImage } from "@/components/BlogCoverImage";
+import { HomeTrustFaqSection } from "@/components/HomeTrustFaqSection";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 
 type BlogSortMode = "latest" | "useful" | "quickest";
@@ -766,6 +769,129 @@ export function BlogIndexView() {
           })}
         </div>
       </section>
+
+      {/* 6. HOW CALCUPDF WORKS IN 3 STEPS (MOVED FROM HOME TO KEEP START MINIMAL) */}
+      <section
+        aria-labelledby="blog-workflow-heading"
+        className="mt-10 rounded-3xl border border-[#20252B]/10 bg-white p-6 shadow-[0_14px_34px_-24px_rgba(32,37,43,0.12)] sm:p-8"
+      >
+        <div className="mb-6 flex flex-col gap-2 border-b border-[#20252B]/8 pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#A94D0E]">
+              {pl ? "Proces pracy · 3 minuty" : "Workflow · 3 Minutes"}
+            </p>
+            <h2
+              id="blog-workflow-heading"
+              className="mt-1 text-xl font-extrabold tracking-tight text-[#20252B] sm:text-2xl"
+            >
+              {pl ? "Jak działa CalcuPDF w 3 krokach?" : "How CalcuPDF Works in 3 Steps"}
+            </h2>
+          </div>
+          <p className="text-sm text-[#4E5866]">
+            {pl
+              ? "Bez rejestracji, prosto w przeglądarce"
+              : "No registration, directly in your browser"}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 divide-y divide-[#20252B]/8 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {[
+            {
+              step: "01",
+              title: pl ? "Wybierz dokument lub kalkulator" : "Pick a Tool",
+              desc: pl
+                ? "Kliknij Generator Ofert, Fakturę VAT, list CMR, umowę samochodu lub kalkulator w menu głównym."
+                : "Open Offer Generator, VAT Invoice, CMR Note, Car Contract, or a materials calculator from the top menu.",
+            },
+            {
+              step: "02",
+              title: pl ? "Uzupełnij dane i własne logo" : "Enter Data & Brand",
+              desc: pl
+                ? "Wgraj logo, znak wodny i podpis - Twoja praca zapisze się automatycznie w Moim Biurku."
+                : "Upload your logo, watermark, and signature - your work saves automatically on My Desk.",
+            },
+            {
+              step: "03",
+              title: pl ? "Pobierz gotowy PDF lub JPG A4" : "Export Crisp A4 PDF or JPG",
+              desc: pl
+                ? "Jednym kliknięciem wygeneruj czysty dokument A4 przygotowany do wysłania klientowi albo druku."
+                : "Generate a clean A4 document in one click, ready for client delivery or print.",
+            },
+          ].map((s, idx) => (
+            <div
+              key={s.step}
+              className={`py-4 sm:py-1 ${
+                idx === 0 ? "sm:pr-7" : idx === 1 ? "sm:px-7" : "sm:pl-7"
+              }`}
+            >
+              <div className="mb-3 flex items-center gap-3">
+                <span className="font-mono text-xl font-extrabold tracking-tight text-[#A94D0E] tabular-nums">
+                  {s.step}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="h-px flex-1 bg-gradient-to-r from-[#E98636]/40 to-transparent"
+                />
+              </div>
+              <h3 className="text-base font-bold text-[#20252B]">{s.title}</h3>
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#4E5866] sm:text-sm">
+                {s.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 7. KEY PLATFORM FACTS (MOVED FROM HOME TO BLOG / KNOWLEDGE HUB) */}
+      <section
+        aria-label={pl ? "Najważniejsze fakty o pracy z CalcuPDF" : "Key facts about working with CalcuPDF"}
+        className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3"
+      >
+        <div className="rounded-2xl border border-[#20252B]/10 bg-white p-5 shadow-[0_10px_24px_-20px_rgba(32,37,43,0.12)] sm:p-6">
+          <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-[#FDF1E5] text-[#A94D0E]">
+            <Sparkles className="h-4.5 w-4.5" aria-hidden="true" />
+          </div>
+          <h3 className="text-[15px] font-bold text-[#20252B] sm:text-base">
+            {pl ? "Własny branding na każdym PDF" : "Your Own Brand on Every PDF"}
+          </h3>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#4E5866] sm:text-sm">
+            {pl
+              ? "Wgraj logo, znak wodny i podpis odręczny raz - Moje Biurko zbierze Twój szablon na kolejne dokumenty."
+              : "Upload your logo, watermark, and handwritten signature once - My Desk collects your template."}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-[#20252B]/10 bg-white p-5 shadow-[0_10px_24px_-20px_rgba(32,37,43,0.12)] sm:p-6">
+          <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] text-[#20252B]">
+            <Zap className="h-4.5 w-4.5 text-[#E98636]" aria-hidden="true" />
+          </div>
+          <h3 className="text-[15px] font-bold text-[#20252B] sm:text-base">
+            {pl ? "Z kalkulatora prosto do oferty" : "Calculator Straight to Quote"}
+          </h3>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#4E5866] sm:text-sm">
+            {pl
+              ? "Policz płytki, farbę lub panele i jednym kliknięciem przenieś gotowe pozycje do oferty PDF."
+              : "Calculate tiles, paint, or flooring and transfer the items into a client-ready PDF quote in 1 click."}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-[#20252B]/10 bg-white p-5 shadow-[0_10px_24px_-20px_rgba(32,37,43,0.12)] sm:p-6">
+          <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCE8E6] text-[#1F4E4A]">
+            <ShieldCheck className="h-4.5 w-4.5" aria-hidden="true" />
+          </div>
+          <h3 className="text-[15px] font-bold text-[#20252B] sm:text-base">
+            {pl ? "Prywatność Local-First (RODO)" : "Local-First Privacy (GDPR)"}
+          </h3>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#4E5866] sm:text-sm">
+            {pl
+              ? "Dokumenty i szkice powstają lokalnie w Twojej przeglądarce bez zakładania konta. Wyłącznie dobrowolny czat Lisek AI korzysta z /api/ai."
+              : "Documents and drafts stay locally in your browser with no signup required. Only optional Fox AI chat calls /api/ai."}
+          </p>
+        </div>
+      </section>
+
+      {/* 8. LEGAL STANDARDS, INTERNATIONAL SCOPE & FAQ (MOVED FROM HOME TO BLOG) */}
+      <HomeTrustFaqSection lang={lang} />
     </div>
   );
 }
