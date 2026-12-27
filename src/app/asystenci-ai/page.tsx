@@ -18,7 +18,7 @@ export default function AiAssistantsPage() {
     <div className="min-h-screen bg-[#F6F3EE] text-[#20252B] flex flex-col">
       <SiteNavbar />
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-3 sm:px-6 sm:py-5">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-2 sm:px-6 sm:py-3.5">
         <AiAssistantsPageClient />
       </main>
 

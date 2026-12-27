@@ -22,7 +22,6 @@ import {
   X,
 } from "lucide-react";
 import { AssistantMarkdownMessage } from "@/components/AssistantMarkdownMessage";
-import { WorkspaceQuickGuide } from "@/components/ui/WorkspaceQuickGuide";
 import { ASSISTANT_INDUSTRY_PRESETS } from "@/lib/assistantRolePresets";
 import { getRoleLabel, type AssistantProfileRecord } from "@/lib/assistantStudioTypes";
 import { formatDailyUsageLabel, formatResponseTimeLabel } from "@/lib/aiDailyQuota";
@@ -765,30 +764,8 @@ export function AssistantWorkspaceView({
   const isReadOnlyCustomerThread = activeConversationId !== null && activeChannel === "customer";
 
   return (
-    <div className="space-y-3">
-      <WorkspaceQuickGuide
-        guideId="assistant-workspace"
-        title="Jak pracować w przestrzeni rozmów AI"
-        defaultCollapsed={true}
-        restoreLabel="Jak pracować w przestrzeni rozmów AI"
-        dismissLabel="Zwiń wskazówki"
-        steps={[
-          {
-            label: "Przetestuj asystenta",
-            detail: "Zadaj pytanie po prawej stronie, aby sprawdzić styl odpowiedzi i źródła z bazy wiedzy.",
-          },
-          {
-            label: "Porządkuj wątki",
-            detail: "Filtruj rozmowy klientów i testowe, zmieniaj nazwy i archiwizuj zamknięte tematy.",
-          },
-          {
-            label: "Publikuj dla klientów",
-            detail: "Gdy odpowiedzi spełniają standard firmy, włącz link publiczny w zakładce Publikacja.",
-          },
-        ]}
-      />
-      <section className="relative overflow-hidden rounded-3xl border border-[#20252B]/14 bg-white shadow-[0_24px_60px_-34px_rgba(32,37,43,0.18)]">
-        <div className="grid min-h-[600px] grid-cols-1 lg:grid-cols-[296px_minmax(0,1fr)]">
+    <section className="relative overflow-hidden rounded-3xl border border-[#20252B]/14 bg-white shadow-[0_24px_60px_-34px_rgba(32,37,43,0.18)]">
+      <div className="grid min-h-[560px] lg:min-h-[620px] grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)]">
         {/* Desktop Left Sidebar */}
         <aside className="hidden border-r border-[#20252B]/12 lg:block">
           {sidebarContent}
@@ -899,17 +876,17 @@ export function AssistantWorkspaceView({
           )}
 
           {/* Message Stream */}
-          <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 space-y-4">
+          <div className="flex-1 overflow-y-auto px-4 py-3.5 sm:px-6 space-y-3.5">
             {loadingThread ? (
-              <div className="flex items-center justify-center gap-2 py-16 text-xs font-semibold text-[#4E5866]">
+              <div className="flex items-center justify-center gap-2 py-12 text-xs font-semibold text-[#4E5866]">
                 <RefreshCw className="h-4 w-4 animate-spin text-[#A94D0E]" aria-hidden="true" />
                 <span>Wczytywanie historii rozmowy...</span>
               </div>
             ) : messages.length === 0 ? (
-              <div className="mx-auto my-auto max-w-xl py-2.5 sm:py-4 space-y-4">
-                <div className="overflow-hidden rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] px-4 py-4 sm:px-5 sm:py-4">
-                  <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-left">
-                    <div className="w-[104px] shrink-0 aspect-[896/1200] sm:w-[122px]">
+              <div className="mx-auto my-auto max-w-2xl py-1 sm:py-2 space-y-3.5">
+                <div className="overflow-hidden rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] px-4 py-3 sm:px-5 sm:py-3.5">
+                  <div className="flex flex-col items-center gap-3.5 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-left">
+                    <div className="w-[96px] shrink-0 aspect-[896/1200] sm:w-[112px]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src="/assets/fox-scenes/fox-scene-phone.jpg"
@@ -920,7 +897,7 @@ export function AssistantWorkspaceView({
                         className="h-full w-full object-contain mix-blend-multiply"
                       />
                     </div>
-                    <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#A94D0E]">
                         Powitanie asystenta
                       </p>
@@ -934,18 +911,18 @@ export function AssistantWorkspaceView({
                   </div>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#4E5866]">
                     Szybkie pytania testowe
                   </p>
-                  <div className="grid grid-cols-1 gap-2">
+                  <div className="grid grid-cols-1 gap-1.5">
                     {sampleQuestions.map((q, idx) => (
                       <button
                         key={`${idx}-${q.slice(0, 14)}`}
                         type="button"
                         disabled={sending || (runtimeStatus !== null && !runtimeStatus.runtimeEnabled)}
                         onClick={() => void sendMessage(q)}
-                        className="group flex items-center justify-between gap-3 rounded-2xl border border-[#20252B]/12 bg-white px-4 py-3 text-left text-xs sm:text-[13px] font-semibold text-[#20252B] shadow-[0_2px_8px_-6px_rgba(32,37,43,0.12)] transition-all hover:-translate-y-0.5 hover:border-[#E98636] hover:bg-[#FDF8F1] disabled:opacity-50 cursor-pointer"
+                        className="group flex items-center justify-between gap-3 rounded-2xl border border-[#20252B]/12 bg-white px-4 py-2.5 text-left text-xs sm:text-[13px] font-semibold text-[#20252B] shadow-[0_2px_8px_-6px_rgba(32,37,43,0.12)] transition-all hover:-translate-y-0.5 hover:border-[#E98636] hover:bg-[#FDF8F1] disabled:opacity-50 cursor-pointer"
                       >
                         <span>{q}</span>
                         <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#6B7482] transition-transform group-hover:translate-x-0.5 group-hover:text-[#A94D0E]" aria-hidden="true" />
@@ -1146,6 +1123,5 @@ export function AssistantWorkspaceView({
         </div>
       </div>
     </section>
-    </div>
   );
 }

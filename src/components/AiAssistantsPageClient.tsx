@@ -10,6 +10,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Compass,
   Copy,
   Inbox,
   Layers,
@@ -22,7 +23,6 @@ import {
   Settings2,
   ShieldAlert,
   ShieldCheck,
-  Globe,
 } from "lucide-react";
 import { AiAssistantWizardPreview } from "@/components/AiAssistantWizardPreview";
 import { AssistantKnowledgeBasePanel } from "@/components/AssistantKnowledgeBasePanel";
@@ -691,19 +691,11 @@ export function AiAssistantsPageClient() {
       },
       {
         id: "publish" as const,
-        label: isAdminSession
-          ? pl
-            ? "3. Udostępnij klientom"
-            : "3. Share with Clients"
-          : pl
-            ? "3. Link publiczny"
-            : "3. Public Link",
-        shortLabel: pl ? "Link" : "Link",
-        icon: isAdminSession ? (
-          <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        ) : (
-          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        ),
+        label: pl
+          ? "3. Jak pracować w przestrzeni rozmów AI"
+          : "3. How to Use AI Workspace",
+        shortLabel: pl ? "Jak pracować" : "Guide",
+        icon: <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
       },
       {
         id: "profile" as const,
@@ -720,7 +712,7 @@ export function AiAssistantsPageClient() {
         : "Your Business AI Assistant";
 
     return (
-      <div className="space-y-3">
+      <div className="space-y-2">
         {/* Compact Collapsible Studio Header + Integrated Navigation */}
         <header className="relative overflow-hidden rounded-2xl border border-[#20252B]/10 bg-white shadow-[0_10px_28px_-24px_rgba(32,37,43,0.18)]">
           <div
@@ -847,7 +839,15 @@ export function AiAssistantsPageClient() {
                         className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-2.5 py-1.5 text-xs font-bold text-[#20252B] transition-colors hover:border-[#20252B]/35 cursor-pointer"
                       >
                         <Layers className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
-                        <span>{showFoundationTab ? "Wróć do Studia" : "Architektura"}</span>
+                        <span>
+                          {showFoundationTab
+                            ? pl
+                              ? "Wróć do czatu"
+                              : "Back to Chat"
+                            : pl
+                              ? "Ustawienia Twojego pomocnika AI"
+                              : "AI Helper Settings"}
+                        </span>
                       </button>
                       <Link
                         href="/admin"
@@ -987,7 +987,7 @@ export function AiAssistantsPageClient() {
             onSubmit={handleUpdateProfile}
           />
         ) : profileRecord ? (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
 
             {workspaceTab === "workspace" && (
               <AssistantWorkspaceView
@@ -1050,11 +1050,121 @@ export function AiAssistantsPageClient() {
             )}
 
             {workspaceTab === "publish" && (
-              <AssistantOwnerRuntimePanel
-                user={user}
-                assistantStatus={profileRecord.status}
-                isAdmin={isAdminSession}
-              />
+              <div className="space-y-3">
+                <section className="overflow-hidden rounded-3xl border border-[#20252B]/12 bg-white p-5 sm:p-6 shadow-[0_20px_50px_-34px_rgba(32,37,43,0.16)] space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/8 pb-4">
+                    <div className="space-y-1">
+                      <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#A94D0E]">
+                        <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{pl ? "Przewodnik po przestrzeni AI" : "AI Workspace Guide"}</span>
+                      </p>
+                      <h2 className="text-lg font-extrabold tracking-tight text-[#20252B] sm:text-xl">
+                        {pl
+                          ? "Jak pracować w przestrzeni rozmów AI"
+                          : "How to work in the AI conversation workspace"}
+                      </h2>
+                      <p className="text-xs leading-relaxed text-[#4E5866]">
+                        {pl
+                          ? "Krótki schemat 4 kroków, dzięki któremu Twój pomocnik AI odpowiada precyzyjnie w oparciu o aktualne zasady firmy."
+                          : "A simple 4-step workflow to keep your AI helper grounded in your current company rules."}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setWorkspaceTab("workspace")}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#20252B] px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#313840] cursor-pointer"
+                      >
+                        <MessageSquare className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+                        <span>{pl ? "Wróć do czatu" : "Back to chat"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setWorkspaceTab("knowledge")}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#1F4E4A]/30 bg-[#DCE8E6] px-4 py-2 text-xs font-extrabold text-[#1F4E4A] transition-colors hover:bg-[#CFE1DE] cursor-pointer"
+                      >
+                        <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{pl ? "Otwórz bazę wiedzy" : "Open knowledge base"}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4 space-y-1.5">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#20252B] text-[11px] font-extrabold text-[#E98636]">
+                        1
+                      </span>
+                      <h3 className="text-sm font-extrabold text-[#20252B]">
+                        {pl ? "Testuj asystenta w czacie" : "Test your assistant in chat"}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-[#4E5866]">
+                        {pl
+                          ? "Zadawaj realne pytania klientów (o ceny, dostawę, terminy) w zakładce 1. Czat z asystentem i sprawdzaj, czy odpowiedzi są zgodne ze standardem firmy."
+                          : "Ask real customer questions (pricing, delivery, lead times) in tab 1 and verify replies match your company standards."}
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4 space-y-1.5">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#1F4E4A] text-[11px] font-extrabold text-white">
+                        2
+                      </span>
+                      <h3 className="text-sm font-extrabold text-[#20252B]">
+                        {pl ? "Rozbudowuj bazę wiedzy (do 200 kafelków)" : "Grow your knowledge base (up to 200 tiles)"}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-[#4E5866]">
+                        {pl
+                          ? "W zakładce 2. Baza wiedzy dodawaj kafelki (np. Dostawa, Cennik, Gwarancja) lub wklej PDF/tekst - AI samo wyciągnie gotowe reguły z datą aktualizacji."
+                          : "Add tiles (Delivery, Pricing, Warranty) or paste a PDF/text in tab 2 so AI extracts structured rules automatically."}
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4 space-y-1.5">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#E98636] text-[11px] font-extrabold text-[#20252B]">
+                        3
+                      </span>
+                      <h3 className="text-sm font-extrabold text-[#20252B]">
+                        {pl ? "Porządkuj wątki i skrzynkę spraw" : "Organize threads and cases inbox"}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-[#4E5866]">
+                        {pl
+                          ? "W lewym panelu czatu filtruj rozmowy (Wszystkie / Testy / Klienci), nadawaj własne nazwy wątkom i archiwizuj zakończone tematy."
+                          : "Filter threads in the left sidebar, rename important conversations, and archive completed topics."}
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4 space-y-1.5">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-[#20252B]/15 bg-white text-[11px] font-extrabold text-[#20252B]">
+                        4
+                      </span>
+                      <h3 className="text-sm font-extrabold text-[#20252B]">
+                        {pl ? "Dopasuj ton i rolę asystenta" : "Fine-tune tone and role"}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-[#4E5866]">
+                        {pl
+                          ? "W zakładce 4. Profil i styl w każdej chwili zmienisz powitanie, długość odpowiedzi, zasady bezpieczeństwa i styl komunikacji z klientem."
+                          : "Use tab 4 anytime to refine greeting, reply length, safety guardrails, and communication style."}
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                {isAdminSession && (
+                  <details className="rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-4">
+                    <summary className="cursor-pointer text-xs font-bold text-[#4E5866] hover:text-[#20252B]">
+                      {pl
+                        ? "Zaawansowane (tylko admin): Runtime, zużycie i udostępnianie linku publicznego"
+                        : "Advanced (admin only): Runtime, usage & public link sharing"}
+                    </summary>
+                    <div className="mt-4">
+                      <AssistantOwnerRuntimePanel
+                        user={user}
+                        assistantStatus={profileRecord.status}
+                        isAdmin={isAdminSession}
+                      />
+                    </div>
+                  </details>
+                )}
+              </div>
             )}
 
             <StudioAdSlot lang={lang} />
