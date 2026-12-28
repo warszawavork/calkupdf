@@ -17,7 +17,6 @@ import {
   ShieldCheck,
   Sliders,
 } from "lucide-react";
-import { IndustryConfigurator } from "@/components/IndustryConfigurator";
 import { TallyConfiguratorFrame } from "@/components/TallyConfiguratorFrame";
 import type { NorvilBootstrapPayload } from "@/lib/norvil/norvilTypes";
 
@@ -51,7 +50,6 @@ const PipelineConfiguratorRuntime = dynamic(
   }
 );
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
-import { ConfiguratorModuleId } from "@/lib/configuratorMath";
 import {
   isFirebaseConfigured,
   signInWithGoogle,
@@ -79,7 +77,6 @@ export function KonfiguratoryHubView() {
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
   const [requestedSlug, setRequestedSlug] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<"all" | ConfiguratorCategory>("all");
-  const [showAdmin3dPreview, setShowAdmin3dPreview] = useState(false);
   const [norvilBootstrap, setNorvilBootstrap] = useState<NorvilBootstrapPayload | null>(null);
   const [showNorvilStudio, setShowNorvilStudio] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -181,7 +178,10 @@ export function KonfiguratoryHubView() {
           setNorvilBootstrap(resolvedNorvil);
 
           const urlSlug = new URLSearchParams(window.location.search).get("private")?.trim().toLowerCase();
-          const nonNorvilRules = rules.filter((r) => r.engine !== "norvil");
+          const nonNorvilRules = rules.filter((r) => r.engine !== "norvil" && r.engine !== "builtin");
+          const totalCompanyCount =
+            nonNorvilRules.length + (resolvedNorvil || rules.some((r) => r.engine === "norvil") ? 1 : 0);
+
           if (
             (resolvedNorvil && (urlSlug === "norvil" || urlSlug === "norvil-domy-modulowe")) ||
             (resolvedNorvil?.role === "norvil_company" && nonNorvilRules.length === 0)
@@ -191,12 +191,15 @@ export function KonfiguratoryHubView() {
             setShowNorvilStudio(false);
           }
 
-          if (!urlSlug && !isAdminEmail(user.email) && rules.length > 1) {
+          if (!urlSlug && !isAdminEmail(user.email) && totalCompanyCount > 1) {
             try {
               const savedId = localStorage.getItem(
                 `calcupdf_last_private_cfg_${user.email.trim().toLowerCase()}`
               );
-              if (savedId && rules.some((r) => r.id === savedId)) {
+              if (savedId === NORVIL_CONFIGURATOR_DOC_ID && resolvedNorvil) {
+                setShowNorvilStudio(true);
+                setSelectedRuleId(NORVIL_CONFIGURATOR_DOC_ID);
+              } else if (savedId && nonNorvilRules.some((r) => r.id === savedId)) {
                 setSelectedRuleId(savedId);
               }
             } catch {
@@ -229,13 +232,18 @@ export function KonfiguratoryHubView() {
   const pl = lang === "pl";
   const isAdmin = isAdminEmail(user?.email);
 
-  // Unified list of ALL configurators accessible to this user (always includes built-in NORVIL when authorized)
+  // Unified list of ALL configurators accessible to this user (always includes built-in NORVIL when authorized).
+  // Strictly filters out legacy unconfigured "builtin" 3D demo placeholders for non-admins so companies
+  // ONLY ever see real configurators assigned to their account.
   const effectiveRules = useMemo<PrivateConfiguratorRule[]>(() => {
-    const hasNorvilInList = allowedRules.some(
+    const visibleAllowed = isAdmin
+      ? allowedRules
+      : allowedRules.filter((r) => r.engine !== "builtin");
+    const hasNorvilInList = visibleAllowed.some(
       (r) => r.id === NORVIL_CONFIGURATOR_DOC_ID || r.engine === "norvil"
     );
     if (!norvilBootstrap || hasNorvilInList) {
-      return allowedRules;
+      return visibleAllowed;
     }
     const builtInNorvil: PrivateConfiguratorRule = {
       id: NORVIL_CONFIGURATOR_DOC_ID,
@@ -253,8 +261,8 @@ export function KonfiguratoryHubView() {
       createdAt: "",
       updatedAt: "",
     };
-    return [builtInNorvil, ...allowedRules];
-  }, [allowedRules, norvilBootstrap]);
+    return [builtInNorvil, ...visibleAllowed];
+  }, [allowedRules, norvilBootstrap, isAdmin]);
 
   const selectedRule = useMemo(() => {
     if (effectiveRules.length === 0) return null;
@@ -274,12 +282,6 @@ export function KonfiguratoryHubView() {
     return effectiveRules.length === 1 && !isAdmin ? effectiveRules[0] : null;
   }, [effectiveRules, selectedRuleId, requestedSlug, isAdmin]);
 
-  const allowedModules = useMemo<ConfiguratorModuleId[] | undefined>(() => {
-    if (isAdmin && !selectedRule) return undefined;
-    if (!selectedRule || selectedRule.moduleScope === "all") return undefined;
-    return [selectedRule.moduleScope];
-  }, [isAdmin, selectedRule]);
-
   const availableCategories = useMemo(() => {
     const set = new Set<ConfiguratorCategory>();
     effectiveRules.forEach((r) => set.add(r.category));
@@ -292,18 +294,25 @@ export function KonfiguratoryHubView() {
   }, [effectiveRules, categoryFilter]);
 
   const handleSelectRule = (rule: PrivateConfiguratorRule | null) => {
-    setShowAdmin3dPreview(false);
+    const emailKey = user?.email?.trim().toLowerCase();
     if (rule?.engine === "norvil" && norvilBootstrap) {
       setShowNorvilStudio(true);
       setSelectedRuleId(rule.id);
       setRequestedSlug(rule.slug);
+      try {
+        if (emailKey) {
+          localStorage.setItem(`calcupdf_last_private_cfg_${emailKey}`, rule.id);
+        }
+        window.history.replaceState(null, "", "/konfiguratory?private=norvil");
+      } catch {
+        /* ignore */
+      }
       return;
     }
     setShowNorvilStudio(false);
     setSelectedRuleId(rule ? rule.id : null);
     setRequestedSlug(rule ? rule.slug : null);
     try {
-      const emailKey = user?.email?.trim().toLowerCase();
       if (emailKey) {
         if (rule) {
           localStorage.setItem(`calcupdf_last_private_cfg_${emailKey}`, rule.id);
@@ -367,46 +376,7 @@ export function KonfiguratoryHubView() {
     );
   }
 
-  // Unlocked publicly by Admin in /admin (only when explicitly toggled OFF)
-  if (!lockedGlobally && !requestedSlug && !isAdmin && allowedRules.length === 0 && !norvilBootstrap) {
-    return (
-      <>
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] px-5 py-4 sm:px-7 sm:py-5">
-          <div className="max-w-2xl">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#A94D0E]">
-              {pl
-                ? "WebGL Studio 3D · Specyfikacja A4 · 1-Click do Oferty"
-                : "WebGL 3D Studio · A4 Spec Export · 1-Click to Quote"}
-            </div>
-            <h1 className="mt-1 text-balance text-2xl font-extrabold tracking-tight text-[#20252B] sm:text-3xl">
-              {pl ? "Interaktywne Konfiguratory " : "Interactive 3D Industry "}
-              <span className="text-[#A94D0E]">
-                {pl ? "Branżowe 3D → PDF" : "Configurators → PDF"}
-              </span>
-            </h1>
-          </div>
-          <div className="hidden sm:flex shrink-0 items-end justify-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/assets/fox-scenes/fox-scene-configurators.jpg"
-              alt={
-                pl
-                  ? "Lisek CalcuPDF z projektem 3D i tabletem konfiguratora"
-                  : "CalcuPDF Fox with 3D blueprint scroll and configurator tablet"
-              }
-              width={760}
-              height={1100}
-              decoding="async"
-              className="w-[96px] sm:w-[110px] h-auto object-contain mix-blend-multiply select-none pointer-events-none"
-            />
-          </div>
-        </div>
-        <IndustryConfigurator lang={lang} />
-      </>
-    );
-  }
-
-  // CASE 1: NOT SIGNED IN -> PADLOCK LOGIN GATE
+  // CASE 1: NOT SIGNED IN -> STRICT ACCESS-ONLY LOGIN GATE (zero public 3D demo fallback)
   if (!user) {
     return (
       <div className="mx-auto max-w-2xl py-8 sm:py-14">
@@ -498,8 +468,8 @@ export function KonfiguratoryHubView() {
     );
   }
 
-  // CASE 2: SIGNED IN, NOT ADMIN, NO ASSIGNED CONFIGURATORS AND NOT NORVIL
-  if (!isAdmin && allowedRules.length === 0 && !norvilBootstrap) {
+  // CASE 2: SIGNED IN, NOT ADMIN, NO ASSIGNED CONFIGURATORS
+  if (!isAdmin && effectiveRules.length === 0) {
     return (
       <div className="mx-auto max-w-xl py-10 sm:py-16">
         <div className="space-y-4 overflow-hidden rounded-3xl border border-[#20252B]/12 bg-[#FAF8F4] p-6 text-center shadow-xs sm:p-8">
@@ -638,43 +608,7 @@ export function KonfiguratoryHubView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {norvilBootstrap && !showNorvilStudio && (
-            <button
-              type="button"
-              onClick={() => {
-                setShowNorvilStudio(true);
-                setShowAdmin3dPreview(false);
-                setSelectedRuleId(null);
-              }}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-[#1F4E4A] px-3.5 py-1.5 text-xs font-extrabold text-white transition-colors hover:bg-[#173B38] cursor-pointer"
-            >
-              <Home className="h-3.5 w-3.5 text-[#E98636]" />
-              <span>Konfigurator NORVIL</span>
-            </button>
-          )}
-          {showNorvilStudio && (isAdmin || effectiveRules.length > 1) && (
-            <button
-              type="button"
-              onClick={() => {
-                setShowNorvilStudio(false);
-                setSelectedRuleId(null);
-              }}
-              className={`min-h-[34px] rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
-                isAdmin
-                  ? "border border-white/20 bg-white/10 text-white hover:bg-white/20"
-                  : "border border-[#1F4E4A]/25 bg-white text-[#1F4E4A] hover:bg-[#FAF8F4]"
-              }`}
-            >
-              {isAdmin
-                ? pl
-                  ? "Wszystkie konfiguratory"
-                  : "All configurators"
-                : pl
-                  ? `Zmień konfigurator (${effectiveRules.length})`
-                  : `Switch configurator (${effectiveRules.length})`}
-            </button>
-          )}
-          {selectedRule && !showNorvilStudio && (effectiveRules.length > 1 || isAdmin) && (
+          {(showNorvilStudio || selectedRule) && (isAdmin || effectiveRules.length > 1) && (
             <button
               type="button"
               onClick={() => handleSelectRule(null)}
@@ -684,7 +618,9 @@ export function KonfiguratoryHubView() {
                   : "border border-[#1F4E4A]/25 bg-white text-[#1F4E4A] hover:bg-[#FAF8F4]"
               }`}
             >
-              {pl ? `Zmień konfigurator (${effectiveRules.length})` : `Switch configurator (${effectiveRules.length})`}
+              {pl
+                ? `Wszystkie konfiguratory (${effectiveRules.length})`
+                : `All configurators (${effectiveRules.length})`}
             </button>
           )}
           {isAdmin && (
@@ -711,13 +647,57 @@ export function KonfiguratoryHubView() {
         </div>
       </div>
 
-      {/* CLOSED SINGLE-COMPANY NORVIL STUDIO (server-verified for norvil.ndm.pl@gmail.com + owner admin) */}
+      {/* PERSISTENT 1-CLICK MULTI-CONFIGURATOR SWITCHER FOR ACCOUNTS WITH 2+ CONFIGURATORS */}
+      {effectiveRules.length > 1 && (
+        <div
+          aria-label={pl ? "Przełącznik konfiguratorów firmy" : "Company configurator switcher"}
+          className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#20252B]/10 bg-white px-4 py-2.5 shadow-2xs"
+        >
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#A94D0E] mr-1">
+            {pl ? `Twoje konfiguratory (${effectiveRules.length}):` : `Your configurators (${effectiveRules.length}):`}
+          </span>
+          <button
+            type="button"
+            onClick={() => handleSelectRule(null)}
+            className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
+              !showNorvilStudio && !selectedRule
+                ? "bg-[#20252B] text-white"
+                : "border border-[#D8D1C6] bg-[#FAF8F4] text-[#4E5866] hover:border-[#E98636]"
+            }`}
+          >
+            {pl ? "Przegląd kart" : "Overview"}
+          </button>
+          {effectiveRules.map((rule) => {
+            const isNorvilItem = rule.engine === "norvil" || rule.id === NORVIL_CONFIGURATOR_DOC_ID;
+            const active = isNorvilItem
+              ? showNorvilStudio
+              : !showNorvilStudio && selectedRule?.id === rule.id;
+            return (
+              <button
+                key={rule.id}
+                type="button"
+                onClick={() => handleSelectRule(rule)}
+                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[#E98636] text-[#20252B] shadow-2xs"
+                    : "border border-[#D8D1C6] bg-[#FAF8F4] text-[#20252B] hover:border-[#E98636] hover:bg-white"
+                }`}
+              >
+                {isNorvilItem && <Home className="h-3.5 w-3.5 shrink-0" />}
+                <span>{rule.title}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* CLOSED SINGLE-COMPANY NORVIL STUDIO (server-verified for norvil.ndm.pl@gmail.com + multi-access + owner admin) */}
       {showNorvilStudio && norvilBootstrap && (
         <NorvilConfiguratorStudio bootstrap={norvilBootstrap} />
       )}
 
       {/* Selector grid when user has multiple assigned private configurators */}
-      {!showNorvilStudio && !selectedRule && !showAdmin3dPreview && (effectiveRules.length > 1 || (isAdmin && effectiveRules.length > 0)) && (
+      {!showNorvilStudio && !selectedRule && (effectiveRules.length > 1 || (isAdmin && effectiveRules.length > 0)) && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={pl ? "Kategorie konfiguratorów" : "Configurator categories"}>
@@ -753,16 +733,6 @@ export function KonfiguratoryHubView() {
                 );
               })}
             </div>
-
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setShowAdmin3dPreview(true)}
-                className="min-h-[34px] rounded-xl border border-[#1F4E4A]/25 bg-[#DCE8E6] px-3.5 py-1.5 text-xs font-bold text-[#1F4E4A] transition-colors hover:bg-[#CDE0DD] cursor-pointer"
-              >
-                {pl ? "Podgląd wbudowanego studia 3D →" : "Preview built-in 3D Studio →"}
-              </button>
-            )}
           </div>
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -795,7 +765,7 @@ export function KonfiguratoryHubView() {
                                 : "bg-[#20252B] text-[#E98636]"
                           }`}
                         >
-                          {isPipeline ? "Pipeline PDF" : isNorvil ? "NORVIL" : isTally ? "Tally" : "3D"}
+                          {isPipeline ? "Pipeline PDF" : isNorvil ? "NORVIL" : isTally ? "Tally" : "Szkic"}
                         </span>
                         <span
                           className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
@@ -847,6 +817,7 @@ export function KonfiguratoryHubView() {
         selectedRule.engine === "pipeline" &&
         selectedRule.pipelineSchema && (
           <PipelineConfiguratorRuntime
+            key={selectedRule.id}
             configuratorId={selectedRule.id}
             title={selectedRule.title}
             schema={selectedRule.pipelineSchema}
@@ -867,25 +838,32 @@ export function KonfiguratoryHubView() {
         />
       )}
 
-      {/* Active Built-in 3D Configurator Workspace */}
+      {/* Unconfigured / legacy non-pipeline placeholder notice (never leak unrelated 3D demos) */}
       {!showNorvilStudio &&
-        ((selectedRule &&
-          selectedRule.engine !== "tally" &&
-          selectedRule.engine !== "pipeline" &&
-          selectedRule.engine !== "norvil") ||
-          (isAdmin && (showAdmin3dPreview || effectiveRules.length === 0))) && (
-        <div className="space-y-3">
-          {isAdmin && showAdmin3dPreview && effectiveRules.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowAdmin3dPreview(false)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#D8D1C6] bg-white px-3.5 py-1.5 text-xs font-bold text-[#20252B] transition-colors hover:bg-[#FAF8F4] cursor-pointer"
+        selectedRule &&
+        selectedRule.engine !== "tally" &&
+        selectedRule.engine !== "norvil" &&
+        !(selectedRule.engine === "pipeline" && selectedRule.pipelineSchema) && (
+        <div className="rounded-3xl border border-[#20252B]/12 bg-white p-8 text-center shadow-xs space-y-3">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FAF8F4] border border-[#D8D1C6] text-[#A94D0E]">
+            <Sliders className="h-5 w-5" />
+          </div>
+          <h2 className="text-base font-extrabold text-[#20252B]">
+            {selectedRule.title} - konfiguracja etapow w przygotowaniu
+          </h2>
+          <p className="mx-auto max-w-md text-xs leading-relaxed text-[#5A626C]">
+            Ten konfigurator wymaga jeszcze dodania etapow i cennika w silniku CalcuPDF Pipeline przez
+            Administratora.
+          </p>
+          {isAdmin && (
+            <Link
+              href="/admin"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#20252B] px-5 py-2 text-xs font-extrabold text-white hover:bg-[#313840]"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {pl ? "Wróć do listy konfiguratorów" : "Back to configurators list"}
-            </button>
+              <Sliders className="h-3.5 w-3.5 text-[#E98636]" />
+              <span>Uzupelnij w Panelu Admina</span>
+            </Link>
           )}
-          <IndustryConfigurator lang={lang} allowedModules={allowedModules} />
         </div>
       )}
     </div>

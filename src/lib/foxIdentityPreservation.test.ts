@@ -62,6 +62,7 @@ test("All fox components reuse canonical assets with zero recolor/stylization fi
 
   const allowedSrcs = new Set([
     "/assets/fox-logo-clickable.webp",
+    "/assets/fox-ai-avatar.webp",
     "/assets/fox-hero-exact.webp",
     "/assets/fox-scenes/fox-scene-documents.jpg",
     "/assets/fox-scenes/fox-scene-calculators.jpg",
@@ -127,7 +128,7 @@ test("LivingFoxStage stays static and FoxHelperWidget uses safe whole-asset moti
   assert.equal(stage.includes("animate-fox-click-hop"), false);
 
   const helper = fs.readFileSync(path.join(ROOT, "src/components/FoxHelperWidget.tsx"), "utf8");
-  assert.ok(helper.includes('src="/assets/fox-logo-clickable.webp"'));
+  assert.ok(helper.includes('src="/assets/fox-ai-avatar.webp"'));
   assert.ok(helper.includes("animate-fox-chat-enter"));
   assert.ok(helper.includes("animate-fox-launcher-idle"));
   assert.ok(helper.includes("animate-fox-thinking-nod"));

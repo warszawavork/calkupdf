@@ -438,12 +438,12 @@ export function PublicAssistantChatClient({ publicId }: { publicId: string }) {
             <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E98636]/35 bg-[#FAF8F4]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/assets/fox-scenes/fox-scene-ai-studio.jpg"
+                src="/assets/fox-ai-avatar.webp"
                 alt=""
                 width={80}
-                height={95}
+                height={80}
                 decoding="async"
-                className="h-full w-full object-cover object-[34%_10%] origin-[34%_16%] scale-[1.85] mix-blend-multiply"
+                className="h-full w-full object-cover object-center"
               />
             </div>
             <div className="min-w-0">

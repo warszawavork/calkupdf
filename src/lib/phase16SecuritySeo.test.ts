@@ -45,6 +45,7 @@ describe("Phase 16 / 16.1 Pre-Release Security, Indexing, Assets & Typography Ga
       "icon-512.png",
       "icon.svg",
       "sw.js",
+      "assets/fox-ai-avatar.webp",
       "assets/fox-favicon.png",
       "assets/fox-hero-exact.webp",
       "assets/fox-logo-3d.jpg",

@@ -418,12 +418,12 @@ export function DocumentAiReplyAssistant({
             <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-2xl border border-[#E98636]/40 bg-[#FAF8F4] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.45)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/assets/fox-scenes/fox-scene-ai-studio.jpg"
+                src="/assets/fox-ai-avatar.webp"
                 alt={pl ? "Lisek Korespondencji AI" : "AI Correspondence Fox"}
                 width={160}
-                height={189}
+                height={160}
                 decoding="async"
-                className="h-full w-full object-cover object-[34%_10%] origin-[34%_16%] scale-[1.85] mix-blend-multiply"
+                className="h-full w-full object-cover object-center"
               />
             </div>
             <div>

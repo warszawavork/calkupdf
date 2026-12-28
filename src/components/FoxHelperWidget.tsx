@@ -403,13 +403,13 @@ export function FoxHelperWidget() {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/assets/fox-logo-clickable.webp"
+                  src="/assets/fox-ai-avatar.webp"
                   alt={pl ? "Lisek AI" : "Fox AI"}
                   width={40}
                   height={40}
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full scale-110 object-cover"
+                  className="h-full w-full object-cover object-center"
                 />
               </div>
               <div className="min-w-0 leading-tight">
@@ -764,16 +764,16 @@ export function FoxHelperWidget() {
         aria-label={pl ? "Otwórz Pomocnika Liska AI" : "Open Fox AI Helper"}
         title={pl ? "Zapytaj Liska AI" : "Ask Fox AI"}
       >
-        <div className="relative h-full w-full overflow-hidden rounded-xl bg-[#2B3139]">
+        <div className="relative h-full w-full overflow-hidden rounded-xl bg-[#FAF8F4]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/assets/fox-logo-clickable.webp"
+            src="/assets/fox-ai-avatar.webp"
             alt={pl ? "Lisek AI" : "Fox AI"}
             width={44}
             height={44}
             loading="lazy"
             decoding="async"
-            className="h-full w-full scale-110 object-cover"
+            className="h-full w-full object-cover object-center"
           />
         </div>
         <span

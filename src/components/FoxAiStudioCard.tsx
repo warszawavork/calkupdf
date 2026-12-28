@@ -164,12 +164,12 @@ export function FoxAiStudioCard({ lang = "pl", compact = false }: FoxAiStudioCar
             <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#20252B]/10 bg-[#FAF8F4]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/assets/fox-scenes/fox-scene-ai-studio.jpg"
+                src="/assets/fox-ai-avatar.webp"
                 alt=""
                 width={56}
-                height={66}
+                height={56}
                 decoding="async"
-                className="h-full w-full object-cover object-[34%_10%] origin-[34%_16%] scale-[1.85] mix-blend-multiply"
+                className="h-full w-full object-cover object-center"
               />
             </div>
             <div className="rounded-2xl rounded-tl-sm border border-[#20252B]/8 bg-[#FAF8F4] px-3 py-2 text-[11.5px] leading-relaxed text-[#20252B]">
