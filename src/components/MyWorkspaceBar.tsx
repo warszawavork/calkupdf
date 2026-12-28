@@ -1678,8 +1678,8 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
           </div>
         )}
 
-        {/* MAIN DESKTOP SURFACE (warm CalcuPDF Studio canvas) */}
-        <div className="rounded-b-3xl bg-[#FAF8F4] bg-[radial-gradient(rgba(32,37,43,0.10)_0.85px,transparent_0.85px)] [background-size:20px_20px] dark:bg-[#0C1016] px-4 pt-5 pb-16 sm:px-7 sm:py-6 shadow-[inset_0_1px_0_rgba(32,37,43,0.03)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        {/* MAIN DESKTOP SURFACE (warm CalcuPDF Studio canvas with closed reserved zone for the sitting Fox) */}
+        <div className="rounded-b-3xl bg-[#FAF8F4] bg-[radial-gradient(rgba(32,37,43,0.10)_0.85px,transparent_0.85px)] [background-size:20px_20px] dark:bg-[#0C1016] px-4 pt-5 pb-28 sm:pl-7 sm:pr-[148px] lg:pr-[168px] xl:pr-[182px] sm:py-6 shadow-[inset_0_1px_0_rgba(32,37,43,0.03)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
           {/* 1. TRASH / RECYCLE BIN VIEW */}
           {activeView === "trash" ? (
             <div>
@@ -1978,7 +1978,7 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
                 <div
                   className={
                     config.layout === "cards"
-                      ? "grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7"
+                      ? "grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
                       : "grid grid-cols-1 gap-2 sm:grid-cols-2"
                   }
                 >
@@ -2737,10 +2737,17 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
           )}
         </div>
 
-        {/* 3D Fox perched cleanly on the bottom-right edge of Moje Biurko (to the right of Kosz) */}
+        {/* 3D Fox perched on its closed, non-droppable seat at bottom-right of Moje Biurko */}
         <div
           aria-hidden="true"
-          className="pointer-events-none select-none absolute z-20 right-3 -bottom-[24px] w-[78px] sm:right-6 sm:-bottom-[32px] sm:w-[104px] lg:right-8 lg:-bottom-[36px] lg:w-[118px] xl:right-10 xl:-bottom-[40px] xl:w-[128px]"
+          onDragOver={(e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "none";
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+          }}
+          className="select-none absolute z-20 right-3 -bottom-[24px] w-[78px] sm:right-6 sm:-bottom-[32px] sm:w-[104px] lg:right-8 lg:-bottom-[36px] lg:w-[118px] xl:right-9 xl:-bottom-[40px] xl:w-[128px] cursor-default"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -2749,7 +2756,8 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
             width={660}
             height={825}
             decoding="async"
-            className="block w-full h-auto drop-shadow-[0_10px_14px_rgba(32,37,43,0.16)]"
+            draggable={false}
+            className="pointer-events-none block w-full h-auto drop-shadow-[0_10px_14px_rgba(32,37,43,0.16)]"
           />
         </div>
       </div>

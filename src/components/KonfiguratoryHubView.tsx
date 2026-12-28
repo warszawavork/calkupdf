@@ -35,6 +35,21 @@ const NorvilConfiguratorStudio = dynamic(
     ),
   }
 );
+
+const PipelineConfiguratorRuntime = dynamic(
+  () =>
+    import("@/components/pipeline/PipelineConfiguratorRuntime").then(
+      (m) => m.PipelineConfiguratorRuntime
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rounded-3xl border border-[#D8D1C6] bg-white p-8 text-center text-sm font-bold text-[#20252B]">
+        Ladowanie silnika konfiguratora...
+      </div>
+    ),
+  }
+);
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 import { ConfiguratorModuleId } from "@/lib/configuratorMath";
 import {
@@ -165,7 +180,11 @@ export function KonfiguratoryHubView() {
           setNorvilBootstrap(resolvedNorvil);
 
           const urlSlug = new URLSearchParams(window.location.search).get("private")?.trim().toLowerCase();
-          if (resolvedNorvil?.role === "norvil_company" || (resolvedNorvil && urlSlug === "norvil")) {
+          const nonNorvilRules = rules.filter((r) => r.engine !== "norvil");
+          if (
+            (resolvedNorvil && (urlSlug === "norvil" || urlSlug === "norvil-domy-modulowe")) ||
+            (resolvedNorvil?.role === "norvil_company" && nonNorvilRules.length === 0)
+          ) {
             setShowNorvilStudio(true);
           } else {
             setShowNorvilStudio(false);
@@ -239,6 +258,13 @@ export function KonfiguratoryHubView() {
 
   const handleSelectRule = (rule: PrivateConfiguratorRule | null) => {
     setShowAdmin3dPreview(false);
+    if (rule?.engine === "norvil" && norvilBootstrap) {
+      setShowNorvilStudio(true);
+      setSelectedRuleId(rule.id);
+      setRequestedSlug(rule.slug);
+      return;
+    }
+    setShowNorvilStudio(false);
     setSelectedRuleId(rule ? rule.id : null);
     setRequestedSlug(rule ? rule.slug : null);
     try {
@@ -591,13 +617,26 @@ export function KonfiguratoryHubView() {
               <span>Konfigurator NORVIL</span>
             </button>
           )}
-          {showNorvilStudio && isAdmin && (
+          {showNorvilStudio && (isAdmin || allowedRules.length > 1) && (
             <button
               type="button"
-              onClick={() => setShowNorvilStudio(false)}
-              className="min-h-[34px] rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white/20 cursor-pointer"
+              onClick={() => {
+                setShowNorvilStudio(false);
+                setSelectedRuleId(null);
+              }}
+              className={`min-h-[34px] rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                isAdmin
+                  ? "border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                  : "border border-[#1F4E4A]/25 bg-white text-[#1F4E4A] hover:bg-[#FAF8F4]"
+              }`}
             >
-              {pl ? "Wróć do panelu Admina" : "Back to Admin view"}
+              {isAdmin
+                ? pl
+                  ? "Wróć do panelu Admina"
+                  : "Back to Admin view"
+                : pl
+                  ? "Zmień konfigurator"
+                  : "Switch configurator"}
             </button>
           )}
           {selectedRule && !showNorvilStudio && (allowedRules.length > 1 || isAdmin) && (
@@ -695,6 +734,8 @@ export function KonfiguratoryHubView() {
             {filteredRules.map((rule) => {
               const catMeta = CONFIGURATOR_CATEGORY_LABELS[rule.category] || CONFIGURATOR_CATEGORY_LABELS.inne;
               const isTally = rule.engine === "tally";
+              const isPipeline = rule.engine === "pipeline";
+              const isNorvil = rule.engine === "norvil";
               return (
                 <button
                   key={rule.id}
@@ -714,10 +755,12 @@ export function KonfiguratoryHubView() {
                           className={`rounded-lg px-2 py-0.5 text-[10px] font-extrabold uppercase ${
                             isTally
                               ? "bg-[#FDF2E7] text-[#A94D0E]"
-                              : "bg-[#20252B] text-[#E98636]"
+                              : isPipeline
+                                ? "bg-[#EDF4F2] text-[#1F4E4A]"
+                                : "bg-[#20252B] text-[#E98636]"
                           }`}
                         >
-                          {isTally ? "Tally" : "3D"}
+                          {isPipeline ? "Pipeline PDF" : isNorvil ? "NORVIL" : isTally ? "Tally" : "3D"}
                         </span>
                         <span
                           className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
@@ -735,13 +778,21 @@ export function KonfiguratoryHubView() {
                     </h2>
                     <p className="mt-0.5 text-xs font-semibold text-[#5A626C]">
                       {rule.clientCompany || (pl ? "Konfigurator B2B" : "B2B Configurator")} ·{" "}
-                      {isTally
+                      {isPipeline
                         ? pl
-                          ? "Formularz online Tally"
-                          : "Tally online form"
-                        : pl
-                          ? MODULE_SCOPE_LABELS[rule.moduleScope].pl
-                          : MODULE_SCOPE_LABELS[rule.moduleScope].en}
+                          ? "Silnik pytań Pipeline -> Oferta PDF"
+                          : "Pipeline Q&A -> PDF Offer"
+                        : isNorvil
+                          ? pl
+                            ? "Konfigurator Domów Modułowych"
+                            : "Modular House Configurator"
+                          : isTally
+                            ? pl
+                              ? "Formularz online Tally"
+                              : "Tally online form"
+                            : pl
+                              ? MODULE_SCOPE_LABELS[rule.moduleScope].pl
+                              : MODULE_SCOPE_LABELS[rule.moduleScope].en}
                     </p>
                     {rule.notes && <p className="mt-2 line-clamp-2 text-xs text-[#4A525C]">{rule.notes}</p>}
                   </div>
@@ -754,6 +805,19 @@ export function KonfiguratoryHubView() {
           </div>
         </div>
       )}
+
+      {/* Active Tally-style Pipeline Configurator */}
+      {!showNorvilStudio &&
+        selectedRule &&
+        selectedRule.engine === "pipeline" &&
+        selectedRule.pipelineSchema && (
+          <PipelineConfiguratorRuntime
+            configuratorId={selectedRule.id}
+            title={selectedRule.title}
+            schema={selectedRule.pipelineSchema}
+            userEmail={user.email}
+          />
+        )}
 
       {/* Active Tally Configurator */}
       {!showNorvilStudio && selectedRule && selectedRule.engine === "tally" && (
@@ -770,7 +834,10 @@ export function KonfiguratoryHubView() {
 
       {/* Active Built-in 3D Configurator Workspace */}
       {!showNorvilStudio &&
-        ((selectedRule && selectedRule.engine !== "tally") ||
+        ((selectedRule &&
+          selectedRule.engine !== "tally" &&
+          selectedRule.engine !== "pipeline" &&
+          selectedRule.engine !== "norvil") ||
           (isAdmin && (showAdmin3dPreview || allowedRules.length === 0))) && (
         <div className="space-y-3">
           {isAdmin && showAdmin3dPreview && allowedRules.length > 0 && (

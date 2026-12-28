@@ -1,3 +1,5 @@
+import type { ConfiguratorOfferDesign } from "../offerDesignConfig";
+
 export type ConstructionStandard = "pod_klucz" | "deweloperski";
 export type InsulationType = "wt2021" | "rekreacyjny";
 export type StoreyType = "parter" | "poddasze" | "pietro";
@@ -207,11 +209,15 @@ export interface NorvilModelSpec {
 export interface NorvilBootstrapPayload {
   authorized: true;
   role: "norvil_company" | "owner_admin";
+  /** Strictly true ONLY for Owner Admin - advisors cannot edit unit prices */
+  canEditPricing: boolean;
   userEmail: string;
   companyData: NorvilCompanyData;
   houseModels: NorvilModelSpec[];
   defaultPricingRates: NorvilPricingRates;
   defaultItemVatRates: Record<string, number>;
+  /** Permanent Admin-configured visual offer design for NORVIL */
+  offerDesign: ConfiguratorOfferDesign;
   logoDataUrl: string;
 }
 

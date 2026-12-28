@@ -55,10 +55,16 @@ import type {
   TransportType,
 } from "@/lib/norvil/norvilTypes";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
+import {
+  listPrivateConfigurators,
+  NORVIL_CONFIGURATOR_DOC_ID,
+  savePrivateConfigurator,
+} from "@/lib/adminConfig";
+import { DocumentPreviewPanel } from "@/components/documents/DocumentPreviewPanel";
+import { ScaledA4Canvas } from "@/components/documents/ScaledA4Canvas";
 import { NorvilOfferDocument } from "./NorvilOfferDocument";
 import { NorvilPricingModal } from "./NorvilPricingModal";
 
-const STORAGE_KEY_NORVIL_RATES = "calcupdf_norvil_pricing_rates_v1";
 const STORAGE_KEY_NORVIL_QUOTES = "calcupdf_norvil_saved_quotes_v1";
 const STORAGE_KEY_NORVIL_DRAFT = "calcupdf_norvil_active_draft_v1";
 
@@ -80,18 +86,12 @@ interface NorvilConfiguratorStudioProps {
 }
 
 export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudioProps) {
+  const canEditPricing = Boolean(bootstrap.canEditPricing);
   const [step, setStep] = useState<number>(1);
-  const [rates, setRates] = useState<NorvilPricingRates>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY_NORVIL_RATES);
-      if (raw) {
-        return sanitizeNorvilPricingRates(JSON.parse(raw), bootstrap.defaultPricingRates);
-      }
-    } catch {
-      /* ignore */
-    }
-    return structuredClone(bootstrap.defaultPricingRates);
-  });
+  // Official pricing always comes from server/Firestore; advisors cannot override unit prices locally
+  const [rates, setRates] = useState<NorvilPricingRates>(() =>
+    structuredClone(bootstrap.defaultPricingRates)
+  );
 
   const [config, setConfig] = useState<NorvilConfigurationState>(() => {
     const initial = createInitialNorvilConfig(bootstrap.defaultItemVatRates);
@@ -141,6 +141,7 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
 
   const [pricingOpen, setPricingOpen] = useState(false);
   const [quotesDrawerOpen, setQuotesDrawerOpen] = useState(false);
+  const [fullPreviewOpen, setFullPreviewOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
 
@@ -191,26 +192,43 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
     }));
   };
 
-  const handleSaveRates = (nextRates: NorvilPricingRates) => {
+  const handleSaveRates = async (nextRates: NorvilPricingRates) => {
+    if (!canEditPricing) return;
     const clean = sanitizeNorvilPricingRates(nextRates, bootstrap.defaultPricingRates);
     setRates(clean);
     try {
-      localStorage.setItem(STORAGE_KEY_NORVIL_RATES, JSON.stringify(clean));
+      const existing = (await listPrivateConfigurators()).find(
+        (c) => c.id === NORVIL_CONFIGURATOR_DOC_ID
+      );
+      await savePrivateConfigurator({
+        id: NORVIL_CONFIGURATOR_DOC_ID,
+        slug: NORVIL_CONFIGURATOR_DOC_ID,
+        title: existing?.title || "NORVIL Domy Modulowe",
+        clientCompany: existing?.clientCompany || "NORVIL DOMY MODULOWE",
+        engine: "norvil",
+        category: "domy",
+        moduleScope: "all",
+        allowedEmails:
+          existing && existing.allowedEmails.length > 0
+            ? existing.allowedEmails
+            : ["norvil.ndm.pl@gmail.com"],
+        active: existing ? existing.active : true,
+        notes:
+          existing?.notes ||
+          "Zamkniety konfigurator domow modulowych NORVIL. Edycja cennika wylacznie dla Administratora.",
+        norvilRatesOverride: clean,
+        createdAt: existing?.createdAt,
+      });
+      showToast("Zapisano oficjalny cennik NORVIL w chmurze (widoczny dla doradcow).");
     } catch {
-      /* ignore */
+      showToast("Zaktualizowano cennik w podgladzie (sprawdz polaczenie Firestore).");
     }
-    showToast("Zapisano indywidualny cennik NORVIL.");
   };
 
   const handleResetRates = () => {
+    if (!canEditPricing) return;
     const fresh = structuredClone(bootstrap.defaultPricingRates);
-    setRates(fresh);
-    try {
-      localStorage.removeItem(STORAGE_KEY_NORVIL_RATES);
-    } catch {
-      /* ignore */
-    }
-    showToast("Przywrocono domyslny cennik NORVIL.");
+    void handleSaveRates(fresh);
   };
 
   const handleSaveQuote = () => {
@@ -396,14 +414,21 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPricingOpen(true)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#D8D1C6] bg-[#FAF8F4] px-3.5 py-1.5 text-xs font-bold text-[#20252B] hover:border-[#E98636] hover:text-[#A94D0E] transition-colors cursor-pointer"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-[#A94D0E]" />
-              <span>Cennik</span>
-            </button>
+            {canEditPricing ? (
+              <button
+                type="button"
+                onClick={() => setPricingOpen(true)}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#E98636] bg-[#FDF3E8] px-3.5 py-1.5 text-xs font-extrabold text-[#A94D0E] hover:bg-[#F9E3CA] transition-colors cursor-pointer"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[#A94D0E]" />
+                <span>Edytuj Cennik (Admin)</span>
+              </button>
+            ) : (
+              <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#20252B]/12 bg-[#FAF8F4] px-3 py-1.5 text-[11px] font-bold text-[#5A626C]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#1F4E4A]" />
+                <span>Cennik zatwierdzony przez Admina</span>
+              </span>
+            )}
             <button
               type="button"
               onClick={() => setQuotesDrawerOpen((v) => !v)}
@@ -502,7 +527,7 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
         )}
 
         {/* 10-STEP PILL NAVIGATION */}
-        <div className="mt-4 flex flex-wrap gap-1.5 border-t border-[#20252B]/8 pt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[#20252B]/8 pt-4">
           {STEPS.map((s) => {
             const Icon = s.icon;
             const active = step === s.id;
@@ -525,13 +550,21 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setFullPreviewOpen(true)}
+            className="lg:hidden ml-auto inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#E98636] px-3.5 py-1 text-xs font-extrabold text-[#20252B] cursor-pointer"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>Podglad A4 ({formatPln(result.totalGross)})</span>
+          </button>
         </div>
       </div>
 
-      {/* MAIN TWO-COLUMN WORKSPACE */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+      {/* SPLIT-SCREEN WORKSPACE IDENTICAL TO GENERATOR OFERT: QUESTIONS LEFT + LIVE A4 OFFER RIGHT */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_460px] xl:grid-cols-[1fr_540px]">
         {/* LEFT: ACTIVE STEP PANEL */}
-        <div className="lg:col-span-8 rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-7 shadow-[0_14px_34px_-24px_rgba(32,37,43,0.12)] space-y-5">
+        <div className="rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_14px_34px_-24px_rgba(32,37,43,0.12)] space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-3.5">
             <div>
               <div className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#A94D0E]">
@@ -1693,15 +1726,15 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
                 )}
               </div>
 
-              {/* LIVE A4 PREVIEW CONTAINER (horizontally scrollable on narrow phones without page overflow) */}
-              <div className="rounded-2xl border border-[#20252B]/12 bg-[#EFEBE3] p-3 sm:p-5 overflow-x-auto">
+              {/* Mobile preview trigger button on Step 10 */}
+              <div className="lg:hidden rounded-2xl border border-[#20252B]/12 bg-[#ECE7DF] p-3 overflow-x-auto">
                 <div className="mx-auto w-[794px]">
                   <NorvilOfferDocument
-                    ref={offerDocRef}
                     config={config}
                     result={result}
                     companyData={bootstrap.companyData}
                     logoDataUrl={bootstrap.logoDataUrl}
+                    design={bootstrap.offerDesign}
                   />
                 </div>
               </div>
@@ -1742,71 +1775,141 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
           </div>
         </div>
 
-        {/* RIGHT: LIVE FINANCIAL SIDEBAR */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-24 rounded-3xl border border-[#20252B]/12 bg-[#20252B] p-5 text-white shadow-[0_18px_40px_-24px_rgba(32,37,43,0.45)] space-y-4">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
-            <div>
-              <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#F5D6B8]">
-                Wycena na zywo
-              </div>
-              <div className="mt-0.5 text-2xl font-black text-[#E98636] tabular-nums">
-                {formatPln(result.totalGross)}
-              </div>
-              <div className="text-[11px] text-[#C4CBD4] tabular-nums">
-                Netto: {formatPln(result.totalNet)} · VAT: {formatPln(result.totalVat)}
-              </div>
-            </div>
-            <div className="text-right text-[11px] text-[#C4CBD4] tabular-nums">
-              <div>{config.houseArea} m2</div>
-              {config.houseArea > 0 && (
-                <div className="font-bold text-white">{formatPln(result.pricePerM2Gross)}/m2</div>
-              )}
-            </div>
-          </div>
-
-          <div className="max-h-[340px] overflow-y-auto space-y-2 pr-1">
-            {result.items.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-start justify-between gap-2 rounded-xl bg-white/[0.05] px-3 py-2 text-xs"
-              >
-                <div className="min-w-0">
-                  <div className="truncate font-bold text-white">{item.label}</div>
-                  <div className="truncate text-[10.5px] text-[#AEB6C2]">
-                    {item.calculationDetails} · VAT {Math.round(item.vatRate * 100)}%
-                  </div>
-                </div>
-                <span
-                  className={`shrink-0 font-extrabold tabular-nums ${
-                    item.netPrice < 0 ? "text-[#E98636]" : "text-white"
-                  }`}
+        {/* RIGHT STICKY COLUMN: LIVE SCALED A4 OFFER PREVIEW (IDENTICAL TO GENERATOR OFERT) */}
+        <aside className="hidden lg:block lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 pb-6">
+          <DocumentPreviewPanel
+            title={config.clientName.trim() || config.quoteNumber || "Oferta NORVIL"}
+            subtitle={`Podglad A4 na zywo · ${config.houseArea} m2 · ${config.quoteNumber}`}
+            onExpand={() => setFullPreviewOpen(true)}
+            expandLabel="Powieksz A4"
+            headerControls={
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={exporting !== null}
+                  onClick={() => void handleExportPdf()}
+                  className="flex-1 inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl bg-[#E98636] px-3 py-1.5 text-xs font-extrabold text-[#20252B] hover:bg-[#DC7524] disabled:opacity-50 cursor-pointer"
                 >
-                  {formatPln(item.grossPrice)}
-                </span>
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{exporting === "pdf" ? "Generowanie..." : "Pobierz PDF A4"}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={exporting !== null}
+                  onClick={() => void handleExportJpg()}
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-1.5 text-xs font-bold text-[#20252B] hover:border-[#20252B] disabled:opacity-50 cursor-pointer"
+                >
+                  <FileImage className="h-3.5 w-3.5 text-[#1F4E4A]" />
+                  <span>JPG</span>
+                </button>
               </div>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setStep(10)}
-            className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-[#E98636] px-4 py-2.5 text-xs font-extrabold text-[#20252B] hover:bg-[#DC7524] transition-colors cursor-pointer"
+            }
+            metrics={[
+              { label: "Netto", value: formatPln(result.totalNet) },
+              { label: "Podatek VAT", value: formatPln(result.totalVat) },
+              { label: "Brutto", value: formatPln(result.totalGross), highlight: true },
+            ]}
           >
-            <Download className="h-4 w-4" />
-            <span>Przejdz do podgladu i PDF A4</span>
-          </button>
+            <ScaledA4Canvas>
+              <NorvilOfferDocument
+                config={config}
+                result={result}
+                companyData={bootstrap.companyData}
+                logoDataUrl={bootstrap.logoDataUrl}
+                design={bootstrap.offerDesign}
+              />
+            </ScaledA4Canvas>
+          </DocumentPreviewPanel>
         </aside>
       </div>
 
-      {/* PRICING MODAL */}
-      <NorvilPricingModal
-        open={pricingOpen}
-        rates={rates}
-        defaultRates={bootstrap.defaultPricingRates}
-        onSave={handleSaveRates}
-        onReset={handleResetRates}
-        onClose={() => setPricingOpen(false)}
-      />
+      {/* FULLSCREEN A4 MODAL */}
+      {fullPreviewOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Podglad oferty A4 NORVIL"
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-[#20252B]/70 p-3 sm:p-6 backdrop-blur-xs"
+          onClick={() => setFullPreviewOpen(false)}
+        >
+          <div
+            className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-[#20252B]/15 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/10 bg-[#FAF8F4] px-5 py-3.5">
+              <div className="text-sm font-extrabold text-[#20252B]">
+                Podglad oferty A4 NORVIL - {config.quoteNumber}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={exporting !== null}
+                  onClick={() => void handleExportJpg()}
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#D8D1C6] bg-white px-3.5 py-1 text-xs font-bold text-[#20252B] cursor-pointer"
+                >
+                  <FileImage className="h-3.5 w-3.5 text-[#1F4E4A]" />
+                  <span>JPG A4</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={exporting !== null}
+                  onClick={() => void handleExportPdf()}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#E98636] px-4 py-1 text-xs font-extrabold text-[#20252B] cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{exporting === "pdf" ? "Generowanie..." : "Pobierz PDF A4"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFullPreviewOpen(false)}
+                  aria-label="Zamknij podglad"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#D8D1C6] bg-white text-[#4E5866] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-auto bg-[#ECE7DF] p-4">
+              <div className="mx-auto w-[794px]">
+                <NorvilOfferDocument
+                  config={config}
+                  result={result}
+                  companyData={bootstrap.companyData}
+                  logoDataUrl={bootstrap.logoDataUrl}
+                  design={bootstrap.offerDesign}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* OFFSCREEN UNSCALED 794px EXPORT TARGET (AVAILABLE FROM ANY STEP 1-10) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -left-[9999px] top-0"
+      >
+        <NorvilOfferDocument
+          ref={offerDocRef}
+          config={config}
+          result={result}
+          companyData={bootstrap.companyData}
+          logoDataUrl={bootstrap.logoDataUrl}
+          design={bootstrap.offerDesign}
+        />
+      </div>
+
+      {/* PRICING MODAL (STRICTLY ADMIN-ONLY) */}
+      {canEditPricing && (
+        <NorvilPricingModal
+          open={pricingOpen}
+          rates={rates}
+          defaultRates={bootstrap.defaultPricingRates}
+          onSave={(next) => void handleSaveRates(next)}
+          onReset={handleResetRates}
+          onClose={() => setPricingOpen(false)}
+        />
+      )}
     </div>
   );
 }

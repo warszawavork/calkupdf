@@ -2,6 +2,17 @@
 
 import { getFirebaseDb } from "./firebase";
 import type { TallySubmissionRecord, TallySubmissionStatus } from "./tallyWebhook";
+import {
+  sanitizePipelineSchema,
+  type PipelineConfiguratorSchema,
+} from "./pipelineConfigurator";
+import {
+  sanitizeOfferDesign,
+  type ConfiguratorOfferDesign,
+} from "./offerDesignConfig";
+import type { NorvilPricingRates } from "./norvil/norvilTypes";
+
+export const NORVIL_CONFIGURATOR_DOC_ID = "norvil-domy-modulowe";
 
 export const ADMIN_EMAILS = ["warszawa.vork@gmail.com"] as const;
 
@@ -13,7 +24,7 @@ export function isAdminEmail(email?: string | null): boolean {
 
 export type PrivateModuleScope = "all" | "kitchen" | "windows" | "solar" | "turnkey";
 
-export type ConfiguratorEngine = "tally" | "builtin";
+export type ConfiguratorEngine = "pipeline" | "norvil" | "tally" | "builtin";
 
 export type ConfiguratorCategory = "domy" | "wyceny" | "brief" | "3d" | "inne";
 
@@ -102,6 +113,12 @@ export interface PrivateConfiguratorRule {
   allowedEmails: string[];
   active: boolean;
   notes: string;
+  /** Tally-style pipeline schema (steps, conditional questions, admin-only prices, PDF branding) */
+  pipelineSchema?: PipelineConfiguratorSchema;
+  /** Admin-controlled pricing overrides for the built-in NORVIL configurator */
+  norvilRatesOverride?: NorvilPricingRates;
+  /** Admin-controlled permanent visual design override for NORVIL offers */
+  norvilDesignOverride?: ConfiguratorOfferDesign;
   createdAt: string;
   updatedAt: string;
 }
@@ -380,7 +397,7 @@ function normalizeScope(val: unknown): PrivateModuleScope {
 }
 
 function normalizeEngine(val: unknown, tallyFormId: string): ConfiguratorEngine {
-  if (val === "tally" || val === "builtin") return val;
+  if (val === "pipeline" || val === "norvil" || val === "tally" || val === "builtin") return val;
   return tallyFormId ? "tally" : "builtin";
 }
 
@@ -388,6 +405,7 @@ function normalizeCategory(val: unknown, engine: ConfiguratorEngine): Configurat
   if (val === "domy" || val === "wyceny" || val === "brief" || val === "3d" || val === "inne") {
     return val;
   }
+  if (engine === "norvil") return "domy";
   return engine === "builtin" ? "3d" : "wyceny";
 }
 
@@ -396,7 +414,7 @@ function parseRuleDoc(id: string, d: Record<string, unknown>): PrivateConfigurat
   const rawFormId = String(d.tallyFormId || "");
   const tallyFormId = extractTallyFormId(rawFormId || rawTallyUrl) || "";
   const engine = normalizeEngine(d.engine, tallyFormId);
-  return {
+  const parsed: PrivateConfiguratorRule = {
     id,
     slug: String(d.slug || id),
     title: String(d.title || "Konfigurator prywatny"),
@@ -420,6 +438,16 @@ function parseRuleDoc(id: string, d: Record<string, unknown>): PrivateConfigurat
     createdAt: String(d.createdAt || d.updatedAt || ""),
     updatedAt: String(d.updatedAt || ""),
   };
+  if (d.pipelineSchema && typeof d.pipelineSchema === "object") {
+    parsed.pipelineSchema = sanitizePipelineSchema(d.pipelineSchema);
+  }
+  if (d.norvilRatesOverride && typeof d.norvilRatesOverride === "object") {
+    parsed.norvilRatesOverride = d.norvilRatesOverride as NorvilPricingRates;
+  }
+  if (d.norvilDesignOverride && typeof d.norvilDesignOverride === "object") {
+    parsed.norvilDesignOverride = sanitizeOfferDesign(d.norvilDesignOverride);
+  }
+  return parsed;
 }
 
 export async function listPrivateConfigurators(): Promise<PrivateConfiguratorRule[]> {
@@ -466,11 +494,17 @@ export async function getUserAllowedConfigurators(
 }
 
 export async function savePrivateConfigurator(
-  rule: Omit<PrivateConfiguratorRule, "createdAt" | "updatedAt" | "engine" | "category" | "tallyUrl" | "tallyFormId"> & {
+  rule: Omit<
+    PrivateConfiguratorRule,
+    "createdAt" | "updatedAt" | "engine" | "category" | "tallyUrl" | "tallyFormId"
+  > & {
     engine?: ConfiguratorEngine;
     category?: ConfiguratorCategory;
     tallyUrl?: string;
     tallyFormId?: string;
+    pipelineSchema?: PipelineConfiguratorSchema;
+    norvilRatesOverride?: NorvilPricingRates;
+    norvilDesignOverride?: ConfiguratorOfferDesign;
     createdAt?: string;
     updatedAt?: string;
   }
@@ -504,8 +538,42 @@ export async function savePrivateConfigurator(
     createdAt: rule.createdAt || now,
     updatedAt: now,
   };
+  if (engine === "pipeline" && rule.pipelineSchema) {
+    payload.pipelineSchema = sanitizePipelineSchema(rule.pipelineSchema);
+  }
+  if (engine === "norvil" && rule.norvilRatesOverride) {
+    payload.norvilRatesOverride = rule.norvilRatesOverride;
+  }
+  if (engine === "norvil" && rule.norvilDesignOverride) {
+    payload.norvilDesignOverride = sanitizeOfferDesign(rule.norvilDesignOverride);
+  }
   await setDoc(doc(db, "private_configurators", cleanId), payload, { merge: true });
   return payload;
+}
+
+export async function updateConfiguratorAllowedEmails(
+  id: string,
+  allowedEmails: string[]
+): Promise<string[]> {
+  const db = await getFirebaseDb();
+  if (!db) throw new Error("Firebase nie jest skonfigurowany.");
+  const { doc, setDoc } = await import("firebase/firestore");
+  const normalized = Array.from(
+    new Set(
+      allowedEmails
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => e.includes("@"))
+    )
+  );
+  await setDoc(
+    doc(db, "private_configurators", id),
+    {
+      allowedEmails: normalized,
+      updatedAt: new Date().toISOString(),
+    },
+    { merge: true }
+  );
+  return normalized;
 }
 
 export async function deletePrivateConfigurator(id: string): Promise<void> {

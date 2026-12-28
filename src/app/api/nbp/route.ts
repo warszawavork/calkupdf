@@ -21,6 +21,7 @@ import {
 } from "@/lib/nbp";
 import { nbpServerCache } from "@/lib/serverCache";
 import { fetchWithTimeout } from "@/lib/cloudflareFetch";
+import { getMsUntilNextWarsaw9Am, getWarsawDaily9AmSlotKey } from "@/lib/nbpSchedule";
 
 const NBP_CACHE_TTL_MS = 60 * 60_000; // 1 hour for latest rates
 const NBP_HISTORICAL_TTL_MS = 24 * 60 * 60_000; // 24 hours for historical tables
@@ -36,7 +37,8 @@ async function fetchSingleRate(
   | { ok: true; data: NbpRateResult; hit: boolean }
   | { ok: false; status: number; error: string }
 > {
-  const cacheKey = `${currency}:${date || "latest"}:${allowFallback ? "fb" : "exact"}`;
+  const dailySlot = date ? null : getWarsawDaily9AmSlotKey();
+  const cacheKey = `${currency}:${date || `latest:${dailySlot}`}:${allowFallback ? "fb" : "exact"}`;
   const cached = nbpServerCache.get(cacheKey) as NbpRateResult | undefined;
   if (cached) {
     return { ok: true, data: cached, hit: true };
@@ -85,7 +87,9 @@ async function fetchSingleRate(
       nbpServerCache.set(
         cacheKey,
         enriched,
-        date ? NBP_HISTORICAL_TTL_MS : NBP_CACHE_TTL_MS
+        date
+          ? NBP_HISTORICAL_TTL_MS
+          : Math.min(NBP_CACHE_TTL_MS, getMsUntilNextWarsaw9Am())
       );
       return { ok: true, data: enriched, hit: false };
     } catch {

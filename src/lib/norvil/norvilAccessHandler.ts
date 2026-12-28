@@ -15,6 +15,13 @@ import {
   type AdminAuthOptions,
 } from "../adminAuth";
 import { normalizeEmailAddress } from "../accessControl";
+import { FirestoreRestDocumentClient } from "../assistantFirestoreRest";
+import {
+  DEFAULT_OFFER_DESIGN,
+  sanitizeOfferDesign,
+  type ConfiguratorOfferDesign,
+} from "../offerDesignConfig";
+import { sanitizeNorvilPricingRates } from "./norvilEngine";
 import {
   NORVIL_COMPANY_ALLOWED_EMAILS,
   NORVIL_SERVER_COMPANY_DATA,
@@ -23,7 +30,16 @@ import {
   NORVIL_SERVER_HOUSE_MODELS,
   NORVIL_SERVER_LOGO_DATA_URL,
 } from "./norvilServerData";
-import type { NorvilBootstrapPayload } from "./norvilTypes";
+import type { NorvilBootstrapPayload, NorvilPricingRates } from "./norvilTypes";
+
+const NORVIL_FIRESTORE_DOC_ID = "norvil-domy-modulowe";
+
+interface FirestoreNorvilConfigDoc {
+  active?: boolean;
+  allowedEmails?: string[];
+  norvilRatesOverride?: Partial<NorvilPricingRates>;
+  norvilDesignOverride?: Partial<ConfiguratorOfferDesign>;
+}
 
 function jsonNoStore(body: unknown, status: number, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
@@ -125,12 +141,50 @@ export async function handleNorvilBootstrapGet(
 
   const email = verified.claims.email;
   const norvilEmails = parseNorvilAllowedEmails(options?.env);
-  const isNorvilUser = norvilEmails.has(email);
+  const isHardcodedNorvilUser = norvilEmails.has(email);
   const isOwnerAdmin =
     allowlist.ownerEmails.has(email) ||
     allowlist.emails.has(email) ||
     allowlist.ownerUids.has(verified.claims.uid) ||
     allowlist.uids.has(verified.claims.uid);
+
+  // Check Firestore `private_configurators/norvil-domy-modulowe` using caller's own verified ID Token:
+  // 1. Supports Multi-Access (extra advisor emails granted by Admin in "Przypisany dostep").
+  // 2. Loads Admin-edited official NORVIL unit prices (`norvilRatesOverride`).
+  // Firestore Security Rules strictly enforce `isAdmin() || userEmail() in resource.data.allowedEmails`.
+  let firestoreNorvilDoc: FirestoreNorvilConfigDoc | null = null;
+  const canQueryFirestore =
+    options?.durableSync === true ||
+    (options?.durableSync !== false && !options?.jwksOverride);
+  if (canQueryFirestore && allowlist.projectId) {
+    try {
+      const client = new FirestoreRestDocumentClient({
+        projectId: allowlist.projectId,
+        idToken: token,
+        fetchImpl: options?.fetchImpl,
+      });
+      firestoreNorvilDoc = await client.getDoc<FirestoreNorvilConfigDoc>(
+        "private_configurators",
+        NORVIL_FIRESTORE_DOC_ID
+      );
+    } catch {
+      /* Firestore rules denied read or doc not yet initialized - fail closed for non-allowlisted users */
+      firestoreNorvilDoc = null;
+    }
+  }
+
+  const isMultiAccessAllowed = Boolean(
+    firestoreNorvilDoc &&
+      firestoreNorvilDoc.active !== false &&
+      Array.isArray(firestoreNorvilDoc.allowedEmails) &&
+      firestoreNorvilDoc.allowedEmails.some((e) => normalizeEmailAddress(e) === email)
+  );
+
+  // If Admin explicitly created the NORVIL doc and toggled it inactive, block non-admins
+  const explicitlyDeactivatedByAdmin =
+    Boolean(firestoreNorvilDoc) && firestoreNorvilDoc?.active === false && !isOwnerAdmin;
+
+  const isNorvilUser = !explicitlyDeactivatedByAdmin && (isHardcodedNorvilUser || isMultiAccessAllowed);
 
   if (!isNorvilUser && !isOwnerAdmin) {
     return jsonNoStore(
@@ -144,14 +198,33 @@ export async function handleNorvilBootstrapGet(
     );
   }
 
+  const effectiveRates = firestoreNorvilDoc?.norvilRatesOverride
+    ? sanitizeNorvilPricingRates(
+        firestoreNorvilDoc.norvilRatesOverride,
+        NORVIL_SERVER_DEFAULT_PRICING_RATES
+      )
+    : NORVIL_SERVER_DEFAULT_PRICING_RATES;
+
+  const effectiveDesign = sanitizeOfferDesign(
+    firestoreNorvilDoc?.norvilDesignOverride,
+    {
+      ...DEFAULT_OFFER_DESIGN,
+      documentBadge: "KOSZTORYS INWESTORSKI",
+      signatureLabel: "Podpis opiekuna oferty NORVIL",
+      watermarkText: "NORVIL",
+    }
+  );
+
   const payload: NorvilBootstrapPayload = {
     authorized: true,
-    role: isNorvilUser ? "norvil_company" : "owner_admin",
+    role: isOwnerAdmin ? "owner_admin" : "norvil_company",
+    canEditPricing: isOwnerAdmin,
     userEmail: email,
     companyData: NORVIL_SERVER_COMPANY_DATA,
     houseModels: NORVIL_SERVER_HOUSE_MODELS,
-    defaultPricingRates: NORVIL_SERVER_DEFAULT_PRICING_RATES,
+    defaultPricingRates: effectiveRates,
     defaultItemVatRates: NORVIL_SERVER_DEFAULT_ITEM_VAT_RATES,
+    offerDesign: effectiveDesign,
     logoDataUrl: NORVIL_SERVER_LOGO_DATA_URL,
   };
 

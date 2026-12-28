@@ -99,6 +99,14 @@ const AdminTallySubmissionsTab = dynamic(
   () => import("./AdminTallySubmissionsTab").then((m) => m.AdminTallySubmissionsTab),
   { ssr: false, loading: AdminTabLoading }
 );
+const AdminConfiguratorBuilderTab = dynamic(
+  () => import("./AdminConfiguratorBuilderTab").then((m) => m.AdminConfiguratorBuilderTab),
+  { ssr: false, loading: AdminTabLoading }
+);
+const AdminConfiguratorAccessTab = dynamic(
+  () => import("./AdminConfiguratorAccessTab").then((m) => m.AdminConfiguratorAccessTab),
+  { ssr: false, loading: AdminTabLoading }
+);
 
 interface ServerPrincipalSummary {
   uid: string;
@@ -122,6 +130,7 @@ interface ServerAuthError {
 type AdminTab =
   | "overview"
   | "configurators"
+  | "configurator_access"
   | "submissions"
   | "companies"
   | "storage"
@@ -219,6 +228,7 @@ export function AdminDashboardClient() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!firebaseReady);
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [accessFocusConfigId, setAccessFocusConfigId] = useState<string | null>(null);
 
   const [loadingData, setLoadingData] = useState(false);
   const [savingAccess, setSavingAccess] = useState(false);
@@ -1008,6 +1018,18 @@ export function AdminDashboardClient() {
       group: "core",
     },
     {
+      id: "configurator_access",
+      label: "Przypisany dostęp",
+      badge: Array.from(
+        new Set(
+          configs.flatMap((c) => c.allowedEmails.map((e) => e.trim().toLowerCase())).filter(Boolean)
+        )
+      ).length,
+      icon: <Users className="h-4 w-4" />,
+      visible: isAdmin,
+      group: "core",
+    },
+    {
       id: "submissions",
       label: "Zgłoszenia",
       badge: submissions.filter((s) => s.status === "new").length || submissions.length,
@@ -1568,647 +1590,36 @@ export function AdminDashboardClient() {
         </div>
       )}
 
-      {/* ==================== TAB 2: CONFIGURATORS CRUD ==================== */}
+      {/* ==================== TAB 2A: CONFIGURATORS BUILDER & PRICING ENGINE ==================== */}
       {activeTab === "configurators" && (
-        <div className="space-y-5">
-          {/* Create / Edit form */}
-          <section className="rounded-2xl border border-slate-200 border-l-4 border-l-indigo-600 bg-white p-5 sm:p-6 shadow-xs space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div>
-                <h2 className="text-base sm:text-lg font-extrabold text-slate-950">
-                  {editingRuleId
-                    ? `Edytuj konfigurator: ${editingRuleId}`
-                    : "Dodaj nowy zamknięty konfigurator B2B"}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Klient po zalogowaniu Google otrzyma dostęp wyłącznie do wskazanego modułu 3D pod
-                  linkiem <code className="font-mono">/konfiguratory?private=slug</code>.
-                </p>
-              </div>
-              {editingRuleId && (
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" />
-                  Anuluj edycję
-                </button>
-              )}
-            </div>
+        <AdminConfiguratorBuilderTab
+          configs={configs}
+          onRefresh={async () => {
+            const fresh = await listPrivateConfigurators();
+            setConfigs(fresh);
+          }}
+          onDeleteConfig={(cfg) => void handleDeleteRule(cfg)}
+          onJumpToAccessTab={(cfgId) => {
+            setAccessFocusConfigId(cfgId || null);
+            setActiveTab("configurator_access");
+          }}
+          onToast={showNotice}
+        />
+      )}
 
-            <form onSubmit={handleSaveConfigurator} className="space-y-4">
-              {/* Step 1: Engine selector */}
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFormEngine("tally");
-                    if (formCategory === "3d") setFormCategory("wyceny");
-                  }}
-                  className={`flex flex-col items-start gap-1 rounded-xl border-2 p-3.5 text-left transition-all cursor-pointer ${
-                    formEngine === "tally"
-                      ? "border-amber-500 bg-amber-50/70 shadow-xs"
-                      : "border-slate-200 bg-slate-50/50 hover:border-slate-300"
-                  }`}
-                >
-                  <div className="flex w-full items-center justify-between gap-2">
-                    <span className="text-sm font-extrabold text-slate-950">
-                      Formularz Tally (Polecane)
-                    </span>
-                    <span className="rounded-full bg-slate-950 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                      Tally Engine
-                    </span>
-                  </div>
-                  <span className="text-xs text-slate-600">
-                    Tworzysz pytania i logikę w tally.so, a CalcuPDF chroni dostęp zamkiem Google.
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFormEngine("builtin");
-                    setFormCategory("3d");
-                  }}
-                  className={`flex flex-col items-start gap-1 rounded-xl border-2 p-3.5 text-left transition-all cursor-pointer ${
-                    formEngine === "builtin"
-                      ? "border-indigo-600 bg-indigo-50/60 shadow-xs"
-                      : "border-slate-200 bg-slate-50/50 hover:border-slate-300"
-                  }`}
-                >
-                  <div className="flex w-full items-center justify-between gap-2">
-                    <span className="text-sm font-extrabold text-slate-950">
-                      Wbudowany moduł 3D CalcuPDF
-                    </span>
-                    <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
-                      WebGL 3D
-                    </span>
-                  </div>
-                  <span className="text-xs text-slate-600">
-                    Kuchnie, okna, fotowoltaika lub wykończenie pod klucz z eksportem do oferty A4.
-                  </span>
-                </button>
-              </div>
-
-              {/* Tally URL input + hidden fields cheat sheet */}
-              {formEngine === "tally" && (
-                <div className="rounded-xl border border-amber-300/80 bg-amber-50/40 p-4 space-y-3">
-                  <div className="flex flex-wrap items-end gap-2.5">
-                    <div className="flex-1 min-w-[240px]">
-                      <label className={LABEL_CLS}>
-                        Link lub ID formularza Tally *{" "}
-                        {detectedTallyId ? (
-                          <span className="ml-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[10.5px] font-extrabold text-emerald-800">
-                            ✓ Wykryto ID: {detectedTallyId}
-                          </span>
-                        ) : formTallyUrl.trim() ? (
-                          <span className="ml-1 rounded-md bg-rose-100 px-2 py-0.5 text-[10.5px] font-extrabold text-rose-800">
-                            Nieprawidłowy link Tally
-                          </span>
-                        ) : null}
-                      </label>
-                      <input
-                        type="text"
-                        value={formTallyUrl}
-                        onChange={(e) => setFormTallyUrl(e.target.value)}
-                        placeholder="np. https://tally.so/r/wxyz12 lub samo ID wxyz12"
-                        className={`${INPUT_CLS} font-mono bg-white`}
-                        required
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      disabled={!detectedTallyId}
-                      onClick={() => detectedTallyId && setPreviewTallyId(detectedTallyId)}
-                      className="inline-flex h-[42px] items-center gap-1.5 rounded-xl bg-slate-950 px-4 text-xs font-bold text-white hover:bg-amber-600 disabled:opacity-40 cursor-pointer"
-                    >
-                      <Eye className="h-4 w-4 text-amber-400" />
-                      Podgląd formularza
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-700">
-                    <span className="font-bold">Automatyczne ukryte pola przekazywane do Tally:</span>
-                    {["user_email", "company", "cfg_slug"].map((field) => (
-                      <button
-                        key={field}
-                        type="button"
-                        onClick={() => {
-                          void navigator.clipboard.writeText(field);
-                          showNotice(`Skopiowano nazwę ukrytego pola: ${field}`);
-                        }}
-                        className="rounded-md border border-amber-300 bg-white px-2 py-0.5 font-mono font-bold text-amber-950 hover:bg-amber-100 cursor-pointer"
-                        title="Kliknij, aby skopiować nazwę pola do Tally"
-                      >
-                        {field}
-                      </button>
-                    ))}
-                    <span className="text-slate-500">(kliknij, aby skopiować)</span>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div>
-                  <label className={LABEL_CLS}>Nazwa konfiguratora *</label>
-                  <input
-                    type="text"
-                    value={formTitle}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setFormTitle(val);
-                      if (!slugTouched) setFormSlug(slugifyConfiguratorId(val));
-                    }}
-                    placeholder="np. Konfigurator Domów Norvil"
-                    className={INPUT_CLS}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className={LABEL_CLS}>Slug URL (bez spacji) *</label>
-                  <input
-                    type="text"
-                    value={formSlug}
-                    onChange={(e) => {
-                      setSlugTouched(true);
-                      setFormSlug(slugifyConfiguratorId(e.target.value));
-                    }}
-                    placeholder="np. norvil-domy"
-                    className={`${INPUT_CLS} font-mono`}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className={LABEL_CLS}>Firma klienta</label>
-                  <input
-                    type="text"
-                    value={formClientCompany}
-                    onChange={(e) => setFormClientCompany(e.target.value)}
-                    placeholder="np. Norvil Polska"
-                    className={INPUT_CLS}
-                  />
-                </div>
-                <div>
-                  <label className={LABEL_CLS}>Kategoria / Folder</label>
-                  <select
-                    value={formCategory}
-                    onChange={(e) => setFormCategory(e.target.value as ConfiguratorCategory)}
-                    className={INPUT_CLS}
-                  >
-                    {(Object.keys(CONFIGURATOR_CATEGORY_LABELS) as ConfiguratorCategory[]).map(
-                      (key) => (
-                        <option key={key} value={key}>
-                          {CONFIGURATOR_CATEGORY_LABELS[key].pl}
-                        </option>
-                      )
-                    )}
-                  </select>
-                </div>
-              </div>
-
-              {formEngine === "builtin" && (
-                <div className="max-w-sm">
-                  <label className={LABEL_CLS}>Zakres wbudowanego modułu 3D</label>
-                  <select
-                    value={formScope}
-                    onChange={(e) => setFormScope(e.target.value as PrivateModuleScope)}
-                    className={INPUT_CLS}
-                  >
-                    {(Object.keys(MODULE_SCOPE_LABELS) as PrivateModuleScope[]).map((key) => (
-                      <option key={key} value={key}>
-                        {MODULE_SCOPE_LABELS[key].pl}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                <div>
-                  <label className={LABEL_CLS}>
-                    Uprawnione e-maile Google (przecinek, spacja lub nowa linia) *
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={formEmails}
-                    onChange={(e) => setFormEmails(e.target.value)}
-                    placeholder="np. wlasciciel@firma.pl, handlowiec@firma.pl"
-                    className={INPUT_CLS}
-                    required
-                  />
-                  {parsedFormEmails.length > 0 && (
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {parsedFormEmails.map((em) => (
-                        <span
-                          key={em}
-                          className="rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-bold text-indigo-800"
-                        >
-                          {em}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className={LABEL_CLS}>Notatka wewnętrzna (widoczna dla klienta)</label>
-                  <textarea
-                    rows={2}
-                    value={formNotes}
-                    onChange={(e) => setFormNotes(e.target.value)}
-                    placeholder="np. Cennik 2026, abonament miesięczny, kontakt w sprawie aktualizacji"
-                    className={INPUT_CLS}
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-                <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={formActive}
-                    onChange={(e) => setFormActive(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                  />
-                  Aktywny (uprawnieni użytkownicy mogą wejść od razu)
-                </label>
-
-                <div className="flex items-center gap-2">
-                  {editingRuleId && (
-                    <button
-                      type="button"
-                      onClick={resetForm}
-                      className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                    >
-                      Wyczyść
-                    </button>
-                  )}
-                  <button
-                    type="submit"
-                    disabled={savingRule}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
-                  >
-                    {savingRule ? (
-                      <RefreshCw className="h-4 w-4 animate-spin" />
-                    ) : editingRuleId ? (
-                      <Check className="h-4 w-4" />
-                    ) : (
-                      <Plus className="h-4 w-4" />
-                    )}
-                    {editingRuleId ? "Zapisz zmiany" : "Utwórz konfigurator"}
-                  </button>
-                </div>
-              </div>
-            </form>
-          </section>
-
-          {/* Quick Client Email Access Simulator */}
-          <section className="rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 bg-white p-4 sm:p-5 shadow-xs space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-950">
-                  Sprawdź dostęp dla konkretnego e-maila Google
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Wpisz adres klienta, aby natychmiast sprawdzić, które konfiguratory zobaczy po
-                  zalogowaniu na <code className="font-mono">/konfiguratory</code>.
-                </p>
-              </div>
-              <div className="relative w-full sm:w-80">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="email"
-                  value={checkEmailInput}
-                  onChange={(e) => setCheckEmailInput(e.target.value)}
-                  placeholder="np. klient@firma.pl"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pl-9 pr-8 text-xs font-semibold text-slate-900 focus:bg-white focus:border-slate-900 focus:outline-none"
-                />
-                {checkEmailInput && (
-                  <button
-                    type="button"
-                    onClick={() => setCheckEmailInput("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {checkEmailInput.trim().includes("@") && (() => {
-              const target = checkEmailInput.trim().toLowerCase();
-              const isTargetAdmin =
-                Boolean(serverPrincipal?.isAdmin && serverPrincipal.email?.toLowerCase() === target);
-              const activeMatches = isTargetAdmin
-                ? configs
-                : configs.filter((c) => c.active && c.allowedEmails.includes(target));
-              const lockedMatches = isTargetAdmin
-                ? []
-                : configs.filter((c) => !c.active && c.allowedEmails.includes(target));
-
-              return (
-                <div
-                  className={`rounded-xl border p-3.5 text-xs space-y-2 ${
-                    activeMatches.length > 0
-                      ? "border-emerald-200 bg-emerald-50/70 text-emerald-950"
-                      : "border-amber-200 bg-amber-50/70 text-amber-950"
-                  }`}
-                >
-                  <div className="font-extrabold">
-                    {isTargetAdmin
-                      ? `👑 Konto Administratora (${target}) - widzi wszystkie konfiguratory (${configs.length}).`
-                      : activeMatches.length > 0
-                        ? `✓ ${target} zobaczy ${activeMatches.length} aktywny(ch) konfigurator(ów):`
-                        : `🔒 ${target} nie ma obecnie dostępu do żadnego aktywnego konfiguratora.`}
-                  </div>
-                  {activeMatches.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {activeMatches.map((m) => (
-                        <span
-                          key={m.id}
-                          className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 font-bold text-emerald-900"
-                        >
-                          {m.title} ({m.engine === "tally" ? "Tally" : "3D"})
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {lockedMatches.length > 0 && (
-                    <div className="text-[11px] font-semibold text-amber-800">
-                      Wstrzymane (zablokowane):{" "}
-                      {lockedMatches.map((m) => m.title).join(", ")}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-          </section>
-
-          {/* Collapsible 4-step Tally Setup Guide */}
-          <section className="rounded-2xl border border-amber-200 bg-amber-50/40 overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowTallyGuide((v) => !v)}
-              className="flex w-full items-center justify-between px-5 py-3.5 text-left text-xs sm:text-sm font-extrabold text-amber-950 hover:bg-amber-100/50 cursor-pointer"
-            >
-              <span>📘 Ściągawka: Jak dobrze zorganizować nowy konfigurator w Tally (4 kroki)</span>
-              <span className="text-xs font-bold text-amber-700">
-                {showTallyGuide ? "Zwiń ▲" : "Rozwiń ▼"}
-              </span>
-            </button>
-            {showTallyGuide && (
-              <div className="grid grid-cols-1 gap-3 border-t border-amber-200/80 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4 text-xs">
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
-                  <div className="font-extrabold text-slate-950">1. Utwórz w Tally.so</div>
-                  <p className="text-slate-600">
-                    Nazwij formularz wg schematu <code className="font-mono">Firma - Temat</code> (np.
-                    <em> Norvil - Wycena Domu</em>). Użyj logiki warunkowej i pól wyliczeniowych.
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
-                  <div className="font-extrabold text-slate-950">2. Dodaj 3 ukryte pola</div>
-                  <p className="text-slate-600">
-                    Wpisz blok <code className="font-mono">/hidden</code> i dodaj:{" "}
-                    <code className="font-mono font-bold">user_email</code>,{" "}
-                    <code className="font-mono font-bold">company</code>,{" "}
-                    <code className="font-mono font-bold">cfg_slug</code>. CalcuPDF uzupełni je sam!
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
-                  <div className="font-extrabold text-slate-950">3. Podepnij tutaj w /admin</div>
-                  <p className="text-slate-600">
-                    Kliknij <strong>Publish → Copy link</strong> w Tally, wklej link powyżej, wybierz
-                    kategorię i wpisz uprawnione e-maile Google klienta.
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
-                  <div className="font-extrabold text-slate-950">4. Zbieraj dane w 1 miejscu</div>
-                  <p className="text-slate-600">
-                    W Tally → <strong>Integrations</strong> podepnij Google Sheets lub e-mail - każde
-                    zgłoszenie klienta od razu zapisze się z jego adresem Google.
-                  </p>
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* Search & filter bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative flex-1 min-w-[220px] max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={configQuery}
-                onChange={(e) => setConfigQuery(e.target.value)}
-                placeholder="Szukaj po nazwie, firmie, slug, ID Tally lub e-mailu..."
-                className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs font-medium text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: "all", label: "Każdy silnik" },
-                  { id: "tally", label: "Tally" },
-                  { id: "builtin", label: "Moduł 3D" },
-                ] as const
-              ).map((ef) => (
-                <button
-                  key={ef.id}
-                  type="button"
-                  onClick={() => setEngineFilter(ef.id)}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
-                    engineFilter === ef.id
-                      ? "bg-amber-500 text-slate-950"
-                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                  }`}
-                >
-                  {ef.label}
-                </button>
-              ))}
-              <span className="mx-1 h-4 w-px bg-slate-200" />
-              {(
-                [
-                  { id: "all", label: `Wszystkie (${configs.length})` },
-                  { id: "active", label: `Aktywne (${stats.activeCfgs})` },
-                  { id: "locked", label: `Zablokowane (${stats.lockedCfgs})` },
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setConfigFilter(f.id)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
-                    configFilter === f.id
-                      ? "bg-slate-950 text-white"
-                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Cards grid */}
-          {filteredConfigs.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-xs font-semibold text-slate-500">
-              Brak konfiguratorów pasujących do filtra.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {filteredConfigs.map((cfg) => (
-                <article
-                  key={cfg.id}
-                  className={`flex flex-col justify-between rounded-2xl border border-l-4 bg-white p-5 shadow-xs space-y-3 ${
-                    cfg.active
-                      ? "border-slate-200 border-l-emerald-500"
-                      : "border-slate-200 border-l-amber-500 opacity-90"
-                  }`}
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm sm:text-[15px] font-extrabold text-slate-950">
-                            {cfg.title}
-                          </h3>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
-                              cfg.active
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-amber-100 text-amber-800"
-                            }`}
-                          >
-                            {cfg.active ? "● Aktywny" : "🔒 Zablokowany"}
-                          </span>
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
-                          <span className="font-bold text-indigo-700">
-                            {cfg.clientCompany || "Klient B2B"}
-                          </span>
-                          <span className="text-slate-300">·</span>
-                          <span
-                            className={`rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${
-                              (
-                                CONFIGURATOR_CATEGORY_LABELS[cfg.category] ||
-                                CONFIGURATOR_CATEGORY_LABELS.inne
-                              ).colorCls
-                            }`}
-                          >
-                            {
-                              (
-                                CONFIGURATOR_CATEGORY_LABELS[cfg.category] ||
-                                CONFIGURATOR_CATEGORY_LABELS.inne
-                              ).pl
-                            }
-                          </span>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
-                              cfg.engine === "tally"
-                                ? "bg-slate-950 text-amber-300"
-                                : "bg-indigo-100 text-indigo-800"
-                            }`}
-                          >
-                            {cfg.engine === "tally" ? `Tally · ${cfg.tallyFormId}` : "Moduł 3D"}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="shrink-0 text-[10.5px] font-medium text-slate-400 tabular-nums">
-                        {formatDateTime(cfg.updatedAt)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                      <code className="truncate font-mono text-[11px] text-slate-700">
-                        /konfiguratory?private={cfg.slug}
-                      </code>
-                      <button
-                        type="button"
-                        onClick={() => handleCopyLink(cfg)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white border border-slate-200 px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-900 hover:text-white cursor-pointer"
-                      >
-                        {copiedLinkId === cfg.id ? (
-                          <Check className="h-3 w-3 text-emerald-500" />
-                        ) : (
-                          <Copy className="h-3 w-3" />
-                        )}
-                        {copiedLinkId === cfg.id ? "Skopiowano" : "Kopiuj link"}
-                      </button>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {cfg.allowedEmails.map((em) => (
-                        <span
-                          key={em}
-                          className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700"
-                        >
-                          {em}
-                        </span>
-                      ))}
-                    </div>
-
-                    {cfg.notes && (
-                      <p className="rounded-lg bg-amber-50/60 px-2.5 py-1.5 text-xs text-slate-700">
-                        {cfg.notes}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => startEditConfigurator(cfg)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
-                      >
-                        <Pencil className="h-3 w-3" />
-                        Edytuj
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleToggleRuleActive(cfg)}
-                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold cursor-pointer ${
-                          cfg.active
-                            ? "bg-amber-100 text-amber-900 hover:bg-amber-200"
-                            : "bg-emerald-100 text-emerald-900 hover:bg-emerald-200"
-                        }`}
-                      >
-                        {cfg.active ? (
-                          <>
-                            <Lock className="h-3 w-3" />
-                            Zablokuj
-                          </>
-                        ) : (
-                          <>
-                            <LockOpen className="h-3 w-3" />
-                            Odblokuj
-                          </>
-                        )}
-                      </button>
-                      <Link
-                        href={`/konfiguratory?private=${encodeURIComponent(cfg.slug)}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100"
-                      >
-                        <Eye className="h-3 w-3" />
-                        Podgląd
-                      </Link>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteRule(cfg)}
-                      className="inline-flex items-center gap-1 rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
-                      title="Usuń konfigurator"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </div>
+      {/* ==================== TAB 2B: ASSIGNED ACCESS & MULTI-ACCESS ==================== */}
+      {activeTab === "configurator_access" && (
+        <AdminConfiguratorAccessTab
+          configs={configs}
+          lockedGlobally={accessSettings.configuratorsLocked}
+          initialSelectedConfigId={accessFocusConfigId}
+          onToggleGlobalLock={() => void handleToggleGlobalLock()}
+          onRefresh={async () => {
+            const fresh = await listPrivateConfigurators();
+            setConfigs(fresh);
+          }}
+          onToast={showNotice}
+        />
       )}
 
       {/* ==================== TAB 3: TALLY SUBMISSIONS ==================== */}

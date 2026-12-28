@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { ArrowRightLeft, Check } from "lucide-react";
 import { Lang } from "@/lib/i18n";
 import { clientApiCache } from "@/lib/clientApiCache";
+import { getMsUntilNextWarsaw9Am, getWarsawDaily9AmSlotKey } from "@/lib/nbpSchedule";
 
 interface RateRow {
   currency: "EUR" | "USD" | "CHF" | "GBP";
@@ -27,13 +28,19 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
 
   useEffect(() => {
     let active = true;
-    const load = async () => {
+    let nextSyncTimer: number | null = null;
+
+    const load = async (forceRefresh = false) => {
       try {
+        const slotKey = getWarsawDaily9AmSlotKey();
+        const cacheKey = `${NBP_BATCH_KEY}:${slotKey}`;
         const valid = await clientApiCache.fetchDeduplicated<RateRow[]>(
-          NBP_BATCH_KEY,
-          NBP_CLIENT_TTL_MS,
+          cacheKey,
+          forceRefresh ? 0 : NBP_CLIENT_TTL_MS,
           async () => {
-            const res = await fetch("/api/nbp?batch=EUR,USD,CHF,GBP");
+            const res = await fetch("/api/nbp?batch=EUR,USD,CHF,GBP", {
+              cache: forceRefresh ? "no-store" : "default",
+            });
             if (!res.ok) throw new Error("nbp_fetch_failed");
             const json = (await res.json()) as { rates?: RateRow[] };
             return Array.isArray(json.rates)
@@ -56,10 +63,26 @@ export function LiveNbpTicker({ lang }: { lang: Lang }) {
         if (active) setLoading(false);
       }
     };
-    const timer = window.setTimeout(load, 80);
+
+    const scheduleDaily9AmSync = () => {
+      const waitMs = getMsUntilNextWarsaw9Am();
+      nextSyncTimer = window.setTimeout(() => {
+        if (!active) return;
+        void load(true).finally(() => {
+          if (active) scheduleDaily9AmSync();
+        });
+      }, waitMs);
+    };
+
+    const timer = window.setTimeout(() => {
+      void load(false);
+      scheduleDaily9AmSync();
+    }, 80);
+
     return () => {
       active = false;
       window.clearTimeout(timer);
+      if (nextSyncTimer !== null) window.clearTimeout(nextSyncTimer);
     };
   }, []);
 

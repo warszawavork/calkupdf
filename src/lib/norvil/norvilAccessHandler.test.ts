@@ -125,17 +125,19 @@ test("norvilAccessHandler enforces fail-closed RS256 access strictly for norvil.
   const norvilJson = (await resNorvil.json()) as {
     authorized: boolean;
     role: string;
+    canEditPricing: boolean;
     defaultPricingRates: { baseM2Price: { pod_klucz: number } };
     houseModels: unknown[];
     logoDataUrl: string;
   };
   assert.equal(norvilJson.authorized, true);
   assert.equal(norvilJson.role, "norvil_company");
+  assert.equal(norvilJson.canEditPricing, false);
   assert.equal(norvilJson.defaultPricingRates.baseM2Price.pod_klucz, 3150);
   assert.equal(norvilJson.houseModels.length, 8);
   assert.ok(norvilJson.logoDataUrl.startsWith("data:image/png;base64,"));
 
-  // 6. Verified Owner Admin (warszawa.vork@gmail.com) -> 200 OK with role owner_admin
+  // 6. Verified Owner Admin (warszawa.vork@gmail.com) -> 200 OK with role owner_admin + canEditPricing=true
   const adminTok = await signToken({
     iss: `https://securetoken.google.com/${PROJECT_ID}`,
     aud: PROJECT_ID,
@@ -148,9 +150,14 @@ test("norvilAccessHandler enforces fail-closed RS256 access strictly for norvil.
   });
   const resAdmin = await handleNorvilBootstrapGet(makeReq(adminTok), { env, jwksOverride: jwks });
   assert.equal(resAdmin.status, 200);
-  const adminJson = (await resAdmin.json()) as { authorized: boolean; role: string };
+  const adminJson = (await resAdmin.json()) as {
+    authorized: boolean;
+    role: string;
+    canEditPricing: boolean;
+  };
   assert.equal(adminJson.authorized, true);
   assert.equal(adminJson.role, "owner_admin");
+  assert.equal(adminJson.canEditPricing, true);
 
   // 7. Disallowed method -> 405
   const res405 = handleNorvilMethodNotAllowed("GET");
