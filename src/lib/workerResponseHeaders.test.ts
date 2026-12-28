@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   normalizeEdgeHtmlCacheHeaders,
+  resolveCanonicalRedirect,
   SAFE_HTML_CACHE_CONTROL,
 } from "./workerResponseHeaders";
 
@@ -62,4 +63,22 @@ test("workerResponseHeaders preserves immutable static assets, private/no-store 
   });
   const outPrivate = normalizeEdgeHtmlCacheHeaders("/admin", privateHtml);
   assert.equal(outPrivate, privateHtml);
+});
+
+test("resolveCanonicalRedirect enforces https://calcupdf.com apex and strips trailing slashes with 301", () => {
+  assert.equal(
+    resolveCanonicalRedirect("https://www.calcupdf.com/generator-ofert?x=1"),
+    "https://calcupdf.com/generator-ofert?x=1"
+  );
+  assert.equal(
+    resolveCanonicalRedirect("http://calcupdf.com/kalkulator-plytek/"),
+    "https://calcupdf.com/kalkulator-plytek"
+  );
+  assert.equal(
+    resolveCanonicalRedirect("https://calcupdf.com/blog/"),
+    "https://calcupdf.com/blog"
+  );
+  assert.equal(resolveCanonicalRedirect("https://calcupdf.com/"), null);
+  assert.equal(resolveCanonicalRedirect("https://calcupdf.com/generator-ofert"), null);
+  assert.equal(resolveCanonicalRedirect("http://localhost:3000/generator-ofert/"), null);
 });

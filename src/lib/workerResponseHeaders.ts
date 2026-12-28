@@ -12,6 +12,47 @@
  */
 
 export const SAFE_HTML_CACHE_CONTROL = "public, max-age=0, must-revalidate";
+export const CANONICAL_HOST = "calcupdf.com";
+
+/**
+ * Enforces a single canonical origin (`https://calcupdf.com`) and clean non-trailing-slash
+ * paths at the Cloudflare Worker edge with HTTP 301 Moved Permanently.
+ * Prevents Google Search Console duplicate-canonical / alternate-page-with-canonical warnings
+ * caused by `www.calcupdf.com` serving 200 OK alongside `calcupdf.com`.
+ */
+export function resolveCanonicalRedirect(requestUrl: string): string | null {
+  try {
+    const parsed = new URL(requestUrl);
+    const host = parsed.hostname.toLowerCase();
+    const isWww = host === `www.${CANONICAL_HOST}`;
+    const isApex = host === CANONICAL_HOST;
+    if (!isWww && !isApex) {
+      return null;
+    }
+
+    let needsRedirect = false;
+    if (isWww) {
+      parsed.hostname = CANONICAL_HOST;
+      needsRedirect = true;
+    }
+    if (parsed.protocol !== "https:") {
+      parsed.protocol = "https:";
+      needsRedirect = true;
+    }
+    if (
+      parsed.pathname.length > 1 &&
+      parsed.pathname.endsWith("/") &&
+      !parsed.pathname.startsWith("/api/")
+    ) {
+      parsed.pathname = parsed.pathname.replace(/\/+$/, "");
+      needsRedirect = true;
+    }
+
+    return needsRedirect ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 export function shouldRevalidateHtmlResponse(
   pathname: string,
