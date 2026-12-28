@@ -601,24 +601,26 @@ export function AssistantKnowledgeTilesPanel({
             className="hidden"
             onChange={(e) => void handleImportTextFile(e.target.files?.[0] ?? null)}
           />
-          <button
-            type="button"
-            disabled={saving || uploadingWholeDoc || extracting || tiles.length >= MAX_KNOWLEDGE_TILES}
-            onClick={() => wholeDocFileInputRef.current?.click()}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#E98636] px-3.5 py-2 text-xs font-extrabold text-[#20252B] shadow-xs transition-colors hover:bg-[#DC7524] disabled:opacity-55 cursor-pointer"
-          >
-            {uploadingWholeDoc ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                <span>Czytam i zapisuję dokument...</span>
-              </>
-            ) : (
-              <>
-                <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Dodaj cały dokument (PDF / DOCX / TXT)</span>
-              </>
-            )}
-          </button>
+          {mode === "wizard" && (
+            <button
+              type="button"
+              disabled={saving || uploadingWholeDoc || extracting || tiles.length >= MAX_KNOWLEDGE_TILES}
+              onClick={() => wholeDocFileInputRef.current?.click()}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#E98636] px-3.5 py-2 text-xs font-extrabold text-[#20252B] shadow-xs transition-colors hover:bg-[#DC7524] disabled:opacity-55 cursor-pointer"
+            >
+              {uploadingWholeDoc ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <span>Czytam i zapisuję dokument...</span>
+                </>
+              ) : (
+                <>
+                  <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Dodaj dokument jako kafelki</span>
+                </>
+              )}
+            </button>
+          )}
           <button
             type="button"
             disabled={saving || uploadingWholeDoc || tiles.length >= MAX_KNOWLEDGE_TILES}

@@ -3021,6 +3021,40 @@ export function OfferGenerator({
           <div className={SIDE_CARD_CLS}>
             <div className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-800">
               <Sliders className="h-3.5 w-3.5 text-amber-600" />
+              Podział na strony A4 (2, 3, 4...)
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 mb-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setStyle({ ...style, pageBreakMode: "auto" });
+                  announceVisualChange("Automatyczny podział na strony A4");
+                }}
+                className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold transition-colors cursor-pointer ${
+                  (style.pageBreakMode ?? "auto") === "auto"
+                    ? "bg-[#20252B] text-white"
+                    : "border border-[#D8D1C6] bg-[#FAF8F4] text-[#20252B] hover:border-[#E98636]"
+                }`}
+              >
+                Auto A4 (2, 3, 4...)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStyle({ ...style, pageBreakMode: "single" });
+                  announceVisualChange("1 ciągła strona");
+                }}
+                className={`min-h-[34px] rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                  style.pageBreakMode === "single"
+                    ? "bg-[#20252B] text-white"
+                    : "border border-[#D8D1C6] bg-[#FAF8F4] text-[#20252B] hover:border-[#E98636]"
+                }`}
+              >
+                1 ciągła strona
+              </button>
+            </div>
+            <div className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-800 border-t border-slate-200 pt-3">
+              <Sliders className="h-3.5 w-3.5 text-amber-600" />
               Elementy na stronie A4
             </div>
             <div className="space-y-1.5 text-xs text-slate-700 dark:text-[#C5CDD9]">

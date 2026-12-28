@@ -88,6 +88,11 @@ import {
   type KnowledgeVectorIndex,
   type WorkersAiBindingLike,
 } from "./knowledgeVectors";
+import { retrieveFromKnowledgeBooks } from "./knowledgeBookChunker";
+import {
+  FirestoreRestKnowledgeBookStore,
+  type KnowledgeBookStore,
+} from "./knowledgeBookStore";
 
 const MAX_CHAT_HISTORY_MESSAGES = 12;
 const MAX_CHAT_BODY_BYTES = 24 * 1024;
@@ -106,6 +111,7 @@ export interface AiRuntimeHandlerDeps extends AdminAuthOptions {
   embeddingAdapter?: EmbeddingAdapter;
   knowledgeLimits?: KnowledgeLimitsConfig;
   aiBinding?: WorkersAiBindingLike | null;
+  bookStore?: KnowledgeBookStore;
 }
 
 function noIndexHeaders(
@@ -158,17 +164,59 @@ async function resolveScopedRagBlocks(params: {
   query: string;
   deps?: AiRuntimeHandlerDeps;
   env: Record<string, string | undefined>;
+  ownerProjectId?: string;
+  ownerIdToken?: string;
 }): Promise<RagPromptBlock[]> {
+  const combinedBlocks: RagPromptBlock[] = [];
+
+  // 1. Durable Full-Book & Large-Document Library (Firestore ai_knowledge_chunks bundles)
+  try {
+    const activeBooks = (params.targetProfile.profile.knowledgeBooks ?? []).filter(
+      (b) => b && b.active !== false && b.bundleCount > 0
+    );
+    if (activeBooks.length > 0) {
+      const bookStore: KnowledgeBookStore | null =
+        params.deps?.bookStore ??
+        (params.ownerProjectId && params.ownerIdToken
+          ? new FirestoreRestKnowledgeBookStore({
+              projectId: params.ownerProjectId,
+              idToken: params.ownerIdToken,
+              fetchImpl: params.deps?.fetchImpl,
+            })
+          : null);
+
+      if (bookStore) {
+        const loadedBooks = await Promise.all(
+          activeBooks.map(async (ref) => ({
+            ref,
+            chunks: await bookStore
+              .loadBookChunks(params.targetProfile.ownerUid, ref.id, ref.bundleCount)
+              .catch(() => []),
+          }))
+        );
+        const bookBlocks = retrieveFromKnowledgeBooks({
+          query: params.query,
+          books: loadedBooks,
+          topK: 10,
+        });
+        combinedBlocks.push(...bookBlocks);
+      }
+    }
+  } catch {
+    /* keep chat resilient if book bundles fail to load */
+  }
+
+  // 2. Optional Vectorize / R2 Knowledge Base RAG (when enabled)
   try {
     const kbControl = getSharedAiControlCenterStore().getProfile("knowledge_embeddings");
     if (kbControl.updatedAt !== "" && !kbControl.enabled) {
-      return [];
+      return combinedBlocks;
     }
 
     const kbFlags = readKnowledgeFeatureFlags(params.env);
     const hasExplicitAdapter = Boolean(params.deps?.embeddingAdapter);
     if (!hasExplicitAdapter && (!kbFlags.AI_RAG_RUNTIME_ENABLED || !kbFlags.AI_VECTOR_SEARCH_ENABLED)) {
-      return [];
+      return combinedBlocks;
     }
 
     const kbState = getSharedKnowledgeState();
@@ -185,7 +233,7 @@ async function resolveScopedRagBlocks(params: {
       params.targetProfile.assistantId
     );
     if (activeChunks.size === 0) {
-      return [];
+      return combinedBlocks;
     }
 
     let embeddingAdapter: EmbeddingAdapter | null = params.deps?.embeddingAdapter ?? null;
@@ -205,7 +253,7 @@ async function resolveScopedRagBlocks(params: {
       }
     }
     if (!embeddingAdapter) {
-      return [];
+      return combinedBlocks;
     }
 
     const retrieved = await retrieveAssistantKnowledgeContext({
@@ -219,16 +267,21 @@ async function resolveScopedRagBlocks(params: {
       linkedDocumentIds: params.targetProfile.profile.linkedDocumentIds,
     });
 
-    if (retrieved.insufficientEvidence || retrieved.chunks.length === 0) {
-      return [];
+    if (!retrieved.insufficientEvidence && retrieved.chunks.length > 0) {
+      const baseOffset = combinedBlocks.length;
+      for (let idx = 0; idx < retrieved.chunks.length; idx++) {
+        combinedBlocks.push({
+          citation: {
+            ...retrieved.citations[idx],
+            citationIndex: baseOffset + idx + 1,
+          },
+          text: retrieved.chunks[idx].text,
+        });
+      }
     }
-
-    return retrieved.chunks.map((chunk, idx) => ({
-      citation: retrieved.citations[idx],
-      text: chunk.text,
-    }));
+    return combinedBlocks;
   } catch {
-    return [];
+    return combinedBlocks;
   }
 }
 
@@ -949,6 +1002,8 @@ export async function handleAssistantChatPost(
   let targetProfile: AssistantProfileRecord | null = null;
   let retentionMode: ConversationRetentionMode = "ephemeral";
   let isOwnerMode = false;
+  let ownerProjectId: string | undefined = undefined;
+  let ownerIdToken: string | undefined = undefined;
   let sessionId = parseSessionIdFromCookie(req);
   let issuedNewSession = false;
 
@@ -1055,6 +1110,8 @@ export async function handleAssistantChatPost(
     }
 
     const store = resolveAssistantStore(deps, auth.projectId, auth.token);
+    ownerProjectId = auth.projectId;
+    ownerIdToken = auth.token;
     const rawAccess = await store.getAccess(auth.user.uid);
     const isInvitedUnlimited =
       rawAccess?.status === "active" || auth.rbacStudioAuthorized;
@@ -1131,6 +1188,8 @@ export async function handleAssistantChatPost(
     query: lastUserText,
     deps,
     env,
+    ownerProjectId,
+    ownerIdToken,
   });
 
   if (wantsStream) {

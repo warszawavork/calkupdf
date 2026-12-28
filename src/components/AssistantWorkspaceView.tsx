@@ -515,9 +515,19 @@ export function AssistantWorkspaceView({
     () => (profileRecord.profile.knowledgeTiles ?? []).filter((t) => t.active !== false),
     [profileRecord.profile.knowledgeTiles]
   );
+  const activeBooks = useMemo(
+    () => (profileRecord.profile.knowledgeBooks ?? []).filter((b) => b.active !== false),
+    [profileRecord.profile.knowledgeBooks]
+  );
 
   const sampleQuestions = useMemo(() => {
     const questions: string[] = [];
+    if (activeBooks.length > 0) {
+      const latestBook = activeBooks[0];
+      questions.push(
+        `Streść najważniejsze rozdziały i wnioski z dokumentu: "${latestBook.title}"`
+      );
+    }
     if (activeTiles.length > 0) {
       const latestTile = activeTiles[0];
       questions.push(
@@ -547,7 +557,7 @@ export function AssistantWorkspaceView({
       }
     }
     return questions;
-  }, [profileRecord, activeTiles]);
+  }, [profileRecord, activeTiles, activeBooks]);
 
   const activeConversationRecord = conversations.find(
     (c) => c.conversationId === activeConversationId
@@ -852,7 +862,13 @@ export function AssistantWorkspaceView({
                   className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#1F4E4A]/25 bg-[#DCE8E6] px-3 py-1.5 text-xs font-extrabold text-[#1F4E4A] transition-colors hover:bg-[#CFE1DE] cursor-pointer"
                 >
                   <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Baza wiedzy ({activeTiles.length})</span>
+                  <span>
+                    Baza wiedzy (
+                    {activeBooks.length > 0
+                      ? `${activeBooks.length} dok. · ${activeTiles.length}`
+                      : activeTiles.length}
+                    )
+                  </span>
                 </button>
               )}
               {onEditProfile && (

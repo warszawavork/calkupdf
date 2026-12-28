@@ -35,8 +35,9 @@ import {
   rankHybridKnowledgeCandidates,
 } from "./ragQualityGuard";
 
-const MAX_SYSTEM_PROMPT_CHARS = 20_000;
+const MAX_SYSTEM_PROMPT_CHARS = 42_000;
 const MAX_FIELD_CHARS = 3_000;
+const MAX_PROMPT_TILES = 16;
 
 /**
  * Neutralizes prompt-injection delimiter tokens and control characters inside
@@ -380,10 +381,11 @@ export function buildAssistantSystemPrompt(
   }
 
   if (orderedTiles.length > 0) {
+    const promptTiles = orderedTiles.slice(0, MAX_PROMPT_TILES);
     knowledgeParts.push(
       "AKTUALNE KAFELKI BAZY WIEDZY FIRMY (nadrzedne wobec starszych opisow - zawsze sprawdzaj date aktualizacji):"
     );
-    for (const tile of orderedTiles) {
+    for (const tile of promptTiles) {
       const catLabel =
         KNOWLEDGE_TILE_CATEGORY_OPTIONS.find((c) => c.id === tile.category)?.label ?? "Inne";
       const safeTitle = sanitizePromptDataBlock(tile.title, 100);
@@ -408,6 +410,25 @@ export function buildAssistantSystemPrompt(
             `Uwaga na rozbieznosc (${c.topic}): "${c.sourceA}" podaje ${c.valueA}, natomiast "${c.sourceB}" podaje ${c.valueB} - wybierz wpis z nowsza data lub poinformuj klienta wprost.`
         );
       knowledgeParts.push(notes.join("\n"));
+    }
+  }
+
+  const activeBooks = (profile.knowledgeBooks ?? [])
+    .filter((b) => b && b.active !== false && b.title.trim())
+    .slice(0, 30);
+  if (activeBooks.length > 0) {
+    knowledgeParts.push(
+      "BIBLIOTEKA PELNYCH DOKUMENTOW I KSIAZEK W PAMIECI ASYSTENTA (szczegolowe cytaty i strony znajdziesz w sekcji 13 <knowledge_base>):"
+    );
+    for (const book of activeBooks) {
+      const safeTitle = sanitizePromptDataBlock(book.title, 120);
+      const safeOutline = book.outline ? sanitizePromptDataBlock(book.outline, 520) : "";
+      const dateNote = book.validAsOf ? ` | aktualne na: ${book.validAsOf}` : "";
+      knowledgeParts.push(
+        `- "${safeTitle}" (${book.pageCount} stron, ${book.chunkCount} sekcji${dateNote})${
+          safeOutline ? `\n  Spis / struktura: ${safeOutline}` : ""
+        }`
+      );
     }
   }
 

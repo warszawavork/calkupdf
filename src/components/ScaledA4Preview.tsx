@@ -15,16 +15,21 @@ const A4_HEIGHT = 1123;
 
 /**
  * Responsive A4 preview wrapper.
- * Automatically scales the 794x1123 A4 sheet to fit any container width
- * (mobile phones, split desktop panels, etc.) without horizontal scrollbars.
+ * Automatically scales 794px-wide single or multi-page (2, 3, 4+ sheets) A4 documents
+ * to fit any container width (mobile phones, split desktop panels, etc.) without clipping
+ * overflow pages or creating horizontal scrollbars.
  */
 export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.65);
+  const [contentHeight, setContentHeight] = useState(A4_HEIGHT);
+  const [hasMultiSheets, setHasMultiSheets] = useState(false);
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el) return;
+    const inner = innerRef.current;
+    if (!el || !inner) return;
 
     let rafId = 0;
     const measure = () => {
@@ -34,6 +39,10 @@ export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps)
         const next = Math.round(Math.min(1, availableWidth / A4_WIDTH) * 1000) / 1000;
         setScale((prev) => (Math.abs(prev - next) >= 0.002 ? next : prev));
       }
+      const nextH = Math.max(A4_HEIGHT, inner.scrollHeight || inner.offsetHeight || A4_HEIGHT);
+      setContentHeight((prev) => (Math.abs(prev - nextH) >= 2 ? nextH : prev));
+      const sheetsCount = inner.querySelectorAll('[data-a4-page="true"]').length;
+      setHasMultiSheets(sheetsCount > 1);
     };
 
     const scheduleMeasure = () => {
@@ -43,6 +52,7 @@ export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps)
     measure();
     const observer = new ResizeObserver(scheduleMeasure);
     observer.observe(el);
+    observer.observe(inner);
     return () => {
       observer.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
@@ -62,7 +72,7 @@ export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps)
           aria-label="Pomniejsz podgląd A4"
           className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#20252B]/14 bg-white px-2.5 text-sm font-bold text-[#20252B] transition-colors hover:bg-[#FAF8F4] cursor-pointer"
         >
-          −
+          -
         </button>
         <button
           type="button"
@@ -84,17 +94,21 @@ export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps)
       <div className="w-full overflow-x-auto">
         <div
           data-a4-paper="true"
-          className="mx-auto bg-white text-slate-900 ring-1 ring-[#20252B]/12 shadow-[0_2px_6px_rgba(32,37,43,0.06),0_18px_38px_-20px_rgba(32,37,43,0.28)]"
+          className={
+            hasMultiSheets
+              ? "mx-auto bg-transparent text-slate-900"
+              : "mx-auto bg-white text-slate-900 ring-1 ring-[#20252B]/12 shadow-[0_2px_6px_rgba(32,37,43,0.06),0_18px_38px_-20px_rgba(32,37,43,0.28)]"
+          }
           style={{
             width: `${Math.round(A4_WIDTH * effectiveScale)}px`,
-            height: `${Math.round(A4_HEIGHT * effectiveScale)}px`,
+            height: `${Math.ceil(contentHeight * effectiveScale)}px`,
             overflow: "hidden",
           }}
         >
           <div
+            ref={innerRef}
             style={{
               width: `${A4_WIDTH}px`,
-              height: `${A4_HEIGHT}px`,
               transform: `scale(${effectiveScale})`,
               transformOrigin: "top left",
             }}

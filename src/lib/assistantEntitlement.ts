@@ -470,12 +470,20 @@ export async function executeAtomicProfileUpdate(params: {
           ? "paused"
           : existing.runtimeStatus;
 
+  const mergedProfileConfig: AssistantProfileConfig = {
+    ...profileConfig,
+    knowledgeBooks:
+      profileConfig.knowledgeBooks !== undefined
+        ? profileConfig.knowledgeBooks
+        : existing.profile.knowledgeBooks ?? [],
+  };
+
   const updated: AssistantProfileRecord = {
     ...existing,
     schemaVersion: ASSISTANT_SCHEMA_VERSION,
     status: resolvedStatus,
     runtimeStatus: derivedRuntimeStatus,
-    profile: profileConfig,
+    profile: mergedProfileConfig,
     updatedAt: nowIso,
   };
 

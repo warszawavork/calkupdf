@@ -23,6 +23,7 @@ export const MAX_ASSISTANT_PAYLOAD_BYTES = 256 * 1024;
 export const MAX_FAQ_ITEMS = 20;
 export const MAX_KNOWLEDGE_TILES = 200;
 export const MAX_KNOWLEDGE_TILE_CONTENT_CHARS = 1600;
+export const MAX_KNOWLEDGE_BOOKS_PER_ASSISTANT = 30;
 
 export type AssistantAccessStatus =
   | "not_granted"
@@ -114,6 +115,28 @@ export interface AssistantKnowledgeTile {
   validAsOf: string;
   /** Allows pausing seasonal rules/promos without deleting them. */
   active: boolean;
+  updatedAt: string;
+}
+
+export type KnowledgeBookFileType = "pdf" | "docx" | "txt" | "md" | "csv";
+
+/**
+ * Compact manifest entry for a full book or large multi-page document whose full text chunks
+ * live in Firestore `ai_knowledge_chunks` bundles (up to 500 pages / 1000 chunks per book).
+ */
+export interface AssistantKnowledgeBookRef {
+  id: string;
+  title: string;
+  fileName: string;
+  fileType: KnowledgeBookFileType;
+  category: KnowledgeTileCategory;
+  pageCount: number;
+  chunkCount: number;
+  bundleCount: number;
+  totalChars: number;
+  validAsOf: string;
+  active: boolean;
+  outline: string;
   updatedAt: string;
 }
 
@@ -241,6 +264,7 @@ export interface AssistantProfileConfig {
   businessHours?: string;
   faq: AssistantFaqItem[];
   knowledgeTiles?: AssistantKnowledgeTile[];
+  knowledgeBooks?: AssistantKnowledgeBookRef[];
   linkedDocumentIds?: string[] | null;
 
   // Step 5 - Guardrails & Greeting
@@ -574,6 +598,7 @@ export function createDefaultAssistantProfileConfig(): AssistantProfileConfig {
     businessHours: "",
     faq: [],
     knowledgeTiles: [],
+    knowledgeBooks: [],
     linkedDocumentIds: null,
     greeting:
       "Dzien dobry! Jestem asystentem obslugi klienta. Chetnie odpowiem na pytania dotyczace naszej oferty.",
@@ -961,6 +986,59 @@ export function validateAssistantProfileConfig(
     });
   }
 
+  // Full Books & Large Multi-Page Documents manifest (optional, backward-compatible)
+  let knowledgeBooks: AssistantKnowledgeBookRef[] | undefined = undefined;
+  if (Array.isArray(obj.knowledgeBooks)) {
+    if (obj.knowledgeBooks.length > MAX_KNOWLEDGE_BOOKS_PER_ASSISTANT) {
+      return {
+        ok: false,
+        field: "knowledgeBooks",
+        error: `Maksymalna liczba pelnych dokumentow/ksiazek w bibliotece wynosi ${MAX_KNOWLEDGE_BOOKS_PER_ASSISTANT}.`,
+      };
+    }
+    const validBookTypes = new Set<KnowledgeBookFileType>(["pdf", "docx", "txt", "md", "csv"]);
+    const parsedBooks: AssistantKnowledgeBookRef[] = [];
+    for (let i = 0; i < obj.knowledgeBooks.length; i++) {
+      const entry = obj.knowledgeBooks[i];
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+      const rec = entry as Record<string, unknown>;
+      const id = sanitizePlainText(rec.id, 64).replace(/[^a-zA-Z0-9_-]/g, "");
+      const title = sanitizePlainText(rec.title, 140);
+      const fileName = sanitizePlainText(rec.fileName, 160);
+      if (!id || title.length < 2) continue;
+      const ftRaw = sanitizePlainText(rec.fileType, 12).toLowerCase() as KnowledgeBookFileType;
+      const fileType: KnowledgeBookFileType = validBookTypes.has(ftRaw) ? ftRaw : "pdf";
+      const catRaw = sanitizePlainText(rec.category, 24).toLowerCase();
+      const category: KnowledgeTileCategory = VALID_TILE_CATEGORIES.has(catRaw)
+        ? (catRaw as KnowledgeTileCategory)
+        : "inne";
+      const pageCount = Math.max(1, Math.min(500, Math.floor(Number(rec.pageCount) || 1)));
+      const chunkCount = Math.max(1, Math.min(1000, Math.floor(Number(rec.chunkCount) || 1)));
+      const bundleCount = Math.max(1, Math.min(30, Math.floor(Number(rec.bundleCount) || 1)));
+      const totalChars = Math.max(0, Math.min(2_000_000, Math.floor(Number(rec.totalChars) || 0)));
+      const validAsOfRaw = sanitizePlainText(rec.validAsOf, 20);
+      const validAsOf = /^\d{4}-\d{2}-\d{2}$/.test(validAsOfRaw) ? validAsOfRaw : "";
+      const outline = sanitizePlainText(rec.outline, 800);
+      const updatedAt = sanitizePlainText(rec.updatedAt, 40) || new Date().toISOString();
+      parsedBooks.push({
+        id,
+        title,
+        fileName: fileName || `${title}.pdf`,
+        fileType,
+        category,
+        pageCount,
+        chunkCount,
+        bundleCount,
+        totalChars,
+        validAsOf,
+        active: rec.active !== false,
+        outline,
+        updatedAt,
+      });
+    }
+    knowledgeBooks = parsedBooks;
+  }
+
   // Step 5 - Rules & Greeting
   const greeting = sanitizePlainText(obj.greeting, 400);
   if (!isDraft && greeting.length < 5) {
@@ -1068,6 +1146,7 @@ export function validateAssistantProfileConfig(
       businessHours,
       faq,
       knowledgeTiles,
+      ...(knowledgeBooks !== undefined ? { knowledgeBooks } : {}),
       linkedDocumentIds,
       greeting,
       guardrails,

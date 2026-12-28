@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { AiAssistantWizardPreview } from "@/components/AiAssistantWizardPreview";
 import { AssistantKnowledgeBasePanel } from "@/components/AssistantKnowledgeBasePanel";
+import { AssistantKnowledgeBooksLibrary } from "@/components/AssistantKnowledgeBooksLibrary";
 import { AssistantKnowledgeTilesPanel } from "@/components/AssistantKnowledgeTilesPanel";
 import { AssistantOwnerRuntimePanel } from "@/components/AssistantOwnerRuntimePanel";
 import { AssistantProfileView } from "@/components/AssistantProfileView";
@@ -668,6 +669,13 @@ export function AiAssistantsPageClient() {
     const activeTileCount = (profileRecord?.profile.knowledgeTiles ?? []).filter(
       (t) => t.active !== false
     ).length;
+    const activeBookCount = (profileRecord?.profile.knowledgeBooks ?? []).filter(
+      (b) => b.active !== false
+    ).length;
+    const knowledgeCountSummary =
+      activeBookCount > 0
+        ? `${activeBookCount} dok. · ${activeTileCount}/${MAX_KNOWLEDGE_TILES}`
+        : `${activeTileCount}/${MAX_KNOWLEDGE_TILES}`;
     const showStudioTabs =
       Boolean(profileRecord) &&
       !profileLoading &&
@@ -684,9 +692,11 @@ export function AiAssistantsPageClient() {
       {
         id: "knowledge" as const,
         label: pl
-          ? `2. Baza wiedzy (${activeTileCount}/${MAX_KNOWLEDGE_TILES})`
-          : `2. Knowledge (${activeTileCount}/${MAX_KNOWLEDGE_TILES})`,
-        shortLabel: pl ? `Wiedza (${activeTileCount})` : `Knowledge (${activeTileCount})`,
+          ? `2. Baza wiedzy (${knowledgeCountSummary})`
+          : `2. Knowledge (${knowledgeCountSummary})`,
+        shortLabel: pl
+          ? `Wiedza (${activeBookCount > 0 ? `${activeBookCount}+${activeTileCount}` : activeTileCount})`
+          : `Knowledge (${activeBookCount > 0 ? `${activeBookCount}+${activeTileCount}` : activeTileCount})`,
         icon: <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
       },
       {
@@ -1027,6 +1037,12 @@ export function AiAssistantsPageClient() {
 
             {workspaceTab === "knowledge" && (
               <div className="space-y-5">
+                <AssistantKnowledgeBooksLibrary
+                  user={user}
+                  books={profileRecord.profile.knowledgeBooks ?? []}
+                  onProfileUpdated={(next) => setProfileRecord(next)}
+                  onOpenChat={() => setWorkspaceTab("workspace")}
+                />
                 <AssistantKnowledgeTilesPanel
                   mode="workspace"
                   user={user}

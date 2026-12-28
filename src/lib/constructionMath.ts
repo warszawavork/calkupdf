@@ -116,6 +116,11 @@ export interface TileSurfaceInput {
 export interface TileSurfaceResult {
   raw: number;
   net: number;
+  withWaste: number;
+  tilesCount: number;
+  boxesNeeded: number;
+  glueKg: number;
+  groutKg: number;
 }
 
 export interface TileCalculationInput {
@@ -125,6 +130,16 @@ export interface TileCalculationInput {
   wastePercent: number;
   boxAreaM2: number;
   pricePerM2: number;
+  /** Optional editable adhesive (klej) settings */
+  includeGlue?: boolean;
+  glueKgPerM2?: number;
+  glueBagKg?: number;
+  gluePricePerBag?: number;
+  /** Optional editable grout (fuga) settings */
+  includeGrout?: boolean;
+  groutKgPerM2?: number;
+  groutPackKg?: number;
+  groutPricePerPack?: number;
 }
 
 export interface TileCalculationResult {
@@ -136,38 +151,92 @@ export interface TileCalculationResult {
   boxesNeeded: number;
   purchasedM2: number;
   glueKg: number;
+  glueBagKg: number;
   glueBags25kg: number;
+  glueBagsNeeded: number;
+  glueCost: number;
   groutKg: number;
+  groutPackKg: number;
+  groutPacksNeeded: number;
+  groutCost: number;
+  /** Backward-compatible tile purchase cost */
   estimatedCost: number;
+  /** Combined cost: tiles + adhesive + grout */
+  totalMaterialCost: number;
 }
 
 export function computeTileNeeds(input: TileCalculationInput): TileCalculationResult {
-  const surfaceRows: TileSurfaceResult[] = input.surfaces.map((s) => {
-    const raw = nonNegative(s.widthM) * nonNegative(s.heightM);
-    const net = Math.max(0, raw - nonNegative(s.deductM2));
-    return { raw, net };
-  });
-
-  const totalNetM2 = surfaceRows.reduce((sum, s) => sum + s.net, 0);
   const wastePercent = Math.min(100, nonNegative(input.wastePercent));
-  const totalWithWasteM2 = totalNetM2 * (1 + wastePercent / 100);
-
   const tileW = Math.max(1, nonNegative(input.tileWidthCm) || 1);
   const tileH = Math.max(1, nonNegative(input.tileHeightCm) || 1);
   const singleTileM2 = (tileW / 100) * (tileH / 100);
+  const safeBoxM2 = nonNegative(input.boxAreaM2) > 0 ? nonNegative(input.boxAreaM2) : 1;
+
+  const includeGlue = input.includeGlue !== false;
+  const glueKgPerM2 =
+    input.glueKgPerM2 !== undefined ? nonNegative(input.glueKgPerM2) : 5;
+  const glueBagKg =
+    input.glueBagKg !== undefined && nonNegative(input.glueBagKg) > 0
+      ? nonNegative(input.glueBagKg)
+      : 25;
+  const gluePricePerBag =
+    input.gluePricePerBag !== undefined ? nonNegative(input.gluePricePerBag) : 0;
+
+  const includeGrout = input.includeGrout !== false;
+  const groutKgPerM2 =
+    input.groutKgPerM2 !== undefined ? nonNegative(input.groutKgPerM2) : 0.5;
+  const groutPackKg =
+    input.groutPackKg !== undefined && nonNegative(input.groutPackKg) > 0
+      ? nonNegative(input.groutPackKg)
+      : 2;
+  const groutPricePerPack =
+    input.groutPricePerPack !== undefined ? nonNegative(input.groutPricePerPack) : 0;
+
+  const surfaceRows: TileSurfaceResult[] = input.surfaces.map((s) => {
+    const raw = nonNegative(s.widthM) * nonNegative(s.heightM);
+    const net = Math.max(0, raw - nonNegative(s.deductM2));
+    const withWaste = net * (1 + wastePercent / 100);
+    const rowTiles =
+      singleTileM2 > 0 && withWaste > 0 ? ceilSafe(withWaste / singleTileM2) : 0;
+    const rowBoxes = withWaste > 0 ? ceilSafe(withWaste / safeBoxM2) : 0;
+    const rowGlueKg = includeGlue && net > 0 ? Math.round(net * glueKgPerM2 * 10) / 10 : 0;
+    const rowGroutKg = includeGrout && net > 0 ? Math.round(net * groutKgPerM2 * 10) / 10 : 0;
+    return {
+      raw,
+      net,
+      withWaste,
+      tilesCount: rowTiles,
+      boxesNeeded: rowBoxes,
+      glueKg: rowGlueKg,
+      groutKg: rowGroutKg,
+    };
+  });
+
+  const totalNetM2 = surfaceRows.reduce((sum, s) => sum + s.net, 0);
+  const totalWithWasteM2 = totalNetM2 * (1 + wastePercent / 100);
+
   const tilesCount =
     singleTileM2 > 0 && totalWithWasteM2 > 0
       ? ceilSafe(totalWithWasteM2 / singleTileM2)
       : 0;
 
-  const safeBoxM2 = nonNegative(input.boxAreaM2) > 0 ? nonNegative(input.boxAreaM2) : 1;
   const boxesNeeded = totalWithWasteM2 > 0 ? ceilSafe(totalWithWasteM2 / safeBoxM2) : 0;
   const purchasedM2 = boxesNeeded * safeBoxM2;
 
-  const glueKg = totalNetM2 > 0 ? ceilSafe(totalNetM2 * 5) : 0;
+  const glueKg = includeGlue && totalNetM2 > 0 ? ceilSafe(totalNetM2 * glueKgPerM2) : 0;
+  const glueBagsNeeded = glueKg > 0 ? ceilSafe(glueKg / glueBagKg) : 0;
   const glueBags25kg = glueKg > 0 ? ceilSafe(glueKg / 25) : 0;
-  const groutKg = totalNetM2 > 0 ? Math.max(1, ceilSafe(totalNetM2 * 0.5)) : 0;
+  const glueCost = includeGlue ? glueBagsNeeded * gluePricePerBag : 0;
+
+  const groutKg =
+    includeGrout && totalNetM2 > 0
+      ? Math.max(groutKgPerM2 > 0 ? 1 : 0, ceilSafe(totalNetM2 * groutKgPerM2))
+      : 0;
+  const groutPacksNeeded = groutKg > 0 ? ceilSafe(groutKg / groutPackKg) : 0;
+  const groutCost = includeGrout ? groutPacksNeeded * groutPricePerPack : 0;
+
   const estimatedCost = purchasedM2 * nonNegative(input.pricePerM2);
+  const totalMaterialCost = estimatedCost + glueCost + groutCost;
 
   return {
     surfaceRows,
@@ -178,9 +247,16 @@ export function computeTileNeeds(input: TileCalculationInput): TileCalculationRe
     boxesNeeded,
     purchasedM2,
     glueKg,
+    glueBagKg,
     glueBags25kg,
+    glueBagsNeeded,
+    glueCost,
     groutKg,
+    groutPackKg,
+    groutPacksNeeded,
+    groutCost,
     estimatedCost,
+    totalMaterialCost,
   };
 }
 

@@ -91,6 +91,8 @@ export interface OfferStyle {
   watermarkX?: number; // 10 to 90 (%)
   watermarkY?: number; // 10 to 90 (%)
   watermarkRotate?: number; // -90 to 90 (deg)
+  /** "auto" (default) splits long offers cleanly across 2, 3, 4+ discrete A4 pages; "single" keeps 1 tall canvas */
+  pageBreakMode?: "auto" | "single";
 }
 
 export interface OfferData {

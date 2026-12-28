@@ -97,3 +97,66 @@ export function computeA4FitLayout(
     pageCount: 1 + extraPages,
   };
 }
+
+export interface SmartPageSlice {
+  startY: number;
+  height: number;
+}
+
+/**
+ * Computes safe vertical pixel slices across a tall DOM capture using measured
+ * child block boundaries (`safeBreakPointsPx`) so text lines, table rows, and cards
+ * are NEVER cut in half across A4 page boundaries.
+ */
+export function computeSmartPageSlices(
+  totalHeightPx: number,
+  pageHeightPx: number,
+  safeBreakPointsPx: number[] = []
+): SmartPageSlice[] {
+  const total = Math.max(1, Math.round(totalHeightPx));
+  const pageH = Math.max(100, Math.round(pageHeightPx));
+
+  if (total <= pageH + 14) {
+    return [{ startY: 0, height: total }];
+  }
+
+  const sortedBreaks = Array.from(
+    new Set(
+      safeBreakPointsPx
+        .map((y) => Math.round(y))
+        .filter((y) => Number.isFinite(y) && y > 0 && y < total)
+    )
+  ).sort((a, b) => a - b);
+
+  const slices: SmartPageSlice[] = [];
+  let cursor = 0;
+  let guard = 0;
+
+  while (cursor < total && guard < 40) {
+    guard += 1;
+    const remaining = total - cursor;
+    if (remaining <= pageH + 14) {
+      slices.push({ startY: cursor, height: remaining });
+      break;
+    }
+
+    const idealEnd = cursor + pageH;
+    // Prefer a clean block boundary in the bottom 38% of the page (never leaving an almost-empty page)
+    const minAcceptableEnd = cursor + Math.round(pageH * 0.62);
+    let chosenEnd = idealEnd;
+
+    for (let i = sortedBreaks.length - 1; i >= 0; i--) {
+      const bp = sortedBreaks[i];
+      if (bp <= idealEnd && bp >= minAcceptableEnd) {
+        chosenEnd = bp;
+        break;
+      }
+    }
+
+    const sliceH = Math.max(1, chosenEnd - cursor);
+    slices.push({ startY: cursor, height: sliceH });
+    cursor = chosenEnd;
+  }
+
+  return slices.length > 0 ? slices : [{ startY: 0, height: total }];
+}

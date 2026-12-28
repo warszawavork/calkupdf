@@ -947,6 +947,43 @@ export function UnifiedOfferStylePanel({
       {/* TAB 5: OFFER DATA OVERRIDES & SECTION VISIBILITY */}
       {activeTab === "sections" && (
         <div className="space-y-4 rounded-2xl border border-[#20252B]/10 bg-white p-4">
+          <div className="rounded-2xl border border-[#E98636]/35 bg-[#FDF3E8]/60 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#A94D0E]">
+                  Podzial dokumentu na strony A4
+                </div>
+                <p className="mt-0.5 text-[11px] text-[#4E5866]">
+                  Gdy oferta przekracza 1 kartke A4, automatycznie dzieli sie na 2, 3, 4... czytelne strony z numeracja.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => patchStyle({ pageBreakMode: "auto" })}
+                  className={`min-h-[34px] rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
+                    (style.pageBreakMode ?? "auto") === "auto"
+                      ? "bg-[#20252B] text-white"
+                      : "border border-[#D8D1C6] bg-white text-[#20252B] hover:border-[#E98636]"
+                  }`}
+                >
+                  Auto-podzial A4 (2, 3, 4...)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => patchStyle({ pageBreakMode: "single" })}
+                  className={`min-h-[34px] rounded-xl px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                    style.pageBreakMode === "single"
+                      ? "bg-[#20252B] text-white"
+                      : "border border-[#D8D1C6] bg-white text-[#20252B] hover:border-[#E98636]"
+                  }`}
+                >
+                  1 ciagla strona
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div>
             <div className="text-xs font-extrabold uppercase tracking-wider text-[#A94D0E]">
               Widoczne sekcje na dokumencie A4
