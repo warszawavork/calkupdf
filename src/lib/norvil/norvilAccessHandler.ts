@@ -21,6 +21,12 @@ import {
   sanitizeOfferDesign,
   type ConfiguratorOfferDesign,
 } from "../offerDesignConfig";
+import {
+  mergeConfiguratorOfferStyle,
+  sanitizeOfferOverrides,
+  type ConfiguratorOfferOverrides,
+} from "../configuratorOfferAdapter";
+import type { OfferStyle } from "@/types/offer";
 import { sanitizeNorvilPricingRates } from "./norvilEngine";
 import {
   NORVIL_COMPANY_ALLOWED_EMAILS,
@@ -39,6 +45,8 @@ interface FirestoreNorvilConfigDoc {
   allowedEmails?: string[];
   norvilRatesOverride?: Partial<NorvilPricingRates>;
   norvilDesignOverride?: Partial<ConfiguratorOfferDesign>;
+  norvilOfferStyle?: Partial<OfferStyle>;
+  norvilOfferOverrides?: ConfiguratorOfferOverrides;
 }
 
 function jsonNoStore(body: unknown, status: number, extraHeaders?: Record<string, string>): Response {
@@ -215,6 +223,17 @@ export async function handleNorvilBootstrapGet(
     }
   );
 
+  const effectiveOfferStyle = mergeConfiguratorOfferStyle({
+    companyStyle: firestoreNorvilDoc?.norvilOfferStyle,
+    legacyDesign: effectiveDesign,
+    fallbackLogoUrl: NORVIL_SERVER_LOGO_DATA_URL,
+    defaultWatermarkText: "NORVIL",
+  });
+
+  const effectiveOfferOverrides = firestoreNorvilDoc?.norvilOfferOverrides
+    ? sanitizeOfferOverrides(firestoreNorvilDoc.norvilOfferOverrides)
+    : undefined;
+
   const payload: NorvilBootstrapPayload = {
     authorized: true,
     role: isOwnerAdmin ? "owner_admin" : "norvil_company",
@@ -225,6 +244,10 @@ export async function handleNorvilBootstrapGet(
     defaultPricingRates: effectiveRates,
     defaultItemVatRates: NORVIL_SERVER_DEFAULT_ITEM_VAT_RATES,
     offerDesign: effectiveDesign,
+    offerStyle: effectiveOfferStyle,
+    ...(effectiveOfferOverrides && Object.keys(effectiveOfferOverrides).length > 0
+      ? { offerOverrides: effectiveOfferOverrides }
+      : {}),
     logoDataUrl: NORVIL_SERVER_LOGO_DATA_URL,
   };
 

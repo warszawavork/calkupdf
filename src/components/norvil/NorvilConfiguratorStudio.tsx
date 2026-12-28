@@ -16,6 +16,7 @@ import {
   Home,
   Layers,
   Minus,
+  Palette,
   Plus,
   RotateCcw,
   Save,
@@ -62,11 +63,22 @@ import {
 } from "@/lib/adminConfig";
 import { DocumentPreviewPanel } from "@/components/documents/DocumentPreviewPanel";
 import { ScaledA4Canvas } from "@/components/documents/ScaledA4Canvas";
-import { NorvilOfferDocument } from "./NorvilOfferDocument";
+import { OfferPreviewA4 } from "@/components/OfferPreviewA4";
+import { UnifiedOfferStylePanel } from "@/components/UnifiedOfferStylePanel";
+import { computeOfferSummary } from "@/lib/offerMath";
+import {
+  mergeConfiguratorOfferStyle,
+  norvilToOfferData,
+  sanitizeOfferOverrides,
+  sanitizeOfferStyleForStorage,
+  type ConfiguratorOfferOverrides,
+} from "@/lib/configuratorOfferAdapter";
+import type { OfferStyle } from "@/types/offer";
 import { NorvilPricingModal } from "./NorvilPricingModal";
 
 const STORAGE_KEY_NORVIL_QUOTES = "calcupdf_norvil_saved_quotes_v1";
 const STORAGE_KEY_NORVIL_DRAFT = "calcupdf_norvil_active_draft_v1";
+const STORAGE_KEY_NORVIL_USER_STYLE = "calcupdf_norvil_user_style_v1";
 
 const STEPS = [
   { id: 1, short: "1. Inwestor", title: "Dane Inwestora i oferty", icon: User },
@@ -140,10 +152,67 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
   });
 
   const [pricingOpen, setPricingOpen] = useState(false);
+  const [stylePanelOpen, setStylePanelOpen] = useState(false);
+  const [savingCompanyStyle, setSavingCompanyStyle] = useState(false);
   const [quotesDrawerOpen, setQuotesDrawerOpen] = useState(false);
   const [fullPreviewOpen, setFullPreviewOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
+
+  const companyDefaultStyle = useMemo<OfferStyle>(
+    () =>
+      mergeConfiguratorOfferStyle({
+        companyStyle: bootstrap.offerStyle,
+        legacyDesign: bootstrap.offerDesign,
+        fallbackLogoUrl: bootstrap.logoDataUrl,
+        defaultWatermarkText: "NORVIL",
+      }),
+    [bootstrap.offerStyle, bootstrap.offerDesign, bootstrap.logoDataUrl]
+  );
+
+  const companyDefaultOverrides = useMemo<ConfiguratorOfferOverrides>(
+    () => sanitizeOfferOverrides(bootstrap.offerOverrides),
+    [bootstrap.offerOverrides]
+  );
+
+  const [offerStyle, setOfferStyle] = useState<OfferStyle>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_NORVIL_USER_STYLE);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { style?: Partial<OfferStyle> };
+        if (parsed?.style) {
+          return mergeConfiguratorOfferStyle({
+            companyStyle: bootstrap.offerStyle,
+            legacyDesign: bootstrap.offerDesign,
+            userStyle: parsed.style,
+            fallbackLogoUrl: bootstrap.logoDataUrl,
+            defaultWatermarkText: "NORVIL",
+          });
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+    return companyDefaultStyle;
+  });
+
+  const [offerOverrides, setOfferOverrides] = useState<ConfiguratorOfferOverrides>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_NORVIL_USER_STYLE);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { overrides?: ConfiguratorOfferOverrides };
+        if (parsed?.overrides) {
+          return {
+            ...companyDefaultOverrides,
+            ...sanitizeOfferOverrides(parsed.overrides),
+          };
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+    return companyDefaultOverrides;
+  });
 
   // Manual custom item draft fields (Step 9)
   const [manualLabel, setManualLabel] = useState("");
@@ -165,6 +234,18 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
     }
   }, [config]);
 
+  // Auto-save user's personal offer style (stamp, watermark, signature, colors, overrides) locally
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_NORVIL_USER_STYLE,
+        JSON.stringify({ style: offerStyle, overrides: offerOverrides })
+      );
+    } catch {
+      /* ignore quota errors */
+    }
+  }, [offerStyle, offerOverrides]);
+
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
@@ -180,6 +261,68 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
     () => calculateNorvilCost(config, rates, bootstrap.defaultItemVatRates),
     [config, rates, bootstrap.defaultItemVatRates]
   );
+
+  const offerData = useMemo(
+    () =>
+      norvilToOfferData({
+        config,
+        result,
+        companyData: bootstrap.companyData,
+        legacyDesign: bootstrap.offerDesign,
+        overrides: offerOverrides,
+      }),
+    [config, result, bootstrap.companyData, bootstrap.offerDesign, offerOverrides]
+  );
+
+  const offerSummary = useMemo(() => computeOfferSummary(offerData), [offerData]);
+
+  const handleResetToCompanyStyle = () => {
+    setOfferStyle(companyDefaultStyle);
+    setOfferOverrides(companyDefaultOverrides);
+    try {
+      localStorage.removeItem(STORAGE_KEY_NORVIL_USER_STYLE);
+    } catch {
+      /* ignore */
+    }
+    showToast("Przywrocono domyslny styl firmowy NORVIL.");
+  };
+
+  const handleSaveCompanyOfferStyle = async () => {
+    if (!canEditPricing) return;
+    setSavingCompanyStyle(true);
+    try {
+      const existing = (await listPrivateConfigurators()).find(
+        (c) => c.id === NORVIL_CONFIGURATOR_DOC_ID
+      );
+      await savePrivateConfigurator({
+        id: NORVIL_CONFIGURATOR_DOC_ID,
+        slug: NORVIL_CONFIGURATOR_DOC_ID,
+        title: existing?.title || "NORVIL Domy Modulowe",
+        clientCompany: existing?.clientCompany || "NORVIL DOMY MODULOWE",
+        engine: "norvil",
+        category: "domy",
+        moduleScope: "all",
+        allowedEmails:
+          existing && existing.allowedEmails.length > 0
+            ? existing.allowedEmails
+            : ["norvil.ndm.pl@gmail.com"],
+        active: existing ? existing.active : true,
+        notes:
+          existing?.notes ||
+          "Zamkniety konfigurator domow modulowych NORVIL. Edycja cennika wylacznie dla Administratora.",
+        norvilRatesOverride: existing?.norvilRatesOverride || rates,
+        norvilDesignOverride: existing?.norvilDesignOverride,
+        norvilOfferStyle: sanitizeOfferStyleForStorage(offerStyle),
+        norvilOfferOverrides: sanitizeOfferOverrides(offerOverrides),
+        createdAt: existing?.createdAt,
+      });
+      showToast("Zapisano staly styl oferty NORVIL w chmurze dla wszystkich doradcow.");
+    } catch {
+      showToast("Nie udalo sie zapisac stylu firmowego w Firestore.");
+    } finally {
+      setSavingCompanyStyle(false);
+    }
+  };
 
   const foundationInfo = useMemo(() => getFoundationTotalArea(config), [config]);
 
@@ -217,6 +360,9 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
           existing?.notes ||
           "Zamkniety konfigurator domow modulowych NORVIL. Edycja cennika wylacznie dla Administratora.",
         norvilRatesOverride: clean,
+        norvilDesignOverride: existing?.norvilDesignOverride,
+        norvilOfferStyle: existing?.norvilOfferStyle,
+        norvilOfferOverrides: existing?.norvilOfferOverrides,
         createdAt: existing?.createdAt,
       });
       showToast("Zapisano oficjalny cennik NORVIL w chmurze (widoczny dla doradcow).");
@@ -414,11 +560,23 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setStylePanelOpen((v) => !v)}
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
+                stylePanelOpen
+                  ? "border-[#20252B] bg-[#20252B] text-white"
+                  : "border-[#E98636] bg-[#FDF3E8] text-[#A94D0E] hover:bg-[#F9E3CA]"
+              }`}
+            >
+              <Palette className={`h-3.5 w-3.5 ${stylePanelOpen ? "text-[#E98636]" : "text-[#A94D0E]"}`} />
+              <span>{stylePanelOpen ? "Wroc do pytan" : "Styl, Pieczatka i Znak wodny"}</span>
+            </button>
             {canEditPricing ? (
               <button
                 type="button"
                 onClick={() => setPricingOpen(true)}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#E98636] bg-[#FDF3E8] px-3.5 py-1.5 text-xs font-extrabold text-[#A94D0E] hover:bg-[#F9E3CA] transition-colors cursor-pointer"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#D8D1C6] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#20252B] hover:border-[#E98636] transition-colors cursor-pointer"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[#A94D0E]" />
                 <span>Edytuj Cennik (Admin)</span>
@@ -530,13 +688,16 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
         <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[#20252B]/8 pt-4">
           {STEPS.map((s) => {
             const Icon = s.icon;
-            const active = step === s.id;
-            const passed = step > s.id;
+            const active = !stylePanelOpen && step === s.id;
+            const passed = !stylePanelOpen && step > s.id;
             return (
               <button
                 key={s.id}
                 type="button"
-                onClick={() => setStep(s.id)}
+                onClick={() => {
+                  setStylePanelOpen(false);
+                  setStep(s.id);
+                }}
                 className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
                   active
                     ? "bg-[#20252B] text-white shadow-xs"
@@ -556,15 +717,49 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
             className="lg:hidden ml-auto inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#E98636] px-3.5 py-1 text-xs font-extrabold text-[#20252B] cursor-pointer"
           >
             <Eye className="h-3.5 w-3.5" />
-            <span>Podglad A4 ({formatPln(result.totalGross)})</span>
+            <span>Podglad A4 ({formatPln(offerSummary.totalGross)})</span>
           </button>
         </div>
       </div>
 
-      {/* SPLIT-SCREEN WORKSPACE IDENTICAL TO GENERATOR OFERT: QUESTIONS LEFT + LIVE A4 OFFER RIGHT */}
+      {/* SPLIT-SCREEN WORKSPACE IDENTICAL TO GENERATOR OFERT: QUESTIONS / STYLE LEFT + LIVE A4 OFFER RIGHT */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_460px] xl:grid-cols-[1fr_540px]">
-        {/* LEFT: ACTIVE STEP PANEL */}
+        {/* LEFT: ACTIVE STEP PANEL OR UNIFIED OFFER STYLE & BRANDING STUDIO */}
         <div className="rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_14px_34px_-24px_rgba(32,37,43,0.12)] space-y-5">
+          {stylePanelOpen ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-3.5">
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#A94D0E]">
+                    Studio Wygladu Oferty A4
+                  </div>
+                  <h2 className="mt-0.5 text-lg font-extrabold text-[#20252B] sm:text-xl">
+                    Pieczatka, Znak Wodny, Podpis i Zapisane Style
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStylePanelOpen(false)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#D8D1C6] bg-[#FAF8F4] px-3.5 py-1.5 text-xs font-bold text-[#20252B] hover:border-[#20252B] cursor-pointer"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Wroc do kroku {step}</span>
+                </button>
+              </div>
+              <UnifiedOfferStylePanel
+                style={offerStyle}
+                onChangeStyle={setOfferStyle}
+                overrides={offerOverrides}
+                onChangeOverrides={setOfferOverrides}
+                previewData={offerData}
+                onResetToCompanyDefault={handleResetToCompanyStyle}
+                onSaveAsCompanyDefault={canEditPricing ? handleSaveCompanyOfferStyle : undefined}
+                savingCompanyDefault={savingCompanyStyle}
+                onNotify={showToast}
+              />
+            </div>
+          ) : (
+            <>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-3.5">
             <div>
               <div className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#A94D0E]">
@@ -1729,13 +1924,7 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
               {/* Mobile preview trigger button on Step 10 */}
               <div className="lg:hidden rounded-2xl border border-[#20252B]/12 bg-[#ECE7DF] p-3 overflow-x-auto">
                 <div className="mx-auto w-[794px]">
-                  <NorvilOfferDocument
-                    config={config}
-                    result={result}
-                    companyData={bootstrap.companyData}
-                    logoDataUrl={bootstrap.logoDataUrl}
-                    design={bootstrap.offerDesign}
-                  />
+                  <OfferPreviewA4 data={offerData} style={offerStyle} />
                 </div>
               </div>
             </div>
@@ -1773,12 +1962,14 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
               </button>
             )}
           </div>
+            </>
+          )}
         </div>
 
-        {/* RIGHT STICKY COLUMN: LIVE SCALED A4 OFFER PREVIEW (IDENTICAL TO GENERATOR OFERT) */}
+        {/* RIGHT STICKY COLUMN: LIVE SCALED A4 OFFER PREVIEW (CANONICAL OfferPreviewA4) */}
         <aside className="hidden lg:block lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 pb-6">
           <DocumentPreviewPanel
-            title={config.clientName.trim() || config.quoteNumber || "Oferta NORVIL"}
+            title={offerData.clientName || config.quoteNumber || "Oferta NORVIL"}
             subtitle={`Podglad A4 na zywo · ${config.houseArea} m2 · ${config.quoteNumber}`}
             onExpand={() => setFullPreviewOpen(true)}
             expandLabel="Powieksz A4"
@@ -1802,22 +1993,29 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
                   <FileImage className="h-3.5 w-3.5 text-[#1F4E4A]" />
                   <span>JPG</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setStylePanelOpen((v) => !v)}
+                  className={`inline-flex min-h-[34px] items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
+                    stylePanelOpen
+                      ? "border-[#20252B] bg-[#20252B] text-white"
+                      : "border-[#E98636]/50 bg-[#FDF3E8] text-[#A94D0E]"
+                  }`}
+                  title="Pieczatka, znak wodny, podpis i zapisane style"
+                >
+                  <Palette className="h-3.5 w-3.5" />
+                  <span>Styl</span>
+                </button>
               </div>
             }
             metrics={[
-              { label: "Netto", value: formatPln(result.totalNet) },
-              { label: "Podatek VAT", value: formatPln(result.totalVat) },
-              { label: "Brutto", value: formatPln(result.totalGross), highlight: true },
+              { label: "Netto", value: formatPln(offerSummary.totalNet) },
+              { label: "Podatek VAT", value: formatPln(offerSummary.totalVat) },
+              { label: "Brutto", value: formatPln(offerSummary.totalGross), highlight: true },
             ]}
           >
             <ScaledA4Canvas>
-              <NorvilOfferDocument
-                config={config}
-                result={result}
-                companyData={bootstrap.companyData}
-                logoDataUrl={bootstrap.logoDataUrl}
-                design={bootstrap.offerDesign}
-              />
+              <OfferPreviewA4 data={offerData} style={offerStyle} />
             </ScaledA4Canvas>
           </DocumentPreviewPanel>
         </aside>
@@ -1871,13 +2069,7 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
             </div>
             <div className="flex-1 overflow-auto bg-[#ECE7DF] p-4">
               <div className="mx-auto w-[794px]">
-                <NorvilOfferDocument
-                  config={config}
-                  result={result}
-                  companyData={bootstrap.companyData}
-                  logoDataUrl={bootstrap.logoDataUrl}
-                  design={bootstrap.offerDesign}
-                />
+                <OfferPreviewA4 data={offerData} style={offerStyle} />
               </div>
             </div>
           </div>
@@ -1889,14 +2081,7 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
         aria-hidden="true"
         className="pointer-events-none fixed -left-[9999px] top-0"
       >
-        <NorvilOfferDocument
-          ref={offerDocRef}
-          config={config}
-          result={result}
-          companyData={bootstrap.companyData}
-          logoDataUrl={bootstrap.logoDataUrl}
-          design={bootstrap.offerDesign}
-        />
+        <OfferPreviewA4 ref={offerDocRef} data={offerData} style={offerStyle} />
       </div>
 
       {/* PRICING MODAL (STRICTLY ADMIN-ONLY) */}

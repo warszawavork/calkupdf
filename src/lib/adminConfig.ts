@@ -10,6 +10,12 @@ import {
   sanitizeOfferDesign,
   type ConfiguratorOfferDesign,
 } from "./offerDesignConfig";
+import {
+  sanitizeOfferOverrides,
+  sanitizeOfferStyleForStorage,
+  type ConfiguratorOfferOverrides,
+} from "./configuratorOfferAdapter";
+import type { OfferStyle } from "@/types/offer";
 import type { NorvilPricingRates } from "./norvil/norvilTypes";
 
 export const NORVIL_CONFIGURATOR_DOC_ID = "norvil-domy-modulowe";
@@ -117,8 +123,12 @@ export interface PrivateConfiguratorRule {
   pipelineSchema?: PipelineConfiguratorSchema;
   /** Admin-controlled pricing overrides for the built-in NORVIL configurator */
   norvilRatesOverride?: NorvilPricingRates;
-  /** Admin-controlled permanent visual design override for NORVIL offers */
+  /** Legacy Admin-controlled permanent visual design override for NORVIL offers */
   norvilDesignOverride?: ConfiguratorOfferDesign;
+  /** Full canonical CalcuPDF OfferStyle saved permanently by Admin for NORVIL */
+  norvilOfferStyle?: OfferStyle;
+  /** Optional permanent company text overrides saved by Admin for NORVIL */
+  norvilOfferOverrides?: ConfiguratorOfferOverrides;
   createdAt: string;
   updatedAt: string;
 }
@@ -447,6 +457,12 @@ function parseRuleDoc(id: string, d: Record<string, unknown>): PrivateConfigurat
   if (d.norvilDesignOverride && typeof d.norvilDesignOverride === "object") {
     parsed.norvilDesignOverride = sanitizeOfferDesign(d.norvilDesignOverride);
   }
+  if (d.norvilOfferStyle && typeof d.norvilOfferStyle === "object") {
+    parsed.norvilOfferStyle = sanitizeOfferStyleForStorage(d.norvilOfferStyle);
+  }
+  if (d.norvilOfferOverrides && typeof d.norvilOfferOverrides === "object") {
+    parsed.norvilOfferOverrides = sanitizeOfferOverrides(d.norvilOfferOverrides);
+  }
   return parsed;
 }
 
@@ -505,6 +521,8 @@ export async function savePrivateConfigurator(
     pipelineSchema?: PipelineConfiguratorSchema;
     norvilRatesOverride?: NorvilPricingRates;
     norvilDesignOverride?: ConfiguratorOfferDesign;
+    norvilOfferStyle?: OfferStyle;
+    norvilOfferOverrides?: ConfiguratorOfferOverrides;
     createdAt?: string;
     updatedAt?: string;
   }
@@ -546,6 +564,12 @@ export async function savePrivateConfigurator(
   }
   if (engine === "norvil" && rule.norvilDesignOverride) {
     payload.norvilDesignOverride = sanitizeOfferDesign(rule.norvilDesignOverride);
+  }
+  if (engine === "norvil" && rule.norvilOfferStyle) {
+    payload.norvilOfferStyle = sanitizeOfferStyleForStorage(rule.norvilOfferStyle);
+  }
+  if (engine === "norvil" && rule.norvilOfferOverrides) {
+    payload.norvilOfferOverrides = sanitizeOfferOverrides(rule.norvilOfferOverrides);
   }
   await setDoc(doc(db, "private_configurators", cleanId), payload, { merge: true });
   return payload;

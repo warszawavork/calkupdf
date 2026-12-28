@@ -46,10 +46,6 @@ import {
   type PipelineTemplateId,
 } from "@/lib/pipelineConfigurator";
 import {
-  DEFAULT_OFFER_DESIGN,
-  type ConfiguratorOfferDesign,
-} from "@/lib/offerDesignConfig";
-import {
   calculateNorvilCost,
   createInitialNorvilConfig,
 } from "@/lib/norvil/norvilEngine";
@@ -58,11 +54,19 @@ import {
 } from "@/lib/firebase";
 import type { NorvilBootstrapPayload, NorvilPricingRates } from "@/lib/norvil/norvilTypes";
 import { NorvilPricingModal } from "@/components/norvil/NorvilPricingModal";
-import { NorvilOfferDocument } from "@/components/norvil/NorvilOfferDocument";
 import { PipelineConfiguratorRuntime } from "@/components/pipeline/PipelineConfiguratorRuntime";
-import { PipelineOfferDocument } from "@/components/pipeline/PipelineOfferDocument";
 import { ScaledA4Canvas } from "@/components/documents/ScaledA4Canvas";
-import { OfferDesignEditorPanel } from "@/components/OfferDesignEditorPanel";
+import { OfferPreviewA4 } from "@/components/OfferPreviewA4";
+import { UnifiedOfferStylePanel } from "@/components/UnifiedOfferStylePanel";
+import {
+  mergeConfiguratorOfferStyle,
+  norvilToOfferData,
+  pipelineToOfferData,
+  sanitizeOfferOverrides,
+  sanitizeOfferStyleForStorage,
+  type ConfiguratorOfferOverrides,
+} from "@/lib/configuratorOfferAdapter";
+import { DEFAULT_OFFER_STYLE, type OfferStyle } from "@/types/offer";
 
 interface AdminConfiguratorBuilderTabProps {
   configs: PrivateConfiguratorRule[];
@@ -122,12 +126,14 @@ export function AdminConfiguratorBuilderTab({
   const [selectedStepId, setSelectedStepId] = useState<string>("");
   const [saving, setSaving] = useState(false);
 
-  // Built-in NORVIL official pricing + permanent design modals (Admin-only)
+  // Built-in NORVIL official pricing + permanent OfferStyle modals (Admin-only)
   const [norvilModalOpen, setNorvilModalOpen] = useState(false);
   const [norvilDesignModalOpen, setNorvilDesignModalOpen] = useState(false);
-  const [norvilDesignDraft, setNorvilDesignDraft] = useState<ConfiguratorOfferDesign>(
-    DEFAULT_OFFER_DESIGN
+  const [norvilOfferStyleDraft, setNorvilOfferStyleDraft] = useState<OfferStyle>(
+    DEFAULT_OFFER_STYLE
   );
+  const [norvilOfferOverridesDraft, setNorvilOfferOverridesDraft] =
+    useState<ConfiguratorOfferOverrides>({});
   const [norvilBootstrap, setNorvilBootstrap] = useState<NorvilBootstrapPayload | null>(null);
   const [loadingNorvil, setLoadingNorvil] = useState(false);
 
@@ -238,7 +244,17 @@ export function AdminConfiguratorBuilderTab({
   const handleOpenNorvilDesignEditor = async () => {
     const data = await fetchNorvilBootstrap();
     if (data) {
-      setNorvilDesignDraft(norvilRule?.norvilDesignOverride || data.offerDesign || DEFAULT_OFFER_DESIGN);
+      setNorvilOfferStyleDraft(
+        mergeConfiguratorOfferStyle({
+          companyStyle: norvilRule?.norvilOfferStyle || data.offerStyle,
+          legacyDesign: norvilRule?.norvilDesignOverride || data.offerDesign,
+          fallbackLogoUrl: data.logoDataUrl,
+          defaultWatermarkText: "NORVIL",
+        })
+      );
+      setNorvilOfferOverridesDraft(
+        sanitizeOfferOverrides(norvilRule?.norvilOfferOverrides || data.offerOverrides)
+      );
       setNorvilDesignModalOpen(true);
     }
   };
@@ -263,6 +279,8 @@ export function AdminConfiguratorBuilderTab({
           "Zamkniety konfigurator domow modulowych NORVIL. Cennik edytuje wylacznie Administrator.",
         norvilRatesOverride: nextRates,
         norvilDesignOverride: norvilRule?.norvilDesignOverride,
+        norvilOfferStyle: norvilRule?.norvilOfferStyle,
+        norvilOfferOverrides: norvilRule?.norvilOfferOverrides,
         createdAt: norvilRule?.createdAt,
       });
       await onRefresh();
@@ -291,14 +309,16 @@ export function AdminConfiguratorBuilderTab({
           norvilRule?.notes ||
           "Zamkniety konfigurator domow modulowych NORVIL. Cennik edytuje wylacznie Administrator.",
         norvilRatesOverride: norvilRule?.norvilRatesOverride,
-        norvilDesignOverride: norvilDesignDraft,
+        norvilDesignOverride: norvilRule?.norvilDesignOverride,
+        norvilOfferStyle: sanitizeOfferStyleForStorage(norvilOfferStyleDraft),
+        norvilOfferOverrides: sanitizeOfferOverrides(norvilOfferOverridesDraft),
         createdAt: norvilRule?.createdAt,
       });
       await onRefresh();
       setNorvilDesignModalOpen(false);
-      onToast("Zapisano indywidualny design oferty NORVIL na stale w chmurze.");
+      onToast("Zapisano pelny styl oferty NORVIL (pieczatka, znak wodny, kolory) na stale w chmurze.");
     } catch (err) {
-      onToast(err instanceof Error ? err.message : "Nie udalo sie zapisac designu NORVIL.");
+      onToast(err instanceof Error ? err.message : "Nie udalo sie zapisac stylu NORVIL.");
     }
   };
 
@@ -483,9 +503,13 @@ export function AdminConfiguratorBuilderTab({
     }
     const reader = new FileReader();
     reader.onload = () => {
+      const nextLogo = String(reader.result || "");
       setSchema((prev) => ({
         ...prev,
-        branding: { ...prev.branding, logoDataUrl: String(reader.result || "") },
+        branding: { ...prev.branding, logoDataUrl: nextLogo },
+        offerStyle: prev.offerStyle
+          ? { ...prev.offerStyle, logoDataUrl: nextLogo, showLogo: true }
+          : prev.offerStyle,
       }));
     };
     reader.readAsDataURL(file);
@@ -532,7 +556,7 @@ export function AdminConfiguratorBuilderTab({
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#E98636]/50 bg-[#FDF3E8] px-4 py-1.5 text-xs font-extrabold text-[#A94D0E] hover:bg-[#F9E3CA] cursor-pointer"
             >
               <Palette className="h-3.5 w-3.5" />
-              <span>Design oferty (na stale)</span>
+              <span>Styl, Pieczatka i Znak wodny (na stale)</span>
             </button>
             <button
               type="button"
@@ -723,7 +747,7 @@ export function AdminConfiguratorBuilderTab({
                   [
                     { id: "steps", label: "1. Etapy, Pytania i Logika (Tally)" },
                     { id: "pricing", label: `2. Szybki Cennik Admina (${pricedFields.length})` },
-                    { id: "branding", label: "3. Branding PDF i Bezpieczenstwo" },
+                    { id: "branding", label: "3. Styl, Pieczatka, Znak Wodny i Branding" },
                     { id: "preview", label: "4. Podglad na zywo (oczami doradcy)" },
                   ] as const
                 ).map((t) => (
@@ -1357,194 +1381,215 @@ export function AdminConfiguratorBuilderTab({
                 </div>
               )}
 
-              {/* SUBTAB 3: PERMANENT INDIVIDUAL OFFER DESIGN & PDF BRANDING */}
-              {builderSubTab === "branding" && (
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_420px] items-start">
-                  <div className="space-y-6">
-                    <OfferDesignEditorPanel
-                      design={
-                        schema.design || {
-                          ...DEFAULT_OFFER_DESIGN,
-                          accentColor: schema.branding.accentColor || "#E98636",
-                          documentBadge: "OFERTA HANDLOWA",
+              {/* SUBTAB 3: PERMANENT CANONICAL OFFER STYLE (STAMP, WATERMARK, SIGNATURE, COLORS) & BRANDING */}
+              {builderSubTab === "branding" && (() => {
+                const todayIso = new Date().toISOString().slice(0, 10);
+                const resolvedPipelineStyle = mergeConfiguratorOfferStyle({
+                  companyStyle: schema.offerStyle,
+                  legacyDesign: schema.design,
+                  fallbackLogoUrl: schema.branding.logoDataUrl || null,
+                  defaultWatermarkText:
+                    schema.branding.brandName.slice(0, 24).toUpperCase() || "OFERTA",
+                });
+                const previewEstimate = calculatePipelineEstimate(
+                  schema,
+                  createInitialPipelineAnswers(schema),
+                  { quoteDate: todayIso }
+                );
+                const previewOfferData = pipelineToOfferData({
+                  schema,
+                  estimate: previewEstimate,
+                  quoteNumber: `${schema.branding.quotePrefix || "OF"}-2026-001`,
+                  quoteDate: todayIso,
+                  pricingView: schema.defaultPricingView,
+                  overrides: schema.offerOverrides,
+                });
+                return (
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_420px] items-start">
+                    <div className="space-y-6">
+                      <UnifiedOfferStylePanel
+                        style={resolvedPipelineStyle}
+                        onChangeStyle={(nextStyle) =>
+                          setSchema((p) => ({
+                            ...p,
+                            offerStyle: nextStyle,
+                            branding: {
+                              ...p.branding,
+                              accentColor: nextStyle.accentColor,
+                              logoDataUrl: nextStyle.logoDataUrl || p.branding.logoDataUrl,
+                            },
+                          }))
                         }
-                      }
-                      onChange={(nextDesign) =>
-                        setSchema((p) => ({
-                          ...p,
-                          design: nextDesign,
-                          branding: { ...p.branding, accentColor: nextDesign.accentColor },
-                        }))
-                      }
-                    />
+                        overrides={schema.offerOverrides || {}}
+                        onChangeOverrides={(nextOverrides) =>
+                          setSchema((p) => ({ ...p, offerOverrides: nextOverrides }))
+                        }
+                        previewData={previewOfferData}
+                        onNotify={onToast}
+                        initialTab="colors"
+                      />
 
-                    <div className="space-y-3 rounded-2xl border border-[#20252B]/10 bg-white p-4">
-                      <div className="text-xs font-extrabold uppercase tracking-wider text-[#A94D0E]">
-                        5. Dane firmy i logo na ofercie PDF
-                      </div>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <label className="block">
-                          <span className="text-xs font-bold text-[#20252B]">Nazwa firmy na PDF</span>
-                          <input
-                            type="text"
-                            value={schema.branding.brandName}
-                            onChange={(e) =>
-                              setSchema((p) => ({
-                                ...p,
-                                branding: { ...p.branding, brandName: e.target.value },
-                              }))
-                            }
-                            className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs font-bold"
-                          />
-                        </label>
-                        <label className="block">
-                          <span className="text-xs font-bold text-[#20252B]">Slogan pod nazwa</span>
-                          <input
-                            type="text"
-                            value={schema.branding.tagline}
-                            onChange={(e) =>
-                              setSchema((p) => ({
-                                ...p,
-                                branding: { ...p.branding, tagline: e.target.value },
-                              }))
-                            }
-                            className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs"
-                          />
-                        </label>
-                        <label className="block">
-                          <span className="text-xs font-bold text-[#20252B]">Adres firmy</span>
-                          <input
-                            type="text"
-                            value={schema.branding.address}
-                            onChange={(e) =>
-                              setSchema((p) => ({
-                                ...p,
-                                branding: { ...p.branding, address: e.target.value },
-                              }))
-                            }
-                            className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs"
-                          />
-                        </label>
-                        <label className="block">
-                          <span className="text-xs font-bold text-[#20252B]">Telefon kontaktowy</span>
-                          <input
-                            type="text"
-                            value={schema.branding.phone}
-                            onChange={(e) =>
-                              setSchema((p) => ({
-                                ...p,
-                                branding: { ...p.branding, phone: e.target.value },
-                              }))
-                            }
-                            className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs"
-                          />
-                        </label>
-                        <label className="block">
-                          <span className="text-xs font-bold text-[#20252B]">E-mail firmy</span>
-                          <input
-                            type="text"
-                            value={schema.branding.email}
-                            onChange={(e) =>
-                              setSchema((p) => ({
-                                ...p,
-                                branding: { ...p.branding, email: e.target.value },
-                              }))
-                            }
-                            className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs"
-                          />
-                        </label>
-                        <label className="block">
-                          <span className="text-xs font-bold text-[#20252B]">Tekst gwarancji</span>
-                          <input
-                            type="text"
-                            value={schema.branding.warrantyText}
-                            onChange={(e) =>
-                              setSchema((p) => ({
-                                ...p,
-                                branding: { ...p.branding, warrantyText: e.target.value },
-                              }))
-                            }
-                            className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs"
-                          />
-                        </label>
-                        <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-3 rounded-2xl border border-[#20252B]/10 bg-white p-4">
+                        <div className="text-xs font-extrabold uppercase tracking-wider text-[#A94D0E]">
+                          Domyslne dane firmy i numeracja dla tego konfiguratora
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           <label className="block">
-                            <span className="text-xs font-bold text-[#20252B]">Prefiks nr</span>
+                            <span className="text-xs font-bold text-[#20252B]">Nazwa firmy na PDF</span>
                             <input
                               type="text"
-                              value={schema.branding.quotePrefix}
+                              value={schema.branding.brandName}
                               onChange={(e) =>
                                 setSchema((p) => ({
                                   ...p,
-                                  branding: { ...p.branding, quotePrefix: e.target.value },
+                                  branding: { ...p.branding, brandName: e.target.value },
                                 }))
                               }
-                              className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-2.5 py-2 text-xs font-bold"
+                              className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs font-bold"
                             />
                           </label>
                           <label className="block">
-                            <span className="text-xs font-bold text-[#20252B]">Waznosc (dni)</span>
+                            <span className="text-xs font-bold text-[#20252B]">Slogan pod nazwa</span>
                             <input
-                              type="number"
-                              value={schema.branding.validityDays}
+                              type="text"
+                              value={schema.branding.tagline}
                               onChange={(e) =>
                                 setSchema((p) => ({
                                   ...p,
-                                  branding: {
-                                    ...p.branding,
-                                    validityDays: Math.max(1, Number(e.target.value) || 30),
-                                  },
+                                  branding: { ...p.branding, tagline: e.target.value },
                                 }))
                               }
-                              className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-2.5 py-2 text-xs font-bold tabular-nums"
+                              className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs"
                             />
                           </label>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2">
-                          <div className="text-xs">
-                            <div className="font-bold text-[#20252B]">Logo (PNG/JPG)</div>
-                            <div className="text-[10.5px] text-[#5A626C]">
-                              {schema.branding.logoDataUrl ? "Zaladowane" : "Maks. 180 KB"}
-                            </div>
-                          </div>
-                          <label className="inline-flex items-center gap-1 rounded-full border border-[#20252B]/15 bg-white px-3 py-1.5 text-xs font-bold cursor-pointer">
-                            <Upload className="h-3.5 w-3.5 text-[#A94D0E]" />
-                            <span>Wgraj</span>
+                          <label className="block">
+                            <span className="text-xs font-bold text-[#20252B]">Adres firmy</span>
                             <input
-                              type="file"
-                              accept="image/*"
-                              onChange={handleBrandingLogoUpload}
-                              className="hidden"
+                              type="text"
+                              value={schema.branding.address}
+                              onChange={(e) =>
+                                setSchema((p) => ({
+                                  ...p,
+                                  branding: { ...p.branding, address: e.target.value },
+                                }))
+                              }
+                              className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs"
                             />
                           </label>
+                          <label className="block">
+                            <span className="text-xs font-bold text-[#20252B]">Telefon kontaktowy</span>
+                            <input
+                              type="text"
+                              value={schema.branding.phone}
+                              onChange={(e) =>
+                                setSchema((p) => ({
+                                  ...p,
+                                  branding: { ...p.branding, phone: e.target.value },
+                                }))
+                              }
+                              className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="text-xs font-bold text-[#20252B]">E-mail firmy</span>
+                            <input
+                              type="text"
+                              value={schema.branding.email}
+                              onChange={(e) =>
+                                setSchema((p) => ({
+                                  ...p,
+                                  branding: { ...p.branding, email: e.target.value },
+                                }))
+                              }
+                              className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="text-xs font-bold text-[#20252B]">Tekst gwarancji</span>
+                            <input
+                              type="text"
+                              value={schema.branding.warrantyText}
+                              onChange={(e) =>
+                                setSchema((p) => ({
+                                  ...p,
+                                  branding: { ...p.branding, warrantyText: e.target.value },
+                                }))
+                              }
+                              className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs"
+                            />
+                          </label>
+                          <div className="grid grid-cols-2 gap-2">
+                            <label className="block">
+                              <span className="text-xs font-bold text-[#20252B]">Prefiks nr</span>
+                              <input
+                                type="text"
+                                value={schema.branding.quotePrefix}
+                                onChange={(e) =>
+                                  setSchema((p) => ({
+                                    ...p,
+                                    branding: { ...p.branding, quotePrefix: e.target.value },
+                                  }))
+                                }
+                                className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-2.5 py-2 text-xs font-bold"
+                              />
+                            </label>
+                            <label className="block">
+                              <span className="text-xs font-bold text-[#20252B]">Waznosc (dni)</span>
+                              <input
+                                type="number"
+                                value={schema.branding.validityDays}
+                                onChange={(e) =>
+                                  setSchema((p) => ({
+                                    ...p,
+                                    branding: {
+                                      ...p.branding,
+                                      validityDays: Math.max(1, Number(e.target.value) || 30),
+                                    },
+                                  }))
+                                }
+                                className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-2.5 py-2 text-xs font-bold tabular-nums"
+                              />
+                            </label>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2">
+                            <div className="text-xs">
+                              <div className="font-bold text-[#20252B]">Logo (PNG/JPG)</div>
+                              <div className="text-[10.5px] text-[#5A626C]">
+                                {schema.branding.logoDataUrl ? "Zaladowane" : "Maks. 180 KB"}
+                              </div>
+                            </div>
+                            <label className="inline-flex items-center gap-1 rounded-full border border-[#20252B]/15 bg-white px-3 py-1.5 text-xs font-bold cursor-pointer">
+                              <Upload className="h-3.5 w-3.5 text-[#A94D0E]" />
+                              <span>Wgraj</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={handleBrandingLogoUpload}
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* LIVE SCALED A4 DESIGN PREVIEW */}
-                  <div className="lg:sticky lg:top-20 space-y-2">
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#1F4E4A]">
-                      Podglad A4 designu na zywo
-                    </div>
-                    <div className="rounded-2xl border border-[#20252B]/10 bg-[#ECE7DF] p-3 shadow-inner">
-                      <ScaledA4Canvas>
-                        <PipelineOfferDocument
-                          schema={schema}
-                          estimate={calculatePipelineEstimate(
-                            schema,
-                            createInitialPipelineAnswers(schema),
-                            { quoteDate: new Date().toISOString().slice(0, 10) }
-                          )}
-                          quoteNumber={`${schema.branding.quotePrefix || "OF"}-2026-001`}
-                          quoteDate={new Date().toISOString().slice(0, 10)}
-                          pricingView={schema.defaultPricingView}
-                        />
-                      </ScaledA4Canvas>
+                    {/* LIVE SCALED A4 PREVIEW (CANONICAL OfferPreviewA4) */}
+                    <div className="lg:sticky lg:top-20 space-y-2">
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-[#1F4E4A]">
+                        Podglad A4 (identyczny z Generatorem Ofert)
+                      </div>
+                      <div className="rounded-2xl border border-[#20252B]/10 bg-[#ECE7DF] p-3 shadow-inner">
+                        <ScaledA4Canvas>
+                          <OfferPreviewA4
+                            data={previewOfferData}
+                            style={resolvedPipelineStyle}
+                          />
+                        </ScaledA4Canvas>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* SUBTAB 4: LIVE INTERACTIVE PREVIEW */}
               {builderSubTab === "preview" && (
@@ -1694,86 +1739,93 @@ export function AdminConfiguratorBuilderTab({
         />
       )}
 
-      {/* ADMIN-ONLY NORVIL PERMANENT OFFER DESIGN MODAL */}
-      {norvilBootstrap && norvilDesignModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Indywidualny design oferty NORVIL"
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-[#20252B]/65 p-3 sm:p-6 backdrop-blur-xs"
-          onClick={() => setNorvilDesignModalOpen(false)}
-        >
+      {/* ADMIN-ONLY NORVIL PERMANENT OFFER STYLE MODAL (CANONICAL ENGINE) */}
+      {norvilBootstrap && norvilDesignModalOpen && (() => {
+        const demoCfg = createInitialNorvilConfig(norvilBootstrap.defaultItemVatRates);
+        demoCfg.clientName = "Jan Kowalski (Podglad)";
+        demoCfg.clientLocation = "Warszawa / Piaseczno";
+        const demoRates =
+          norvilRule?.norvilRatesOverride || norvilBootstrap.defaultPricingRates;
+        const demoRes = calculateNorvilCost(
+          demoCfg,
+          demoRates,
+          norvilBootstrap.defaultItemVatRates
+        );
+        const demoOfferData = norvilToOfferData({
+          config: demoCfg,
+          result: demoRes,
+          companyData: norvilBootstrap.companyData,
+          legacyDesign: norvilRule?.norvilDesignOverride || norvilBootstrap.offerDesign,
+          overrides: norvilOfferOverridesDraft,
+        });
+        return (
           <div
-            className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-[#20252B]/15 bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Styl oferty NORVIL (pieczatka, znak wodny, kolory)"
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-[#20252B]/65 p-3 sm:p-6 backdrop-blur-xs"
+            onClick={() => setNorvilDesignModalOpen(false)}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/10 bg-[#FAF8F4] px-5 py-4">
-              <div>
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#A94D0E]">
-                  Design oferty NORVIL (zapisywany na stale w chmurze)
+            <div
+              className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-[#20252B]/15 bg-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/10 bg-[#FAF8F4] px-5 py-4">
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#A94D0E]">
+                    Styl oferty NORVIL - wspolny silnik CalcuPDF (zapisywany na stale w chmurze)
+                  </div>
+                  <h3 className="text-base font-extrabold text-[#20252B]">
+                    Pieczatka, Znak Wodny, Podpis, Logo i Kolory dla doradcow NORVIL
+                  </h3>
                 </div>
-                <h3 className="text-base font-extrabold text-[#20252B]">
-                  Ustaw staly wyglad ofert PDF dla wszystkich doradcow NORVIL
-                </h3>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setNorvilDesignModalOpen(false)}
+                    className="rounded-full border border-[#D8D1C6] bg-white px-4 py-1.5 text-xs font-bold text-[#4E5866] cursor-pointer"
+                  >
+                    Anuluj
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveNorvilPermanentDesign()}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#20252B] px-5 py-1.5 text-xs font-extrabold text-white hover:bg-[#313840] cursor-pointer"
+                  >
+                    <Save className="h-3.5 w-3.5 text-[#E98636]" />
+                    <span>Zapisz styl na stale</span>
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setNorvilDesignModalOpen(false)}
-                  className="rounded-full border border-[#D8D1C6] bg-white px-4 py-1.5 text-xs font-bold text-[#4E5866] cursor-pointer"
-                >
-                  Anuluj
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleSaveNorvilPermanentDesign()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#20252B] px-5 py-1.5 text-xs font-extrabold text-white hover:bg-[#313840] cursor-pointer"
-                >
-                  <Save className="h-3.5 w-3.5 text-[#E98636]" />
-                  <span>Zapisz design na stale</span>
-                </button>
-              </div>
-            </div>
 
-            <div className="flex-1 overflow-y-auto p-5 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_440px] items-start">
-              <OfferDesignEditorPanel
-                design={norvilDesignDraft}
-                onChange={setNorvilDesignDraft}
-              />
-              <div className="lg:sticky lg:top-0 space-y-2">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-[#1F4E4A]">
-                  Podglad A4 NORVIL na zywo
-                </div>
-                <div className="rounded-2xl border border-[#20252B]/10 bg-[#ECE7DF] p-3 shadow-inner">
-                  {(() => {
-                    const demoCfg = createInitialNorvilConfig(norvilBootstrap.defaultItemVatRates);
-                    demoCfg.clientName = "Jan Kowalski (Podglad)";
-                    demoCfg.clientLocation = "Warszawa / Piaseczno";
-                    const demoRates =
-                      norvilRule?.norvilRatesOverride || norvilBootstrap.defaultPricingRates;
-                    const demoRes = calculateNorvilCost(
-                      demoCfg,
-                      demoRates,
-                      norvilBootstrap.defaultItemVatRates
-                    );
-                    return (
-                      <ScaledA4Canvas>
-                        <NorvilOfferDocument
-                          config={demoCfg}
-                          result={demoRes}
-                          companyData={norvilBootstrap.companyData}
-                          logoDataUrl={norvilBootstrap.logoDataUrl}
-                          design={norvilDesignDraft}
-                        />
-                      </ScaledA4Canvas>
-                    );
-                  })()}
+              <div className="flex-1 overflow-y-auto p-5 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_440px] items-start">
+                <UnifiedOfferStylePanel
+                  style={norvilOfferStyleDraft}
+                  onChangeStyle={setNorvilOfferStyleDraft}
+                  overrides={norvilOfferOverridesDraft}
+                  onChangeOverrides={setNorvilOfferOverridesDraft}
+                  previewData={demoOfferData}
+                  onNotify={onToast}
+                  initialTab="stamp"
+                />
+                <div className="lg:sticky lg:top-0 space-y-2">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#1F4E4A]">
+                    Podglad A4 NORVIL na zywo (OfferPreviewA4)
+                  </div>
+                  <div className="rounded-2xl border border-[#20252B]/10 bg-[#ECE7DF] p-3 shadow-inner">
+                    <ScaledA4Canvas>
+                      <OfferPreviewA4
+                        data={demoOfferData}
+                        style={norvilOfferStyleDraft}
+                      />
+                    </ScaledA4Canvas>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

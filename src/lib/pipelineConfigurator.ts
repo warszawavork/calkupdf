@@ -4,6 +4,12 @@ import {
   sanitizeOfferDesign,
   type ConfiguratorOfferDesign,
 } from "./offerDesignConfig";
+import type { OfferStyle } from "@/types/offer";
+import {
+  mergeConfiguratorOfferStyle,
+  sanitizeOfferOverrides,
+  type ConfiguratorOfferOverrides,
+} from "./configuratorOfferAdapter";
 
 export interface PipelineManualOfferItem {
   id: string;
@@ -113,8 +119,12 @@ export interface PipelineCompanyBranding {
 export interface PipelineConfiguratorSchema {
   version: 1;
   branding: PipelineCompanyBranding;
-  /** Permanent visual offer design saved by Admin */
+  /** Legacy visual offer design (bridged seamlessly to offerStyle) */
   design?: ConfiguratorOfferDesign;
+  /** Full canonical CalcuPDF OfferStyle (stamp, watermark, signature, logo, palettes, sections) */
+  offerStyle?: OfferStyle;
+  /** Optional permanent company header/text overrides */
+  offerOverrides?: ConfiguratorOfferOverrides;
   /** Strictly false for security: only Admin may modify prices in /admin */
   advisorCanEditPrices: false;
   /** Maximum percentage discount an advisor is allowed to apply (0 = disabled) */
@@ -648,14 +658,31 @@ export function sanitizePipelineSchema(raw: unknown): PipelineConfiguratorSchema
         }))
     : fallback.steps;
 
+  const sanitizedDesign = sanitizeOfferDesign(src.design, {
+    ...DEFAULT_OFFER_DESIGN,
+    accentColor: branding.accentColor,
+    documentBadge: "OFERTA HANDLOWA",
+  });
+
+  const resolvedOfferStyle = mergeConfiguratorOfferStyle({
+    companyStyle: src.offerStyle,
+    legacyDesign: sanitizedDesign,
+    fallbackLogoUrl: branding.logoDataUrl || null,
+    defaultWatermarkText: branding.brandName.slice(0, 24).toUpperCase() || "OFERTA",
+  });
+
+  const sanitizedOverrides = src.offerOverrides
+    ? sanitizeOfferOverrides(src.offerOverrides)
+    : undefined;
+
   return {
     version: 1,
     branding,
-    design: sanitizeOfferDesign(src.design, {
-      ...DEFAULT_OFFER_DESIGN,
-      accentColor: branding.accentColor,
-      documentBadge: "OFERTA HANDLOWA",
-    }),
+    design: sanitizedDesign,
+    offerStyle: resolvedOfferStyle,
+    ...(sanitizedOverrides && Object.keys(sanitizedOverrides).length > 0
+      ? { offerOverrides: sanitizedOverrides }
+      : {}),
     advisorCanEditPrices: false,
     maxAdvisorDiscountPercent: Math.max(
       0,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -13,6 +13,7 @@ import {
   FolderOpen,
   LayoutList,
   Lock,
+  Palette,
   Plus,
   RotateCcw,
   Save,
@@ -34,7 +35,16 @@ import {
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import { DocumentPreviewPanel } from "@/components/documents/DocumentPreviewPanel";
 import { ScaledA4Canvas } from "@/components/documents/ScaledA4Canvas";
-import { PipelineOfferDocument } from "./PipelineOfferDocument";
+import { OfferPreviewA4 } from "@/components/OfferPreviewA4";
+import { UnifiedOfferStylePanel } from "@/components/UnifiedOfferStylePanel";
+import { computeOfferSummary } from "@/lib/offerMath";
+import {
+  mergeConfiguratorOfferStyle,
+  pipelineToOfferData,
+  sanitizeOfferOverrides,
+  type ConfiguratorOfferOverrides,
+} from "@/lib/configuratorOfferAdapter";
+import type { OfferStyle } from "@/types/offer";
 
 interface SavedPipelineOffer {
   id: string;
@@ -68,9 +78,78 @@ export function PipelineConfiguratorRuntime({
   userEmail,
 }: PipelineConfiguratorRuntimeProps) {
   const storageKey = `calcupdf_pipeline_offers_${configuratorId}`;
+  const userStyleStorageKey = `calcupdf_pipeline_user_style_${configuratorId}`;
   const [answers, setAnswers] = useState<PipelineAnswers>(() =>
     createInitialPipelineAnswers(schema)
   );
+  const [stylePanelOpen, setStylePanelOpen] = useState(false);
+
+  const companyDefaultStyle = useMemo<OfferStyle>(
+    () =>
+      mergeConfiguratorOfferStyle({
+        companyStyle: schema.offerStyle,
+        legacyDesign: schema.design,
+        fallbackLogoUrl: schema.branding.logoDataUrl || null,
+        defaultWatermarkText: schema.branding.brandName.slice(0, 24).toUpperCase() || "OFERTA",
+      }),
+    [schema.offerStyle, schema.design, schema.branding.logoDataUrl, schema.branding.brandName]
+  );
+
+  const companyDefaultOverrides = useMemo<ConfiguratorOfferOverrides>(
+    () => sanitizeOfferOverrides(schema.offerOverrides),
+    [schema.offerOverrides]
+  );
+
+  const [offerStyle, setOfferStyle] = useState<OfferStyle>(() => {
+    try {
+      const raw = localStorage.getItem(userStyleStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { style?: Partial<OfferStyle> };
+        if (parsed?.style) {
+          return mergeConfiguratorOfferStyle({
+            companyStyle: schema.offerStyle,
+            legacyDesign: schema.design,
+            userStyle: parsed.style,
+            fallbackLogoUrl: schema.branding.logoDataUrl || null,
+            defaultWatermarkText:
+              schema.branding.brandName.slice(0, 24).toUpperCase() || "OFERTA",
+          });
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+    return companyDefaultStyle;
+  });
+
+  const [offerOverrides, setOfferOverrides] = useState<ConfiguratorOfferOverrides>(() => {
+    try {
+      const raw = localStorage.getItem(userStyleStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { overrides?: ConfiguratorOfferOverrides };
+        if (parsed?.overrides) {
+          return {
+            ...companyDefaultOverrides,
+            ...sanitizeOfferOverrides(parsed.overrides),
+          };
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+    return companyDefaultOverrides;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        userStyleStorageKey,
+        JSON.stringify({ style: offerStyle, overrides: offerOverrides })
+      );
+    } catch {
+      /* ignore */
+    }
+  }, [userStyleStorageKey, offerStyle, offerOverrides]);
   const [manualItems, setManualItems] = useState<PipelineManualOfferItem[]>([]);
   const [manualOpen, setManualOpen] = useState(false);
   const [manualLabel, setManualLabel] = useState("");
@@ -129,6 +208,32 @@ export function PipelineConfiguratorRuntime({
       }),
     [schema, answers, quoteDate, advisorDiscountPercent, manualItems]
   );
+
+  const offerData = useMemo(
+    () =>
+      pipelineToOfferData({
+        schema,
+        estimate,
+        quoteNumber,
+        quoteDate,
+        pricingView,
+        overrides: offerOverrides,
+      }),
+    [schema, estimate, quoteNumber, quoteDate, pricingView, offerOverrides]
+  );
+
+  const offerSummary = useMemo(() => computeOfferSummary(offerData), [offerData]);
+
+  const handleResetToCompanyStyle = () => {
+    setOfferStyle(companyDefaultStyle);
+    setOfferOverrides(companyDefaultOverrides);
+    try {
+      localStorage.removeItem(userStyleStorageKey);
+    } catch {
+      /* ignore */
+    }
+    flash("Przywrocono domyslny styl firmowy oferty.");
+  };
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -498,7 +603,22 @@ export function PipelineConfiguratorRuntime({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setViewMode((m) => (m === "pipeline" ? "all" : "pipeline"))}
+              onClick={() => setStylePanelOpen((v) => !v)}
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-extrabold transition-colors cursor-pointer ${
+                stylePanelOpen
+                  ? "border-[#20252B] bg-[#20252B] text-white"
+                  : "border-[#E98636] bg-[#FDF3E8] text-[#A94D0E] hover:bg-[#F9E3CA]"
+              }`}
+            >
+              <Palette className={`h-3.5 w-3.5 ${stylePanelOpen ? "text-[#E98636]" : "text-[#A94D0E]"}`} />
+              <span>{stylePanelOpen ? "Wroc do pytan" : "Styl, Pieczatka i Znak wodny"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStylePanelOpen(false);
+                setViewMode((m) => (m === "pipeline" ? "all" : "pipeline"));
+              }}
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-1 text-xs font-bold text-[#20252B] hover:border-[#E98636] cursor-pointer"
             >
               {viewMode === "pipeline" ? (
@@ -603,12 +723,13 @@ export function PipelineConfiguratorRuntime({
         {/* STEP PILLS */}
         <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[#20252B]/8 pt-3.5">
           {visibleSteps.map((s, idx) => {
-            const active = viewMode === "pipeline" && idx === safeStepIdx;
+            const active = !stylePanelOpen && viewMode === "pipeline" && idx === safeStepIdx;
             return (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => {
+                  setStylePanelOpen(false);
                   setViewMode("pipeline");
                   setStepIdx(idx);
                 }}
@@ -628,17 +749,47 @@ export function PipelineConfiguratorRuntime({
             className="lg:hidden ml-auto inline-flex items-center gap-1 rounded-full bg-[#E98636] px-3.5 py-1 text-xs font-extrabold text-[#20252B] cursor-pointer"
           >
             <Eye className="h-3.5 w-3.5" />
-            <span>Podglad A4 ({formatPln(estimate.totalGross)})</span>
+            <span>Podglad A4 ({formatPln(offerSummary.totalGross)})</span>
           </button>
         </div>
       </div>
 
-      {/* SPLIT-SCREEN WORKSPACE IDENTICAL TO GENERATOR OFERT: QUESTIONS LEFT + LIVE A4 OFFER RIGHT */}
+      {/* SPLIT-SCREEN WORKSPACE IDENTICAL TO GENERATOR OFERT: QUESTIONS / STYLE LEFT + LIVE A4 OFFER RIGHT */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_460px] xl:grid-cols-[1fr_540px]">
-        {/* LEFT COLUMN: INTERACTIVE QUESTIONS + OPTIONAL MANUAL EXTRA ITEMS */}
+        {/* LEFT COLUMN: INTERACTIVE QUESTIONS OR UNIFIED STYLE STUDIO + OPTIONAL MANUAL EXTRA ITEMS */}
         <div className="space-y-5">
           <div className="rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_14px_34px_-24px_rgba(32,37,43,0.12)] space-y-5">
-            {viewMode === "all" ? (
+            {stylePanelOpen ? (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-3">
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#A94D0E]">
+                      Studio Wygladu Oferty A4
+                    </div>
+                    <h2 className="mt-0.5 text-lg font-extrabold text-[#20252B]">
+                      Pieczatka, Znak Wodny, Podpis i Zapisane Style
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setStylePanelOpen(false)}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#D8D1C6] bg-[#FAF8F4] px-3.5 py-1 text-xs font-bold text-[#20252B] hover:border-[#20252B] cursor-pointer"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Wroc do pytan</span>
+                  </button>
+                </div>
+                <UnifiedOfferStylePanel
+                  style={offerStyle}
+                  onChangeStyle={setOfferStyle}
+                  overrides={offerOverrides}
+                  onChangeOverrides={setOfferOverrides}
+                  previewData={offerData}
+                  onResetToCompanyDefault={handleResetToCompanyStyle}
+                  onNotify={flash}
+                />
+              </div>
+            ) : viewMode === "all" ? (
               <div className="space-y-7">
                 {visibleSteps.map((s) => (
                   <section
@@ -880,10 +1031,10 @@ export function PipelineConfiguratorRuntime({
           </div>
         </div>
 
-        {/* RIGHT STICKY COLUMN: LIVE SCALED A4 OFFER PREVIEW (SAME AS GENERATOR OFERT!) */}
+        {/* RIGHT STICKY COLUMN: LIVE SCALED A4 OFFER PREVIEW (CANONICAL OfferPreviewA4) */}
         <aside className="hidden lg:block lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 pb-6">
           <DocumentPreviewPanel
-            title={estimate.boundClient.clientName || quoteNumber}
+            title={offerData.clientName || quoteNumber}
             subtitle={`Podglad A4 na zywo · ${quoteNumber}`}
             onExpand={() => setFullPreviewOpen(true)}
             expandLabel="Powieksz A4"
@@ -907,22 +1058,29 @@ export function PipelineConfiguratorRuntime({
                   <FileImage className="h-3.5 w-3.5 text-[#1F4E4A]" />
                   <span>JPG</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setStylePanelOpen((v) => !v)}
+                  className={`inline-flex min-h-[34px] items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
+                    stylePanelOpen
+                      ? "border-[#20252B] bg-[#20252B] text-white"
+                      : "border-[#E98636]/50 bg-[#FDF3E8] text-[#A94D0E]"
+                  }`}
+                  title="Pieczatka, znak wodny, podpis i zapisane style"
+                >
+                  <Palette className="h-3.5 w-3.5" />
+                  <span>Styl</span>
+                </button>
               </div>
             }
             metrics={[
-              { label: "Netto", value: formatPln(estimate.totalNet) },
-              { label: "Podatek VAT", value: formatPln(estimate.totalVat) },
-              { label: "Brutto", value: formatPln(estimate.totalGross), highlight: true },
+              { label: "Netto", value: formatPln(offerSummary.totalNet) },
+              { label: "Podatek VAT", value: formatPln(offerSummary.totalVat) },
+              { label: "Brutto", value: formatPln(offerSummary.totalGross), highlight: true },
             ]}
           >
             <ScaledA4Canvas>
-              <PipelineOfferDocument
-                schema={schema}
-                estimate={estimate}
-                quoteNumber={quoteNumber}
-                quoteDate={quoteDate}
-                pricingView={pricingView}
-              />
+              <OfferPreviewA4 data={offerData} style={offerStyle} />
             </ScaledA4Canvas>
           </DocumentPreviewPanel>
         </aside>
@@ -976,13 +1134,7 @@ export function PipelineConfiguratorRuntime({
             </div>
             <div className="flex-1 overflow-auto bg-[#ECE7DF] p-4">
               <div className="mx-auto w-[794px]">
-                <PipelineOfferDocument
-                  schema={schema}
-                  estimate={estimate}
-                  quoteNumber={quoteNumber}
-                  quoteDate={quoteDate}
-                  pricingView={pricingView}
-                />
+                <OfferPreviewA4 data={offerData} style={offerStyle} />
               </div>
             </div>
           </div>
@@ -994,14 +1146,7 @@ export function PipelineConfiguratorRuntime({
         aria-hidden="true"
         className="pointer-events-none fixed -left-[9999px] top-0"
       >
-        <PipelineOfferDocument
-          ref={offerExportRef}
-          schema={schema}
-          estimate={estimate}
-          quoteNumber={quoteNumber}
-          quoteDate={quoteDate}
-          pricingView={pricingView}
-        />
+        <OfferPreviewA4 ref={offerExportRef} data={offerData} style={offerStyle} />
       </div>
     </div>
   );

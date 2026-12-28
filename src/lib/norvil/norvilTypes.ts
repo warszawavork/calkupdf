@@ -1,3 +1,5 @@
+import type { OfferStyle } from "@/types/offer";
+import type { ConfiguratorOfferOverrides } from "../configuratorOfferAdapter";
 import type { ConfiguratorOfferDesign } from "../offerDesignConfig";
 
 export type ConstructionStandard = "pod_klucz" | "deweloperski";
@@ -216,8 +218,12 @@ export interface NorvilBootstrapPayload {
   houseModels: NorvilModelSpec[];
   defaultPricingRates: NorvilPricingRates;
   defaultItemVatRates: Record<string, number>;
-  /** Permanent Admin-configured visual offer design for NORVIL */
+  /** Legacy Admin-configured visual offer design for NORVIL */
   offerDesign: ConfiguratorOfferDesign;
+  /** Full canonical CalcuPDF OfferStyle (stamp, watermark, signature, logo, palettes, sections) */
+  offerStyle: OfferStyle;
+  /** Optional permanent company text overrides saved by Admin */
+  offerOverrides?: ConfiguratorOfferOverrides;
   logoDataUrl: string;
 }
 
