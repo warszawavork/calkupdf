@@ -1,13 +1,16 @@
 import {
   DEFAULT_OFFER_STYLE,
+  STORAGE_KEY_HISTORY,
   STORAGE_KEY_STYLES_LIST,
   STYLE_PALETTES,
   type ExtraParam,
   type OfferData,
   type OfferItem,
   type OfferStyle,
+  type SavedOfferEntry,
   type SavedStylePreset,
 } from "@/types/offer";
+import { computeOfferSummary } from "@/lib/offerMath";
 import { saveMirroredJson } from "@/lib/idbMirror";
 import type { ConfiguratorOfferDesign } from "@/lib/offerDesignConfig";
 import { computeOfferExpiryDate, kwotaSlowniePl } from "@/lib/norvil/norvilEngine";
@@ -723,4 +726,55 @@ export function deleteSharedOfferStylePreset(id: string): SavedStylePreset[] {
   const next = existing.filter((p) => p.id !== id);
   saveMirroredJson(STORAGE_KEY_STYLES_LIST, JSON.stringify(next));
   return next;
+}
+
+/**
+ * Saves a configurator offer (NORVIL or Pipeline) into the canonical Moje Biurko
+ * offer history (`calcupdf_offer_history_v1`), so it immediately appears as a file icon
+ * on the desktop with 1-click VAT Invoice conversion, editing, and AI Reply Assistant.
+ */
+export function saveConfiguratorOfferToDeskHistory(params: {
+  data: OfferData;
+  style: OfferStyle;
+  customName?: string;
+}): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_HISTORY);
+    const existing: SavedOfferEntry[] = raw ? (JSON.parse(raw) as SavedOfferEntry[]) : [];
+    const safeList = Array.isArray(existing) ? existing : [];
+
+    const summary = computeOfferSummary(params.data);
+    const totalGross = Math.round(summary.totalGross * 100) / 100;
+    const docNumber = params.data.docNumber?.trim() || "Bez numeru";
+    const clientName = params.data.clientName?.trim() || "Klient Indywidualny";
+    const customName =
+      params.customName?.trim() || `${clientName} - ${docNumber}`;
+
+    const existingMatch = safeList.find((e) => e.docNumber === docNumber);
+    const entry: SavedOfferEntry = {
+      id: existingMatch?.id || `cfg_offer_${Date.now()}`,
+      customName,
+      savedAt: new Date().toLocaleString("pl-PL", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      docNumber,
+      clientName,
+      currency: params.data.currency || "zł",
+      totalGross,
+      data: structuredClone(params.data),
+      style: sanitizeOfferStyleForStorage(params.style),
+    };
+
+    const next = [entry, ...safeList.filter((e) => e.id !== entry.id)].slice(0, 50);
+    const res = saveMirroredJson(STORAGE_KEY_HISTORY, JSON.stringify(next));
+    window.dispatchEvent(new Event("calcupdf-workspace-sync"));
+    return res.localOk;
+  } catch {
+    return false;
+  }
 }

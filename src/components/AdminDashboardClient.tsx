@@ -65,6 +65,7 @@ import {
   listTallySubmissionsForAdmin,
   logAdminAuditEvent,
   MODULE_SCOPE_LABELS,
+  NORVIL_CONFIGURATOR_DOC_ID,
   PrivateConfiguratorRule,
   PrivateModuleScope,
   saveAppAccessSettings,
@@ -73,6 +74,7 @@ import {
   subscribeAdminCloudSync,
 } from "@/lib/adminConfig";
 import type { AccessAuthDiag } from "./AdminAccessManagerTab";
+import type { KnownAccountSummary } from "./AdminConfiguratorAccessTab";
 import type { AppPermission, AppRole } from "@/lib/accessControl";
 import type { TallySubmissionRecord } from "@/lib/tallyWebhook";
 
@@ -229,6 +231,8 @@ export function AdminDashboardClient() {
   const [authReady, setAuthReady] = useState(!firebaseReady);
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [accessFocusConfigId, setAccessFocusConfigId] = useState<string | null>(null);
+  const [createConfiguratorSeq, setCreateConfiguratorSeq] = useState(0);
+  const [knownAccounts, setKnownAccounts] = useState<KnownAccountSummary[]>([]);
 
   const [loadingData, setLoadingData] = useState(false);
   const [savingAccess, setSavingAccess] = useState(false);
@@ -455,6 +459,39 @@ export function AdminDashboardClient() {
 
     setLoadingData(false);
   }, []);
+
+  // Load invited/known user emails for 1-click configurator access assignment
+  useEffect(() => {
+    if (!isAdmin || !user) return;
+    let active = true;
+    void user.getIdToken().then(async (token) => {
+      try {
+        const res = await fetch("/api/admin/access/invites", {
+          cache: "no-store",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as {
+          invites?: Array<{ email?: string; role?: string; note?: string }>;
+        };
+        if (!active || !Array.isArray(data.invites)) return;
+        setKnownAccounts(
+          data.invites
+            .filter((i) => typeof i.email === "string" && i.email.includes("@"))
+            .map((i) => ({
+              email: String(i.email).trim().toLowerCase(),
+              label: i.note || i.role || "Zaproszone konto",
+              source: "invite" as const,
+            }))
+        );
+      } catch {
+        /* ignore */
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, user]);
 
   // Real-time Firebase Firestore synchronization across all 3 collections + initial /api/health probe
   useEffect(() => {
@@ -1012,7 +1049,9 @@ export function AdminDashboardClient() {
     {
       id: "configurators",
       label: "Konfiguratory",
-      badge: configs.length,
+      badge: configs.some((c) => c.id === NORVIL_CONFIGURATOR_DOC_ID || c.engine === "norvil")
+        ? configs.length
+        : configs.length + 1,
       icon: <Sliders className="h-4 w-4" />,
       visible: isAdmin,
       group: "core",
@@ -1021,19 +1060,13 @@ export function AdminDashboardClient() {
       id: "configurator_access",
       label: "Przypisany dostęp",
       badge: Array.from(
-        new Set(
-          configs.flatMap((c) => c.allowedEmails.map((e) => e.trim().toLowerCase())).filter(Boolean)
-        )
+        new Set([
+          ...configs.flatMap((c) => c.allowedEmails.map((e) => e.trim().toLowerCase())),
+          ...companies.map((c) => c.contactEmail.trim().toLowerCase()),
+          ...knownAccounts.map((k) => k.email),
+        ].filter((e) => e && e.includes("@")))
       ).length,
       icon: <Users className="h-4 w-4" />,
-      visible: isAdmin,
-      group: "core",
-    },
-    {
-      id: "submissions",
-      label: "Zgłoszenia",
-      badge: submissions.filter((s) => s.status === "new").length || submissions.length,
-      icon: <Inbox className="h-4 w-4" />,
       visible: isAdmin,
       group: "core",
     },
@@ -1175,6 +1208,19 @@ export function AdminDashboardClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("configurators");
+                  setCreateConfiguratorSeq((seq) => seq + 1);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400 transition-colors shadow-xs cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Nowy konfigurator
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void loadAll()}
@@ -1442,14 +1488,14 @@ export function AdminDashboardClient() {
             <button
               type="button"
               onClick={() => {
-                resetForm();
                 setActiveTab("configurators");
+                setCreateConfiguratorSeq((seq) => seq + 1);
               }}
-              className="flex flex-col items-start gap-1.5 rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-indigo-400 hover:shadow-xs transition-all cursor-pointer"
+              className="flex flex-col items-start gap-1.5 rounded-2xl border border-amber-300 bg-amber-50/50 p-4 text-left hover:border-amber-500 hover:bg-amber-50 hover:shadow-xs transition-all cursor-pointer"
             >
-              <Plus className="h-5 w-5 text-indigo-600" />
-              <span className="text-sm font-extrabold text-slate-950">Nowy konfigurator</span>
-              <span className="text-xs text-slate-500">Przypisz moduł 3D do maili klienta</span>
+              <Plus className="h-5 w-5 text-amber-600" />
+              <span className="text-sm font-extrabold text-slate-950">+ Nowy konfigurator</span>
+              <span className="text-xs text-slate-600">Wlasny silnik CalcuPDF Pipeline PDF lub Studio 3D</span>
             </button>
 
             <button
@@ -1594,6 +1640,7 @@ export function AdminDashboardClient() {
       {activeTab === "configurators" && (
         <AdminConfiguratorBuilderTab
           configs={configs}
+          createTrigger={createConfiguratorSeq}
           onRefresh={async () => {
             const fresh = await listPrivateConfigurators();
             setConfigs(fresh);
@@ -1611,6 +1658,8 @@ export function AdminDashboardClient() {
       {activeTab === "configurator_access" && (
         <AdminConfiguratorAccessTab
           configs={configs}
+          companies={companies}
+          knownAccounts={knownAccounts}
           lockedGlobally={accessSettings.configuratorsLocked}
           initialSelectedConfigId={accessFocusConfigId}
           onToggleGlobalLock={() => void handleToggleGlobalLock()}

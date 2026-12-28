@@ -42,6 +42,7 @@ import {
   mergeConfiguratorOfferStyle,
   pipelineToOfferData,
   sanitizeOfferOverrides,
+  saveConfiguratorOfferToDeskHistory,
   type ConfiguratorOfferOverrides,
 } from "@/lib/configuratorOfferAdapter";
 import type { OfferStyle } from "@/types/offer";
@@ -285,7 +286,7 @@ export function PipelineConfiguratorRuntime({
       savedAt: new Date().toISOString(),
       quoteNumber,
       clientName: estimate.boundClient.clientName || "Klient Indywidualny",
-      totalGross: estimate.totalGross,
+      totalGross: offerSummary.totalGross,
       answers: structuredClone(answers),
       manualItems: structuredClone(manualItems),
     };
@@ -296,7 +297,12 @@ export function PipelineConfiguratorRuntime({
     } catch {
       /* ignore */
     }
-    flash(`Zapisano oferte ${quoteNumber}.`);
+    saveConfiguratorOfferToDeskHistory({
+      data: offerData,
+      style: offerStyle,
+      customName: `${title || schema.branding.brandName} - ${entry.clientName}`,
+    });
+    flash(`Zapisano oferte ${quoteNumber} (widoczna tez w Moim Biurku).`);
   };
 
   const handleReset = () => {

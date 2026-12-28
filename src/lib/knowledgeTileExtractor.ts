@@ -32,12 +32,226 @@ import { selectProviderKeyRoute } from "./aiProviderRouting";
 import { RUNTIME_PROVIDER_ADAPTERS } from "./aiRuntimeAdapters";
 import { resolveAllowlistedSecretHandle, type RuntimeEnvSources } from "./aiProviderSecrets";
 
-const MAX_TEXT_INPUT_CHARS = 45_000;
+const MAX_TEXT_INPUT_CHARS = 50_000;
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB
 const MAX_EXTRACTED_TILES = 15;
+const MAX_WHOLE_DOC_CHUNKS = 25;
 const EXTRACT_RATE_LIMIT = 20;
 const EXTRACT_WINDOW_MS = 15 * 60_000;
 const DEFAULT_GEMINI_FALLBACK_MODEL = "gemini-flash-lite-latest";
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const slice = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+    binary += String.fromCharCode(...slice);
+  }
+  return btoa(binary);
+}
+
+/**
+ * Detects when regex-based PDF stream extraction yielded CIDFont / Identity-H glyph garbage
+ * instead of readable human words so we can fall back to Gemini's native PDF reader.
+ */
+export function isLikelyGarbledPdfText(text: string): boolean {
+  const trimmed = text.trim();
+  if (trimmed.length < 20) return true;
+  const words = trimmed.match(/[A-Za-zÀ-ž]{3,}/g) ?? [];
+  const totalAlpha = (trimmed.match(/[A-Za-zÀ-ž0-9]/g) ?? []).length;
+  const ratio = totalAlpha / Math.max(1, trimmed.length);
+  if (words.length < 4 || ratio < 0.35) return true;
+  // High density of replacement / control-like symbols
+  const weird = (trimmed.match(/[\uFFFD\u0000-\u0008]/g) ?? []).length;
+  return weird / trimmed.length > 0.05;
+}
+
+/**
+ * Splits an entire document cleanly along paragraph/line boundaries into ordered
+ * full-fidelity knowledge chunks (up to 25 parts x 2000 chars = 50 000 chars)
+ * without AI summarization or data loss.
+ */
+export function splitWholeDocumentIntoKnowledgeTiles(
+  rawText: string,
+  options?: {
+    sourceName?: string;
+    todayIso?: string;
+    maxChunks?: number;
+  }
+): AssistantKnowledgeTile[] {
+  const todayIso = options?.todayIso ?? new Date().toISOString().slice(0, 10);
+  const nowIso = new Date().toISOString();
+  const maxChunks = Math.max(1, Math.min(options?.maxChunks ?? MAX_WHOLE_DOC_CHUNKS, MAX_WHOLE_DOC_CHUNKS));
+  const cleaned = rawText.replace(/\r\n/g, "\n").trim().slice(0, MAX_TEXT_INPUT_CHARS);
+  if (cleaned.length < 10) return [];
+
+  const cleanSource = (options?.sourceName || "Dokument firmowy")
+    .replace(/\.[^.]+$/, "")
+    .trim()
+    .slice(0, 68);
+  const chunkLimit = MAX_KNOWLEDGE_TILE_CONTENT_CHARS - 20;
+
+  // Split by paragraphs first, then fall back to lines / hard slice for dense blocks
+  const rawParagraphs = cleaned
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const chunks: string[] = [];
+  let current = "";
+
+  const pushCurrent = () => {
+    const trimmed = current.trim();
+    if (trimmed) chunks.push(trimmed);
+    current = "";
+  };
+
+  for (const para of rawParagraphs) {
+    if (para.length > chunkLimit) {
+      pushCurrent();
+      // Split long paragraph by lines or fixed windows
+      const lines = para.split("\n");
+      let buf = "";
+      for (const line of lines) {
+        if (line.length > chunkLimit) {
+          if (buf.trim()) {
+            chunks.push(buf.trim());
+            buf = "";
+          }
+          for (let pos = 0; pos < line.length; pos += chunkLimit) {
+            chunks.push(line.slice(pos, pos + chunkLimit).trim());
+          }
+          continue;
+        }
+        const next = buf ? `${buf}\n${line}` : line;
+        if (next.length > chunkLimit) {
+          if (buf.trim()) chunks.push(buf.trim());
+          buf = line;
+        } else {
+          buf = next;
+        }
+      }
+      if (buf.trim()) chunks.push(buf.trim());
+      continue;
+    }
+
+    const candidate = current ? `${current}\n\n${para}` : para;
+    if (candidate.length > chunkLimit) {
+      pushCurrent();
+      current = para;
+    } else {
+      current = candidate;
+    }
+  }
+  pushCurrent();
+
+  const boundedChunks = chunks.slice(0, maxChunks);
+  const totalParts = boundedChunks.length;
+  const docCategory = classifyTileCategory(`${cleanSource} ${cleaned.slice(0, 1200)}`);
+  const docDate = detectDateFromText(cleaned.slice(0, 2000), todayIso);
+  const ts = Date.now().toString(36);
+
+  return boundedChunks.map((content, idx) => ({
+    id: `tile_doc_${ts}_${idx}`,
+    title:
+      totalParts === 1
+        ? `Dokument: ${cleanSource}`.slice(0, 100)
+        : `Dokument: ${cleanSource} (cz. ${idx + 1}/${totalParts})`.slice(0, 100),
+    category: docCategory,
+    content: content.slice(0, MAX_KNOWLEDGE_TILE_CONTENT_CHARS),
+    validAsOf: docDate,
+    active: true,
+    updatedAt: nowIso,
+  }));
+}
+
+/**
+ * Multimodal fallback for PDFs with CIDFont/Identity-H encoding, Canva exports, or scans:
+ * sends the raw PDF bytes to Gemini (`inlineData: application/pdf`) for verbatim text extraction.
+ */
+async function extractPdfTextViaGeminiMultimodal(params: {
+  bytes: Uint8Array;
+  envSources?: RuntimeEnvSources;
+  fetchImpl?: typeof fetch;
+}): Promise<string | null> {
+  if (params.bytes.byteLength === 0 || params.bytes.byteLength > MAX_UPLOAD_BYTES) {
+    return null;
+  }
+  const envSources: RuntimeEnvSources = params.envSources ?? {
+    processEnv: process.env as Record<string, string | undefined>,
+    cfEnv: null,
+  };
+  const { keys } = await buildEnvFallbackKeyRecords(envSources);
+  const geminiKey = keys.find((k) => k.provider === "gemini");
+  if (!geminiKey) return null;
+
+  const secret = await resolveAllowlistedSecretHandle(
+    "gemini",
+    geminiKey.secretReference,
+    envSources
+  );
+  if (!secret.ok || secret.kind !== "api_key") return null;
+
+  const base64Pdf = uint8ToBase64(params.bytes);
+  const fetchFn = params.fetchImpl ?? fetch;
+  const models = ["gemini-2.5-flash", DEFAULT_GEMINI_FALLBACK_MODEL];
+
+  for (const model of models) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25_000);
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        model
+      )}:generateContent`;
+      const res = await fetchFn(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": secret.secretValue,
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [
+                {
+                  text: "Odczytaj i przepisz dokladnie cala tresc tego dokumentu PDF jako czysty tekst (zachowaj naglowki, tabele, ceny, stawki, daty, warunki i liczby). Nie skracaj i nie dodawaj komentarzy od siebie.",
+                },
+                {
+                  inlineData: {
+                    mimeType: "application/pdf",
+                    data: base64Pdf,
+                  },
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0,
+            maxOutputTokens: 8192,
+          },
+        }),
+      });
+      if (!res.ok) continue;
+      const json = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const text = (json.candidates?.[0]?.content?.parts ?? [])
+        .map((p) => (typeof p.text === "string" ? p.text : ""))
+        .join("\n")
+        .trim();
+      if (text.length >= 15) {
+        return text.slice(0, MAX_TEXT_INPUT_CHARS);
+      }
+    } catch {
+      /* try next model */
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
 
 const VALID_CATEGORIES = new Set<string>(KNOWLEDGE_TILE_CATEGORY_OPTIONS.map((c) => c.id));
 
@@ -497,6 +711,7 @@ export async function handleExtractKnowledgeTilesPost(
   let rawText = "";
   let sourceName = "";
   let lang: "pl" | "en" = "pl";
+  let mode: "ai_tiles" | "whole_document" = "ai_tiles";
   let fileWarning: string | null = null;
 
   const contentType = (req.headers.get("content-type") || "").toLowerCase();
@@ -506,7 +721,9 @@ export async function handleExtractKnowledgeTilesPost(
       const formData = await req.formData();
       const fileEntry = formData.get("file");
       const langEntry = formData.get("lang");
+      const modeEntry = formData.get("mode");
       if (langEntry === "en") lang = "en";
+      if (modeEntry === "whole_document") mode = "whole_document";
 
       if (!(fileEntry instanceof File)) {
         return NextResponse.json(
@@ -543,17 +760,46 @@ export async function handleExtractKnowledgeTilesPost(
       const bytes = new Uint8Array(await fileEntry.arrayBuffer());
       const extracted = await extractKnowledgeDocument({ fileType, bytes });
 
-      if (!extracted.ok || extracted.requiresOcr || extracted.fullText.trim().length < 10) {
-        const ocrMsg = extracted.requiresOcr
-          ? "Ten plik PDF jest skanem obrazu bez warstwy tekstowej. Wklej tekst ręcznie albo wgraj PDF z tekstem, DOCX, TXT lub CSV."
-          : extracted.errorMessage || "Nie udało się odczytać tekstu z tego pliku.";
+      const localText = extracted.ok ? extracted.fullText.trim() : "";
+      const needsPdfMultimodalFallback =
+        fileType === "pdf" &&
+        (!extracted.ok ||
+          extracted.requiresOcr ||
+          localText.length < 25 ||
+          isLikelyGarbledPdfText(localText));
+
+      if (needsPdfMultimodalFallback) {
+        const aiPdfText = await extractPdfTextViaGeminiMultimodal({
+          bytes,
+          envSources: deps?.envSources,
+          fetchImpl: deps?.fetchImpl,
+        });
+        if (aiPdfText && aiPdfText.trim().length >= 15) {
+          rawText = aiPdfText.trim();
+          fileWarning = null;
+        } else {
+          const ocrMsg = extracted.requiresOcr
+            ? "Ten plik PDF jest skanem obrazu lub ma niestandardowe kodowanie czcionek. Sprobuj zapisac go jako DOCX/TXT lub wklej tekst recznie."
+            : extracted.errorMessage || "Nie udało się odczytać tekstu z tego pliku PDF.";
+          return NextResponse.json(
+            { ok: false, code: "EXTRACTION_FAILED", error: ocrMsg, requestId },
+            { status: 422, headers: noIndexHeaders(requestId) }
+          );
+        }
+      } else if (!extracted.ok || localText.length < 10) {
         return NextResponse.json(
-          { ok: false, code: "EXTRACTION_FAILED", error: ocrMsg, requestId },
+          {
+            ok: false,
+            code: "EXTRACTION_FAILED",
+            error: extracted.errorMessage || "Nie udało się odczytać tekstu z tego pliku.",
+            requestId,
+          },
           { status: 422, headers: noIndexHeaders(requestId) }
         );
+      } else {
+        rawText = localText;
+        fileWarning = extracted.warning;
       }
-      rawText = extracted.fullText;
-      fileWarning = extracted.warning;
     } catch {
       return NextResponse.json(
         { ok: false, code: "UPLOAD_PARSE_ERROR", error: "Nie udało się odczytać przesłanego pliku.", requestId },
@@ -571,6 +817,7 @@ export async function handleExtractKnowledgeTilesPost(
     rawText = typeof parsed.data.text === "string" ? parsed.data.text.trim() : "";
     sourceName = typeof parsed.data.sourceName === "string" ? sanitizePlainText(parsed.data.sourceName, 120) : "";
     if (parsed.data.lang === "en") lang = "en";
+    if (parsed.data.mode === "whole_document") mode = "whole_document";
   } else {
     return NextResponse.json(
       { ok: false, code: "UNSUPPORTED_CONTENT_TYPE", error: "Obsługiwany jest JSON lub formularz z plikiem.", requestId },
@@ -587,6 +834,41 @@ export async function handleExtractKnowledgeTilesPost(
         requestId,
       },
       { status: 400, headers: noIndexHeaders(requestId) }
+    );
+  }
+
+  if (mode === "whole_document") {
+    const docTiles = splitWholeDocumentIntoKnowledgeTiles(rawText, {
+      sourceName: sourceName || "Dokument firmowy",
+      maxChunks: MAX_WHOLE_DOC_CHUNKS,
+    });
+    if (docTiles.length === 0) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "EMPTY_DOCUMENT",
+          error: "Nie udało się podzielić tego dokumentu na czytelną wiedzę dla bota.",
+          requestId,
+        },
+        { status: 422, headers: noIndexHeaders(requestId) }
+      );
+    }
+    logApiEvent("info", "/api/ai-assistants/knowledge/extract-tiles", requestId, "Whole document added to knowledge", {
+      uid: auth.user.uid.slice(0, 8),
+      source: "whole_document",
+      count: docTiles.length,
+      chars: rawText.length,
+    });
+    return NextResponse.json(
+      {
+        ok: true,
+        tiles: docTiles,
+        source: "whole_document",
+        charCount: rawText.length,
+        warning: fileWarning || null,
+        requestId,
+      },
+      { status: 200, headers: noIndexHeaders(requestId, rateLimitHeaders(rl, EXTRACT_RATE_LIMIT, nowMs)) }
     );
   }
 
@@ -609,6 +891,7 @@ export async function handleExtractKnowledgeTilesPost(
       ok: true,
       tiles: extraction.tiles,
       source: extraction.source,
+      charCount: rawText.length,
       warning: extraction.warning || fileWarning || null,
       requestId,
     },

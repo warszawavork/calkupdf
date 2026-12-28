@@ -8,6 +8,8 @@ import {
   extractKnowledgeTilesDeterministically,
   extractKnowledgeTilesWithAi,
   handleExtractKnowledgeTilesPost,
+  isLikelyGarbledPdfText,
+  splitWholeDocumentIntoKnowledgeTiles,
 } from "./knowledgeTileExtractor";
 
 test("detectDateFromText parses ISO, dotted Polish, and written Polish dates accurately", () => {
@@ -111,6 +113,25 @@ test("handleExtractKnowledgeTilesPost fails closed with 401 when unauthenticated
   });
   const res = await handleExtractKnowledgeTilesPost(req);
   assert.equal(res.status, 401);
+});
+
+test("isLikelyGarbledPdfText distinguishes readable Polish text from CIDFont binary garbage", () => {
+  assert.equal(isLikelyGarbledPdfText("Cennik domow modulowych 2026: dom 55 m2 kosztuje 250 000 zl netto."), false);
+  assert.equal(isLikelyGarbledPdfText("x1 !@# $%^ &*() []{} 01 02 03"), true);
+  assert.equal(isLikelyGarbledPdfText("short"), true);
+});
+
+test("splitWholeDocumentIntoKnowledgeTiles preserves entire long document across ordered parts", () => {
+  const para = "Pozycja cennika domu modulowego: 55 m2 pod klucz, izolacja WT2021, cena 4900 zl/m2 netto. ";
+  const longText = [para.repeat(26), para.repeat(26)].join("\n\n");
+  const tiles = splitWholeDocumentIntoKnowledgeTiles(longText, {
+    sourceName: "Cennik_NORVIL_2026.pdf",
+    todayIso: "2026-12-28",
+  });
+  assert.ok(tiles.length >= 2);
+  assert.match(tiles[0].title, /^Dokument: Cennik_NORVIL_2026 \(cz\. 1\//);
+  assert.equal(tiles[0].category, "cennik");
+  assert.ok(tiles.every((t) => t.content.length <= 2000));
 });
 
 test("knowledgeTileExtractor source files contain zero U+2013/U+2014 dashes", () => {

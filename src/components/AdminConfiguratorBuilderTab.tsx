@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -70,6 +70,7 @@ import { DEFAULT_OFFER_STYLE, type OfferStyle } from "@/types/offer";
 
 interface AdminConfiguratorBuilderTabProps {
   configs: PrivateConfiguratorRule[];
+  createTrigger?: number;
   onRefresh: () => Promise<void>;
   onDeleteConfig: (cfg: PrivateConfiguratorRule) => void;
   onJumpToAccessTab: (cfgId?: string) => void;
@@ -96,6 +97,7 @@ const PRICING_MODE_LABELS: Record<PipelinePricingMode, string> = {
 
 export function AdminConfiguratorBuilderTab({
   configs,
+  createTrigger = 0,
   onRefresh,
   onDeleteConfig,
   onJumpToAccessTab,
@@ -103,6 +105,8 @@ export function AdminConfiguratorBuilderTab({
 }: AdminConfiguratorBuilderTabProps) {
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
   const [creatingMode, setCreatingMode] = useState(false);
+  const creatorFormRef = useRef<HTMLDivElement | null>(null);
+  const lastCreateTriggerRef = useRef(0);
 
   // Rule metadata state
   const [title, setTitle] = useState("");
@@ -141,6 +145,28 @@ export function AdminConfiguratorBuilderTab({
     () => configs.find((c) => c.id === NORVIL_CONFIGURATOR_DOC_ID || c.engine === "norvil") || null,
     [configs]
   );
+
+  // Unified list of ALL configurators (always includes built-in NORVIL even before its first Firestore save)
+  const allConfigurators = useMemo<PrivateConfiguratorRule[]>(() => {
+    if (norvilRule) return configs;
+    const builtInNorvil: PrivateConfiguratorRule = {
+      id: NORVIL_CONFIGURATOR_DOC_ID,
+      slug: NORVIL_CONFIGURATOR_DOC_ID,
+      title: "NORVIL Domy Modulowe",
+      clientCompany: "NORVIL DOMY MODULOWE",
+      engine: "norvil",
+      category: "domy",
+      tallyUrl: "",
+      tallyFormId: "",
+      moduleScope: "all",
+      allowedEmails: ["norvil.ndm.pl@gmail.com"],
+      active: true,
+      notes: "Zamkniety 10-krokowy konfigurator domow modulowych NORVIL. Cennik edytuje wylacznie Administrator.",
+      createdAt: "",
+      updatedAt: "",
+    };
+    return [builtInNorvil, ...configs];
+  }, [configs, norvilRule]);
 
   const allFieldsFlat = useMemo(() => {
     const out: Array<{ stepId: string; stepTitle: string; field: PipelineField }> = [];
@@ -183,7 +209,17 @@ export function AdminConfiguratorBuilderTab({
     setSchema(tpl);
     setSelectedStepId(tpl.steps[0]?.id || "");
     setBuilderSubTab("steps");
+    window.setTimeout(() => {
+      creatorFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
   };
+
+  useEffect(() => {
+    if (createTrigger > 0 && createTrigger !== lastCreateTriggerRef.current) {
+      lastCreateTriggerRef.current = createTrigger;
+      openNewFromTemplate("domy_modulowe", "Nowy Konfigurator Firmowy");
+    }
+  }, [createTrigger]);
 
   const openEditRule = (rule: PrivateConfiguratorRule) => {
     setEditingRuleId(rule.id);
@@ -517,64 +553,221 @@ export function AdminConfiguratorBuilderTab({
 
   return (
     <div className="space-y-6">
-      {/* FLAGSHIP CLOSED NORVIL CARD + ADMIN PRICING LOCK */}
-      <div className="rounded-3xl border border-[#1F4E4A]/25 bg-gradient-to-r from-[#EDF4F2] via-white to-[#FDF3E8]/70 p-5 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#20252B] px-3 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#F5D6B8]">
-              <Home className="h-3 w-3 text-[#E98636]" />
-              <span>Dedykowany Konfigurator Firmowy - NORVIL</span>
-            </div>
-            <h2 className="text-lg font-extrabold text-[#20252B]">
-              NORVIL Domy Modulowe (10 krokow + PDF A4)
-            </h2>
-            <p className="text-xs text-[#4E5866]">
-              Domyslny dostep:{" "}
-              <strong className="text-[#20252B]">
-                {(norvilRule?.allowedEmails?.length
-                  ? norvilRule.allowedEmails
-                  : ["norvil.ndm.pl@gmail.com"]
-                ).join(", ")}
-              </strong>{" "}
-              · Cennik chroniony (korekty stawek wnosi wylacznie Administrator).
+      {/* TOP ACTION BAR: 1-CLICK CREATE NEW CONFIGURATOR */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E98636]/40 bg-white p-4 sm:p-5 shadow-xs">
+        <div>
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#A94D0E]">
+            Wlasny Silnik Konfiguratorow CalcuPDF (100% nasza infrastruktura)
+          </div>
+          <h2 className="mt-0.5 text-base font-extrabold text-[#20252B] sm:text-lg">
+            Konfiguratory firmowe ({allConfigurators.length}) - Pipeline PDF, NORVIL i Studio 3D
+          </h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openNewFromTemplate("domy_modulowe", "Nowy Konfigurator Firmowy")}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#E98636] px-5 py-2 text-xs font-extrabold text-[#20252B] shadow-xs hover:bg-[#DC7524] transition-colors cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Stworz nowy konfigurator</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openNewFromTemplate("pusty", "Nowy Konfigurator (od zera)")}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#D8D1C6] bg-[#FAF8F4] px-4 py-2 text-xs font-bold text-[#20252B] hover:border-[#20252B] cursor-pointer"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#A94D0E]" />
+            <span>Pusty od zera</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onJumpToAccessTab()}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#1F4E4A]/30 bg-[#EDF4F2] px-4 py-2 text-xs font-bold text-[#1F4E4A] hover:bg-[#DCE8E6] cursor-pointer"
+          >
+            <Users className="h-3.5 w-3.5" />
+            <span>Podlacz konta ({Array.from(new Set(allConfigurators.flatMap((c) => c.allowedEmails))).length})</span>
+          </button>
+        </div>
+      </div>
+
+      {/* UNIFIED DIRECTORY OF ALL EXISTING CONFIGURATORS (RIGHT AT THE TOP!) */}
+      <div className="rounded-3xl border border-[#20252B]/10 bg-white p-5 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-extrabold text-[#20252B]">
+              Wszystkie Twoje konfiguratory ({allConfigurators.length})
+            </h3>
+            <p className="text-xs text-[#5A626C]">
+              Widzisz tu kazdy aktywny konfigurator (w tym wbudowany NORVIL oraz wszystkie wlasne Pipeline) wraz z podlaczonymi kontami Google.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={loadingNorvil}
-              onClick={() => void handleOpenNorvilPricingEditor()}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#20252B] px-4 py-1.5 text-xs font-extrabold text-white hover:bg-[#313840] cursor-pointer"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-[#E98636]" />
-              <span>{loadingNorvil ? "Ladowanie..." : "Edytuj Cennik NORVIL (Admin)"}</span>
-            </button>
-            <button
-              type="button"
-              disabled={loadingNorvil}
-              onClick={() => void handleOpenNorvilDesignEditor()}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#E98636]/50 bg-[#FDF3E8] px-4 py-1.5 text-xs font-extrabold text-[#A94D0E] hover:bg-[#F9E3CA] cursor-pointer"
-            >
-              <Palette className="h-3.5 w-3.5" />
-              <span>Styl, Pieczatka i Znak wodny (na stale)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onJumpToAccessTab(NORVIL_CONFIGURATOR_DOC_ID)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#1F4E4A]/30 bg-white px-4 py-1.5 text-xs font-bold text-[#1F4E4A] hover:bg-[#EDF4F2] cursor-pointer"
-            >
-              <Users className="h-3.5 w-3.5" />
-              <span>Multidostep NORVIL</span>
-            </button>
-            <Link
-              href="/konfiguratory?private=norvil"
-              target="_blank"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#D8D1C6] bg-white px-3.5 py-1.5 text-xs font-bold text-[#20252B] hover:border-[#E98636]"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span>Podglad</span>
-            </Link>
-          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+          {allConfigurators.map((cfg) => {
+            const isNorvil = cfg.engine === "norvil" || cfg.id === NORVIL_CONFIGURATOR_DOC_ID;
+            const isLegacyTally = cfg.engine === "tally";
+            return (
+              <div
+                key={cfg.id}
+                className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 ${
+                  isNorvil
+                    ? "border-[#1F4E4A]/30 bg-gradient-to-br from-[#EDF4F2]/80 via-white to-[#FDF3E8]/60"
+                    : "border-[#20252B]/12 bg-[#FAF8F4]"
+                }`}
+              >
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#20252B] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#F5D6B8]">
+                      {isNorvil && <Home className="h-3 w-3 text-[#E98636]" />}
+                      <span>
+                        {cfg.engine === "pipeline"
+                          ? "CalcuPDF Pipeline"
+                          : isNorvil
+                            ? "NORVIL · 10 krokow"
+                            : isLegacyTally
+                              ? "Legacy Tally (do migracji)"
+                              : "Studio 3D"}
+                      </span>
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                        cfg.active
+                          ? "bg-[#DCE8E6] text-[#1F4E4A]"
+                          : "bg-[#FBEAE8] text-[#9A2C22]"
+                      }`}
+                    >
+                      {cfg.active ? "Aktywny" : "Wstrzymany"}
+                    </span>
+                  </div>
+
+                  <div>
+                    <div className="text-sm font-extrabold text-[#20252B]">{cfg.title}</div>
+                    <div className="text-xs text-[#5A626C]">
+                      {cfg.clientCompany || "Konfigurator B2B"} ·{" "}
+                      <code className="text-[11px] text-[#A94D0E]">
+                        /konfiguratory?private={isNorvil ? "norvil" : cfg.slug}
+                      </code>
+                    </div>
+                  </div>
+
+                  {/* Connected Gmail accounts visible right on the card */}
+                  <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                    {cfg.allowedEmails.length === 0 ? (
+                      <span className="text-[11px] font-semibold text-[#7A838E]">
+                        Brak podlaczonych kont (tylko Admin)
+                      </span>
+                    ) : (
+                      <>
+                        {cfg.allowedEmails.slice(0, 3).map((em) => (
+                          <span
+                            key={em}
+                            className="rounded-full border border-[#1F4E4A]/20 bg-white px-2 py-0.5 text-[10.5px] font-bold text-[#1F4E4A]"
+                          >
+                            {em}
+                          </span>
+                        ))}
+                        {cfg.allowedEmails.length > 3 && (
+                          <span className="rounded-full bg-[#20252B]/8 px-2 py-0.5 text-[10.5px] font-bold text-[#20252B]">
+                            +{cfg.allowedEmails.length - 3} wiecej
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-[#20252B]/8 pt-2.5">
+                  {isNorvil ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={loadingNorvil}
+                        onClick={() => void handleOpenNorvilPricingEditor()}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#20252B] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#313840] cursor-pointer"
+                      >
+                        <SlidersHorizontal className="h-3 w-3 text-[#E98636]" />
+                        <span>{loadingNorvil ? "..." : "Cennik (Admin)"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={loadingNorvil}
+                        onClick={() => void handleOpenNorvilDesignEditor()}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#E98636]/50 bg-[#FDF3E8] px-3 py-1.5 text-[11px] font-bold text-[#A94D0E] hover:bg-[#F9E3CA] cursor-pointer"
+                      >
+                        <Palette className="h-3 w-3" />
+                        <span>Styl i Pieczatka</span>
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        openEditRule(cfg);
+                        if (isLegacyTally) {
+                          setEngine("pipeline");
+                          const tpl = createPipelineTemplate("domy_modulowe");
+                          setSchema({
+                            ...tpl,
+                            branding: {
+                              ...tpl.branding,
+                              brandName: cfg.clientCompany || cfg.title || tpl.branding.brandName,
+                            },
+                          });
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#20252B] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#313840] cursor-pointer"
+                    >
+                      <Pencil className="h-3 w-3 text-[#E98636]" />
+                      <span>
+                        {isLegacyTally ? "Przenies na silnik Pipeline" : "Edytuj pytania, ceny i styl"}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onJumpToAccessTab(cfg.id)}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#1F4E4A]/30 bg-white px-3 py-1.5 text-[11px] font-bold text-[#1F4E4A] hover:bg-[#EDF4F2] cursor-pointer"
+                  >
+                    <Users className="h-3 w-3" />
+                    <span>Konta ({cfg.allowedEmails.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const slugPart = isNorvil ? "norvil" : cfg.slug;
+                      const url = `${window.location.origin}/konfiguratory?private=${slugPart}`;
+                      void navigator.clipboard?.writeText(url);
+                      onToast(`Skopiowano link: ${url}`);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#D8D1C6] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#4E5866] cursor-pointer"
+                  >
+                    <Copy className="h-3 w-3" />
+                    <span>Link</span>
+                  </button>
+                  <Link
+                    href={`/konfiguratory?private=${isNorvil ? "norvil" : cfg.slug}`}
+                    target="_blank"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#D8D1C6] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#4E5866]"
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    <span>Podglad</span>
+                  </Link>
+                  {!isNorvil && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteConfig(cfg)}
+                      className="ml-auto inline-flex items-center gap-1 rounded-full border border-[#9A2C22]/25 bg-[#FBEAE8] px-2.5 py-1.5 text-[11px] font-bold text-[#9A2C22] cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Usun</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -641,7 +834,10 @@ export function AdminConfiguratorBuilderTab({
 
       {/* FULL VISUAL PIPELINE BUILDER & ADMIN PRICE EDITOR */}
       {creatingMode && (
-        <div className="rounded-3xl border border-[#20252B]/15 bg-white p-5 sm:p-6 shadow-md space-y-5">
+        <div
+          ref={creatorFormRef}
+          className="rounded-3xl border border-[#20252B]/15 bg-white p-5 sm:p-6 shadow-md space-y-5"
+        >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/10 pb-4">
             <div>
               <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#A94D0E]">
@@ -701,13 +897,12 @@ export function AdminConfiguratorBuilderTab({
             <label className="block">
               <span className="text-xs font-bold text-[#20252B]">Typ silnika</span>
               <select
-                value={engine}
+                value={engine === "tally" ? "pipeline" : engine}
                 onChange={(e) => setEngine(e.target.value as ConfiguratorEngine)}
                 className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs font-bold"
               >
-                <option value="pipeline">CalcuPDF Pipeline (Tally -&gt; PDF)</option>
-                <option value="tally">Zewnetrzny formularz Tally.so</option>
-                <option value="builtin">Wbudowane Studio 3D</option>
+                <option value="pipeline">CalcuPDF Pipeline (Wlasny silnik pytan -&gt; Oferta A4)</option>
+                <option value="builtin">Wbudowane Studio 3D (Kuchnie, Okna, PV, Pod klucz)</option>
               </select>
             </label>
             <label className="block">
@@ -725,19 +920,6 @@ export function AdminConfiguratorBuilderTab({
               </select>
             </label>
           </div>
-
-          {engine === "tally" && (
-            <label className="block">
-              <span className="text-xs font-bold text-[#20252B]">Link lub ID formularza Tally.so</span>
-              <input
-                type="text"
-                value={tallyUrl}
-                onChange={(e) => setTallyUrl(e.target.value)}
-                placeholder="https://tally.so/r/..."
-                className="mt-1 w-full rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs"
-              />
-            </label>
-          )}
 
           {/* PIPELINE SUB-TABS */}
           {engine === "pipeline" && (
@@ -1605,127 +1787,6 @@ export function AdminConfiguratorBuilderTab({
           )}
         </div>
       )}
-
-      {/* EXISTING CONFIGURATORS DIRECTORY */}
-      <div className="rounded-3xl border border-[#20252B]/10 bg-white p-5 shadow-xs space-y-3.5">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-extrabold text-[#20252B]">
-            Wszystkie zapisane konfiguratory ({configs.length})
-          </h3>
-          <button
-            type="button"
-            onClick={() => onJumpToAccessTab()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#1F4E4A]/25 bg-[#EDF4F2] px-3.5 py-1.5 text-xs font-bold text-[#1F4E4A] cursor-pointer"
-          >
-            <Users className="h-3.5 w-3.5" />
-            <span>Zarzadzaj przypisanym dostepem -&gt;</span>
-          </button>
-        </div>
-
-        {configs.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-[#D8D1C6] bg-[#FAF8F4] p-6 text-center text-xs text-[#5A626C]">
-            Brak dodatkowych konfiguratorow w Firestore. Uzyj szablonu powyzej, aby stworzyc pierwszy
-            konfigurator Pipeline, albo edytuj cennik NORVIL.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {configs.map((cfg) => (
-              <div
-                key={cfg.id}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-full bg-[#20252B] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#F5D6B8]">
-                      {cfg.engine === "pipeline"
-                        ? "Pipeline PDF"
-                        : cfg.engine === "norvil"
-                          ? "NORVIL"
-                          : cfg.engine === "tally"
-                            ? "Tally"
-                            : "Studio 3D"}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                        cfg.active
-                          ? "bg-[#DCE8E6] text-[#1F4E4A]"
-                          : "bg-[#FBEAE8] text-[#9A2C22]"
-                      }`}
-                    >
-                      {cfg.active ? "Aktywny" : "Wstrzymany"}
-                    </span>
-                  </div>
-                  <div className="mt-2 text-sm font-extrabold text-[#20252B]">{cfg.title}</div>
-                  <div className="text-xs text-[#5A626C]">
-                    {cfg.clientCompany || "B2B"} · Dostep:{" "}
-                    <strong className="text-[#20252B]">{cfg.allowedEmails.length} kont</strong>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5 border-t border-[#20252B]/8 pt-2.5">
-                  {cfg.engine === "norvil" ? (
-                    <button
-                      type="button"
-                      onClick={() => void handleOpenNorvilPricingEditor()}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#20252B] px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
-                    >
-                      <SlidersHorizontal className="h-3 w-3 text-[#E98636]" />
-                      <span>Cennik</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => openEditRule(cfg)}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#20252B] px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
-                    >
-                      <Pencil className="h-3 w-3 text-[#E98636]" />
-                      <span>Edytuj pytania i ceny</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onJumpToAccessTab(cfg.id)}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#1F4E4A]/25 bg-white px-3 py-1 text-[11px] font-bold text-[#1F4E4A] cursor-pointer"
-                  >
-                    <Users className="h-3 w-3" />
-                    <span>Dostep ({cfg.allowedEmails.length})</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const url = `${window.location.origin}/konfiguratory?private=${cfg.slug}`;
-                      void navigator.clipboard?.writeText(url);
-                      onToast(`Skopiowano link: ${url}`);
-                    }}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#D8D1C6] bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] cursor-pointer"
-                  >
-                    <Copy className="h-3 w-3" />
-                    <span>Link</span>
-                  </button>
-                  <Link
-                    href={`/konfiguratory?private=${cfg.slug}`}
-                    target="_blank"
-                    className="inline-flex items-center gap-1 rounded-full border border-[#D8D1C6] bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866]"
-                  >
-                    <Eye className="h-3 w-3" />
-                    <span>Podglad</span>
-                  </Link>
-                  {cfg.id !== NORVIL_CONFIGURATOR_DOC_ID && (
-                    <button
-                      type="button"
-                      onClick={() => onDeleteConfig(cfg)}
-                      className="ml-auto inline-flex items-center gap-1 rounded-full border border-[#9A2C22]/25 bg-[#FBEAE8] px-2.5 py-1 text-[11px] font-bold text-[#9A2C22] cursor-pointer"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      <span>Usun</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
 
       {/* ADMIN-ONLY NORVIL OFFICIAL PRICING MODAL */}
       {norvilBootstrap && (

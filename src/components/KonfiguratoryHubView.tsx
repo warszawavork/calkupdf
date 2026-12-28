@@ -65,6 +65,7 @@ import {
   getUserAllowedConfigurators,
   isAdminEmail,
   MODULE_SCOPE_LABELS,
+  NORVIL_CONFIGURATOR_DOC_ID,
   PrivateConfiguratorRule,
 } from "@/lib/adminConfig";
 
@@ -228,16 +229,50 @@ export function KonfiguratoryHubView() {
   const pl = lang === "pl";
   const isAdmin = isAdminEmail(user?.email);
 
+  // Unified list of ALL configurators accessible to this user (always includes built-in NORVIL when authorized)
+  const effectiveRules = useMemo<PrivateConfiguratorRule[]>(() => {
+    const hasNorvilInList = allowedRules.some(
+      (r) => r.id === NORVIL_CONFIGURATOR_DOC_ID || r.engine === "norvil"
+    );
+    if (!norvilBootstrap || hasNorvilInList) {
+      return allowedRules;
+    }
+    const builtInNorvil: PrivateConfiguratorRule = {
+      id: NORVIL_CONFIGURATOR_DOC_ID,
+      slug: "norvil",
+      title: "NORVIL Domy Modulowe",
+      clientCompany: norvilBootstrap.companyData.brandName || "NORVIL DOMY MODULOWE",
+      engine: "norvil",
+      category: "domy",
+      tallyUrl: "",
+      tallyFormId: "",
+      moduleScope: "all",
+      allowedEmails: [norvilBootstrap.userEmail],
+      active: true,
+      notes: "Dedykowany 10-krokowy konfigurator domow modulowych NORVIL z oferta A4 PDF.",
+      createdAt: "",
+      updatedAt: "",
+    };
+    return [builtInNorvil, ...allowedRules];
+  }, [allowedRules, norvilBootstrap]);
+
   const selectedRule = useMemo(() => {
-    if (allowedRules.length === 0) return null;
+    if (effectiveRules.length === 0) return null;
     if (selectedRuleId) {
-      return allowedRules.find((r) => r.id === selectedRuleId) ?? null;
+      return effectiveRules.find((r) => r.id === selectedRuleId) ?? null;
     }
     if (requestedSlug) {
-      return allowedRules.find((r) => r.slug === requestedSlug) ?? null;
+      return (
+        effectiveRules.find(
+          (r) =>
+            r.slug === requestedSlug ||
+            (requestedSlug === "norvil" && r.engine === "norvil")
+        ) ?? null
+      );
     }
-    return allowedRules.length === 1 ? allowedRules[0] : null;
-  }, [allowedRules, selectedRuleId, requestedSlug]);
+    // Auto-open ONLY when user has strictly 1 configurator in total (never hide a 2nd configurator!)
+    return effectiveRules.length === 1 && !isAdmin ? effectiveRules[0] : null;
+  }, [effectiveRules, selectedRuleId, requestedSlug, isAdmin]);
 
   const allowedModules = useMemo<ConfiguratorModuleId[] | undefined>(() => {
     if (isAdmin && !selectedRule) return undefined;
@@ -247,14 +282,14 @@ export function KonfiguratoryHubView() {
 
   const availableCategories = useMemo(() => {
     const set = new Set<ConfiguratorCategory>();
-    allowedRules.forEach((r) => set.add(r.category));
+    effectiveRules.forEach((r) => set.add(r.category));
     return Array.from(set);
-  }, [allowedRules]);
+  }, [effectiveRules]);
 
   const filteredRules = useMemo(() => {
-    if (categoryFilter === "all") return allowedRules;
-    return allowedRules.filter((r) => r.category === categoryFilter);
-  }, [allowedRules, categoryFilter]);
+    if (categoryFilter === "all") return effectiveRules;
+    return effectiveRules.filter((r) => r.category === categoryFilter);
+  }, [effectiveRules, categoryFilter]);
 
   const handleSelectRule = (rule: PrivateConfiguratorRule | null) => {
     setShowAdmin3dPreview(false);
@@ -617,7 +652,7 @@ export function KonfiguratoryHubView() {
               <span>Konfigurator NORVIL</span>
             </button>
           )}
-          {showNorvilStudio && (isAdmin || allowedRules.length > 1) && (
+          {showNorvilStudio && (isAdmin || effectiveRules.length > 1) && (
             <button
               type="button"
               onClick={() => {
@@ -632,14 +667,14 @@ export function KonfiguratoryHubView() {
             >
               {isAdmin
                 ? pl
-                  ? "Wróć do panelu Admina"
-                  : "Back to Admin view"
+                  ? "Wszystkie konfiguratory"
+                  : "All configurators"
                 : pl
-                  ? "Zmień konfigurator"
-                  : "Switch configurator"}
+                  ? `Zmień konfigurator (${effectiveRules.length})`
+                  : `Switch configurator (${effectiveRules.length})`}
             </button>
           )}
-          {selectedRule && !showNorvilStudio && (allowedRules.length > 1 || isAdmin) && (
+          {selectedRule && !showNorvilStudio && (effectiveRules.length > 1 || isAdmin) && (
             <button
               type="button"
               onClick={() => handleSelectRule(null)}
@@ -649,7 +684,7 @@ export function KonfiguratoryHubView() {
                   : "border border-[#1F4E4A]/25 bg-white text-[#1F4E4A] hover:bg-[#FAF8F4]"
               }`}
             >
-              {pl ? "Zmień konfigurator" : "Switch configurator"}
+              {pl ? `Zmień konfigurator (${effectiveRules.length})` : `Switch configurator (${effectiveRules.length})`}
             </button>
           )}
           {isAdmin && (
@@ -682,7 +717,7 @@ export function KonfiguratoryHubView() {
       )}
 
       {/* Selector grid when user has multiple assigned private configurators */}
-      {!showNorvilStudio && !selectedRule && !showAdmin3dPreview && (allowedRules.length > 1 || (isAdmin && allowedRules.length > 0)) && (
+      {!showNorvilStudio && !selectedRule && !showAdmin3dPreview && (effectiveRules.length > 1 || (isAdmin && effectiveRules.length > 0)) && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={pl ? "Kategorie konfiguratorów" : "Configurator categories"}>
@@ -696,11 +731,11 @@ export function KonfiguratoryHubView() {
                     : "border border-[#D8D1C6] bg-white text-[#20252B] hover:bg-[#FAF8F4]"
                 }`}
               >
-                {pl ? `Wszystkie (${allowedRules.length})` : `All (${allowedRules.length})`}
+                {pl ? `Wszystkie (${effectiveRules.length})` : `All (${effectiveRules.length})`}
               </button>
               {availableCategories.map((cat) => {
                 const meta = CONFIGURATOR_CATEGORY_LABELS[cat];
-                const count = allowedRules.filter((r) => r.category === cat).length;
+                const count = effectiveRules.filter((r) => r.category === cat).length;
                 return (
                   <button
                     key={cat}
@@ -819,7 +854,7 @@ export function KonfiguratoryHubView() {
           />
         )}
 
-      {/* Active Tally Configurator */}
+      {/* Active Legacy Tally Configurator (fallback if any old rule still exists) */}
       {!showNorvilStudio && selectedRule && selectedRule.engine === "tally" && (
         <TallyConfiguratorFrame
           rule={selectedRule}
@@ -827,7 +862,7 @@ export function KonfiguratoryHubView() {
           lang={lang}
           isAdmin={isAdmin}
           onResetOrBack={
-            allowedRules.length > 1 || isAdmin ? () => handleSelectRule(null) : undefined
+            effectiveRules.length > 1 || isAdmin ? () => handleSelectRule(null) : undefined
           }
         />
       )}
@@ -838,9 +873,9 @@ export function KonfiguratoryHubView() {
           selectedRule.engine !== "tally" &&
           selectedRule.engine !== "pipeline" &&
           selectedRule.engine !== "norvil") ||
-          (isAdmin && (showAdmin3dPreview || allowedRules.length === 0))) && (
+          (isAdmin && (showAdmin3dPreview || effectiveRules.length === 0))) && (
         <div className="space-y-3">
-          {isAdmin && showAdmin3dPreview && allowedRules.length > 0 && (
+          {isAdmin && showAdmin3dPreview && effectiveRules.length > 0 && (
             <button
               type="button"
               onClick={() => setShowAdmin3dPreview(false)}

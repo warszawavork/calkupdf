@@ -111,14 +111,16 @@ export function AssistantKnowledgeTilesPanel({
   const [localError, setLocalError] = useState<string | null>(null);
   const [localNotice, setLocalNotice] = useState<string | null>(null);
 
-  // AI Extractor state (paste text OR upload PDF / DOCX / TXT / CSV -> AI extracts tiles)
+  // AI Extractor & Whole Document Upload state (PDF / DOCX / TXT / MD / CSV)
   const [extractorOpen, setExtractorOpen] = useState(false);
   const [extractorText, setExtractorText] = useState("");
   const [extracting, setExtracting] = useState(false);
+  const [uploadingWholeDoc, setUploadingWholeDoc] = useState(false);
   const [extractedPreview, setExtractedPreview] = useState<AssistantKnowledgeTile[]>([]);
   const [selectedExtractedIds, setSelectedExtractedIds] = useState<Record<string, boolean>>({});
   const [extractorNote, setExtractorNote] = useState<string | null>(null);
   const aiFileInputRef = useRef<HTMLInputElement | null>(null);
+  const wholeDocFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Create form state
   const [composerOpen, setComposerOpen] = useState(false);
@@ -177,14 +179,24 @@ export function AssistantKnowledgeTilesPanel({
 
   const starterPackLabel = getStarterPackLabel(roleCategory);
 
-  const runAiExtractionRequest = async (payload: { text?: string; file?: File }) => {
+  const runAiExtractionRequest = async (payload: {
+    text?: string;
+    file?: File;
+    extractMode?: "ai_tiles" | "whole_document";
+    autoCommit?: boolean;
+  }) => {
     setLocalError(null);
     setExtractorNote(null);
     if (!user) {
-      setLocalError("Zaloguj się przez Google, aby uruchomić automatyczne wyciąganie kafelków przez AI.");
+      setLocalError("Zaloguj się przez Google, aby wgrać dokument lub wyciągnąć kafelki.");
       return;
     }
-    setExtracting(true);
+    const isWholeDoc = payload.extractMode === "whole_document";
+    if (isWholeDoc && payload.autoCommit) {
+      setUploadingWholeDoc(true);
+    } else {
+      setExtracting(true);
+    }
     try {
       const idToken = await user.getIdToken();
       let res: Response;
@@ -192,6 +204,7 @@ export function AssistantKnowledgeTilesPanel({
         const fd = new FormData();
         fd.append("file", payload.file);
         fd.append("lang", "pl");
+        if (isWholeDoc) fd.append("mode", "whole_document");
         res = await fetch("/api/ai-assistants/knowledge/extract-tiles", {
           method: "POST",
           headers: { Authorization: `Bearer ${idToken}` },
@@ -207,22 +220,54 @@ export function AssistantKnowledgeTilesPanel({
           body: JSON.stringify({
             text: payload.text ?? "",
             lang: "pl",
+            mode: isWholeDoc ? "whole_document" : "ai_tiles",
           }),
         });
       }
 
-      const data = (await res.json()) as {
+      let data: {
         ok?: boolean;
         tiles?: AssistantKnowledgeTile[];
-        source?: "ai" | "local_parser";
+        source?: "ai" | "local_parser" | "whole_document";
+        charCount?: number;
         warning?: string | null;
         error?: string;
-      };
+      } = {};
+      try {
+        data = (await res.json()) as typeof data;
+      } catch {
+        setLocalError(
+          `Serwer zwrócił nieprawidłową odpowiedź (HTTP ${res.status}). Spróbuj mniejszego pliku PDF lub zapisz dokument jako DOCX/TXT.`
+        );
+        return;
+      }
 
       if (!res.ok || !data.ok || !Array.isArray(data.tiles) || data.tiles.length === 0) {
         setLocalError(
           data.error ||
-            "Nie udało się wyciągnąć reguł z tego materiału. Sprawdź tekst lub spróbuj innego pliku."
+            "Nie udało się odczytać tego dokumentu. Sprawdź, czy plik PDF nie jest zabezpieczony hasłem albo pusty."
+        );
+        return;
+      }
+
+      // 1-click direct commit for "Dodaj cały dokument"
+      if (isWholeDoc && payload.autoCommit) {
+        const remaining = Math.max(0, MAX_KNOWLEDGE_TILES - tiles.length);
+        if (remaining === 0) {
+          setLocalError(`Osiągnięto maksymalny limit ${MAX_KNOWLEDGE_TILES} pozycji w bazie wiedzy.`);
+          return;
+        }
+        const toAdd = data.tiles.slice(0, remaining);
+        const docName = payload.file?.name || "dokument";
+        const charsLabel =
+          typeof data.charCount === "number" && data.charCount > 0
+            ? `, ${data.charCount.toLocaleString("pl-PL")} znaków`
+            : "";
+        await commitTiles(
+          [...toAdd, ...tiles],
+          mode === "workspace"
+            ? `Dodano cały dokument „${docName}” (${toAdd.length} cz.${charsLabel}) do bazy wiedzy - bot już odpowiada na jego podstawie.`
+            : `Dodano cały dokument „${docName}” (${toAdd.length} cz.${charsLabel}) do konfiguracji bota.`
         );
         return;
       }
@@ -235,16 +280,36 @@ export function AssistantKnowledgeTilesPanel({
       setSelectedExtractedIds(selectedMap);
       setExtractorNote(
         data.warning ||
-          (data.source === "ai"
-            ? `AI wyciągnęło ${data.tiles.length} gotowych kafelków wiedzy - odznacz niepotrzebne i kliknij „Dodaj wybrane”.`
-            : `Podzielono materiał na ${data.tiles.length} kafelków wiedzy - sprawdź i kliknij „Dodaj wybrane”.`)
+          (data.source === "whole_document"
+            ? `Wczytano cały dokument bez skracania (${data.tiles.length} cz.) - kliknij „Dodaj wybrane kafelki”, aby zapisać go w pamięci bota.`
+            : data.source === "ai"
+              ? `AI wyciągnęło ${data.tiles.length} gotowych kafelków wiedzy - odznacz niepotrzebne i kliknij „Dodaj wybrane”.`
+              : `Podzielono materiał na ${data.tiles.length} kafelków wiedzy - sprawdź i kliknij „Dodaj wybrane”.`)
       );
     } catch {
-      setLocalError("Błąd połączenia podczas analizy materiału przez AI.");
+      setLocalError(
+        "Przekroczono czas połączenia lub wystąpił błąd sieci podczas odczytu pliku. Spróbuj ponownie."
+      );
     } finally {
       setExtracting(false);
+      setUploadingWholeDoc(false);
       if (aiFileInputRef.current) aiFileInputRef.current.value = "";
+      if (wholeDocFileInputRef.current) wholeDocFileInputRef.current.value = "";
     }
+  };
+
+  const handleUploadWholeDocument = async (file: File | null) => {
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setLocalError("Dokument do bazy wiedzy może mieć maksymalnie 4 MB.");
+      if (wholeDocFileInputRef.current) wholeDocFileInputRef.current.value = "";
+      return;
+    }
+    await runAiExtractionRequest({
+      file,
+      extractMode: "whole_document",
+      autoCommit: true,
+    });
   };
 
   const handleExtractFromText = async () => {
@@ -523,6 +588,13 @@ export function AssistantKnowledgeTilesPanel({
             </button>
           )}
           <input
+            ref={wholeDocFileInputRef}
+            type="file"
+            accept=".pdf,.docx,.txt,.md,.csv"
+            className="hidden"
+            onChange={(e) => void handleUploadWholeDocument(e.target.files?.[0] ?? null)}
+          />
+          <input
             ref={fileInputRef}
             type="file"
             accept=".txt,.md,.csv"
@@ -531,7 +603,25 @@ export function AssistantKnowledgeTilesPanel({
           />
           <button
             type="button"
-            disabled={saving || tiles.length >= MAX_KNOWLEDGE_TILES}
+            disabled={saving || uploadingWholeDoc || extracting || tiles.length >= MAX_KNOWLEDGE_TILES}
+            onClick={() => wholeDocFileInputRef.current?.click()}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#E98636] px-3.5 py-2 text-xs font-extrabold text-[#20252B] shadow-xs transition-colors hover:bg-[#DC7524] disabled:opacity-55 cursor-pointer"
+          >
+            {uploadingWholeDoc ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <span>Czytam i zapisuję dokument...</span>
+              </>
+            ) : (
+              <>
+                <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Dodaj cały dokument (PDF / DOCX / TXT)</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            disabled={saving || uploadingWholeDoc || tiles.length >= MAX_KNOWLEDGE_TILES}
             onClick={() => {
               setComposerOpen(false);
               setExtractorOpen((v) => !v);
@@ -540,7 +630,7 @@ export function AssistantKnowledgeTilesPanel({
             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#1F4E4A] px-3.5 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#173D3A] disabled:opacity-50 cursor-pointer"
           >
             <Wand2 className="h-3.5 w-3.5 text-[#F5D6B8]" aria-hidden="true" />
-            <span>Wyciągnij z PDF / tekstu (AI)</span>
+            <span>Wyciągnij kafelki (AI)</span>
           </button>
           <button
             type="button"
@@ -689,36 +779,86 @@ export function AssistantKnowledgeTilesPanel({
                 />
                 <button
                   type="button"
-                  disabled={extracting || saving}
+                  disabled={extracting || uploadingWholeDoc || saving}
                   onClick={() => aiFileInputRef.current?.click()}
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#1F4E4A]/35 bg-white px-3.5 py-2 text-xs font-extrabold text-[#1F4E4A] hover:bg-[#DCE8E6]/50 disabled:opacity-50 cursor-pointer"
                 >
-                  <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Wgraj plik PDF / DOCX / TXT / CSV</span>
+                  {extracting ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      <span>Odczytuję plik i dzielę na kafelki...</span>
+                    </>
+                  ) : (
+                    <>
+                      <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Wgraj plik PDF / DOCX / TXT / CSV</span>
+                    </>
+                  )}
                 </button>
-                <span className="text-[11px] text-[#626C7A]">Maks. 4 MB (PDF z warstwą tekstową)</span>
+                <span className="text-[11px] text-[#626C7A]">
+                  Maks. 4 MB (obsługuje też skany PDF i eksporty z Canvy/Worda)
+                </span>
               </div>
 
-              <button
-                type="button"
-                disabled={extracting || saving || extractorText.trim().length < 15}
-                onClick={() => void handleExtractFromText()}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1F4E4A] px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#173D3A] disabled:opacity-50 cursor-pointer"
-              >
-                {extracting ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    <span>AI analizuje i wyciąga kafelki...</span>
-                  </>
-                ) : (
-                  <>
-                    <Wand2 className="h-3.5 w-3.5 text-[#F5D6B8]" aria-hidden="true" />
-                    <span>Wyciągnij kafelki przez AI</span>
-                  </>
-                )}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={extracting || uploadingWholeDoc || saving || extractorText.trim().length < 15}
+                  onClick={() =>
+                    void runAiExtractionRequest({
+                      text: extractorText.trim(),
+                      extractMode: "whole_document",
+                      autoCommit: false,
+                    })
+                  }
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#20252B]/18 bg-white px-3.5 py-2 text-xs font-extrabold text-[#20252B] transition-colors hover:border-[#E98636] disabled:opacity-50 cursor-pointer"
+                >
+                  <FileText className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
+                  <span>Dodaj cały tekst bez skracania</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={extracting || uploadingWholeDoc || saving || extractorText.trim().length < 15}
+                  onClick={() => void handleExtractFromText()}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1F4E4A] px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#173D3A] disabled:opacity-50 cursor-pointer"
+                >
+                  {extracting ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      <span>AI analizuje i wyciąga kafelki...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 className="h-3.5 w-3.5 text-[#F5D6B8]" aria-hidden="true" />
+                      <span>Wyciągnij kafelki przez AI</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
+
+          {extracting && (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-xl border border-[#E98636]/35 bg-[#FDF1E5] px-3.5 py-2.5 text-xs font-bold text-[#A94D0E]"
+            >
+              <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
+              <span>
+                Trwa odczyt i analiza dokumentu - dla plików PDF ze skanem lub niestandardową
+                czcionką może to potrwać do kilkunastu sekund...
+              </span>
+            </div>
+          )}
+
+          {localError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800"
+            >
+              {localError}
+            </div>
+          )}
 
           {extractorNote && (
             <div className="rounded-xl border border-[#1F4E4A]/25 bg-[#DCE8E6]/65 px-3.5 py-2 text-xs font-bold text-[#1F4E4A]">

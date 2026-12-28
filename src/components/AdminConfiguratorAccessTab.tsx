@@ -14,14 +14,23 @@ import {
   Users,
 } from "lucide-react";
 import {
+  CloudCompanySummary,
   NORVIL_CONFIGURATOR_DOC_ID,
   PrivateConfiguratorRule,
   savePrivateConfigurator,
   updateConfiguratorAllowedEmails,
 } from "@/lib/adminConfig";
 
+export interface KnownAccountSummary {
+  email: string;
+  label?: string;
+  source: "company" | "invite" | "configurator";
+}
+
 interface AdminConfiguratorAccessTabProps {
   configs: PrivateConfiguratorRule[];
+  companies?: CloudCompanySummary[];
+  knownAccounts?: KnownAccountSummary[];
   lockedGlobally: boolean;
   initialSelectedConfigId?: string | null;
   onToggleGlobalLock: () => void;
@@ -31,6 +40,8 @@ interface AdminConfiguratorAccessTabProps {
 
 export function AdminConfiguratorAccessTab({
   configs,
+  companies = [],
+  knownAccounts = [],
   lockedGlobally,
   initialSelectedConfigId,
   onToggleGlobalLock,
@@ -72,23 +83,59 @@ export function AdminConfiguratorAccessTab({
   const selectedCfg =
     effectiveConfigs.find((c) => c.id === selectedCfgId) || effectiveConfigs[0] || null;
 
-  // Group all advisors across all configurators (Multi-Access Matrix!)
-  const advisorMatrix = useMemo(() => {
-    const map = new Map<string, PrivateConfiguratorRule[]>();
+  // Unified directory of ALL known accounts in the system (configurators + cloud companies + invites)
+  const allSystemAccounts = useMemo(() => {
+    const map = new Map<string, { email: string; label: string; assigned: PrivateConfiguratorRule[] }>();
+    const ensure = (rawEmail: string, label?: string) => {
+      const email = rawEmail.trim().toLowerCase();
+      if (!email || !email.includes("@")) return null;
+      const existing = map.get(email);
+      if (existing) {
+        if (!existing.label && label) existing.label = label;
+        return existing;
+      }
+      const created = { email, label: label || "", assigned: [] as PrivateConfiguratorRule[] };
+      map.set(email, created);
+      return created;
+    };
+
     for (const cfg of effectiveConfigs) {
       for (const rawEmail of cfg.allowedEmails) {
-        const email = rawEmail.trim().toLowerCase();
-        if (!email) continue;
-        const list = map.get(email) || [];
-        list.push(cfg);
-        map.set(email, list);
+        const entry = ensure(rawEmail);
+        if (entry && !entry.assigned.some((a) => a.id === cfg.id)) {
+          entry.assigned.push(cfg);
+        }
       }
     }
+    for (const comp of companies) {
+      if (comp.contactEmail) {
+        ensure(comp.contactEmail, comp.companyName);
+      }
+    }
+    for (const acc of knownAccounts) {
+      ensure(acc.email, acc.label);
+    }
+
+    return Array.from(map.values()).sort((a, b) => {
+      if (b.assigned.length !== a.assigned.length) return b.assigned.length - a.assigned.length;
+      return a.email.localeCompare(b.email);
+    });
+  }, [effectiveConfigs, companies, knownAccounts]);
+
+  const advisorMatrix = useMemo(() => {
     const query = searchEmail.trim().toLowerCase();
-    return Array.from(map.entries())
-      .filter(([email]) => (!query ? true : email.includes(query)))
-      .sort(([a], [b]) => a.localeCompare(b));
-  }, [effectiveConfigs, searchEmail]);
+    return allSystemAccounts.filter((acc) =>
+      !query
+        ? true
+        : acc.email.includes(query) || acc.label.toLowerCase().includes(query)
+    );
+  }, [allSystemAccounts, searchEmail]);
+
+  const quickConnectAccounts = useMemo(() => {
+    if (!selectedCfg) return [];
+    const assignedSet = new Set(selectedCfg.allowedEmails.map((e) => e.trim().toLowerCase()));
+    return allSystemAccounts.filter((acc) => !assignedSet.has(acc.email));
+  }, [allSystemAccounts, selectedCfg]);
 
   const persistEmailsForConfig = async (cfg: PrivateConfiguratorRule, nextEmails: string[]) => {
     setBusy(true);
@@ -257,6 +304,34 @@ export function AdminConfiguratorAccessTab({
               </button>
             </div>
 
+            {/* 1-CLICK PICKER OF KNOWN ACCOUNTS IN THE SYSTEM */}
+            {quickConnectAccounts.length > 0 && (
+              <div className="space-y-2 rounded-2xl border border-[#1F4E4A]/20 bg-[#EDF4F2]/70 p-3.5">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#1F4E4A]">
+                  Znane konta w systemie - kliknij, aby od razu podlaczyc ({quickConnectAccounts.length}):
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {quickConnectAccounts.slice(0, 18).map((acc) => (
+                    <button
+                      key={acc.email}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleGrantSingleToConfig(acc.email, selectedCfg.id)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#1F4E4A]/25 bg-white px-3 py-1 text-[11px] font-bold text-[#20252B] hover:border-[#E98636] hover:bg-[#FDF3E8] disabled:opacity-50 cursor-pointer"
+                    >
+                      <Plus className="h-3 w-3 text-[#A94D0E]" />
+                      <span>{acc.email}</span>
+                      {acc.label && (
+                        <span className="text-[10px] font-semibold text-[#5A626C]">
+                          ({acc.label.slice(0, 20)})
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <form onSubmit={(e) => void handleGrantBulkAccess(e)} className="space-y-2.5">
               <label className="block">
                 <span className="text-xs font-bold text-[#20252B]">
@@ -350,35 +425,48 @@ export function AdminConfiguratorAccessTab({
           </p>
         ) : (
           <div className="divide-y divide-[#ECE7DF] rounded-2xl border border-[#20252B]/10 overflow-hidden">
-            {advisorMatrix.map(([email, assigned]) => {
+            {advisorMatrix.map((acc) => {
               const unassigned = effectiveConfigs.filter(
-                (c) => !assigned.some((a) => a.id === c.id)
+                (c) => !acc.assigned.some((a) => a.id === c.id)
               );
               return (
                 <div
-                  key={email}
+                  key={acc.email}
                   className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 text-xs"
                 >
                   <div className="min-w-0">
-                    <div className="font-extrabold text-[#20252B]">{email}</div>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {assigned.map((cfg) => (
-                        <span
-                          key={cfg.id}
-                          className="inline-flex items-center gap-1 rounded-full border border-[#1F4E4A]/25 bg-[#EDF4F2] pl-2.5 pr-1.5 py-0.5 text-[11px] font-bold text-[#1F4E4A]"
-                        >
-                          <span>{cfg.title}</span>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void handleRevokeEmail(cfg, email)}
-                            title={`Odbierz dostep do ${cfg.title}`}
-                            className="rounded-full p-0.5 hover:bg-[#FBEAE8] hover:text-[#9A2C22] cursor-pointer"
-                          >
-                            <Trash2 className="h-2.5 w-2.5" />
-                          </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-extrabold text-[#20252B]">{acc.email}</span>
+                      {acc.label && (
+                        <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2 py-0.5 text-[10px] font-semibold text-[#5A626C]">
+                          {acc.label}
                         </span>
-                      ))}
+                      )}
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {acc.assigned.length === 0 ? (
+                        <span className="text-[11px] text-[#7A838E]">
+                          Brak podlaczonych konfiguratorow - wybierz po prawej, aby podlaczyc.
+                        </span>
+                      ) : (
+                        acc.assigned.map((cfg) => (
+                          <span
+                            key={cfg.id}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#1F4E4A]/25 bg-[#EDF4F2] pl-2.5 pr-1.5 py-0.5 text-[11px] font-bold text-[#1F4E4A]"
+                          >
+                            <span>{cfg.title}</span>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleRevokeEmail(cfg, acc.email)}
+                              title={`Odbierz dostep do ${cfg.title}`}
+                              className="rounded-full p-0.5 hover:bg-[#FBEAE8] hover:text-[#9A2C22] cursor-pointer"
+                            >
+                              <Trash2 className="h-2.5 w-2.5" />
+                            </button>
+                          </span>
+                        ))
+                      )}
                     </div>
                   </div>
 
@@ -389,12 +477,12 @@ export function AdminConfiguratorAccessTab({
                         onChange={(e) => {
                           const targetId = e.target.value;
                           if (!targetId) return;
-                          void handleGrantSingleToConfig(email, targetId);
+                          void handleGrantSingleToConfig(acc.email, targetId);
                           e.target.value = "";
                         }}
                         className="rounded-full border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-1 text-[11px] font-bold text-[#20252B]"
                       >
-                        <option value="">+ Dopisz kolejny konfigurator...</option>
+                        <option value="">+ Podlacz konfigurator...</option>
                         {unassigned.map((u) => (
                           <option key={u.id} value={u.id}>
                             {u.title}

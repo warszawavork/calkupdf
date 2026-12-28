@@ -71,6 +71,7 @@ import {
   norvilToOfferData,
   sanitizeOfferOverrides,
   sanitizeOfferStyleForStorage,
+  saveConfiguratorOfferToDeskHistory,
   type ConfiguratorOfferOverrides,
 } from "@/lib/configuratorOfferAdapter";
 import type { OfferStyle } from "@/types/offer";
@@ -384,7 +385,7 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
       quoteNumber: config.quoteNumber || "NOR-2026",
       clientName: config.clientName.trim() || "Klient Indywidualny",
       houseArea: config.houseArea,
-      totalGross: result.totalGross,
+      totalGross: offerSummary.totalGross,
       config: structuredClone(config),
     };
     const next = [entry, ...savedQuotes.filter((q) => q.quoteNumber !== entry.quoteNumber)].slice(
@@ -397,7 +398,12 @@ export function NorvilConfiguratorStudio({ bootstrap }: NorvilConfiguratorStudio
     } catch {
       /* ignore */
     }
-    showToast(`Zapisano wycene ${entry.quoteNumber}.`);
+    saveConfiguratorOfferToDeskHistory({
+      data: offerData,
+      style: offerStyle,
+      customName: `NORVIL ${config.houseArea} m2 - ${entry.clientName}`,
+    });
+    showToast(`Zapisano oferte ${entry.quoteNumber} (widoczna tez w Moim Biurku).`);
   };
 
   const handleDeleteQuote = (id: string) => {
