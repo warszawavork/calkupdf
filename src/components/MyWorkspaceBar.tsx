@@ -1422,8 +1422,6 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
           </div>
         </div>
 
-        {/* Skandynawski, oddzielony kolorystycznie pasek Ostatnio używane i ulubione */}
-        {activeView === "desktop" && <DeskRecentFavoritesStrip lang={lang} />}
 
         {/* Inline New Folder Creation Bar */}
         {showNewFolderBar && activeView !== "trash" && (
@@ -1542,65 +1540,6 @@ export function MyWorkspaceBar({ lang }: MyWorkspaceBarProps) {
           </div>
         )}
 
-        {/* Local Monthly Financial Summary Strip (collapsible) */}
-        {activeView !== "trash" && financeSummary?.hasData && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-white/[0.07] bg-white/80 dark:bg-[#111620] px-5 py-2 sm:px-7">
-            {deskMeta.hideFinanceStrip ? (
-              <button
-                type="button"
-                onClick={() =>
-                  setDeskMeta((prev) => {
-                    const next = { ...prev, hideFinanceStrip: false };
-                    saveDeskMeta(next);
-                    return next;
-                  })
-                }
-                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-[#9CA6B8] hover:text-slate-900 dark:hover:text-[#F5DCAB]"
-              >
-                <Eye className="h-3.5 w-3.5" />
-                <span>{pl ? "Pokaż podsumowanie finansowe" : "Show financial summary"}</span>
-              </button>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs tabular-nums">
-                  <span className="text-slate-500 dark:text-[#9CA6B8]">
-                    {pl ? `Miesiąc (${financeSummary.monthLabel}):` : `Month (${financeSummary.monthLabel}):`}{" "}
-                    <strong className="font-bold text-slate-950 dark:text-[#F4F5F7]">
-                      {financeSummary.totalMonthPln.toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł
-                    </strong>
-                  </span>
-                  <span className="text-slate-500 dark:text-[#9CA6B8]">
-                    {pl ? "Do zapłaty:" : "Unpaid:"}{" "}
-                    <strong className="font-bold text-amber-700 dark:text-[#E4AB52]">
-                      {financeSummary.unpaidPln.toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł
-                    </strong>
-                  </span>
-                  <span className="text-slate-500 dark:text-[#9CA6B8]">
-                    {pl ? "Opłacone:" : "Paid:"}{" "}
-                    <strong className="font-bold text-emerald-700 dark:text-emerald-400">
-                      {financeSummary.paidPln.toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł
-                    </strong>
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDeskMeta((prev) => {
-                      const next = { ...prev, hideFinanceStrip: true };
-                      saveDeskMeta(next);
-                      return next;
-                    })
-                  }
-                  aria-label={pl ? "Ukryj podsumowanie finansowe" : "Hide financial summary"}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-800 dark:hover:text-[#F4F5F7]"
-                >
-                  <EyeOff className="h-3 w-3" />
-                  <span className="hidden sm:inline">{pl ? "Ukryj" : "Hide"}</span>
-                </button>
-              </>
-            )}
-          </div>
-        )}
 
         {/* Bulk Actions Bar when 1+ items selected */}
         {selectedIds.length > 0 && activeView !== "trash" && (
