@@ -189,3 +189,34 @@ export function paginateA4Document<TItem, TBlockId extends string>(
     closingBlocks: p.closingBlocks,
   }));
 }
+
+/**
+ * Computes how many A4 pages a rendered preview occupies.
+ * Prefers explicit [data-a4-page="true"] sheet count when > 1, otherwise
+ * splits continuous sheets automatically at every 1123px (A4 height) boundary.
+ */
+export function computeVisualA4PageCount(
+  contentHeightPx: number,
+  nativeSheetsCount: number,
+  sheetHeightPx: number = A4_SHEET_HEIGHT_PX
+): number {
+  if (nativeSheetsCount > 1) return nativeSheetsCount;
+  if (!Number.isFinite(contentHeightPx) || contentHeightPx <= sheetHeightPx + 12) {
+    return 1;
+  }
+  return Math.max(2, Math.ceil(contentHeightPx / sheetHeightPx));
+}
+
+/**
+ * Formats Polish page count label (e.g. "1 strona A4", "2 strony A4", "5 stron A4").
+ */
+export function formatPolishA4PageCount(count: number): string {
+  const n = Math.max(1, Math.floor(count));
+  if (n === 1) return "1 strona A4";
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return `${n} strony A4`;
+  }
+  return `${n} stron A4`;
+}

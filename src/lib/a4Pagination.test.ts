@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  computeVisualA4PageCount,
   estimateOfferItemRowHeightPx,
+  formatPolishA4PageCount,
   paginateA4Document,
 } from "./a4Pagination";
 import { computeSmartPageSlices } from "./exportDocumentHelpers";
@@ -148,4 +150,20 @@ test("computeTileNeeds computes editable glue & grout costs and per-wall breakdo
   assert.equal(tilesOnly.groutPacksNeeded, 0);
   assert.equal(tilesOnly.groutCost, 0);
   assert.equal(tilesOnly.totalMaterialCost, tilesOnly.estimatedCost);
+});
+
+test("computeVisualA4PageCount and formatPolishA4PageCount handle native and continuous A4 previews", () => {
+  assert.equal(computeVisualA4PageCount(1123, 0), 1);
+  assert.equal(computeVisualA4PageCount(1130, 1), 1);
+  assert.equal(computeVisualA4PageCount(1200, 0), 2);
+  assert.equal(computeVisualA4PageCount(2500, 1), 3);
+  assert.equal(computeVisualA4PageCount(2246, 2), 2);
+  assert.equal(computeVisualA4PageCount(1100, 4), 4);
+
+  assert.equal(formatPolishA4PageCount(1), "1 strona A4");
+  assert.equal(formatPolishA4PageCount(2), "2 strony A4");
+  assert.equal(formatPolishA4PageCount(4), "4 strony A4");
+  assert.equal(formatPolishA4PageCount(5), "5 stron A4");
+  assert.equal(formatPolishA4PageCount(12), "12 stron A4");
+  assert.equal(formatPolishA4PageCount(22), "22 strony A4");
 });

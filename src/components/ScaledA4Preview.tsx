@@ -3,6 +3,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { OfferData, OfferStyle } from "@/types/offer";
 import { OfferPreviewA4 } from "./OfferPreviewA4";
+import {
+  A4_SHEET_HEIGHT_PX,
+  A4_SHEET_WIDTH_PX,
+  computeVisualA4PageCount,
+  formatPolishA4PageCount,
+} from "@/lib/a4Pagination";
 
 interface ScaledA4PreviewProps {
   data?: OfferData;
@@ -10,21 +16,25 @@ interface ScaledA4PreviewProps {
   children?: React.ReactNode;
 }
 
-const A4_WIDTH = 794;
-const A4_HEIGHT = 1123;
+const A4_WIDTH = A4_SHEET_WIDTH_PX;
+const A4_HEIGHT = A4_SHEET_HEIGHT_PX;
 
 /**
  * Responsive A4 preview wrapper.
  * Automatically scales 794px-wide single or multi-page (2, 3, 4+ sheets) A4 documents
  * to fit any container width (mobile phones, split desktop panels, etc.) without clipping
  * overflow pages or creating horizontal scrollbars.
+ *
+ * When a document exceeds 1 A4 page (1123px) without explicit [data-a4-page="true"] sheets,
+ * renders clear visual A4 page-break dividers at every 1123px boundary so the user sees
+ * exact pagination live next to the form.
  */
 export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.65);
   const [contentHeight, setContentHeight] = useState(A4_HEIGHT);
-  const [hasMultiSheets, setHasMultiSheets] = useState(false);
+  const [nativeSheetsCount, setNativeSheetsCount] = useState(0);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -42,7 +52,7 @@ export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps)
       const nextH = Math.max(A4_HEIGHT, inner.scrollHeight || inner.offsetHeight || A4_HEIGHT);
       setContentHeight((prev) => (Math.abs(prev - nextH) >= 2 ? nextH : prev));
       const sheetsCount = inner.querySelectorAll('[data-a4-page="true"]').length;
-      setHasMultiSheets(sheetsCount > 1);
+      setNativeSheetsCount((prev) => (prev !== sheetsCount ? sheetsCount : prev));
     };
 
     const scheduleMeasure = () => {
@@ -50,11 +60,16 @@ export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps)
     };
 
     measure();
-    const observer = new ResizeObserver(scheduleMeasure);
-    observer.observe(el);
-    observer.observe(inner);
+    const resizeObserver = new ResizeObserver(scheduleMeasure);
+    resizeObserver.observe(el);
+    resizeObserver.observe(inner);
+
+    const mutationObserver = new MutationObserver(scheduleMeasure);
+    mutationObserver.observe(inner, { childList: true, subtree: true });
+
     return () => {
-      observer.disconnect();
+      resizeObserver.disconnect();
+      mutationObserver.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
@@ -62,40 +77,63 @@ export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps)
   const [zoom, setZoom] = useState(1);
 
   const effectiveScale = scale * zoom;
+  const hasNativeMultiSheets = nativeSheetsCount > 1;
+  const totalPages = computeVisualA4PageCount(contentHeight, nativeSheetsCount, A4_HEIGHT);
+  const showVirtualPageBreaks = !hasNativeMultiSheets && totalPages > 1;
+  const virtualBreakIndices = showVirtualPageBreaks
+    ? Array.from({ length: totalPages - 1 }, (_, idx) => idx + 1)
+    : [];
 
   return (
     <div ref={containerRef} className="w-full">
-      <div className="mb-2 flex items-center justify-end gap-1.5 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setZoom((z) => Math.max(0.8, Math.round((z - 0.2) * 10) / 10))}
-          aria-label="Pomniejsz podgląd A4"
-          className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#20252B]/14 bg-white px-2.5 text-sm font-bold text-[#20252B] transition-colors hover:bg-[#FAF8F4] cursor-pointer"
-        >
-          -
-        </button>
-        <button
-          type="button"
-          onClick={() => setZoom(1)}
-          aria-label="Resetuj powiększenie do 100%"
-          className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#20252B]/14 bg-white px-3 text-xs font-bold text-[#4E5866] tabular-nums hover:bg-[#FAF8F4] cursor-pointer"
-        >
-          {Math.round(zoom * 100)}%
-        </button>
-        <button
-          type="button"
-          onClick={() => setZoom((z) => Math.min(2, Math.round((z + 0.2) * 10) / 10))}
-          aria-label="Powiększ podgląd A4"
-          className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#20252B]/14 bg-white px-2.5 text-sm font-bold text-[#20252B] transition-colors hover:bg-[#FAF8F4] cursor-pointer"
-        >
-          +
-        </button>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        {totalPages > 1 ? (
+          <div
+            data-a4-page-badge="true"
+            className="inline-flex items-center gap-2 rounded-full border border-[#E98636]/35 bg-[#FDF6EE] px-3 py-1 text-[11px] font-bold text-[#9A4B11]"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-[#E98636]" />
+            <span>{formatPolishA4PageCount(totalPages)}</span>
+            <span className="text-[#9A4B11]/70 font-medium">- automatyczny podział A4</span>
+          </div>
+        ) : (
+          <div className="hidden lg:block" />
+        )}
+
+        <div className="flex items-center justify-end gap-1.5 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.max(0.8, Math.round((z - 0.2) * 10) / 10))}
+            aria-label="Pomniejsz podgląd A4"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#20252B]/14 bg-white px-2.5 text-sm font-bold text-[#20252B] transition-colors hover:bg-[#FAF8F4] cursor-pointer"
+          >
+            -
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom(1)}
+            aria-label="Resetuj powiększenie do 100%"
+            className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#20252B]/14 bg-white px-3 text-xs font-bold text-[#4E5866] tabular-nums hover:bg-[#FAF8F4] cursor-pointer"
+          >
+            {Math.round(zoom * 100)}%
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.min(2, Math.round((z + 0.2) * 10) / 10))}
+            aria-label="Powiększ podgląd A4"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#20252B]/14 bg-white px-2.5 text-sm font-bold text-[#20252B] transition-colors hover:bg-[#FAF8F4] cursor-pointer"
+          >
+            +
+          </button>
+        </div>
       </div>
+
       <div className="w-full overflow-x-auto">
         <div
           data-a4-paper="true"
+          data-a4-page-count={totalPages}
           className={
-            hasMultiSheets
+            hasNativeMultiSheets
               ? "mx-auto bg-transparent text-slate-900"
               : "mx-auto bg-white text-slate-900 ring-1 ring-[#20252B]/12 shadow-[0_2px_6px_rgba(32,37,43,0.06),0_18px_38px_-20px_rgba(32,37,43,0.28)]"
           }
@@ -107,6 +145,7 @@ export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps)
         >
           <div
             ref={innerRef}
+            className="relative"
             style={{
               width: `${A4_WIDTH}px`,
               transform: `scale(${effectiveScale})`,
@@ -114,6 +153,23 @@ export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps)
             }}
           >
             {children ? children : data && style ? <OfferPreviewA4 data={data} style={style} /> : null}
+
+            {showVirtualPageBreaks &&
+              virtualBreakIndices.map((pageIdx) => (
+                <div
+                  key={pageIdx}
+                  data-html2canvas-ignore="true"
+                  data-a4-visual-break="true"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-0 right-0 z-30 flex items-center justify-center"
+                  style={{ top: `${pageIdx * A4_HEIGHT - 14}px`, height: "28px" }}
+                >
+                  <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[14px] bg-[#EFECE6] border-y border-dashed border-[#E98636]/70 shadow-[inset_0_3px_6px_rgba(32,37,43,0.12)]" />
+                  <span className="relative z-10 rounded-full border border-[#E98636]/50 bg-[#20252B] px-3.5 py-0.5 text-[11px] font-bold tracking-wide text-white shadow-sm">
+                    Strona {pageIdx} / Strona {pageIdx + 1} z {totalPages} (A4)
+                  </span>
+                </div>
+              ))}
           </div>
         </div>
       </div>

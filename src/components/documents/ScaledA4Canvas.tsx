@@ -1,6 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import {
+  A4_SHEET_HEIGHT_PX,
+  A4_SHEET_WIDTH_PX,
+  computeVisualA4PageCount,
+  formatPolishA4PageCount,
+} from "@/lib/a4Pagination";
 
 interface ScaledA4CanvasProps {
   /** Native pixel width of the A4 sheet (defaults to 794px) */
@@ -9,55 +15,116 @@ interface ScaledA4CanvasProps {
 }
 
 /**
- * Automatically scales a 794px-wide A4 offer sheet to fit any sticky sidebar
- * or modal container cleanly with zero horizontal overflow and accurate height.
+ * Automatically scales a 794px-wide single or multi-page A4 offer sheet to fit any sticky
+ * sidebar or modal container cleanly with zero horizontal overflow, accurate height,
+ * and automatic A4 page-break visualization when content exceeds 1 A4 page (1123px).
  */
-export function ScaledA4Canvas({ sheetWidth = 794, children }: ScaledA4CanvasProps) {
+export function ScaledA4Canvas({ sheetWidth = A4_SHEET_WIDTH_PX, children }: ScaledA4CanvasProps) {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState<number>(0.58);
-  const [innerHeight, setInnerHeight] = useState<number>(1123);
+  const [innerHeight, setInnerHeight] = useState<number>(A4_SHEET_HEIGHT_PX);
+  const [nativeSheetsCount, setNativeSheetsCount] = useState<number>(0);
 
   useEffect(() => {
     const outer = outerRef.current;
     const inner = innerRef.current;
     if (!outer || !inner) return;
 
+    let rafId = 0;
     const recalc = () => {
+      rafId = 0;
       const availWidth = outer.clientWidth;
       if (availWidth > 0) {
-        setScale(Math.min(1, availWidth / sheetWidth));
+        const nextScale = Math.round(Math.min(1, availWidth / sheetWidth) * 1000) / 1000;
+        setScale((prev) => (Math.abs(prev - nextScale) >= 0.002 ? nextScale : prev));
       }
-      const h = inner.scrollHeight || inner.offsetHeight;
-      if (h > 0) {
-        setInnerHeight(h);
-      }
+      const h = Math.max(A4_SHEET_HEIGHT_PX, inner.scrollHeight || inner.offsetHeight || A4_SHEET_HEIGHT_PX);
+      setInnerHeight((prev) => (Math.abs(prev - h) >= 2 ? h : prev));
+      const sheets = inner.querySelectorAll('[data-a4-page="true"]').length;
+      setNativeSheetsCount((prev) => (prev !== sheets ? sheets : prev));
+    };
+
+    const scheduleRecalc = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(recalc);
     };
 
     recalc();
 
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => recalc());
-    ro.observe(outer);
-    ro.observe(inner);
-    return () => ro.disconnect();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleRecalc) : null;
+    if (ro) {
+      ro.observe(outer);
+      ro.observe(inner);
+    }
+
+    const mo = typeof MutationObserver !== "undefined" ? new MutationObserver(scheduleRecalc) : null;
+    if (mo) {
+      mo.observe(inner, { childList: true, subtree: true });
+    }
+
+    return () => {
+      ro?.disconnect();
+      mo?.disconnect();
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [sheetWidth]);
 
+  const hasNativeMultiSheets = nativeSheetsCount > 1;
+  const totalPages = computeVisualA4PageCount(innerHeight, nativeSheetsCount, A4_SHEET_HEIGHT_PX);
+  const showVirtualPageBreaks = !hasNativeMultiSheets && totalPages > 1;
+  const virtualBreakIndices = showVirtualPageBreaks
+    ? Array.from({ length: totalPages - 1 }, (_, idx) => idx + 1)
+    : [];
+
   return (
-    <div
-      ref={outerRef}
-      className="relative w-full overflow-hidden"
-      style={{ height: `${Math.ceil(innerHeight * scale)}px` }}
-    >
+    <div className="w-full">
+      {totalPages > 1 && (
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div
+            data-a4-page-badge="true"
+            className="inline-flex items-center gap-2 rounded-full border border-[#E98636]/35 bg-[#FDF6EE] px-3 py-1 text-[11px] font-bold text-[#9A4B11]"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-[#E98636]" />
+            <span>{formatPolishA4PageCount(totalPages)}</span>
+            <span className="text-[#9A4B11]/70 font-medium">- automatyczny podział A4</span>
+          </div>
+        </div>
+      )}
+
       <div
-        ref={innerRef}
-        style={{
-          width: `${sheetWidth}px`,
-          transform: `scale(${scale})`,
-          transformOrigin: "top left",
-        }}
+        ref={outerRef}
+        data-a4-page-count={totalPages}
+        className="relative w-full overflow-hidden"
+        style={{ height: `${Math.ceil(innerHeight * scale)}px` }}
       >
-        {children}
+        <div
+          ref={innerRef}
+          className="relative"
+          style={{
+            width: `${sheetWidth}px`,
+            transform: `scale(${scale})`,
+            transformOrigin: "top left",
+          }}
+        >
+          {children}
+
+          {showVirtualPageBreaks &&
+            virtualBreakIndices.map((pageIdx) => (
+              <div
+                key={pageIdx}
+                data-html2canvas-ignore="true"
+                data-a4-visual-break="true"
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 right-0 z-30 flex items-center justify-center"
+                style={{ top: `${pageIdx * A4_SHEET_HEIGHT_PX - 14}px`, height: "28px" }}
+              >
+                <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[14px] bg-[#EFECE6] border-y border-dashed border-[#E98636]/70 shadow-[inset_0_3px_6px_rgba(32,37,43,0.12)]" />
+                <span className="relative z-10 rounded-full border border-[#E98636]/50 bg-[#20252B] px-3.5 py-0.5 text-[11px] font-bold tracking-wide text-white shadow-sm">
+                  Strona {pageIdx} / Strona {pageIdx + 1} z {totalPages} (A4)
+                </span>
+              </div>
+            ))}
+        </div>
       </div>
     </div>
   );
