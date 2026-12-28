@@ -79,8 +79,18 @@ test("paginateA4Document keeps short offers on 1 A4 page and splits overflowing 
     30
   );
 
-  // 4. Single-page override keeps everything on 1 sheet
-  const forcedSingle = paginateA4Document({
+  // 4. "single" mode maximizes Page 1 fit and automatically spills onto Page 2+ only when overflowing
+  const compactFit = paginateA4Document({
+    mode: "single",
+    page1BodyHeightPx: 670,
+    continuationBodyHeightPx: 950,
+    tableHeaderHeightPx: 70,
+    items: Array.from({ length: 7 }, (_, i) => ({ item: { id: `c_${i}` }, heightPx: 70 })),
+    closingBlocks: [{ id: "summary", heightPx: 160 }],
+  });
+  assert.equal(compactFit.length, 1);
+
+  const singleOverflow = paginateA4Document({
     mode: "single",
     page1BodyHeightPx: 670,
     continuationBodyHeightPx: 950,
@@ -88,8 +98,11 @@ test("paginateA4Document keeps short offers on 1 A4 page and splits overflowing 
     items: Array.from({ length: 20 }, (_, i) => ({ item: { id: `s_${i}` }, heightPx: 70 })),
     closingBlocks: [{ id: "summary", heightPx: 160 }],
   });
-  assert.equal(forcedSingle.length, 1);
-  assert.equal(forcedSingle[0].items.length, 20);
+  assert.ok(singleOverflow.length >= 2, "Overflowing single-mode offer must auto-spill onto Page 2+");
+  assert.equal(
+    singleOverflow.reduce((sum, p) => sum + p.items.length, 0),
+    20
+  );
 });
 
 test("computeSmartPageSlices cuts along measured safe block boundaries instead of mid-line", () => {

@@ -14,6 +14,8 @@ interface ScaledA4PreviewProps {
   data?: OfferData;
   style?: OfferStyle;
   children?: React.ReactNode;
+  pageBreakMode?: "auto" | "single";
+  onPageBreakModeChange?: (mode: "auto" | "single") => void;
 }
 
 const A4_WIDTH = A4_SHEET_WIDTH_PX;
@@ -29,7 +31,13 @@ const A4_HEIGHT = A4_SHEET_HEIGHT_PX;
  * renders clear visual A4 page-break dividers at every 1123px boundary so the user sees
  * exact pagination live next to the form.
  */
-export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps) {
+export function ScaledA4Preview({
+  data,
+  style,
+  children,
+  pageBreakMode,
+  onPageBreakModeChange,
+}: ScaledA4PreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.65);
@@ -99,38 +107,73 @@ export function ScaledA4Preview({ data, style, children }: ScaledA4PreviewProps)
     window.scrollTo({ top: targetTop, behavior: "smooth" });
   };
 
+  const effectiveMode = pageBreakMode ?? style?.pageBreakMode ?? "single";
+
   return (
     <div ref={containerRef} className="w-full">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        {totalPages > 1 ? (
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onPageBreakModeChange && (
             <div
-              data-a4-page-badge="true"
-              className="inline-flex items-center gap-2 rounded-full border border-[#E98636]/35 bg-[#FDF6EE] px-3 py-1 text-[11px] font-bold text-[#9A4B11]"
+              className="inline-flex items-center rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] p-0.5"
+              role="group"
+              aria-label="Tryb podziału stron A4"
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#E98636]" />
-              <span>{formatPolishA4PageCount(totalPages)}</span>
+              <button
+                type="button"
+                onClick={() => onPageBreakModeChange("single")}
+                title="Mieści na 1 stronie A4 - jeśli braknie miejsca, automatycznie tworzy 2. stronę"
+                className={`inline-flex min-h-[28px] items-center rounded-lg px-2.5 py-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                  effectiveMode === "single"
+                    ? "bg-[#20252B] text-white shadow-xs"
+                    : "text-[#4E5866] hover:text-[#20252B]"
+                }`}
+              >
+                1 strona A4
+              </button>
+              <button
+                type="button"
+                onClick={() => onPageBreakModeChange("auto")}
+                title="Swobodny podział wielostronicowy A4 (2, 3, 4+ strony)"
+                className={`inline-flex min-h-[28px] items-center rounded-lg px-2.5 py-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                  effectiveMode === "auto"
+                    ? "bg-[#E98636] text-white shadow-xs"
+                    : "text-[#4E5866] hover:text-[#20252B]"
+                }`}
+              >
+                2+ strony A4
+              </button>
             </div>
-            <div className="inline-flex flex-wrap items-center gap-1" role="navigation" aria-label="Przeskocz do strony A4">
-              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-                <button
-                  key={pageNum}
-                  type="button"
-                  onClick={() => jumpToPage(pageNum)}
-                  className={`inline-flex min-h-[28px] items-center justify-center rounded-lg border px-2 py-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
-                    activePage === pageNum
-                      ? "border-[#20252B] bg-[#20252B] text-white"
-                      : "border-[#20252B]/15 bg-white text-[#4E5866] hover:border-[#E98636]/60 hover:text-[#20252B]"
-                  }`}
-                >
-                  Str. {pageNum}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="hidden lg:block" />
-        )}
+          )}
+
+          {totalPages > 1 && (
+            <>
+              <div
+                data-a4-page-badge="true"
+                className="inline-flex items-center gap-2 rounded-full border border-[#E98636]/35 bg-[#FDF6EE] px-3 py-1 text-[11px] font-bold text-[#9A4B11]"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#E98636]" />
+                <span>{formatPolishA4PageCount(totalPages)}</span>
+              </div>
+              <div className="inline-flex flex-wrap items-center gap-1" role="navigation" aria-label="Przeskocz do strony A4">
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                  <button
+                    key={pageNum}
+                    type="button"
+                    onClick={() => jumpToPage(pageNum)}
+                    className={`inline-flex min-h-[28px] items-center justify-center rounded-lg border px-2 py-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                      activePage === pageNum
+                        ? "border-[#20252B] bg-[#20252B] text-white"
+                        : "border-[#20252B]/15 bg-white text-[#4E5866] hover:border-[#E98636]/60 hover:text-[#20252B]"
+                    }`}
+                  >
+                    Str. {pageNum}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
 
         <div className="flex items-center justify-end gap-1.5 lg:hidden">
           <button

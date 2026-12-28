@@ -99,22 +99,12 @@ export function estimateInvoiceItemRowHeightPx(params: {
 export function paginateA4Document<TItem, TBlockId extends string>(
   input: PaginateA4Input<TItem, TBlockId>
 ): PaginatedA4Page<TItem, TBlockId>[] {
-  const mode: A4PageBreakMode = input.mode ?? "auto";
+  const mode: A4PageBreakMode = input.mode ?? "single";
 
-  if (mode === "single") {
-    return [
-      {
-        pageNumber: 1,
-        totalPages: 1,
-        isFirstPage: true,
-        items: input.items.map((x) => x.item),
-        showTableHeader: true,
-        closingBlocks: input.closingBlocks.map((b) => b.id),
-      },
-    ];
-  }
-
-  const page1Cap = Math.max(220, input.page1BodyHeightPx);
+  // In "single" mode we maximize Page 1 fit (+18% capacity) so standard offers stay on 1 A4 sheet,
+  // and only spill onto Page 2+ at the very end when content physically runs out of room.
+  const basePage1Cap = Math.max(220, input.page1BodyHeightPx);
+  const page1Cap = mode === "single" ? Math.round(basePage1Cap * 1.18) : basePage1Cap;
   const contCap = Math.max(360, input.continuationBodyHeightPx);
   const contTheadPx = input.continuationTableHeaderHeightPx ?? Math.min(44, input.tableHeaderHeightPx);
 

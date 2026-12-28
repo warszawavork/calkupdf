@@ -3448,7 +3448,12 @@ export function OfferGenerator({
             /* Mobile / Tablet Auto-Scaled A4 Preview */
             <div className="rounded-2xl border border-[#20252B]/10 bg-[#ECE7DF] p-3 sm:p-5">
               {isDemoMode && <DemoPreviewRibbon />}
-              <ScaledA4Preview data={deferredData} style={deferredStyle} />
+              <ScaledA4Preview
+  data={deferredData}
+  style={deferredStyle}
+  pageBreakMode={style.pageBreakMode ?? "single"}
+  onPageBreakModeChange={(mode) => setStyle((prev) => ({ ...prev, pageBreakMode: mode }))}
+/>
             </div>
           )}
         </div>
@@ -3490,7 +3495,12 @@ export function OfferGenerator({
             ]}
           >
             {isDemoMode && <DemoPreviewRibbon />}
-            <ScaledA4Preview data={deferredData} style={deferredStyle} />
+            <ScaledA4Preview
+  data={deferredData}
+  style={deferredStyle}
+  pageBreakMode={style.pageBreakMode ?? "single"}
+  onPageBreakModeChange={(mode) => setStyle((prev) => ({ ...prev, pageBreakMode: mode }))}
+/>
           </DocumentPreviewPanel>
         </aside>
       </div>

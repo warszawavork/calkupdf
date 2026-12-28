@@ -1085,7 +1085,10 @@ export function PipelineConfiguratorRuntime({
               { label: "Brutto", value: formatPln(offerSummary.totalGross), highlight: true },
             ]}
           >
-            <ScaledA4Canvas>
+            <ScaledA4Canvas
+  pageBreakMode={offerStyle.pageBreakMode ?? "single"}
+  onPageBreakModeChange={(mode) => setOfferStyle((prev) => ({ ...prev, pageBreakMode: mode }))}
+>
               <OfferPreviewA4 data={offerData} style={offerStyle} />
             </ScaledA4Canvas>
           </DocumentPreviewPanel>

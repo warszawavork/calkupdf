@@ -121,7 +121,7 @@ export const OfferPreviewA4 = memo(
       }
 
       return paginateA4Document({
-        mode: style.pageBreakMode ?? "auto",
+        mode: style.pageBreakMode ?? "single",
         page1BodyHeightPx,
         continuationBodyHeightPx,
         tableHeaderHeightPx: tableHeaderPx,

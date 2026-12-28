@@ -3826,7 +3826,10 @@ export function InvoiceGenerator({
               ) : (
                 /* MOBILE FULL A4 PREVIEW */
                 <div className="rounded-2xl border border-[#20252B]/10 bg-[#ECE7DF] p-3 sm:p-5">
-                  <ScaledA4Preview>
+                  <ScaledA4Preview
+  pageBreakMode={style.pageBreakMode ?? "single"}
+  onPageBreakModeChange={(mode) => setStyle((prev) => ({ ...prev, pageBreakMode: mode }))}
+>
                     <InvoicePreviewA4
                       data={deferredData}
                       style={deferredStyle}
@@ -3895,7 +3898,10 @@ export function InvoiceGenerator({
                   >
                     <div className="hidden lg:block">
                       {isDemoMode && <DemoPreviewRibbon />}
-                      <ScaledA4Preview>
+                      <ScaledA4Preview
+  pageBreakMode={style.pageBreakMode ?? "single"}
+  onPageBreakModeChange={(mode) => setStyle((prev) => ({ ...prev, pageBreakMode: mode }))}
+>
                         <InvoicePreviewA4
                           data={deferredData}
                           style={deferredStyle}
@@ -4176,7 +4182,10 @@ export function InvoiceGenerator({
               </div>
             </div>
             <div className="overflow-y-auto p-4 sm:p-6">
-              <ScaledA4Preview>
+              <ScaledA4Preview
+  pageBreakMode={style.pageBreakMode ?? "single"}
+  onPageBreakModeChange={(mode) => setStyle((prev) => ({ ...prev, pageBreakMode: mode }))}
+>
                 <InvoicePreviewA4
                   data={deferredData}
                   style={deferredStyle}
