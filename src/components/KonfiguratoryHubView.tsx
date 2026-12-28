@@ -2,10 +2,12 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import type { User } from "firebase/auth";
 import {
   ArrowLeft,
   Building2,
+  Home,
   KeyRound,
   Lock,
   LogIn,
@@ -17,6 +19,22 @@ import {
 } from "lucide-react";
 import { IndustryConfigurator } from "@/components/IndustryConfigurator";
 import { TallyConfiguratorFrame } from "@/components/TallyConfiguratorFrame";
+import type { NorvilBootstrapPayload } from "@/lib/norvil/norvilTypes";
+
+const NorvilConfiguratorStudio = dynamic(
+  () =>
+    import("@/components/norvil/NorvilConfiguratorStudio").then(
+      (m) => m.NorvilConfiguratorStudio
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rounded-3xl border border-[#D8D1C6] bg-white p-8 text-center text-sm font-bold text-[#20252B]">
+        Ladowanie konfiguratora NORVIL...
+      </div>
+    ),
+  }
+);
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 import { ConfiguratorModuleId } from "@/lib/configuratorMath";
 import {
@@ -46,6 +64,8 @@ export function KonfiguratoryHubView() {
   const [requestedSlug, setRequestedSlug] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<"all" | ConfiguratorCategory>("all");
   const [showAdmin3dPreview, setShowAdmin3dPreview] = useState(false);
+  const [norvilBootstrap, setNorvilBootstrap] = useState<NorvilBootstrapPayload | null>(null);
+  const [showNorvilStudio, setShowNorvilStudio] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const cloudReady = isFirebaseConfigured();
@@ -113,10 +133,44 @@ export function KonfiguratoryHubView() {
         setLockedGlobally(settings.configuratorsLocked);
 
         if (user?.email) {
-          const rules = await getUserAllowedConfigurators(user.email);
+          const [rules, idToken] = await Promise.all([
+            getUserAllowedConfigurators(user.email),
+            user.getIdToken().catch(() => null),
+          ]);
           if (!active) return;
           setAllowedRules(rules);
+
+          // Server-verified check for the closed NORVIL company configurator
+          let resolvedNorvil: NorvilBootstrapPayload | null = null;
+          if (idToken) {
+            try {
+              const res = await fetch("/api/norvil-configurator/bootstrap", {
+                method: "GET",
+                headers: {
+                  Authorization: `Bearer ${idToken}`,
+                },
+                cache: "no-store",
+              });
+              if (res.ok) {
+                const data = (await res.json()) as NorvilBootstrapPayload;
+                if (data && data.authorized === true) {
+                  resolvedNorvil = data;
+                }
+              }
+            } catch {
+              /* ignore network fallback */
+            }
+          }
+          if (!active) return;
+          setNorvilBootstrap(resolvedNorvil);
+
           const urlSlug = new URLSearchParams(window.location.search).get("private")?.trim().toLowerCase();
+          if (resolvedNorvil?.role === "norvil_company" || (resolvedNorvil && urlSlug === "norvil")) {
+            setShowNorvilStudio(true);
+          } else {
+            setShowNorvilStudio(false);
+          }
+
           if (!urlSlug && !isAdminEmail(user.email) && rules.length > 1) {
             try {
               const savedId = localStorage.getItem(
@@ -131,6 +185,8 @@ export function KonfiguratoryHubView() {
           }
         } else {
           setAllowedRules([]);
+          setNorvilBootstrap(null);
+          setShowNorvilStudio(false);
         }
       } catch (err) {
         if (!active) return;
@@ -227,6 +283,8 @@ export function KonfiguratoryHubView() {
       await signOutUser();
       setSelectedRuleId(null);
       setAllowedRules([]);
+      setNorvilBootstrap(null);
+      setShowNorvilStudio(false);
     } finally {
       setBusy(false);
     }
@@ -249,7 +307,7 @@ export function KonfiguratoryHubView() {
   }
 
   // Unlocked publicly by Admin in /admin (only when explicitly toggled OFF)
-  if (!lockedGlobally && !requestedSlug && !isAdmin && allowedRules.length === 0) {
+  if (!lockedGlobally && !requestedSlug && !isAdmin && allowedRules.length === 0 && !norvilBootstrap) {
     return (
       <>
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border border-[#20252B]/10 bg-[#FAF8F4] px-5 py-4 sm:px-7 sm:py-5">
@@ -379,8 +437,8 @@ export function KonfiguratoryHubView() {
     );
   }
 
-  // CASE 2: SIGNED IN, NOT ADMIN, NO ASSIGNED CONFIGURATORS
-  if (!isAdmin && allowedRules.length === 0) {
+  // CASE 2: SIGNED IN, NOT ADMIN, NO ASSIGNED CONFIGURATORS AND NOT NORVIL
+  if (!isAdmin && allowedRules.length === 0 && !norvilBootstrap) {
     return (
       <div className="mx-auto max-w-xl py-10 sm:py-16">
         <div className="space-y-4 overflow-hidden rounded-3xl border border-[#20252B]/12 bg-[#FAF8F4] p-6 text-center shadow-xs sm:p-8">
@@ -483,15 +541,17 @@ export function KonfiguratoryHubView() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="truncate text-sm font-extrabold">
-                {selectedRule
-                  ? selectedRule.title
-                  : isAdmin
-                    ? pl
-                      ? "Tryb Administratora - Podgląd Wszystkich Konfiguratorów"
-                      : "Admin Mode - All Configurators Preview"
-                    : pl
-                      ? "Twoje prywatne konfiguratory firmowe"
-                      : "Your Private Company Configurators"}
+                {showNorvilStudio && norvilBootstrap
+                  ? "NORVIL Domy Modulowe - Zamkniety Konfigurator Firmowy"
+                  : selectedRule
+                    ? selectedRule.title
+                    : isAdmin
+                      ? pl
+                        ? "Tryb Administratora - Podgląd Wszystkich Konfiguratorów"
+                        : "Admin Mode - All Configurators Preview"
+                      : pl
+                        ? "Twoje prywatne konfiguratory firmowe"
+                        : "Your Private Company Configurators"}
               </span>
               <span
                 className={`rounded-lg px-2 py-0.5 text-[10px] font-bold uppercase ${
@@ -517,7 +577,30 @@ export function KonfiguratoryHubView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {selectedRule && (allowedRules.length > 1 || isAdmin) && (
+          {norvilBootstrap && !showNorvilStudio && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowNorvilStudio(true);
+                setShowAdmin3dPreview(false);
+                setSelectedRuleId(null);
+              }}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-[#1F4E4A] px-3.5 py-1.5 text-xs font-extrabold text-white transition-colors hover:bg-[#173B38] cursor-pointer"
+            >
+              <Home className="h-3.5 w-3.5 text-[#E98636]" />
+              <span>Konfigurator NORVIL</span>
+            </button>
+          )}
+          {showNorvilStudio && isAdmin && (
+            <button
+              type="button"
+              onClick={() => setShowNorvilStudio(false)}
+              className="min-h-[34px] rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white/20 cursor-pointer"
+            >
+              {pl ? "Wróć do panelu Admina" : "Back to Admin view"}
+            </button>
+          )}
+          {selectedRule && !showNorvilStudio && (allowedRules.length > 1 || isAdmin) && (
             <button
               type="button"
               onClick={() => handleSelectRule(null)}
@@ -554,8 +637,13 @@ export function KonfiguratoryHubView() {
         </div>
       </div>
 
+      {/* CLOSED SINGLE-COMPANY NORVIL STUDIO (server-verified for norvil.ndm.pl@gmail.com + owner admin) */}
+      {showNorvilStudio && norvilBootstrap && (
+        <NorvilConfiguratorStudio bootstrap={norvilBootstrap} />
+      )}
+
       {/* Selector grid when user has multiple assigned private configurators */}
-      {!selectedRule && !showAdmin3dPreview && (allowedRules.length > 1 || (isAdmin && allowedRules.length > 0)) && (
+      {!showNorvilStudio && !selectedRule && !showAdmin3dPreview && (allowedRules.length > 1 || (isAdmin && allowedRules.length > 0)) && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={pl ? "Kategorie konfiguratorów" : "Configurator categories"}>
@@ -668,7 +756,7 @@ export function KonfiguratoryHubView() {
       )}
 
       {/* Active Tally Configurator */}
-      {selectedRule && selectedRule.engine === "tally" && (
+      {!showNorvilStudio && selectedRule && selectedRule.engine === "tally" && (
         <TallyConfiguratorFrame
           rule={selectedRule}
           userEmail={user.email}
@@ -681,8 +769,9 @@ export function KonfiguratoryHubView() {
       )}
 
       {/* Active Built-in 3D Configurator Workspace */}
-      {((selectedRule && selectedRule.engine !== "tally") ||
-        (isAdmin && (showAdmin3dPreview || allowedRules.length === 0))) && (
+      {!showNorvilStudio &&
+        ((selectedRule && selectedRule.engine !== "tally") ||
+          (isAdmin && (showAdmin3dPreview || allowedRules.length === 0))) && (
         <div className="space-y-3">
           {isAdmin && showAdmin3dPreview && allowedRules.length > 0 && (
             <button
