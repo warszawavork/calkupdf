@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { AdminSeoHealthCard } from "@/components/AdminSeoHealthCard";
 import type { User } from "firebase/auth";
 import {
   Activity,
@@ -1418,6 +1419,9 @@ export function AdminDashboardClient() {
       {/* ==================== TAB 1: OVERVIEW ==================== */}
       {activeTab === "overview" && (
         <div className="space-y-5">
+          {/* Live SEO & Google Search Console Health Check */}
+          <AdminSeoHealthCard />
+
           {/* Global Lock Control */}
           <section
             className={`rounded-2xl border border-l-4 bg-white p-5 sm:p-6 shadow-xs ${
