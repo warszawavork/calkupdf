@@ -1,3 +1,5 @@
+import { polishAssistantReplyFormatting } from "./ragQualityGuard";
+
 /**
  * Deterministic Client Contact Extractor & One-Click Dispatch URL Builders
  * (WhatsApp, mailto:, Gmail Web) for CalcuPDF AI Assistants.
@@ -120,7 +122,7 @@ export function extractClientContactFromText(text: string): ExtractedClientConta
  * messages look like clean, natural human correspondence in WhatsApp and Email.
  */
 export function formatReplyForClientDispatch(markdownText: string): string {
-  return (markdownText ?? "")
+  return polishAssistantReplyFormatting(markdownText ?? "")
     .replace(/\r\n/g, "\n")
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/\*\*([^*]+)\*\*/g, "$1")

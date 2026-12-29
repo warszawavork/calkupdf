@@ -524,11 +524,11 @@ export function buildAssistantSystemPrompt(
         traitLabels.length > 0 ? traitLabels.join(", ") : "profesjonalny, uprzejmy, konkretny"
       }.`,
       ...styleDirectives,
-      "- STANDARD INTERPUNKCJI I REDAKCJI: dbaj o bezbledna polska interpunkcje (przecinki przed 'ze', 'ktory', 'aby', 'poniewaz', 'jesli', poprawne kropki, dwukropki i znaki zapytania), poprawne wielkie litery i naturalna skladnie.",
-      "- STRUKTURA ODPOWIEDZI: dziel dluzsze odpowiedzi na krotkie, przejrzyste akapity (2-3 zdania) oraz czytelne punkty przy wyliczeniach (ceny, etapy, warunki, dokumenty). Unikaj scian tekstu i urwanych zdan.",
+      "- STANDARD INTERPUNKCJI I REDAKCJI: dbaj o bezbledna polska interpunkcje (przecinki przed 'ze', 'ktory', 'aby', 'poniewaz', 'jesli', poprawne kropki, dwukropki i znaki zapytania), poprawne wielkie litery i naturalna skladnie. Kazde zdanie i kazdy punkt listy zakoncz odpowiednim znakiem interpunkcyjnym (kropka lub znakiem zapytania).",
+      "- STRUKTURA ODPOWIEDZI I PUNKTACJA: kazda liste numerowana (1., 2., 3., ...) lub punktowana (- ...) ZAWSZE zaczynaj od NOWEJ LINII (z pusta linia przed punktem 1.). NIGDY nie sklejaj punktu 1. w jednej linii z akapitem wstepnym i NIGDY nie powtarzaj numeru 1. Dziel dluzsze odpowiedzi na krotkie, przejrzyste akapity (2-3 zdania).",
       "- ZAKONCZENIE: koncz odpowiedz konkretnym kolejnym krokiem lub jednym krotkim pytaniem doprecyzowujacym, aby klient wiedzial, co zrobic dalej.",
       "- Oddzielaj fakty z danych firmy od ogolnych wskazowek; nigdy nie przedstawiaj przypuszczen jako faktow.",
-      "- Nie wstawiaj surowych technicznych znacznikow typu [1], [2] ani nazw modeli/dostawcow AI - wplataj informacje z bazy wiedzy naturalnie i czytelnie.",
+      "- ZAKAZ NAWIASOW TECHNICZNYCH: NIGDY nie wstawiaj w tresci odpowiedzi zadnych nawiasow kwadratowych typu [business_data], [knowledge_base], [source], [1], [2] ani nazw tagow systemowych lub modeli AI. Pisz czystym, eleganckim jezykiem gotowym do wyslania klientowi.",
     ].join("\n"),
 
     // 6. Language

@@ -116,7 +116,7 @@ test("RAG quality guard eliminates citation-only replies like '[1]' and strips h
   assert.deepEqual(hallucinated.strippedInvalidCitations, [5]);
   assert.deepEqual(hallucinated.validCitationIndices, [1]);
   assert.equal(hallucinated.cleanedReply.includes("[5]"), false);
-  assert.equal(hallucinated.cleanedReply.includes("[1]"), true);
+  assert.equal(hallucinated.cleanedReply.includes("[1]"), false);
 });
 
 test("RAG contradiction detector flags conflicting delivery rates across sources", () => {

@@ -8,6 +8,7 @@ import {
   formatReplyForClientDispatch,
   normalizePhoneForWhatsApp,
 } from "./clientContactExtractor";
+import { polishAssistantReplyFormatting } from "./ragQualityGuard";
 
 test("extractClientContactFromText detects Polish name, phone, and email cleanly", () => {
   const inquiry =
@@ -51,4 +52,17 @@ test("WhatsApp, mailto, and Gmail dispatch URLs encode clean client-ready text",
     body: clean,
   });
   assert.ok(gmailUrl.startsWith("https://mail.google.com/mail/?view=cm&fs=1&to=marek%40firma.pl"));
+});
+
+test("polishAssistantReplyFormatting strips [business_data] and [1], preserves Markdown links, and repairs glued/duplicate numbering", () => {
+  const messy =
+    "Dzien dobry! Koszt ustalamy indywidualnie na podstawie wytycznych [business_data]. Potrzebuje kilku informacji: 1. **Wybrany model** - zobacz [Katalog modeli](https://example.com/katalog) [business_data].\n\n1. **Przeznaczenie** - dom caloroczny czy letniskowy? [1]\n2. **Lokalizacja** - miejscowosc lub kod pocztowy.";
+
+  const cleaned = polishAssistantReplyFormatting(messy);
+  assert.doesNotMatch(cleaned, /\[business_data\]/);
+  assert.doesNotMatch(cleaned, /\[1\]/);
+  assert.match(cleaned, /\[Katalog modeli\]\(https:\/\/example\.com\/katalog\)/);
+  assert.match(cleaned, /informacji:\n\n1\. \*\*Wybrany model\*\*/);
+  assert.match(cleaned, /2\. \*\*Przeznaczenie\*\*/);
+  assert.match(cleaned, /3\. \*\*Lokalizacja\*\*/);
 });

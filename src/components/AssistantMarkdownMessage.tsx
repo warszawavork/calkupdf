@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { polishAssistantReplyFormatting } from "@/lib/ragQualityGuard";
 
 export interface AssistantMarkdownMessageProps {
   content: string;
@@ -297,7 +298,7 @@ export function AssistantMarkdownMessage({
   tone = "light",
 }: AssistantMarkdownMessageProps) {
   const isDark = tone === "dark";
-  const blocks = parseSafeMarkdownBlocks(content);
+  const blocks = parseSafeMarkdownBlocks(polishAssistantReplyFormatting(content));
 
   if (blocks.length === 0) {
     return null;
