@@ -29,6 +29,7 @@ export const MAX_TEAM_BOTS = 3;
 export type AssistantVoicePerspective = "company" | "advisor";
 export type AssistantTeamBotRolePreset =
   | "first_contact"
+  | "calculation_assistant"
   | "rules_specialist"
   | "full_expert"
   | "custom";
@@ -91,16 +92,29 @@ export const TEAM_BOT_ROLE_PRESETS: readonly {
 }[] = [
   {
     id: "first_contact",
-    label: "Pierwszy kontakt i kwalifikacja",
-    shortLabel: "1. Kontakt",
-    defaultName: "Recepcja i Pierwszy Kontakt",
-    defaultSubtitle: "Szybkie przywitanie, zebranie potrzeb klienta i danych do kontaktu",
+    label: "Asystent Odpowiedzi (1. kontakt i skrypt)",
+    shortLabel: "Odpowiedzi",
+    defaultName: "Asystent Odpowiedzi",
+    defaultSubtitle: "Szybka 1. odpowiedz klientowi wg skryptu, WhatsApp i e-mail",
     defaultPerspective: "company",
     defaultInstructions:
-      "Odpowiadasz na pierwsze pytania nowych klientow. Uprzejmie witasz, krotko przedstawiasz jak dzialamy, zbierasz 2-3 kluczowe informacje (zakres, termin, lokalizacja/kontakt) i proponujesz kolejny krok.",
+      "Odpowiadasz na zapytania klientow wg skryptu firmy. Uprzejmie witasz po imieniu, dopasowujesz modele z bazy wiedzy, zbierasz brakujace dane i zapraszasz do indywidualnej oferty.",
     defaultGreeting:
-      "Dzien dobry! Dziekujemy za kontakt z nasza firma. Prosze napisac, w czym mozemy pomoc - chetnie podpowiemy pierwsze kroki i przygotujemy dalsza oferte.",
+      "Dzien dobry! Dziekujemy za kontakt z nasza firma. Prosze napisac, w czym mozemy pomoc - chetnie przygotujemy dopasowana odpowiedz.",
     avatarTone: "amber",
+  },
+  {
+    id: "calculation_assistant",
+    label: "Asystent Kalkulacji i Wycen (cenniki + dokumenty)",
+    shortLabel: "Kalkulacje",
+    defaultName: "Asystent Kalkulacji",
+    defaultSubtitle: "Zbiera stawki z cennikow i PDF, liczy netto / VAT / brutto",
+    defaultPerspective: "advisor",
+    defaultInstructions:
+      "Jestes Asystentem Kalkulacji firmy. Zbierasz stawki, ceny za m2, koszty dostawy, montazu i pakiety ze wszystkich przypisanych kafelkow oraz dokumentow PDF. Zawsze rozbijasz wycene na czytelne pozycje (ilosc x stawka = netto, VAT, brutto) i pokazujesz podsumowanie. Jesli brakuje parametru do wyceny, wypisz jasno, czego potrzebujesz.",
+    defaultGreeting:
+      "Dzien dobry! Jestem Asystentem Kalkulacji. Podaj parametry zapytania lub wklej dane od klienta, a policze wycene na podstawie Twoich cennikow i dokumentow z bazy wiedzy.",
+    avatarTone: "sage",
   },
   {
     id: "rules_specialist",
@@ -1293,6 +1307,7 @@ export function validateAssistantProfileConfig(
 
   const validTeamRolePresets = new Set<AssistantTeamBotRolePreset>([
     "first_contact",
+    "calculation_assistant",
     "rules_specialist",
     "full_expert",
     "custom",

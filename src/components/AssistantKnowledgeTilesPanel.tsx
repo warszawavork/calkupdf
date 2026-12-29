@@ -1571,7 +1571,78 @@ export function AssistantKnowledgeTilesPanel({
                       )}
                     </div>
 
-                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#20252B]/8 pt-3">
+                    {/* 1-Click Make/n8n-Style Bot Connection Bar */}
+                    {teamBots.length > 0 && (
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#20252B]/10 bg-white/85 px-2.5 py-2">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#5B6472] mr-1">
+                          Podpięte do:
+                        </span>
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => {
+                            const next = tiles.map((t) =>
+                              t.id === tile.id
+                                ? { ...t, scope: "all" as const, assignedBotIds: undefined, updatedAt: new Date().toISOString() }
+                                : t
+                            );
+                            void commitTiles(next, `Podpięto kafelek „${tile.title}” do wszystkich botów firmy.`);
+                          }}
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                            tile.scope !== "specific"
+                              ? "bg-[#15803D] text-white"
+                              : "border border-[#20252B]/14 bg-[#FAF8F4] text-[#4E5866] hover:text-[#20252B]"
+                          }`}
+                        >
+                          Wszystkie boty
+                        </button>
+                        {teamBots.map((b) => {
+                          const isDirectlyAssigned =
+                            tile.scope === "specific" && (tile.assignedBotIds ?? []).includes(b.id);
+                          return (
+                            <button
+                              key={`route-${tile.id}-${b.id}`}
+                              type="button"
+                              disabled={saving}
+                              onClick={() => {
+                                const currentIds =
+                                  tile.scope === "specific" ? (tile.assignedBotIds ?? []) : [];
+                                const nextIds = currentIds.includes(b.id)
+                                  ? currentIds.filter((id) => id !== b.id)
+                                  : [...currentIds, b.id];
+                                const nextScope: KnowledgeRuleScope =
+                                  nextIds.length > 0 ? "specific" : "all";
+                                const next = tiles.map((t) =>
+                                  t.id === tile.id
+                                    ? {
+                                        ...t,
+                                        scope: nextScope,
+                                        assignedBotIds: nextScope === "specific" ? nextIds : undefined,
+                                        updatedAt: new Date().toISOString(),
+                                      }
+                                    : t
+                                );
+                                void commitTiles(
+                                  next,
+                                  nextScope === "specific"
+                                    ? `Zaktualizowano przypisanie kafelka „${tile.title}”.`
+                                    : `Kafelek „${tile.title}” udostępniono wszystkim botom.`
+                                );
+                              }}
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                                isDirectlyAssigned
+                                  ? "bg-[#E98636] text-white"
+                                  : "border border-[#20252B]/14 bg-white text-[#4E5866] hover:border-[#E98636]/60 hover:text-[#20252B]"
+                              }`}
+                            >
+                              {b.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#20252B]/8 pt-3">
                       <button
                         type="button"
                         disabled={saving}

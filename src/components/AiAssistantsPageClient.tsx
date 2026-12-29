@@ -32,6 +32,7 @@ import { AssistantOwnerRuntimePanel } from "@/components/AssistantOwnerRuntimePa
 import { AssistantProfileView } from "@/components/AssistantProfileView";
 import { AssistantStudioWizard } from "@/components/AssistantStudioWizard";
 import { AssistantTeamBotsBar } from "@/components/AssistantTeamBotsBar";
+import { AssistantVisualFlowHub } from "@/components/AssistantVisualFlowHub";
 import { AssistantWorkspaceView } from "@/components/AssistantWorkspaceView";
 import { FoxAiStudioCard } from "@/components/FoxAiStudioCard";
 import { StudioAdSlot } from "@/components/StudioAdSlot";
@@ -41,6 +42,7 @@ import {
   MAX_TEAM_BOTS,
   resolveActiveTeamBot,
   resolveEffectiveTeamBots,
+  TEAM_BOT_ROLE_PRESETS,
   type AssistantKnowledgeTile,
   type AssistantProfileConfig,
   type AssistantProfileRecord,
@@ -1059,8 +1061,65 @@ export function AiAssistantsPageClient() {
         ) : profileRecord ? (() => {
           const teamBots = resolveEffectiveTeamBots(profileRecord.profile);
           const activeBot = resolveActiveTeamBot(profileRecord.profile, selectedBotId);
+          const handleQuickCreateCalculationBot = async () => {
+            const existingCalc = teamBots.find((b) => b.rolePreset === "calculation_assistant");
+            if (existingCalc) {
+              setSelectedBotId(existingCalc.id);
+              setWorkspaceTab("workspace");
+              return;
+            }
+            if (teamBots.length >= MAX_TEAM_BOTS) {
+              setServerError(`Osiagnieto limit ${MAX_TEAM_BOTS} botow na koncie. Usun jednego lub zmien role istniejacego bota na Kalkulacje.`);
+              return;
+            }
+            const calcPreset = TEAM_BOT_ROLE_PRESETS.find((p) => p.id === "calculation_assistant")!;
+            const newId = `bot_calc_${Date.now().toString(36)}`;
+            const newCalcBot: AssistantTeamBot = {
+              id: newId,
+              name: calcPreset.defaultName,
+              rolePreset: "calculation_assistant",
+              voicePerspective: calcPreset.defaultPerspective,
+              roleSubtitle: calcPreset.defaultSubtitle,
+              instructions: calcPreset.defaultInstructions,
+              greeting: calcPreset.defaultGreeting,
+              avatarTone: calcPreset.avatarTone,
+              active: true,
+              updatedAt: new Date().toISOString(),
+            };
+            const ok = await handleSaveTeamBots([...teamBots, newCalcBot], newId);
+            if (ok) {
+              setWorkspaceTab("workspace");
+            }
+          };
           return (
-          <div className="space-y-3">
+          <div className="space-y-3.5">
+            <AssistantVisualFlowHub
+              bots={teamBots}
+              activeBotId={activeBot.id}
+              activeTab={workspaceTab}
+              tiles={profileRecord.profile.knowledgeTiles ?? []}
+              books={profileRecord.profile.knowledgeBooks ?? []}
+              saving={saving}
+              onSelectModeReply={() => {
+                const replyBot = teamBots.find((b) => b.rolePreset !== "calculation_assistant") ?? teamBots[0];
+                if (replyBot) setSelectedBotId(replyBot.id);
+                setWorkspaceTab("workspace");
+              }}
+              onSelectModeCalculation={() => {
+                const calcBot = teamBots.find((b) => b.rolePreset === "calculation_assistant");
+                if (calcBot) {
+                  setSelectedBotId(calcBot.id);
+                  setWorkspaceTab("workspace");
+                }
+              }}
+              onOpenKnowledge={() => setWorkspaceTab("knowledge")}
+              onSelectBot={(id) => {
+                setSelectedBotId(id);
+                setWorkspaceTab("workspace");
+              }}
+              onQuickCreateCalculationBot={handleQuickCreateCalculationBot}
+            />
+
             <AssistantTeamBotsBar
               bots={teamBots}
               activeBotId={activeBot.id}

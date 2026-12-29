@@ -484,6 +484,17 @@ export function buildAssistantSystemPrompt(
     }${industry ? ` Branza: ${industry}.` : ""}${goal ? `\nGlowny cel rozmow: ${goal}` : ""}${
       botInstructions ? `\nIndywidualne wytyczne tego bota: ${botInstructions}` : ""
     }${roleDesc ? `\nOpis ogolny: ${roleDesc}` : ""}${
+      activeBot.rolePreset === "calculation_assistant"
+        ? `\n\n2A. TRYB ASYSTENTA KALKULACJI I WYCEN (SCISLY STANDARD OBLICZEN):\n` +
+          `- Zbieraj wszystkie aktualne stawki, ceny jednostkowe, koszty dostawy, montazu, rabaty i VAT wylacznie z przypisanych kafelkow oraz dokumentow PDF w bazie wiedzy.\n` +
+          `- Prezentuj kazda kalkulacje w przejrzystej strukturze:\n` +
+          `  1. Zalozenia wejsciowe (metraz, ilosc, standard, lokalizacja).\n` +
+          `  2. Rozbicie kosztow pozycja po pozycji (pokaz dokladne dzialanie: ilosc x cena = kwota netto, stawka VAT, kwota brutto).\n` +
+          `  3. Podsumowanie laczne (Razem netto, VAT, Razem brutto).\n` +
+          `  4. Brakujace dane lub opcje dodatkowe (jesli do pelnej wyceny potrzebujesz dodatkowych parametrow).\n` +
+          `- NIGDY nie wymyslaj cen ani stawek, ktorych nie ma w bazie wiedzy - jesli brakuje stawki, napisz to wprost i popros o jej dopisanie w bazie wiedzy.`
+        : ""
+    }${
       activeBot.replyScript?.enabled
         ? `\n\n2B. OBOWIAZKOWY SKRYPT 1. ODPOWIEDZI KLIENTOWI (PRZEJDZ KROK PO KROKU - ODPOWIEDZ GOTOWA DO WYSLANIA):\n` +
           `KROK 1 - POWITANIE PO IMIENIU: Rozpocznij od powitania wg wzoru: "${sanitizePromptDataBlock(activeBot.replyScript.greetingTemplate, 180)}". Jesli w wiadomosci klienta jest imie, uzyj go poprawnie w polskim wolaczu (np. "Dzien dobry Panie Marku," / "Dzien dobry Pani Anno,"). Jesli brak imienia, napisz uprzejmie "Dzien dobry,".\n` +
