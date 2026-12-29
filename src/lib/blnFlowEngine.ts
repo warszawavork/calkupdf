@@ -1,0 +1,431 @@
+import type { PreferredMailClient } from "./clientContactExtractor";
+
+/**
+ * BLN FLOW - Lightweight Human-in-the-Loop AI Workflow Engine (Local-First)
+ *
+ * Pure deterministic helpers for:
+ * - Starter workflow presets (1-click switching)
+ * - Natural-language command parser (0 AI token cost)
+ * - Cached data variables ({x} pills passed between steps)
+ * - Execution trace timeline builder (plain-language audit trail)
+ * - Local-First run history management (capped & sanitized)
+ */
+
+export type BlnFlowPresetId =
+  | "quick_reply"
+  | "quote_pdf"
+  | "lead_qualify"
+  | "custom";
+
+export type BlnFlowStepStatus = "idle" | "running" | "waiting_review" | "done" | "error";
+
+export type BlnFlowInspectorTab = "output" | "trace" | "variables";
+
+export interface BlnFlowPreset {
+  id: Exclude<BlnFlowPresetId, "custom">;
+  name: string;
+  badge: string;
+  description: string;
+  commandExample: string;
+  preferCalcBot: boolean;
+  includeOfferPdf: boolean;
+  includeWhatsApp: boolean;
+  requireHitlReview: boolean;
+  defaultSubjectPrefix: string;
+  sampleMessage: string;
+}
+
+export const BLN_FLOW_PRESETS: readonly BlnFlowPreset[] = [
+  {
+    id: "quote_pdf",
+    name: "Wycena i Oferta PDF",
+    badge: "Bestseller",
+    description: "Wyciąga dane klienta, liczy pozycje z bazy wiedzy i szykuje maila z przypomnieniem o PDF.",
+    commandExample: "Policz wycenę z cennika, włącz ofertę PDF i otwórz Gmail",
+    preferCalcBot: true,
+    includeOfferPdf: true,
+    includeWhatsApp: true,
+    requireHitlReview: true,
+    defaultSubjectPrefix: "Wycena i oferta",
+    sampleMessage:
+      "Dzień dobry, jestem Marek Nowak. Interesuje mnie wycena domu 70m2 w Piasecznie. Proszę o odpowiedź i ofertę PDF. Mój tel: 533 950 185, e-mail: marek.nowak@firma.pl",
+  },
+  {
+    id: "quick_reply",
+    name: "Szybka Odpowiedź",
+    badge: "1 klik",
+    description: "Ekspresowa odpowiedź po imieniu według Twojego skryptu prosto na WhatsApp i e-mail.",
+    commandExample: "Przygotuj szybką odpowiedź klienta i wyślij przez WhatsApp",
+    preferCalcBot: false,
+    includeOfferPdf: false,
+    includeWhatsApp: true,
+    requireHitlReview: true,
+    defaultSubjectPrefix: "Odpowiedź na zapytanie",
+    sampleMessage:
+      "Witam, tu Anna Kowalska. Czy macie wolne terminy na montaż w przyszłym miesiącu? Oddzwonić można pod 601 222 333, anna@kowalska.pl",
+  },
+  {
+    id: "lead_qualify",
+    name: "Kwalifikacja z OLX / Mail",
+    badge: "Nowy lead",
+    description: "Analizuje krótkie zapytanie i dopytuje o brakujące parametry przed przygotowaniem oferty.",
+    commandExample: "Sprawdź brakujące dane klienta, włącz ofertę PDF i otwórz Outlook",
+    preferCalcBot: false,
+    includeOfferPdf: true,
+    includeWhatsApp: true,
+    requireHitlReview: true,
+    defaultSubjectPrefix: "Doprecyzowanie szczegółów zapytania",
+    sampleMessage:
+      "Hej, ile kosztuje realizacja? Potrzebuję czegoś pod klucz w okolicach Warszawy. Pozdrawiam, Tomek 505 404 303",
+  },
+];
+
+export const BLN_FLOW_QUICK_COMMANDS: readonly { label: string; command: string }[] = [
+  { label: "Wycena + Oferta PDF", command: "Policz wycenę z cennika, włącz ofertę PDF i otwórz Gmail" },
+  { label: "Szybka odp. WhatsApp", command: "Odpowiedz klientowi na WhatsApp bez PDF" },
+  { label: "Kwalifikacja + Outlook", command: "Odpowiedź kwalifikująca, oferta PDF i Outlook" },
+  { label: "Wycena + Outlook 365", command: "Kalkulacja kosztów, oferta PDF i Outlook 365" },
+];
+
+export interface BlnFlowConfigSnapshot {
+  preferCalcBot: boolean;
+  includeOfferPdf: boolean;
+  includeWhatsApp: boolean;
+  requireHitlReview: boolean;
+  mailClient: PreferredMailClient;
+}
+
+export interface BlnFlowCommandResult {
+  next: Partial<BlnFlowConfigSnapshot>;
+  summaryChanges: string[];
+  matchedPresetId: BlnFlowPresetId | null;
+}
+
+function normalizeAscii(input: string): string {
+  return (input ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+/**
+ * Deterministic 1-sentence intent parser for BLN FLOW.
+ * Zero API tokens consumed - runs instantly in the browser.
+ */
+export function parseBlnFlowNaturalCommand(
+  rawCommand: string,
+  current: BlnFlowConfigSnapshot
+): BlnFlowCommandResult {
+  const raw = (rawCommand ?? "").trim();
+  if (!raw) {
+    return { next: {}, summaryChanges: [], matchedPresetId: null };
+  }
+  const low = normalizeAscii(raw);
+  const next: Partial<BlnFlowConfigSnapshot> = {};
+  const changes: string[] = [];
+  let matchedPresetId: BlnFlowPresetId | null = null;
+
+  if (/kalkul|wycen|policz|cennik|koszt|netto|brutto/.test(low)) {
+    next.preferCalcBot = true;
+    changes.push("Tryb: Asystent Kalkulacji");
+    matchedPresetId = "quote_pdf";
+  } else if (/kwalifik|brakujac|dopyt|olx|lead/.test(low)) {
+    next.preferCalcBot = false;
+    changes.push("Tryb: Kwalifikacja klienta");
+    matchedPresetId = "lead_qualify";
+  } else if (/odpowiedz|kontakt|skrypt|klient/.test(low)) {
+    next.preferCalcBot = false;
+    changes.push("Tryb: Asystent Odpowiedzi");
+    matchedPresetId = "quick_reply";
+  }
+
+  if (/outlook\s*365|firmow/.test(low)) {
+    next.mailClient = "outlook_office";
+    changes.push("Poczta: Outlook 365");
+  } else if (/outlook/.test(low)) {
+    next.mailClient = "outlook_live";
+    changes.push("Poczta: Outlook.com");
+  } else if (/gmail/.test(low)) {
+    next.mailClient = "gmail";
+    changes.push("Poczta: Gmail");
+  } else if (/mailto|systemow/.test(low)) {
+    next.mailClient = "mailto";
+    changes.push("Poczta: Domyślna");
+  }
+
+  if (/bez\s+pdf|pomin\s+pdf|bez\s+ofert/.test(low)) {
+    next.includeOfferPdf = false;
+    changes.push("Oferta PDF: Wyłączona");
+  } else if (/pdf|ofert/.test(low)) {
+    next.includeOfferPdf = true;
+    changes.push("Oferta PDF: Włączona");
+  }
+
+  if (/bez\s+wa\b|bez\s+whatsapp|pomin\s+whatsapp/.test(low)) {
+    next.includeWhatsApp = false;
+    changes.push("WhatsApp: Wyłączony");
+  } else if (/whatsapp|\bwa\b/.test(low)) {
+    next.includeWhatsApp = true;
+    changes.push("WhatsApp: Włączony");
+  }
+
+  if (/bez\s+akcept|automat/.test(low)) {
+    next.requireHitlReview = false;
+    changes.push("Przystanek HITL: Podgląd bezpośredni");
+  } else if (/akcept|sprawdz|zatwierdz|reczn|hitl/.test(low)) {
+    next.requireHitlReview = true;
+    changes.push("Przystanek HITL: Aktywny");
+  }
+
+  // Avoid claiming redundant toggle if nothing changed
+  const meaningful =
+    changes.length > 0 ||
+    Object.keys(next).some((k) => {
+      const key = k as keyof BlnFlowConfigSnapshot;
+      return next[key] !== current[key];
+    });
+
+  return {
+    next,
+    summaryChanges: meaningful ? changes : [],
+    matchedPresetId,
+  };
+}
+
+export interface BlnFlowVariablePill {
+  token: string;
+  label: string;
+  value: string;
+  sourceStep: string;
+  filled: boolean;
+}
+
+export function buildBlnFlowVariables(params: {
+  name: string;
+  phone: string;
+  email: string;
+  subject: string;
+  botName: string;
+  mailClientLabel: string;
+  knowledgeCountLabel: string;
+  includeOfferPdf: boolean;
+  includeWhatsApp: boolean;
+}): BlnFlowVariablePill[] {
+  const clean = (v: string) => (v ?? "").trim();
+  return [
+    {
+      token: "{{imie}}",
+      label: "Imię klienta",
+      value: clean(params.name) || "Brak (uzupełnij)",
+      sourceStep: "Krok 2",
+      filled: clean(params.name).length > 0,
+    },
+    {
+      token: "{{telefon}}",
+      label: "Telefon / WA",
+      value: clean(params.phone) || "Brak (opcjonalne)",
+      sourceStep: "Krok 2",
+      filled: clean(params.phone).length > 0,
+    },
+    {
+      token: "{{email}}",
+      label: "E-mail klienta",
+      value: clean(params.email) || "Brak (opcjonalne)",
+      sourceStep: "Krok 2",
+      filled: clean(params.email).length > 0,
+    },
+    {
+      token: "{{wiedza}}",
+      label: "Aktywne źródła",
+      value: clean(params.knowledgeCountLabel) || "0 reguł",
+      sourceStep: "Krok 3",
+      filled: true,
+    },
+    {
+      token: "{{bot}}",
+      label: "Wybrany bot AI",
+      value: clean(params.botName) || "Asystent AI",
+      sourceStep: "Krok 4",
+      filled: clean(params.botName).length > 0,
+    },
+    {
+      token: "{{temat}}",
+      label: "Temat e-mail",
+      value: clean(params.subject) || "Odpowiedź na zapytanie",
+      sourceStep: "Krok 6",
+      filled: clean(params.subject).length > 0,
+    },
+    {
+      token: "{{kanaly}}",
+      label: "Kanały wyjścia",
+      value: [
+        params.mailClientLabel,
+        params.includeWhatsApp ? "WhatsApp" : "",
+        params.includeOfferPdf ? "Oferta PDF" : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      sourceStep: "Krok 6",
+      filled: true,
+    },
+  ];
+}
+
+export interface BlnFlowTraceItem {
+  step: number;
+  title: string;
+  detail: string;
+  status: BlnFlowStepStatus;
+  costTag: string;
+  durationLabel?: string;
+}
+
+export function buildBlnFlowTrace(params: {
+  stepStatuses: Record<number, BlnFlowStepStatus>;
+  detectedFieldsCount: number;
+  knowledgeSummary: string;
+  botName: string;
+  requireHitlReview: boolean;
+  hitlApproved: boolean;
+  generationMs: number | null;
+  mailClientLabel: string;
+  includeWhatsApp: boolean;
+  includeOfferPdf: boolean;
+}): BlnFlowTraceItem[] {
+  const genDuration =
+    params.generationMs !== null && params.generationMs > 0
+      ? `${(params.generationMs / 1000).toFixed(1)} s`
+      : undefined;
+
+  return [
+    {
+      step: 1,
+      title: "Wczytano wiadomość klienta",
+      detail: "Treść gotowa do analizy lokalnej na tym urządzeniu.",
+      status: params.stepStatuses[1] ?? "idle",
+      costTag: "0 AI",
+    },
+    {
+      step: 2,
+      title: "Lokalny ekstraktor danych",
+      detail:
+        params.detectedFieldsCount > 0
+          ? `Rozpoznano ${params.detectedFieldsCount}/3 pól kontaktu (imię / telefon / e-mail).`
+          : "Nie znaleziono danych kontaktowych w treści - możesz wpisać je ręcznie.",
+      status: params.stepStatuses[2] ?? "idle",
+      costTag: "0 AI",
+    },
+    {
+      step: 3,
+      title: "Dopasowanie Bazy Wiedzy P1-P3",
+      detail: params.knowledgeSummary,
+      status: params.stepStatuses[3] ?? "idle",
+      costTag: "RAG",
+    },
+    {
+      step: 4,
+      title: `Wygenerowanie szkicu (${params.botName})`,
+      detail:
+        params.stepStatuses[4] === "done"
+          ? "Szkic sformatowany i oczyszczony z artefaktów technicznych."
+          : params.stepStatuses[4] === "running"
+            ? "Trwa przygotowanie odpowiedzi na podstawie Twoich reguł..."
+            : params.stepStatuses[4] === "error"
+              ? "Nie udało się utworzyć szkicu. Sprawdź połączenie i spróbuj ponownie."
+              : "Czeka na kliknięcie przycisku Uruchom BLN FLOW.",
+      status: params.stepStatuses[4] ?? "idle",
+      costTag: "1 zapytanie AI",
+      durationLabel: genDuration,
+    },
+    {
+      step: 5,
+      title: "Przystanek kontroli człowieka (HITL)",
+      detail: !params.requireHitlReview
+        ? "Tryb szybki - szkic od razu dostępny do wysyłki."
+        : params.hitlApproved
+          ? "Zatwierdziłeś treść szkicu - kanały wysyłki odblokowane."
+          : params.stepStatuses[5] === "waiting_review"
+            ? "Sprawdź lub edytuj odpowiedź, a następnie kliknij Zatwierdź i odblokuj wysyłkę."
+            : "Ochrona przed pomyłką: zawsze możesz poprawić tekst przed wysyłką.",
+      status: params.stepStatuses[5] ?? "idle",
+      costTag: "Twoja decyzja",
+    },
+    {
+      step: 6,
+      title: "Wysyłka jednym kliknięciem",
+      detail: [
+        params.mailClientLabel,
+        params.includeWhatsApp ? "WhatsApp" : "",
+        params.includeOfferPdf ? "Skrót do Oferty PDF" : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      status: params.stepStatuses[6] ?? "idle",
+      costTag: "0 AI",
+    },
+  ];
+}
+
+export const BLN_FLOW_HISTORY_STORAGE_KEY = "calcupdf_bln_flow_history_v1";
+export const BLN_FLOW_MAX_HISTORY = 8;
+
+export interface BlnFlowHistoryEntry {
+  id: string;
+  createdAt: string;
+  presetName: string;
+  clientName: string;
+  botName: string;
+  incomingText: string;
+  draftReply: string;
+  phone: string;
+  email: string;
+  subject: string;
+  durationMs: number | null;
+}
+
+export function sanitizeBlnFlowHistory(raw: unknown): BlnFlowHistoryEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const out: BlnFlowHistoryEntry[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Partial<BlnFlowHistoryEntry>;
+    if (typeof rec.id !== "string" || typeof rec.draftReply !== "string") continue;
+    out.push({
+      id: rec.id.slice(0, 64),
+      createdAt: typeof rec.createdAt === "string" ? rec.createdAt : new Date().toISOString(),
+      presetName: typeof rec.presetName === "string" ? rec.presetName.slice(0, 60) : "BLN FLOW",
+      clientName: typeof rec.clientName === "string" ? rec.clientName.slice(0, 48) : "",
+      botName: typeof rec.botName === "string" ? rec.botName.slice(0, 48) : "Asystent AI",
+      incomingText: typeof rec.incomingText === "string" ? rec.incomingText.slice(0, 2000) : "",
+      draftReply: rec.draftReply.slice(0, 4000),
+      phone: typeof rec.phone === "string" ? rec.phone.slice(0, 32) : "",
+      email: typeof rec.email === "string" ? rec.email.slice(0, 120) : "",
+      subject: typeof rec.subject === "string" ? rec.subject.slice(0, 160) : "",
+      durationMs: typeof rec.durationMs === "number" && Number.isFinite(rec.durationMs) ? rec.durationMs : null,
+    });
+    if (out.length >= BLN_FLOW_MAX_HISTORY) break;
+  }
+  return out;
+}
+
+export function appendBlnFlowHistory(
+  existing: BlnFlowHistoryEntry[],
+  entry: Omit<BlnFlowHistoryEntry, "id" | "createdAt">
+): BlnFlowHistoryEntry[] {
+  const nextItem: BlnFlowHistoryEntry = {
+    ...entry,
+    id: `bln_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: new Date().toISOString(),
+  };
+  return sanitizeBlnFlowHistory([nextItem, ...existing]);
+}
+
+export function formatFlowRunTime(iso: string): string {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
+}

@@ -27,7 +27,7 @@ import {
 interface AssistantVisualFlowHubProps {
   bots: AssistantTeamBot[];
   activeBotId: string;
-  activeTab: "hub" | "reply_chat" | "calc_chat" | "knowledge" | "settings" | "bogdanflow";
+  activeTab: "hub" | "reply_chat" | "calc_chat" | "knowledge" | "settings" | "blnflow";
   tiles: AssistantKnowledgeTile[];
   books: AssistantKnowledgeBookRef[];
   saving?: boolean;

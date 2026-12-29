@@ -41,7 +41,7 @@ import { AssistantStudioWizard } from "@/components/AssistantStudioWizard";
 import { AssistantTeamBotsBar } from "@/components/AssistantTeamBotsBar";
 import { AssistantVisualFlowHub } from "@/components/AssistantVisualFlowHub";
 import { AssistantWorkspaceView } from "@/components/AssistantWorkspaceView";
-import { BogdanFlowStudio } from "@/components/BogdanFlowStudio";
+import { BlnFlowStudio } from "@/components/BlnFlowStudio";
 import { FoxAiStudioCard } from "@/components/FoxAiStudioCard";
 import { StudioAdSlot } from "@/components/StudioAdSlot";
 import type { AiAccessStatusResponse } from "@/lib/aiAssistantsContracts";
@@ -107,7 +107,7 @@ export function AiAssistantsPageClient() {
 
   const [studioMode, setStudioMode] = useState<"view" | "create" | "edit">("view");
   const [workspaceTab, setWorkspaceTab] = useState<
-    "hub" | "reply_chat" | "calc_chat" | "knowledge" | "settings" | "bogdanflow"
+    "hub" | "reply_chat" | "calc_chat" | "knowledge" | "settings" | "blnflow"
   >("hub");
   const [showFoundationTab, setShowFoundationTab] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -826,9 +826,9 @@ export function AiAssistantsPageClient() {
         icon: <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
       },
       {
-        id: "bogdanflow" as const,
-        label: "BogdanFlow AI",
-        shortLabel: "BogdanFlow",
+        id: "blnflow" as const,
+        label: "BLN FLOW",
+        shortLabel: "BLN FLOW",
         icon: <Workflow className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
       },
       {
@@ -875,28 +875,33 @@ export function AiAssistantsPageClient() {
               {showStudioTabs && (
                 <nav
                   aria-label="Sekcje obszaru roboczego Asystenci AI"
-                  className="flex flex-wrap items-center gap-1"
+                  className="flex items-center gap-1 overflow-x-auto pb-0.5 calcu-scrollbar"
                 >
-                  {studioNavItems.map((item) => {
-                    const active = workspaceTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setWorkspaceTab(item.id)}
-                        className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                          active
-                            ? "bg-[#20252B] text-white"
-                            : "text-[#4E5866] hover:bg-[#FAF8F4] hover:text-[#20252B]"
-                        }`}
-                      >
-                        <span className={active ? "text-[#E98636]" : "text-[#A94D0E]"}>
-                          {item.icon}
-                        </span>
-                        <span>{item.shortLabel}</span>
-                      </button>
-                    );
-                  })}
+                  <div className="inline-flex min-w-max items-center gap-1 rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] p-0.5">
+                    {studioNavItems.map((item) => {
+                      const active = workspaceTab === item.id;
+                      const isBln = item.id === "blnflow";
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setWorkspaceTab(item.id)}
+                          className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                            active
+                              ? "bg-[#20252B] text-white shadow-2xs"
+                              : isBln
+                                ? "bg-[#FDF6EE] text-[#9A4B11] hover:bg-[#FAE7D2]"
+                                : "text-[#4E5866] hover:bg-white hover:text-[#20252B]"
+                          }`}
+                        >
+                          <span className={active ? "text-[#E98636]" : "text-[#A94D0E]"}>
+                            {item.icon}
+                          </span>
+                          <span>{item.shortLabel}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </nav>
               )}
 
@@ -1020,28 +1025,63 @@ export function AiAssistantsPageClient() {
               {showStudioTabs && (
                 <nav
                   aria-label="Sekcje obszaru roboczego Asystenci AI"
-                  className="grid grid-cols-2 gap-1.5 border-t border-[#20252B]/8 bg-[#FAF8F4] px-3 py-1.5 sm:grid-cols-4 sm:px-4"
+                  className="border-t border-[#20252B]/8 bg-[#FAF8F4]/90 px-3 py-2 sm:px-4"
                 >
-                  {studioNavItems.map((item) => {
-                    const active = workspaceTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setWorkspaceTab(item.id)}
-                        className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer sm:justify-start ${
-                          active
-                            ? "bg-[#20252B] text-white"
-                            : "border border-[#20252B]/10 bg-white text-[#20252B] hover:border-[#E98636]/55"
-                        }`}
-                      >
-                        <span className={active ? "text-[#E98636]" : "text-[#A94D0E]"}>
-                          {item.icon}
-                        </span>
-                        <span className="truncate">{item.label}</span>
-                      </button>
-                    );
-                  })}
+                  <div className="flex items-center gap-1 overflow-x-auto pb-0.5 calcu-scrollbar">
+                    <div className="inline-flex min-w-max items-center gap-1 rounded-2xl border border-[#20252B]/10 bg-white p-1 shadow-[0_6px_18px_-14px_rgba(32,37,43,0.3)]">
+                      {studioNavItems.map((item) => {
+                        const active = workspaceTab === item.id;
+                        const isBln = item.id === "blnflow";
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setWorkspaceTab(item.id)}
+                            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                              active
+                                ? isBln
+                                  ? "bg-gradient-to-r from-[#20252B] to-[#313840] text-white shadow-sm ring-1 ring-[#E98636]/40"
+                                  : "bg-[#20252B] text-white shadow-sm"
+                                : isBln
+                                  ? "bg-[#FDF6EE] text-[#9A4B11] hover:bg-[#FAE7D2]"
+                                  : "text-[#4E5866] hover:bg-[#FAF8F4] hover:text-[#20252B]"
+                            }`}
+                          >
+                            <span
+                              className={
+                                active
+                                  ? "text-[#E98636]"
+                                  : isBln
+                                    ? "text-[#A94D0E]"
+                                    : "text-[#A94D0E]"
+                              }
+                            >
+                              {item.icon}
+                            </span>
+                            <span>{item.shortLabel}</span>
+                            {isBln && !active && (
+                              <span className="rounded-full bg-[#E98636] px-1.5 py-0.5 text-[9px] font-extrabold text-[#20252B]">
+                                FLOW
+                              </span>
+                            )}
+                            {item.id === "knowledge" && activeTileCount > 0 && (
+                              <span
+                                className={`rounded-full px-1.5 py-0.5 text-[9.5px] font-bold tabular-nums ${
+                                  active
+                                    ? "bg-white/15 text-[#F3BA83]"
+                                    : "bg-[#FAF8F4] text-[#4E5866] border border-[#20252B]/10"
+                                }`}
+                              >
+                                {activeBookCount > 0
+                                  ? `${activeBookCount}+${activeTileCount}`
+                                  : activeTileCount}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </nav>
               )}
             </>
@@ -1326,36 +1366,57 @@ export function AiAssistantsPageClient() {
                         </div>
                       </button>
 
-                      {/* Pillar 5 (Full-Width Featured): BogdanFlow AI - Autorski Silnik Procesów */}
+                      {/* Pillar 5 (Full-Width Featured): BLN FLOW - Lekki Silnik Przepływu AI */}
                       <button
                         type="button"
-                        onClick={() => setWorkspaceTab("bogdanflow")}
-                        className="group md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border-2 border-[#20252B] bg-[#20252B] p-5 sm:p-6 text-left text-white shadow-[0_18px_40px_-24px_rgba(32,37,43,0.45)] transition-all hover:-translate-y-0.5 hover:bg-[#272D35] cursor-pointer"
+                        onClick={() => setWorkspaceTab("blnflow")}
+                        className="group md:col-span-2 flex flex-col gap-4 rounded-3xl border border-[#20252B] bg-[#20252B] p-5 sm:p-6 text-left text-white shadow-[0_18px_40px_-24px_rgba(32,37,43,0.45)] transition-all hover:-translate-y-0.5 hover:bg-[#252B33] cursor-pointer"
                       >
-                        <div className="flex items-start gap-3.5">
-                          <span className="mt-0.5 inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E98636] text-[#20252B]">
-                            <Workflow className="h-6 w-6" />
-                          </span>
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="text-lg font-extrabold text-white">
-                                BogdanFlow AI
-                              </h3>
-                              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#F3BA83]">
-                                NOWOŚĆ · Silnik procesów jak Make
-                              </span>
-                              <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-200">
-                                0 zużycia AI przed Twoim kliknięciem
-                              </span>
+                        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                          <div className="flex items-start gap-3.5">
+                            <span className="mt-0.5 inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E98636] text-[#20252B]">
+                              <Workflow className="h-6 w-6" />
+                            </span>
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="text-lg font-extrabold text-white">
+                                  BLN FLOW
+                                </h3>
+                                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#F3BA83]">
+                                  Przepływ informacji AI
+                                </span>
+                                <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-200">
+                                  0 AI przed uruchomieniem · HITL
+                                </span>
+                              </div>
+                              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-white/80">
+                                Wklej wiadomość od klienta lub wybierz szablon -&gt; lokalny ekstraktor wyciąga dane kontaktu za darmo -&gt; AI tworzy szkic z Bazy Wiedzy P1-P3 -&gt; zatwierdzasz lub edytujesz -&gt; wysyłka 1 kliknięciem (Gmail / Outlook / WhatsApp / PDF).
+                              </p>
                             </div>
-                            <p className="mt-1 text-xs leading-relaxed text-white/80 max-w-2xl">
-                              Wklej wiadomość od klienta lub opisz proces 1 zdaniem -&gt; lokalny ekstraktor wyciąga imię, telefon i e-mail za darmo -&gt; AI tworzy odpowiedź/wycenę -&gt; 1 kliknięciem otwierasz gotowego maila w Gmail lub Outlook (lub WhatsApp) + skrót do Oferty PDF.
-                            </p>
+                          </div>
+                          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-[#E98636] px-4 py-2.5 text-xs font-extrabold text-[#20252B] transition group-hover:bg-[#F39649]">
+                            <span>Otwórz BLN FLOW</span>
+                            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                           </div>
                         </div>
-                        <div className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#E98636] px-4 py-2.5 text-xs font-extrabold text-[#20252B] group-hover:bg-[#F39649]">
-                          <span>Uruchom BogdanFlow</span>
-                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                        <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-3 text-[10.5px] font-bold text-white/75">
+                          {[
+                            "1. Wejście",
+                            "2. Ekstraktor (0 AI)",
+                            "3. Wiedza P1-P3",
+                            "4. Szkic AI",
+                            "5. Akceptacja",
+                            "6. Wysyłka",
+                          ].map((label, i, arr) => (
+                            <React.Fragment key={label}>
+                              <span className="rounded-lg border border-white/12 bg-white/6 px-2 py-0.5 text-white/90">
+                                {label}
+                              </span>
+                              {i < arr.length - 1 && (
+                                <ArrowRight className="h-3 w-3 text-[#E98636]/80" aria-hidden="true" />
+                              )}
+                            </React.Fragment>
+                          ))}
                         </div>
                       </button>
                     </div>
@@ -1363,8 +1424,8 @@ export function AiAssistantsPageClient() {
                 </section>
               )}
 
-              {/* 1B. DEDICATED BOGDANFLOW AI PROCESS ENGINE VIEW */}
-              {workspaceTab === "bogdanflow" && (
+              {/* 1B. DEDICATED BLN FLOW PROCESS ENGINE VIEW */}
+              {workspaceTab === "blnflow" && (
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#20252B]/12 bg-white px-4 py-2.5">
                     <div className="flex items-center gap-2">
@@ -1377,7 +1438,7 @@ export function AiAssistantsPageClient() {
                         <span>Menu AI</span>
                       </button>
                       <span className="text-xs font-extrabold text-[#20252B]">
-                        BogdanFlow AI - Autorski Silnik Procesów
+                        BLN FLOW - Przepływ informacji AI
                       </span>
                     </div>
                     <button
@@ -1389,7 +1450,7 @@ export function AiAssistantsPageClient() {
                     </button>
                   </div>
 
-                  <BogdanFlowStudio
+                  <BlnFlowStudio
                     user={user}
                     profileRecord={profileRecord}
                     teamBots={teamBots}
@@ -1883,7 +1944,7 @@ export function AiAssistantsPageClient() {
                   type="button"
                   disabled={busy || !cloudReady}
                   onClick={() => void handleLogin()}
-                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-5 py-3 text-sm font-extrabold text-white shadow-[0_14px_28px_-14px_rgba(32,37,43,0.65)] transition-colors hover:bg-[#A94D0E] disabled:opacity-50 cursor-pointer"
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#20252B] px-5 py-3 text-sm font-extrabold text-white shadow-[0_14px_28px_-14px_rgba(32,37,43,0.65)] transition-colors hover:bg-[#A94D0E] disabled:opacity-50 cursor-pointer"
                 >
                   <LogIn className="h-4 w-4 text-[#E98636]" aria-hidden="true" />
                   <span>
@@ -1901,7 +1962,7 @@ export function AiAssistantsPageClient() {
                   type="button"
                   disabled={busy}
                   onClick={() => void handleSignOut()}
-                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-5 py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#313840] disabled:opacity-50 cursor-pointer"
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#20252B] px-5 py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#313840] disabled:opacity-50 cursor-pointer"
                 >
                   <LogOut className="h-4 w-4 text-[#E98636]" aria-hidden="true" />
                   <span>
@@ -1913,8 +1974,8 @@ export function AiAssistantsPageClient() {
               {isGuest && (
                 <p className="text-center text-[11.5px] font-semibold text-[#626C7A] sm:text-left">
                   {pl
-                    ? `Do ${MAX_TEAM_BOTS} botów AI · do ${MAX_KNOWLEDGE_TILES} kafelków wiedzy (wspólnych i per-bot) · 100 odpowiedzi dziennie łącznie · bez karty`
-                    : `Up to ${MAX_TEAM_BOTS} AI bots · up to ${MAX_KNOWLEDGE_TILES} knowledge tiles (shared & per-bot) · 100 replies/day pooled · no card`}
+                    ? `Do ${MAX_TEAM_BOTS} botów AI · do ${MAX_KNOWLEDGE_TILES} kafelków wiedzy (dla firmy lub wybranego bota) · 100 odpowiedzi dziennie · bez karty`
+                    : `Up to ${MAX_TEAM_BOTS} AI bots · up to ${MAX_KNOWLEDGE_TILES} knowledge tiles · 100 replies/day pooled · no card`}
                 </p>
               )}
             </div>
@@ -1950,36 +2011,38 @@ export function AiAssistantsPageClient() {
               </div>
             )}
 
-            {/* 3 Unmistakable Human Steps */}
+            {/* 3 Logical Flow Steps (Fixed Order: Teach -> Test -> BLN FLOW) */}
             <div className="grid grid-cols-1 gap-2.5 pt-2 sm:grid-cols-3">
-              <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3">
-                <p className="text-xs font-extrabold text-[#20252B]">
-                  {pl ? "1. Przetestuj czat" : "1. Test chat"}
+              <div className="relative rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3">
+                <p className="flex items-center justify-between text-xs font-extrabold text-[#20252B]">
+                  <span>{pl ? "1. Dodaj wiedzę" : "1. Add knowledge"}</span>
+                  <ArrowRight className="hidden h-3 w-3 text-[#E98636] sm:block" aria-hidden="true" />
                 </p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-[#4E5866]">
                   {pl
-                    ? "Sprawdź od razu, jak bot odpowiada klientom."
-                    : "See how your bot replies to real questions."}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3">
-                <p className="text-xs font-extrabold text-[#20252B]">
-                  {pl ? "2. Naucz z PDF/tekstu" : "2. Teach via PDF"}
-                </p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[#4E5866]">
-                  {pl
-                    ? "Wklej cennik lub PDF - AI zrobi kafelki."
+                    ? "Wklej cennik lub PDF - AI utworzy kafelki."
                     : "Paste pricing or PDF - AI builds tiles."}
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3">
-                <p className="text-xs font-extrabold text-[#20252B]">
-                  {pl ? "3. Udostępnij link" : "3. Share link"}
+              <div className="relative rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3">
+                <p className="flex items-center justify-between text-xs font-extrabold text-[#20252B]">
+                  <span>{pl ? "2. Przetestuj czat" : "2. Test chat"}</span>
+                  <ArrowRight className="hidden h-3 w-3 text-[#E98636] sm:block" aria-hidden="true" />
                 </p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-[#4E5866]">
                   {pl
-                    ? "Odbieraj gotowe zapytania w Skrzynce spraw."
-                    : "Receive client inquiries in your Inbox."}
+                    ? "Sprawdź odpowiedzi i reguły przed wysyłką."
+                    : "Check replies and rules before sending."}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#E98636]/35 bg-[#FDF6EE] p-3">
+                <p className="text-xs font-extrabold text-[#9A4B11]">
+                  {pl ? "3. Wyślij (BLN FLOW)" : "3. Send (BLN FLOW)"}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-[#4E5866]">
+                  {pl
+                    ? "Gmail, Outlook i WhatsApp jednym kliknięciem."
+                    : "Gmail, Outlook and WhatsApp in one click."}
                 </p>
               </div>
             </div>
