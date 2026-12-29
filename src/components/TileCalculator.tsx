@@ -23,6 +23,7 @@ import {
 } from "@/lib/roomVisualizerMath";
 import { formatCurrency } from "@/lib/formatters";
 import { buildCalcScenarioId, saveCalcToDesk } from "@/lib/calcStorage";
+import { buildSketchPathD, type SketchStroke } from "./RoomVisualizer3D";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import { OfferItem } from "@/types/offer";
 import { AdSlot } from "./AdSlot";
@@ -93,9 +94,11 @@ export function TileCalculator({
   const [groutPackKg, setGroutPackKg] = useState(2);
   const [groutPricePerPack, setGroutPricePerPack] = useState(38);
 
-  // PDF print options: 3D visualization + detailed per-wall breakdown
+  // PDF print options: 3D visualization + detailed per-wall breakdown + manual notes + 3D sketch
   const [include3dInPdf, setInclude3dInPdf] = useState(true);
   const [includeWallDetailsInPdf, setIncludeWallDetailsInPdf] = useState(true);
+  const [customPdfNotes, setCustomPdfNotes] = useState("");
+  const [sketchStrokes, setSketchStrokes] = useState<SketchStroke[]>([]);
 
   const [exporting, setExporting] = useState<"pdf" | "jpg" | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -137,7 +140,8 @@ export function TileCalculator({
     [surfaces, tileWidthCm, tileHeightCm]
   );
 
-  const hasSecondPdfPage = include3dInPdf || includeWallDetailsInPdf;
+  const hasSecondPdfPage =
+    include3dInPdf || includeWallDetailsInPdf || customPdfNotes.trim().length > 0;
   const pdfTotalPages = hasSecondPdfPage ? 2 : 1;
 
   const addSurface = () => {
@@ -777,6 +781,8 @@ export function TileCalculator({
             onSelectSurface={setActiveSurfaceId}
             tileWidthCm={tileWidthCm}
             tileHeightCm={tileHeightCm}
+            sketchStrokes={sketchStrokes}
+            onSketchChange={setSketchStrokes}
           />
 
           <div className="rounded-3xl border border-[#20252B]/10 bg-white p-6 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.14)]">
@@ -884,6 +890,24 @@ export function TileCalculator({
                 <Layers className="h-3.5 w-3.5 text-[#1F4E4A] shrink-0" />
                 <span>Szczegółowy opis każdej ściany i podłogi</span>
               </label>
+
+              <div className="pt-2 border-t border-[#20252B]/10">
+                <label
+                  htmlFor="tile-custom-pdf-notes"
+                  className="block text-[11px] font-bold text-[#20252B] mb-1"
+                >
+                  Własne notatki / ustalenia ręczne do PDF (opcjonalnie)
+                </label>
+                <textarea
+                  id="tile-custom-pdf-notes"
+                  rows={2}
+                  maxLength={600}
+                  value={customPdfNotes}
+                  onChange={(e) => setCustomPdfNotes(e.target.value)}
+                  placeholder="Np. Płytki 120x60 na ścianie prysznica, odpływ liniowy 80 cm, zaliczka 30%..."
+                  className="w-full rounded-xl border border-[#20252B]/15 bg-white px-3 py-2 text-xs text-[#20252B] placeholder:text-[#7A828E] focus:border-[#E98636] focus:outline-none"
+                />
+              </div>
             </div>
 
             <div className="space-y-2.5">
@@ -1502,7 +1526,56 @@ export function TileCalculator({
                           </g>
                         );
                       })}
+                      {sketchStrokes.length > 0 && (
+                        <g>
+                          {sketchStrokes.map((st) => (
+                            <path
+                              key={`pdf-${st.id}`}
+                              d={buildSketchPathD(st.points)}
+                              fill="none"
+                              stroke={st.color}
+                              strokeWidth={st.width}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          ))}
+                        </g>
+                      )}
                     </svg>
+                  </div>
+                )}
+
+                {customPdfNotes.trim().length > 0 && (
+                  <div
+                    style={{
+                      borderRadius: "10px",
+                      border: "1px solid #F1C9A3",
+                      backgroundColor: "#FDF6EE",
+                      padding: "12px 14px",
+                      marginBottom: "16px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 800,
+                        color: "#A94D0E",
+                        textTransform: "uppercase",
+                        marginBottom: "4px",
+                      }}
+                    >
+                      Dodatkowe uwagi i ustalenia ręczne
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "11.5px",
+                        lineHeight: 1.5,
+                        color: "#20252B",
+                        whiteSpace: "pre-wrap",
+                      }}
+                    >
+                      {customPdfNotes.trim()}
+                    </div>
                   </div>
                 )}
 
