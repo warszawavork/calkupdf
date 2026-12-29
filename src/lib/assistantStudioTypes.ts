@@ -34,6 +34,35 @@ export type AssistantTeamBotRolePreset =
   | "custom";
 export type KnowledgeRuleScope = "all" | "specific";
 
+export interface AssistantReplyScript {
+  enabled: boolean;
+  /** Template greeting with optional {imie} placeholder, e.g. "Dzien dobry Panie/Pani {imie}," */
+  greetingTemplate: string;
+  /** Instruction on how to present matching models/options from knowledge base */
+  valuePitchHint: string;
+  /** Ordered list of qualifying details the bot should ask for ONLY if missing in client's message */
+  qualifyingQuestions: string[];
+  /** Closing call-to-action inviting client to share details for an individual offer */
+  offerCtaText: string;
+  /** Ready-to-send company or advisor signature */
+  signature: string;
+}
+
+export const DEFAULT_FIRST_REPLY_SCRIPT: Readonly<AssistantReplyScript> = {
+  enabled: true,
+  greetingTemplate: "Dzien dobry Panie/Pani {imie},",
+  valuePitchHint:
+    "Krotko odnies sie do pytania klienta i dopasuj najlepsze modele, pakiety lub rozwiazania z naszej bazy wiedzy.",
+  qualifyingQuestions: [
+    "Jaki model, metraz lub zakres uslugi Pana/Pania interesuje?",
+    "W jakiej miejscowosci (lokalizacji) planowana jest realizacja lub dostawa?",
+    "Jaki jest planowany termin realizacji?",
+  ],
+  offerCtaText:
+    "Aby przygotowac dla Pana/Pani dokladna, indywidualna oferte, prosze o podanie powyzszych szczegolow.",
+  signature: "Pozdrawiamy serdecznie,\nZespol obslugi klienta",
+};
+
 export interface AssistantTeamBot {
   id: string;
   name: string;
@@ -44,6 +73,8 @@ export interface AssistantTeamBot {
   greeting: string;
   avatarTone: AssistantAvatarTone;
   active: boolean;
+  /** Optional step-by-step first-reply script for client correspondence */
+  replyScript?: AssistantReplyScript;
   updatedAt: string;
 }
 
@@ -1302,6 +1333,23 @@ export function validateAssistantProfileConfig(
         ? (toneRaw as AssistantAvatarTone)
         : avatarTone;
       const updatedAt = sanitizePlainText(rec.updatedAt, 40) || new Date().toISOString();
+      let replyScript: AssistantReplyScript | undefined = undefined;
+      if (rec.replyScript && typeof rec.replyScript === "object" && !Array.isArray(rec.replyScript)) {
+        const rs = rec.replyScript as Record<string, unknown>;
+        const rawQuestions = Array.isArray(rs.qualifyingQuestions) ? rs.qualifyingQuestions : [];
+        const qualifyingQuestions = rawQuestions
+          .map((q) => sanitizePlainText(q, 200))
+          .filter((q) => q.length >= 2)
+          .slice(0, 8);
+        replyScript = {
+          enabled: rs.enabled === true,
+          greetingTemplate: sanitizePlainText(rs.greetingTemplate, 180) || DEFAULT_FIRST_REPLY_SCRIPT.greetingTemplate,
+          valuePitchHint: sanitizePlainText(rs.valuePitchHint, 400),
+          qualifyingQuestions,
+          offerCtaText: sanitizePlainText(rs.offerCtaText, 300),
+          signature: sanitizePlainText(rs.signature, 260),
+        };
+      }
       parsedBots.push({
         id,
         name: botName,
@@ -1312,6 +1360,7 @@ export function validateAssistantProfileConfig(
         greeting: botGreeting,
         avatarTone: botTone,
         active: rec.active !== false,
+        ...(replyScript ? { replyScript } : {}),
         updatedAt,
       });
     }

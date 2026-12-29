@@ -483,7 +483,24 @@ export function buildAssistantSystemPrompt(
       botRoleMeta ? ` Specjalizacja bota: ${botRoleMeta.label}.` : ""
     }${industry ? ` Branza: ${industry}.` : ""}${goal ? `\nGlowny cel rozmow: ${goal}` : ""}${
       botInstructions ? `\nIndywidualne wytyczne tego bota: ${botInstructions}` : ""
-    }${roleDesc ? `\nOpis ogolny: ${roleDesc}` : ""}`,
+    }${roleDesc ? `\nOpis ogolny: ${roleDesc}` : ""}${
+      activeBot.replyScript?.enabled
+        ? `\n\n2B. OBOWIAZKOWY SKRYPT 1. ODPOWIEDZI KLIENTOWI (PRZEJDZ KROK PO KROKU - ODPOWIEDZ GOTOWA DO WYSLANIA):\n` +
+          `KROK 1 - POWITANIE PO IMIENIU: Rozpocznij od powitania wg wzoru: "${sanitizePromptDataBlock(activeBot.replyScript.greetingTemplate, 180)}". Jesli w wiadomosci klienta jest imie, uzyj go poprawnie w polskim wolaczu (np. "Dzien dobry Panie Marku," / "Dzien dobry Pani Anno,"). Jesli brak imienia, napisz uprzejmie "Dzien dobry,".\n` +
+          `KROK 2 - ODNIESIENIE I MODELE Z BAZY WIEDZY: ${sanitizePromptDataBlock(activeBot.replyScript.valuePitchHint || "Odpowiedz konkretnie na zapytanie i dopasuj odpowiednie modele lub uslugi z bazy wiedzy firmy.", 400)}\n` +
+          (activeBot.replyScript.qualifyingQuestions.length > 0
+            ? `KROK 3 - BRAKUJACE SZCZEGOLY DO OFERTY: Sprawdz ponizsza liste pytan i zapyta TYLKO o te informacje, ktorych klient JESZCZE NIE PODAL w swojej wiadomosci (nie pytaj o rzeczy juz podane):\n${activeBot.replyScript.qualifyingQuestions
+                .map((q, idx) => `  ${idx + 1}. ${sanitizePromptDataBlock(q, 200)}`)
+                .join("\n")}\n`
+            : "") +
+          (activeBot.replyScript.offerCtaText
+            ? `KROK 4 - ZAPROSZENIE DO INDYWIDUALNEJ OFERTY: ${sanitizePromptDataBlock(activeBot.replyScript.offerCtaText, 300)}\n`
+            : "") +
+          (activeBot.replyScript.signature
+            ? `KROK 5 - PODPIS: Zakoncz gotowa wiadomosc podpisem:\n${sanitizePromptDataBlock(activeBot.replyScript.signature, 260)}`
+            : "")
+        : ""
+    }`,
 
     // 3. Responsibilities
     `3. ZAKRES OBOWIAZKOW (RESPONSIBILITIES):\n${

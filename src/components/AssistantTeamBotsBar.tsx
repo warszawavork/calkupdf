@@ -13,12 +13,14 @@ import {
   X,
 } from "lucide-react";
 import {
+  DEFAULT_FIRST_REPLY_SCRIPT,
   isKnowledgeItemVisibleForBot,
   MAX_TEAM_BOTS,
   TEAM_BOT_ROLE_PRESETS,
   VOICE_PERSPECTIVE_OPTIONS,
   type AssistantAvatarTone,
   type AssistantKnowledgeTile,
+  type AssistantReplyScript,
   type AssistantTeamBot,
   type AssistantTeamBotRolePreset,
   type AssistantVoicePerspective,
@@ -57,6 +59,14 @@ export function AssistantTeamBotsBar({
   const [instructions, setInstructions] = useState("");
   const [greeting, setGreeting] = useState("");
   const [avatarTone, setAvatarTone] = useState<AssistantAvatarTone>("amber");
+  const [scriptEnabled, setScriptEnabled] = useState(false);
+  const [scriptGreeting, setScriptGreeting] = useState(DEFAULT_FIRST_REPLY_SCRIPT.greetingTemplate);
+  const [scriptValueHint, setScriptValueHint] = useState(DEFAULT_FIRST_REPLY_SCRIPT.valuePitchHint);
+  const [scriptQuestionsText, setScriptQuestionsText] = useState(
+    DEFAULT_FIRST_REPLY_SCRIPT.qualifyingQuestions.join("\n")
+  );
+  const [scriptOfferCta, setScriptOfferCta] = useState(DEFAULT_FIRST_REPLY_SCRIPT.offerCtaText);
+  const [scriptSignature, setScriptSignature] = useState(DEFAULT_FIRST_REPLY_SCRIPT.signature);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const activeTiles = useMemo(
@@ -76,6 +86,12 @@ export function AssistantTeamBotsBar({
     setInstructions(suggested.defaultInstructions);
     setGreeting(suggested.defaultGreeting);
     setAvatarTone(suggested.avatarTone);
+    setScriptEnabled(suggested.id === "first_contact");
+    setScriptGreeting(DEFAULT_FIRST_REPLY_SCRIPT.greetingTemplate);
+    setScriptValueHint(DEFAULT_FIRST_REPLY_SCRIPT.valuePitchHint);
+    setScriptQuestionsText(DEFAULT_FIRST_REPLY_SCRIPT.qualifyingQuestions.join("\n"));
+    setScriptOfferCta(DEFAULT_FIRST_REPLY_SCRIPT.offerCtaText);
+    setScriptSignature(DEFAULT_FIRST_REPLY_SCRIPT.signature);
     setLocalError(null);
     setEditorMode("create");
   };
@@ -89,6 +105,18 @@ export function AssistantTeamBotsBar({
     setInstructions(bot.instructions);
     setGreeting(bot.greeting);
     setAvatarTone(bot.avatarTone);
+    const rs = bot.replyScript;
+    setScriptEnabled(rs?.enabled === true);
+    setScriptGreeting(rs?.greetingTemplate || DEFAULT_FIRST_REPLY_SCRIPT.greetingTemplate);
+    setScriptValueHint(rs?.valuePitchHint || DEFAULT_FIRST_REPLY_SCRIPT.valuePitchHint);
+    setScriptQuestionsText(
+      (rs?.qualifyingQuestions && rs.qualifyingQuestions.length > 0
+        ? rs.qualifyingQuestions
+        : DEFAULT_FIRST_REPLY_SCRIPT.qualifyingQuestions
+      ).join("\n")
+    );
+    setScriptOfferCta(rs?.offerCtaText || DEFAULT_FIRST_REPLY_SCRIPT.offerCtaText);
+    setScriptSignature(rs?.signature || DEFAULT_FIRST_REPLY_SCRIPT.signature);
     setLocalError(null);
     setEditorMode("edit");
   };
@@ -113,6 +141,19 @@ export function AssistantTeamBotsBar({
     }
     setLocalError(null);
     const nowIso = new Date().toISOString();
+    const parsedQuestions = scriptQuestionsText
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^[-*\d.)\s]+/, "").trim())
+      .filter((line) => line.length >= 2)
+      .slice(0, 8);
+    const replyScript: AssistantReplyScript = {
+      enabled: scriptEnabled,
+      greetingTemplate: scriptGreeting.trim() || DEFAULT_FIRST_REPLY_SCRIPT.greetingTemplate,
+      valuePitchHint: scriptValueHint.trim(),
+      qualifyingQuestions: parsedQuestions,
+      offerCtaText: scriptOfferCta.trim(),
+      signature: scriptSignature.trim(),
+    };
 
     if (editorMode === "create") {
       if (bots.length >= MAX_TEAM_BOTS) {
@@ -130,6 +171,7 @@ export function AssistantTeamBotsBar({
         greeting: greeting.trim() || "Dzien dobry! W czym mozemy dzisiaj pomoc?",
         avatarTone,
         active: true,
+        replyScript,
         updatedAt: nowIso,
       };
       const ok = await onSaveTeamBots([...bots, nextBot], newId);
@@ -149,6 +191,7 @@ export function AssistantTeamBotsBar({
               instructions: instructions.trim(),
               greeting: greeting.trim() || b.greeting,
               avatarTone,
+              replyScript,
               updatedAt: nowIso,
             }
           : b
@@ -306,6 +349,12 @@ export function AssistantTeamBotsBar({
                   Wiedza: {visibleTileCount}
                   {dedicatedTileCount > 0 ? ` (${dedicatedTileCount} wlasne)` : ""}
                 </span>
+
+                {bot.replyScript?.enabled && (
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-800">
+                    Skrypt 1. odp.
+                  </span>
+                )}
 
                 {isSelected && (
                   <span className="ml-auto inline-flex items-center gap-0.5 text-[#15803D]">
@@ -483,6 +532,118 @@ export function AssistantTeamBotsBar({
                 className="w-full rounded-xl border border-[#20252B]/15 bg-white px-3 py-2 text-xs text-[#20252B] focus:border-[#E98636] focus:outline-none"
               />
             </div>
+          </div>
+
+          {/* 4. First-Reply Client Script Builder */}
+          <div className="rounded-2xl border border-[#20252B]/12 bg-white p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-extrabold text-[#20252B]">
+                  4. Skrypt 1. odpowiedzi klientowi (krok po kroku)
+                </div>
+                <p className="text-[11px] text-[#5B6472]">
+                  Bot odpowie po imieniu, dopasuje modele z bazy wiedzy, dopyta TYLKO o brakujace szczegoly i zaprosi do indywidualnej oferty.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScriptEnabled(true);
+                    setScriptGreeting(DEFAULT_FIRST_REPLY_SCRIPT.greetingTemplate);
+                    setScriptValueHint(DEFAULT_FIRST_REPLY_SCRIPT.valuePitchHint);
+                    setScriptQuestionsText(DEFAULT_FIRST_REPLY_SCRIPT.qualifyingQuestions.join("\n"));
+                    setScriptOfferCta(DEFAULT_FIRST_REPLY_SCRIPT.offerCtaText);
+                    setScriptSignature(DEFAULT_FIRST_REPLY_SCRIPT.signature);
+                  }}
+                  className="rounded-lg border border-[#E98636]/45 bg-[#FDF6EE] px-2.5 py-1 text-[11px] font-bold text-[#9A4B11] hover:bg-[#FCEAD6] cursor-pointer"
+                >
+                  Wstaw gotowy szablon
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScriptEnabled((prev) => !prev)}
+                  className={`rounded-lg px-3 py-1 text-[11px] font-extrabold cursor-pointer ${
+                    scriptEnabled
+                      ? "bg-[#15803D] text-white"
+                      : "border border-[#20252B]/15 bg-[#FAF8F4] text-[#4E5866]"
+                  }`}
+                >
+                  {scriptEnabled ? "Skrypt: WLACZONY" : "Skrypt: Wylaczony"}
+                </button>
+              </div>
+            </div>
+
+            {scriptEnabled && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 pt-1">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#20252B] mb-1">
+                    Krok 1: Powitanie po imieniu (uzyj {"{imie}"})
+                  </label>
+                  <input
+                    type="text"
+                    value={scriptGreeting}
+                    onChange={(e) => setScriptGreeting(e.target.value)}
+                    maxLength={180}
+                    placeholder="Dzien dobry Panie/Pani {imie},"
+                    className="w-full rounded-xl border border-[#20252B]/15 bg-[#FAF8F4] px-3 py-2 text-xs text-[#20252B] focus:border-[#E98636] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#20252B] mb-1">
+                    Krok 2: Jak dobrac modele i dane z bazy wiedzy
+                  </label>
+                  <input
+                    type="text"
+                    value={scriptValueHint}
+                    onChange={(e) => setScriptValueHint(e.target.value)}
+                    maxLength={400}
+                    placeholder="Dopasuj odpowiednie modele i podaj kluczowe parametry z bazy wiedzy."
+                    className="w-full rounded-xl border border-[#20252B]/15 bg-[#FAF8F4] px-3 py-2 text-xs text-[#20252B] focus:border-[#E98636] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#20252B] mb-1">
+                    Krok 3: Lista pytan o brakujace dane (po 1 pytaniu w linii)
+                  </label>
+                  <textarea
+                    value={scriptQuestionsText}
+                    onChange={(e) => setScriptQuestionsText(e.target.value)}
+                    rows={4}
+                    placeholder={"Jaki metraz lub model Pana/Pania interesuje?\nW jakiej miejscowosci planowana jest realizacja?\nJaki jest preferowany termin?"}
+                    className="w-full rounded-xl border border-[#20252B]/15 bg-[#FAF8F4] px-3 py-2 text-xs text-[#20252B] focus:border-[#E98636] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-2.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#20252B] mb-1">
+                      Krok 4: Zaproszenie do indywidualnej oferty
+                    </label>
+                    <input
+                      type="text"
+                      value={scriptOfferCta}
+                      onChange={(e) => setScriptOfferCta(e.target.value)}
+                      maxLength={300}
+                      placeholder="Aby przygotowac indywidualna oferte, prosze o podanie powyzszych szczegolow."
+                      className="w-full rounded-xl border border-[#20252B]/15 bg-[#FAF8F4] px-3 py-2 text-xs text-[#20252B] focus:border-[#E98636] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#20252B] mb-1">
+                      Krok 5: Podpis firmy / doradcy
+                    </label>
+                    <textarea
+                      value={scriptSignature}
+                      onChange={(e) => setScriptSignature(e.target.value)}
+                      rows={2}
+                      maxLength={260}
+                      placeholder={"Pozdrawiamy serdecznie,\nZespol firmy"}
+                      className="w-full rounded-xl border border-[#20252B]/15 bg-[#FAF8F4] px-3 py-2 text-xs text-[#20252B] focus:border-[#E98636] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {localError && (

@@ -11,8 +11,10 @@ import {
   ChevronDown,
   Copy,
   Edit3,
+  Mail,
   MessageSquare,
   PanelLeft,
+  Phone,
   Plus,
   RefreshCw,
   Search,
@@ -29,6 +31,13 @@ import {
   type AssistantTeamBot,
 } from "@/lib/assistantStudioTypes";
 import { formatDailyUsageLabel, formatResponseTimeLabel } from "@/lib/aiDailyQuota";
+import {
+  buildGmailComposeUrl,
+  buildMailtoDispatchUrl,
+  buildWhatsAppDispatchUrl,
+  extractClientContactFromText,
+  formatReplyForClientDispatch,
+} from "@/lib/clientContactExtractor";
 import type { KnowledgeSourceCitation } from "@/lib/knowledgeBaseTypes";
 
 interface ConversationSummaryItem {
@@ -120,6 +129,9 @@ export function AssistantWorkspaceView({
   onOpenKnowledge,
 }: AssistantWorkspaceViewProps) {
   const [dailyUsedCount, setDailyUsedCount] = useState(0);
+  const [clientPhoneOverride, setClientPhoneOverride] = useState("");
+  const [clientEmailOverride, setClientEmailOverride] = useState("");
+  const [clientNameOverride, setClientNameOverride] = useState("");
 
   useEffect(() => {
     if (!dailyMessageLimit) return;
@@ -995,12 +1007,65 @@ export function AssistantWorkspaceView({
                       {msg.role === "assistant" ? (
                         <>
                           <AssistantMarkdownMessage content={msg.content} tone="light" />
-                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#20252B]/8 pt-2">
+                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#20252B]/8 pt-2.5">
+                            {(() => {
+                              const detected = extractClientContactFromText(
+                                [...messages.filter((x) => x.role === "user").map((x) => x.content), inputValue].join("\n")
+                              );
+                              const effectivePhone = clientPhoneOverride.trim() || detected.phoneRaw;
+                              const effectiveEmail = clientEmailOverride.trim() || detected.email;
+                              const mailSubject = `Odpowiedz na zapytanie - ${profileRecord.profile.companyName || activeBot?.name || profileRecord.profile.name}`;
+                              const waHref = buildWhatsAppDispatchUrl({
+                                phone: effectivePhone,
+                                message: msg.content,
+                              });
+                              const mailtoHref = buildMailtoDispatchUrl({
+                                email: effectiveEmail,
+                                subject: mailSubject,
+                                body: msg.content,
+                              });
+                              const gmailHref = buildGmailComposeUrl({
+                                email: effectiveEmail,
+                                subject: mailSubject,
+                                body: msg.content,
+                              });
+                              return (
+                                <>
+                                  <a
+                                    href={waHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title={effectivePhone ? `Wyslij na WhatsApp do: ${effectivePhone}` : "Otworz w WhatsApp z gotowa wiadomoscia"}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#15803D] px-2.5 py-1 text-[11px] font-extrabold text-white shadow-xs hover:bg-[#166534]"
+                                  >
+                                    <Phone className="h-3 w-3" />
+                                    <span>Wyslij WhatsApp</span>
+                                  </a>
+                                  <a
+                                    href={mailtoHref}
+                                    title={effectiveEmail ? `Wyslij e-mail do: ${effectiveEmail}` : "Otworz domyslna poczte z gotowa wiadomoscia"}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#20252B] px-2.5 py-1 text-[11px] font-extrabold text-white shadow-xs hover:bg-[#313840]"
+                                  >
+                                    <Mail className="h-3 w-3" />
+                                    <span>Wyslij E-mail</span>
+                                  </a>
+                                  <a
+                                    href={gmailHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title={effectiveEmail ? `Otworz w Gmail dla: ${effectiveEmail}` : "Otworz gotowa wiadomosc w Gmail"}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#20252B]/15 bg-white px-2.5 py-1 text-[11px] font-bold text-[#20252B] hover:border-[#E98636]/60 hover:bg-[#FDF6EE]"
+                                  >
+                                    <span>Gmail</span>
+                                  </a>
+                                </>
+                              );
+                            })()}
                             <button
                               type="button"
                               onClick={() => {
                                 if (typeof navigator !== "undefined" && navigator.clipboard) {
-                                  void navigator.clipboard.writeText(msg.content);
+                                  void navigator.clipboard.writeText(formatReplyForClientDispatch(msg.content));
                                   setCopiedMsgId(msg.id);
                                   window.setTimeout(() => {
                                     setCopiedMsgId((prev) => (prev === msg.id ? null : prev));
@@ -1012,12 +1077,12 @@ export function AssistantWorkspaceView({
                               {copiedMsgId === msg.id ? (
                                 <>
                                   <Check className="h-3 w-3 text-[#15803D]" />
-                                  <span>Skopiowano odpowiedz</span>
+                                  <span>Skopiowano</span>
                                 </>
                               ) : (
                                 <>
                                   <Copy className="h-3 w-3 text-[#4E5866]" />
-                                  <span>Kopiuj odpowiedz</span>
+                                  <span>Kopiuj</span>
                                 </>
                               )}
                             </button>
@@ -1031,7 +1096,7 @@ export function AssistantWorkspaceView({
                               }
                               className="inline-flex items-center gap-1 rounded-lg border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] hover:border-[#E98636]/50 hover:text-[#20252B] disabled:opacity-50 cursor-pointer"
                             >
-                              <span>Wersja WhatsApp</span>
+                              <span>Krotko (WA)</span>
                             </button>
                             <button
                               type="button"
@@ -1043,7 +1108,7 @@ export function AssistantWorkspaceView({
                               }
                               className="inline-flex items-center gap-1 rounded-lg border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] hover:border-[#E98636]/50 hover:text-[#20252B] disabled:opacity-50 cursor-pointer"
                             >
-                              <span>Wersja E-mail</span>
+                              <span>Oficjalnie (Mail)</span>
                             </button>
                           </div>
                         </>
@@ -1146,6 +1211,49 @@ export function AssistantWorkspaceView({
                 </button>
               </div>
             ) : (
+              <div className="space-y-2">
+                {(() => {
+                  const detected = extractClientContactFromText(
+                    [...messages.filter((x) => x.role === "user").map((x) => x.content), inputValue].join("\n")
+                  );
+                  const hasAnyDetected = Boolean(detected.name || detected.phoneRaw || detected.email);
+                  const showBar = hasAnyDetected || Boolean(activeBot?.replyScript?.enabled) || Boolean(clientPhoneOverride || clientEmailOverride || clientNameOverride);
+                  if (!showBar) return null;
+                  return (
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] px-3 py-2 text-[11px]">
+                      {activeBot?.replyScript?.enabled && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-extrabold text-emerald-800">
+                          Skrypt 1. odp. aktywny
+                        </span>
+                      )}
+                      <span className="font-bold text-[#4E5866]">Kontakt klienta (do wysylki WA / Mail):</span>
+                      <input
+                        type="text"
+                        value={clientNameOverride || detected.name}
+                        onChange={(e) => setClientNameOverride(e.target.value)}
+                        placeholder="Imie klienta"
+                        aria-label="Imie klienta"
+                        className="w-28 rounded-lg border border-[#20252B]/14 bg-white px-2 py-1 text-[11px] text-[#20252B] focus:border-[#E98636] focus:outline-none"
+                      />
+                      <input
+                        type="tel"
+                        value={clientPhoneOverride || detected.phoneRaw}
+                        onChange={(e) => setClientPhoneOverride(e.target.value)}
+                        placeholder="Tel. WhatsApp"
+                        aria-label="Telefon klienta do WhatsApp"
+                        className="w-32 rounded-lg border border-[#20252B]/14 bg-white px-2 py-1 text-[11px] text-[#20252B] focus:border-[#E98636] focus:outline-none"
+                      />
+                      <input
+                        type="email"
+                        value={clientEmailOverride || detected.email}
+                        onChange={(e) => setClientEmailOverride(e.target.value)}
+                        placeholder="E-mail klienta"
+                        aria-label="Adres e-mail klienta"
+                        className="w-44 rounded-lg border border-[#20252B]/14 bg-white px-2 py-1 text-[11px] text-[#20252B] focus:border-[#E98636] focus:outline-none"
+                      />
+                    </div>
+                  );
+                })()}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1201,6 +1309,7 @@ export function AssistantWorkspaceView({
                   </button>
                 )}
               </form>
+              </div>
             )}
           </footer>
         </div>

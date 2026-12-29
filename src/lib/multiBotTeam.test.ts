@@ -114,4 +114,32 @@ test("Multi-Bot Team enforces max 3 bots, voice perspective, and shared vs per-b
   assert.match(rulesPrompt.systemInstruction, /GLOS DORADCY/);
   assert.match(rulesPrompt.systemInstruction, /Godziny pracy firmy/);
   assert.match(rulesPrompt.systemInstruction, /Poufny cennik hurtowy B2B/);
+
+  // 5. First-reply script injects step-by-step greeting, missing-info questions, offer CTA, and signature
+  const scripted = validateAssistantProfileConfig(
+    {
+      ...valid.data,
+      teamBots: [
+        {
+          ...valid.data.teamBots![0],
+          replyScript: {
+            enabled: true,
+            greetingTemplate: "Dzien dobry Panie/Pani {imie},",
+            valuePitchHint: "Dopasuj dom modulowy 35m2 lub 70m2.",
+            qualifyingQuestions: ["Jaki metraz Pana/Pania interesuje?", "Jaka miejscowosc?"],
+            offerCtaText: "Aby przygotowac indywidualna oferte, prosze o podanie powyzszych szczegolow.",
+            signature: "Pozdrawiamy,\nZespol Norvil",
+          },
+        },
+      ],
+    },
+    { allowDraftPartial: true }
+  );
+  assert.equal(scripted.ok, true);
+  if (!scripted.ok) return;
+  const scriptedPrompt = buildAssistantSystemPrompt(scripted.data, { activeBotId: "bot_contact" });
+  assert.match(scriptedPrompt.systemInstruction, /OBOWIAZKOWY SKRYPT 1\. ODPOWIEDZI KLIENTOWI/);
+  assert.match(scriptedPrompt.systemInstruction, /KROK 1 - POWITANIE PO IMIENIU/);
+  assert.match(scriptedPrompt.systemInstruction, /Jaki metraz Pana\/Pania interesuje\?/);
+  assert.match(scriptedPrompt.systemInstruction, /Zespol Norvil/);
 });
