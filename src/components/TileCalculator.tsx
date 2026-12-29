@@ -27,6 +27,7 @@ import { buildSketchPathD, type SketchStroke } from "./RoomVisualizer3D";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import { OfferItem } from "@/types/offer";
 import { AdSlot } from "./AdSlot";
+import { ScaledA4Preview } from "./ScaledA4Preview";
 
 const RoomVisualizer3D = dynamic(
   () => import("./RoomVisualizer3D").then((m) => m.RoomVisualizer3D),
@@ -254,6 +255,671 @@ export function TileCalculator({
     }
     onTransferToOffer(items);
   };
+
+  const renderPdfA4Pages = (prefix: string) => (
+    <div
+      style={{
+        width: "794px",
+        display: "flex",
+        flexDirection: "column",
+        gap: "16px",
+        backgroundColor: "#FFFFFF",
+      }}
+    >
+          {/* PAGE 1: Summary, Shopping List & Cost Breakdown (Płytki + Klej + Fuga) */}
+          <div
+            data-a4-page="true"
+            data-a4-native-footer="true"
+            style={{
+              width: "794px",
+              height: "1123px",
+              backgroundColor: "#FFFFFF",
+              color: "#20252B",
+              fontFamily:
+                'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              overflow: "hidden",
+              boxSizing: "border-box",
+            }}
+          >
+            <div style={{ height: "7px", backgroundColor: "#E98636", flexShrink: 0 }} />
+            <div style={{ padding: "32px 44px 20px 44px", flex: 1 }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                  borderBottom: "2px solid #20252B",
+                  paddingBottom: "16px",
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: "21px", fontWeight: 800 }}>
+                    KALKULACJA PŁYTEK, KLEJU I FUGI
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "13px",
+                      color: "#A94D0E",
+                      fontWeight: 700,
+                      marginTop: "4px",
+                    }}
+                  >
+                    Projekt: {projectName}
+                  </div>
+                </div>
+                <div
+                  style={{
+                    backgroundColor: "#20252B",
+                    color: "#FFFFFF",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    padding: "6px 14px",
+                    borderRadius: "6px",
+                  }}
+                >
+                  CALCUPDF.COM
+                </div>
+              </div>
+
+              <div
+                style={{
+                  marginTop: "20px",
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr 1fr",
+                  gap: "12px",
+                }}
+              >
+                <div
+                  style={{
+                    border: "1.5px solid #E98636",
+                    borderRadius: "8px",
+                    padding: "13px",
+                    backgroundColor: "#FDF1E5",
+                  }}
+                >
+                  <div style={{ fontSize: "10px", fontWeight: 700, color: "#A94D0E" }}>
+                    DO ZAKUPU (PACZKI)
+                  </div>
+                  <div style={{ fontSize: "23px", fontWeight: 800, marginTop: "4px" }}>
+                    {calc.boxesNeeded} paczek
+                  </div>
+                  <div style={{ fontSize: "11px", color: "#4E5866" }}>
+                    ({calc.purchasedM2.toFixed(2).replace(".", ",")} m² łącznie)
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    border: "1px solid #D8D2C8",
+                    borderRadius: "8px",
+                    padding: "13px",
+                    backgroundColor: "#F6F3EE",
+                  }}
+                >
+                  <div style={{ fontSize: "10px", fontWeight: 700, color: "#4E5866" }}>
+                    FORMAT PŁYTKI / ODPAD
+                  </div>
+                  <div style={{ fontSize: "20px", fontWeight: 800, marginTop: "4px" }}>
+                    {tileWidthCm} × {tileHeightCm} cm
+                  </div>
+                  <div style={{ fontSize: "11px", color: "#4E5866" }}>
+                    Odpad: +{wastePercent}% · ok. {calc.tilesCount} szt.
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    border: "1px solid #D8D2C8",
+                    borderRadius: "8px",
+                    padding: "13px",
+                    backgroundColor: "#F6F3EE",
+                  }}
+                >
+                  <div style={{ fontSize: "10px", fontWeight: 700, color: "#4E5866" }}>
+                    KLEJ I FUGA
+                  </div>
+                  <div style={{ fontSize: "17px", fontWeight: 800, marginTop: "4px" }}>
+                    {includeGlue ? `${calc.glueBagsNeeded} worków (${calc.glueBagKg} kg)` : "Bez kleju"}
+                  </div>
+                  <div style={{ fontSize: "11px", color: "#4E5866" }}>
+                    {includeGrout
+                      ? `Fuga: ${calc.groutPacksNeeded} opak. (${calc.groutKg} kg)`
+                      : "Bez fugi"}
+                  </div>
+                </div>
+              </div>
+
+              {/* Shopping & Cost Table */}
+              <div style={{ marginTop: "22px" }}>
+                <div style={{ fontSize: "13px", fontWeight: 800, marginBottom: "8px" }}>
+                  Lista zakupów i zestawienie kosztów materiałów
+                </div>
+                <table
+                  style={{
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    fontSize: "11px",
+                    border: "1px solid #D8D2C8",
+                  }}
+                >
+                  <thead>
+                    <tr style={{ backgroundColor: "#F6F3EE", borderBottom: "1.5px solid #D8D2C8" }}>
+                      <th style={{ padding: "8px 10px", textAlign: "left" }}>Materiał</th>
+                      <th style={{ padding: "8px 10px", textAlign: "right" }}>Ilość do zakupu</th>
+                      <th style={{ padding: "8px 10px", textAlign: "right" }}>Cena jedn.</th>
+                      <th style={{ padding: "8px 10px", textAlign: "right" }}>Wartość</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr style={{ borderBottom: "1px solid #E5E0D8" }}>
+                      <td style={{ padding: "8px 10px", fontWeight: 700 }}>
+                        Płytki {tileWidthCm}×{tileHeightCm} cm ({calc.boxesNeeded} paczek po {boxAreaM2} m²)
+                      </td>
+                      <td style={{ padding: "8px 10px", textAlign: "right" }}>
+                        {calc.purchasedM2.toFixed(2).replace(".", ",")} m²
+                      </td>
+                      <td style={{ padding: "8px 10px", textAlign: "right" }}>
+                        {pricePerM2 > 0 ? `${pricePerM2} zł/m²` : "-"}
+                      </td>
+                      <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 700 }}>
+                        {pricePerM2 > 0 ? fmtIntPln(calc.estimatedCost) : "-"}
+                      </td>
+                    </tr>
+                    {includeGlue && (
+                      <tr style={{ borderBottom: "1px solid #E5E0D8" }}>
+                        <td style={{ padding: "8px 10px", fontWeight: 700 }}>
+                          Klej do płytek (zużycie {glueKgPerM2} kg/m², łącznie ok. {calc.glueKg} kg)
+                        </td>
+                        <td style={{ padding: "8px 10px", textAlign: "right" }}>
+                          {calc.glueBagsNeeded} worków ({calc.glueBagKg} kg)
+                        </td>
+                        <td style={{ padding: "8px 10px", textAlign: "right" }}>
+                          {gluePricePerBag > 0 ? `${gluePricePerBag} zł/worek` : "-"}
+                        </td>
+                        <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 700 }}>
+                          {gluePricePerBag > 0 ? fmtIntPln(calc.glueCost) : "-"}
+                        </td>
+                      </tr>
+                    )}
+                    {includeGrout && (
+                      <tr style={{ borderBottom: "1px solid #E5E0D8" }}>
+                        <td style={{ padding: "8px 10px", fontWeight: 700 }}>
+                          Fuga do płytek (zużycie {groutKgPerM2} kg/m², łącznie ok. {calc.groutKg} kg)
+                        </td>
+                        <td style={{ padding: "8px 10px", textAlign: "right" }}>
+                          {calc.groutPacksNeeded} opak. ({calc.groutPackKg} kg)
+                        </td>
+                        <td style={{ padding: "8px 10px", textAlign: "right" }}>
+                          {groutPricePerPack > 0 ? `${groutPricePerPack} zł/opak.` : "-"}
+                        </td>
+                        <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 700 }}>
+                          {groutPricePerPack > 0 ? fmtIntPln(calc.groutCost) : "-"}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+
+                {calc.totalMaterialCost > 0 && (
+                  <div
+                    style={{
+                      marginTop: "12px",
+                      border: "1.5px solid #20252B",
+                      borderRadius: "8px",
+                      padding: "12px 16px",
+                      backgroundColor: "#DCE8E6",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <span style={{ fontSize: "12.5px", fontWeight: 800, color: "#1F4E4A" }}>
+                      ŁĄCZNY SZACOWANY KOSZT MATERIAŁÓW (PŁYTKI + KLEJ + FUGA):
+                    </span>
+                    <span style={{ fontSize: "18px", fontWeight: 800, color: "#1F4E4A" }}>
+                      {fmtIntPln(calc.totalMaterialCost)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Compact Surfaces Summary Table */}
+              <div style={{ marginTop: "22px" }}>
+                <div style={{ fontSize: "13px", fontWeight: 800, marginBottom: "8px" }}>
+                  Zestawienie zmierzonych powierzchni ({surfaceRows.length})
+                </div>
+                <table
+                  style={{
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    fontSize: "11px",
+                    border: "1px solid #D8D2C8",
+                  }}
+                >
+                  <thead>
+                    <tr style={{ backgroundColor: "#F6F3EE", borderBottom: "1.5px solid #D8D2C8" }}>
+                      <th style={{ padding: "7px 10px", textAlign: "left" }}>Powierzchnia</th>
+                      <th style={{ padding: "7px 10px", textAlign: "right" }}>Wymiary (m)</th>
+                      <th style={{ padding: "7px 10px", textAlign: "right" }}>Otwory (-m²)</th>
+                      <th style={{ padding: "7px 10px", textAlign: "right" }}>Netto (m²)</th>
+                      <th style={{ padding: "7px 10px", textAlign: "right" }}>Z odpadem (+{wastePercent}%)</th>
+                      <th style={{ padding: "7px 10px", textAlign: "right" }}>Płytki (szt.)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {surfaceRows.map((s) => (
+                      <tr key={s.id} style={{ borderBottom: "1px solid #E5E0D8" }}>
+                        <td style={{ padding: "7px 10px", fontWeight: 700 }}>{s.name}</td>
+                        <td style={{ padding: "7px 10px", textAlign: "right" }}>
+                          {s.widthM} × {s.heightM} m
+                        </td>
+                        <td style={{ padding: "7px 10px", textAlign: "right" }}>
+                          -{s.deductM2} m²
+                        </td>
+                        <td style={{ padding: "7px 10px", textAlign: "right", fontWeight: 700 }}>
+                          {s.net.toFixed(2).replace(".", ",")} m²
+                        </td>
+                        <td style={{ padding: "7px 10px", textAlign: "right" }}>
+                          {s.withWaste.toFixed(2).replace(".", ",")} m²
+                        </td>
+                        <td style={{ padding: "7px 10px", textAlign: "right" }}>
+                          ok. {s.tilesCount} szt.
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: "12px 44px",
+                borderTop: "1px solid #E5E0D8",
+                fontSize: "10px",
+                color: "#4E5866",
+                display: "flex",
+                justifyContent: "space-between",
+              }}
+            >
+              <span>Wygenerowano w CalcuPDF · {projectName}</span>
+              <span style={{ fontWeight: 700, color: "#A94D0E" }}>
+                Strona 1 z {pdfTotalPages}
+              </span>
+            </div>
+          </div>
+
+          {/* PAGE 2: Print-Ready 3D Visualization + Detailed Per-Wall Description */}
+          {hasSecondPdfPage && (
+            <div
+              data-a4-page="true"
+              data-a4-native-footer="true"
+              style={{
+                width: "794px",
+                height: "1123px",
+                backgroundColor: "#FFFFFF",
+                color: "#20252B",
+                fontFamily:
+                  'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                overflow: "hidden",
+                boxSizing: "border-box",
+              }}
+            >
+              <div style={{ height: "7px", backgroundColor: "#E98636", flexShrink: 0 }} />
+              <div style={{ padding: "28px 44px 20px 44px", flex: 1 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    borderBottom: "1.5px solid #20252B",
+                    paddingBottom: "12px",
+                    marginBottom: "18px",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: "17px", fontWeight: 800 }}>
+                      WIZUALIZACJA 3D I SZCZEGÓŁOWY OPIS ŚCIAN
+                    </div>
+                    <div style={{ fontSize: "11.5px", color: "#A94D0E", fontWeight: 700, marginTop: "2px" }}>
+                      Projekt: {projectName} · Format płytek: {tileWidthCm} × {tileHeightCm} cm · Wymiary:{" "}
+                      {formatDimMeters(pdfDiagram.rawLengthM)} × {formatDimMeters(pdfDiagram.rawDepthM)} × h{" "}
+                      {formatDimMeters(pdfDiagram.rawHeightM)}
+                    </div>
+                  </div>
+                  <div style={{ fontSize: "10.5px", fontWeight: 700, color: "#4E5866" }}>
+                    Strona 2 z {pdfTotalPages}
+                  </div>
+                </div>
+
+                {/* Crisp Vector 3D Isometric Room Diagram for Print */}
+                {include3dInPdf && pdfDiagram.hasSurfaces && (
+                  <div
+                    style={{
+                      borderRadius: "12px",
+                      border: "1.5px solid #CBD5E1",
+                      backgroundColor: "#20252B",
+                      padding: "16px",
+                      marginBottom: "20px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "8px",
+                        fontSize: "10.5px",
+                        fontWeight: 700,
+                        color: "#F3BA83",
+                      }}
+                    >
+                      <span>WIZUALIZACJA IZOMETRYCZNA 3D POMIESZCZENIA</span>
+                      <span style={{ color: "#CBD5E1" }}>
+                        Suma netto: {pdfDiagram.totalNetM2.toFixed(2).replace(".", ",")} m²
+                      </span>
+                    </div>
+                    <svg
+                      viewBox="0 0 400 265"
+                      width="100%"
+                      height="290"
+                      style={{ display: "block", backgroundColor: "#181C21", borderRadius: "8px" }}
+                    >
+                      <defs>
+                        <pattern
+                          id={`${prefix}-pdfTileGrid3d`}
+                          width={pdfDiagram.tilePatternWidthPx}
+                          height={pdfDiagram.tilePatternHeightPx}
+                          patternUnits="userSpaceOnUse"
+                        >
+                          <path
+                            d={`M ${pdfDiagram.tilePatternWidthPx} 0 L 0 0 0 ${pdfDiagram.tilePatternHeightPx}`}
+                            fill="none"
+                            stroke="rgba(255,255,255,0.18)"
+                            strokeWidth="0.65"
+                          />
+                        </pattern>
+                      </defs>
+                      <polygon
+                        points={pdfDiagram.floor.shadowPointsAttr}
+                        fill="#000000"
+                        fillOpacity="0.38"
+                      />
+                      {[
+                        { wall: pdfDiagram.backLeftWall, fill: "#303741" },
+                        { wall: pdfDiagram.backRightWall, fill: "#272D35" },
+                      ].map(({ wall, fill }, idx) =>
+                        wall ? (
+                          <g key={`bw-${idx}`}>
+                            <polygon
+                              points={wall.quad.pointsAttr}
+                              fill={fill}
+                              stroke="#94A3B8"
+                              strokeWidth="1.2"
+                            />
+                            <polygon points={wall.quad.pointsAttr} fill={`url(#${prefix}-pdfTileGrid3d)`} />
+                            {wall.cutout && (
+                              <polygon
+                                points={wall.cutout.pointsAttr}
+                                fill="#171B20"
+                                fillOpacity="0.65"
+                                stroke="#CBD5E1"
+                                strokeWidth="1"
+                                strokeDasharray="3 2"
+                              />
+                            )}
+                            <text
+                              x={wall.quad.center.x}
+                              y={wall.quad.center.y - 4}
+                              textAnchor="middle"
+                              fill="#FFFFFF"
+                              fontSize="10"
+                              fontWeight="800"
+                            >
+                              {wall.surface.name.slice(0, 14)}
+                            </text>
+                            <text
+                              x={wall.quad.center.x}
+                              y={wall.quad.center.y + 9}
+                              textAnchor="middle"
+                              fill="#F3BA83"
+                              fontSize="9"
+                              fontWeight="700"
+                            >
+                              {computeSurfaceNetM2(wall.surface).toFixed(1).replace(".", ",")} m²
+                            </text>
+                          </g>
+                        ) : null
+                      )}
+
+                      {/* Floor */}
+                      <polygon
+                        points={pdfDiagram.floor.quad.pointsAttr}
+                        fill="#3B434F"
+                        stroke="#94A3B8"
+                        strokeWidth="1.2"
+                      />
+                      <polygon points={pdfDiagram.floor.quad.pointsAttr} fill={`url(#${prefix}-pdfTileGrid3d)`} />
+                      <text
+                        x={pdfDiagram.floor.quad.center.x}
+                        y={pdfDiagram.floor.quad.center.y - 7}
+                        textAnchor="middle"
+                        fill="#FFFFFF"
+                        fontSize="10"
+                        fontWeight="800"
+                      >
+                        {pdfDiagram.floor.surface ? pdfDiagram.floor.surface.name : "Podłoga"}
+                      </text>
+                      <text
+                        x={pdfDiagram.floor.quad.center.x}
+                        y={pdfDiagram.floor.quad.center.y + 6}
+                        textAnchor="middle"
+                        fill="#F3BA83"
+                        fontSize="9"
+                        fontWeight="700"
+                      >
+                        {pdfDiagram.floor.surface
+                          ? `${computeSurfaceNetM2(pdfDiagram.floor.surface).toFixed(1).replace(".", ",")} m²`
+                          : "-"}
+                      </text>
+
+                      {/* Front Cutaway Walls Labels */}
+                      {[pdfDiagram.frontLeftWall, pdfDiagram.frontRightWall].map((wall, idx) => {
+                        if (!wall) return null;
+                        const pillW = 94;
+                        const pillH = 19;
+                        const xShift = wall.role === "front-left" ? -30 : 30;
+                        const pillX = Math.max(
+                          8,
+                          Math.min(400 - pillW - 8, wall.quad.center.x - pillW / 2 + xShift)
+                        );
+                        const pillY = Math.max(22, Math.min(226, wall.quad.center.y + 22));
+                        return (
+                          <g key={`fw-${idx}`}>
+                            <polygon
+                              points={wall.quad.pointsAttr}
+                              fill="#94A3B8"
+                              fillOpacity="0.08"
+                              stroke="#647080"
+                              strokeWidth="1"
+                              strokeDasharray="4 3"
+                            />
+                            <rect
+                              x={pillX}
+                              y={pillY}
+                              width={pillW}
+                              height={pillH}
+                              rx="6"
+                              fill="#171B20"
+                              stroke="#E98636"
+                              strokeWidth="1"
+                            />
+                            <text
+                              x={pillX + pillW / 2}
+                              y={pillY + 12.5}
+                              textAnchor="middle"
+                              fill="#FFFFFF"
+                              fontSize="8.5"
+                              fontWeight="700"
+                            >
+                              {wall.surface.name.slice(0, 10)} ·{" "}
+                              {computeSurfaceNetM2(wall.surface).toFixed(1).replace(".", ",")} m²
+                            </text>
+                          </g>
+                        );
+                      })}
+                      {sketchStrokes.length > 0 && (
+                        <g>
+                          {sketchStrokes.map((st) => (
+                            <path
+                              key={`pdf-${st.id}`}
+                              d={buildSketchPathD(st.points)}
+                              fill="none"
+                              stroke={st.color}
+                              strokeWidth={st.width}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          ))}
+                        </g>
+                      )}
+                    </svg>
+                  </div>
+                )}
+
+                {customPdfNotes.trim().length > 0 && (
+                  <div
+                    style={{
+                      borderRadius: "10px",
+                      border: "1px solid #F1C9A3",
+                      backgroundColor: "#FDF6EE",
+                      padding: "12px 14px",
+                      marginBottom: "16px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 800,
+                        color: "#A94D0E",
+                        textTransform: "uppercase",
+                        marginBottom: "4px",
+                      }}
+                    >
+                      Dodatkowe uwagi i ustalenia ręczne
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "11.5px",
+                        lineHeight: 1.5,
+                        color: "#20252B",
+                        whiteSpace: "pre-wrap",
+                      }}
+                    >
+                      {customPdfNotes.trim()}
+                    </div>
+                  </div>
+                )}
+
+                {/* Detailed Per-Wall & Floor Breakdown Cards */}
+                {includeWallDetailsInPdf && (
+                  <div>
+                    <div style={{ fontSize: "13px", fontWeight: 800, marginBottom: "10px" }}>
+                      Szczegółowy opis każdej ściany i podłogi ({surfaceRows.length} powierzchni)
+                    </div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1fr 1fr",
+                        gap: "10px",
+                      }}
+                    >
+                      {surfaceRows.map((s, idx) => (
+                        <div
+                          key={s.id}
+                          style={{
+                            border: "1px solid #CBD5E1",
+                            borderLeft: "3.5px solid #E98636",
+                            borderRadius: "8px",
+                            padding: "10px 12px",
+                            backgroundColor: "#F8FAFC",
+                            fontSize: "10.5px",
+                            lineHeight: 1.45,
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              marginBottom: "4px",
+                            }}
+                          >
+                            <strong style={{ fontSize: "11.5px", color: "#0F172A" }}>
+                              {idx + 1}. {s.name}
+                            </strong>
+                            <span
+                              style={{
+                                fontWeight: 800,
+                                color: "#A94D0E",
+                                fontSize: "11px",
+                              }}
+                            >
+                              {s.net.toFixed(2).replace(".", ",")} m² netto
+                            </span>
+                          </div>
+                          <div style={{ color: "#475569" }}>
+                            Wymiary: <strong>{s.widthM} m × {s.heightM} m</strong> (brutto{" "}
+                            {s.raw.toFixed(2).replace(".", ",")} m²
+                            {s.deductM2 > 0
+                              ? `, odjęto otwory -${s.deductM2.toFixed(2).replace(".", ",")} m²`
+                              : ", bez odliczeń otworów"}
+                            )
+                          </div>
+                          <div style={{ color: "#334155", marginTop: "3px" }}>
+                            Z zapasem +{wastePercent}%:{" "}
+                            <strong>{s.withWaste.toFixed(2).replace(".", ",")} m²</strong> ·{" "}
+                            <strong>ok. {s.tilesCount} płytek</strong> (~{s.boxesNeeded} pacz.)
+                          </div>
+                          {(includeGlue || includeGrout) && (
+                            <div style={{ color: "#1F4E4A", marginTop: "3px", fontWeight: 600 }}>
+                              {includeGlue ? `Klej: ok. ${s.glueKg} kg` : ""}
+                              {includeGlue && includeGrout ? " · " : ""}
+                              {includeGrout ? `Fuga: ok. ${s.groutKg} kg` : ""}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div
+                style={{
+                  padding: "12px 44px",
+                  borderTop: "1px solid #E5E0D8",
+                  fontSize: "10px",
+                  color: "#4E5866",
+                  display: "flex",
+                  justifyContent: "space-between",
+                }}
+              >
+                <span>Wygenerowano w CalcuPDF · Wizualizacja 3D i opis ścian</span>
+                <span style={{ fontWeight: 700, color: "#A94D0E" }}>
+                  Strona 2 z {pdfTotalPages}
+                </span>
+              </div>
+            </div>
+          )}
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 pb-28 sm:px-8 lg:pb-12">
@@ -944,6 +1610,26 @@ export function TileCalculator({
           </div>
 
           <AdSlot variant="rectangle" slotId="tile-sidebar-rect" />
+          {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
+          <div className="rounded-3xl border border-[#20252B]/12 bg-white p-4 shadow-[0_14px_34px_rgba(32,37,43,0.06)]">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-2.5">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
+                  Podgląd dokumentu PDF A4
+                </p>
+                <p className="text-xs font-semibold text-[#20252B]">
+                  Dokładny widok tego, co pobierzesz ({pdfTotalPages} {pdfTotalPages === 1 ? "strona" : "strony"} A4)
+                </p>
+              </div>
+              <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
+                Na żywo
+              </span>
+            </div>
+            <ScaledA4Preview>
+              {renderPdfA4Pages("live")}
+            </ScaledA4Preview>
+          </div>
+
         </aside>
       </div>
 
@@ -1018,658 +1704,7 @@ export function TileCalculator({
             backgroundColor: "#FFFFFF",
           }}
         >
-          {/* PAGE 1: Summary, Shopping List & Cost Breakdown (Płytki + Klej + Fuga) */}
-          <div
-            data-a4-page="true"
-            data-a4-native-footer="true"
-            style={{
-              width: "794px",
-              height: "1123px",
-              backgroundColor: "#FFFFFF",
-              color: "#20252B",
-              fontFamily:
-                'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              overflow: "hidden",
-              boxSizing: "border-box",
-            }}
-          >
-            <div style={{ height: "7px", backgroundColor: "#E98636", flexShrink: 0 }} />
-            <div style={{ padding: "32px 44px 20px 44px", flex: 1 }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                  borderBottom: "2px solid #20252B",
-                  paddingBottom: "16px",
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: "21px", fontWeight: 800 }}>
-                    KALKULACJA PŁYTEK, KLEJU I FUGI
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "13px",
-                      color: "#A94D0E",
-                      fontWeight: 700,
-                      marginTop: "4px",
-                    }}
-                  >
-                    Projekt: {projectName}
-                  </div>
-                </div>
-                <div
-                  style={{
-                    backgroundColor: "#20252B",
-                    color: "#FFFFFF",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    padding: "6px 14px",
-                    borderRadius: "6px",
-                  }}
-                >
-                  CALCUPDF.COM
-                </div>
-              </div>
-
-              <div
-                style={{
-                  marginTop: "20px",
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr 1fr",
-                  gap: "12px",
-                }}
-              >
-                <div
-                  style={{
-                    border: "1.5px solid #E98636",
-                    borderRadius: "8px",
-                    padding: "13px",
-                    backgroundColor: "#FDF1E5",
-                  }}
-                >
-                  <div style={{ fontSize: "10px", fontWeight: 700, color: "#A94D0E" }}>
-                    DO ZAKUPU (PACZKI)
-                  </div>
-                  <div style={{ fontSize: "23px", fontWeight: 800, marginTop: "4px" }}>
-                    {calc.boxesNeeded} paczek
-                  </div>
-                  <div style={{ fontSize: "11px", color: "#4E5866" }}>
-                    ({calc.purchasedM2.toFixed(2).replace(".", ",")} m² łącznie)
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    border: "1px solid #D8D2C8",
-                    borderRadius: "8px",
-                    padding: "13px",
-                    backgroundColor: "#F6F3EE",
-                  }}
-                >
-                  <div style={{ fontSize: "10px", fontWeight: 700, color: "#4E5866" }}>
-                    FORMAT PŁYTKI / ODPAD
-                  </div>
-                  <div style={{ fontSize: "20px", fontWeight: 800, marginTop: "4px" }}>
-                    {tileWidthCm} × {tileHeightCm} cm
-                  </div>
-                  <div style={{ fontSize: "11px", color: "#4E5866" }}>
-                    Odpad: +{wastePercent}% · ok. {calc.tilesCount} szt.
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    border: "1px solid #D8D2C8",
-                    borderRadius: "8px",
-                    padding: "13px",
-                    backgroundColor: "#F6F3EE",
-                  }}
-                >
-                  <div style={{ fontSize: "10px", fontWeight: 700, color: "#4E5866" }}>
-                    KLEJ I FUGA
-                  </div>
-                  <div style={{ fontSize: "17px", fontWeight: 800, marginTop: "4px" }}>
-                    {includeGlue ? `${calc.glueBagsNeeded} worków (${calc.glueBagKg} kg)` : "Bez kleju"}
-                  </div>
-                  <div style={{ fontSize: "11px", color: "#4E5866" }}>
-                    {includeGrout
-                      ? `Fuga: ${calc.groutPacksNeeded} opak. (${calc.groutKg} kg)`
-                      : "Bez fugi"}
-                  </div>
-                </div>
-              </div>
-
-              {/* Shopping & Cost Table */}
-              <div style={{ marginTop: "22px" }}>
-                <div style={{ fontSize: "13px", fontWeight: 800, marginBottom: "8px" }}>
-                  Lista zakupów i zestawienie kosztów materiałów
-                </div>
-                <table
-                  style={{
-                    width: "100%",
-                    borderCollapse: "collapse",
-                    fontSize: "11px",
-                    border: "1px solid #D8D2C8",
-                  }}
-                >
-                  <thead>
-                    <tr style={{ backgroundColor: "#F6F3EE", borderBottom: "1.5px solid #D8D2C8" }}>
-                      <th style={{ padding: "8px 10px", textAlign: "left" }}>Materiał</th>
-                      <th style={{ padding: "8px 10px", textAlign: "right" }}>Ilość do zakupu</th>
-                      <th style={{ padding: "8px 10px", textAlign: "right" }}>Cena jedn.</th>
-                      <th style={{ padding: "8px 10px", textAlign: "right" }}>Wartość</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr style={{ borderBottom: "1px solid #E5E0D8" }}>
-                      <td style={{ padding: "8px 10px", fontWeight: 700 }}>
-                        Płytki {tileWidthCm}×{tileHeightCm} cm ({calc.boxesNeeded} paczek po {boxAreaM2} m²)
-                      </td>
-                      <td style={{ padding: "8px 10px", textAlign: "right" }}>
-                        {calc.purchasedM2.toFixed(2).replace(".", ",")} m²
-                      </td>
-                      <td style={{ padding: "8px 10px", textAlign: "right" }}>
-                        {pricePerM2 > 0 ? `${pricePerM2} zł/m²` : "-"}
-                      </td>
-                      <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 700 }}>
-                        {pricePerM2 > 0 ? fmtIntPln(calc.estimatedCost) : "-"}
-                      </td>
-                    </tr>
-                    {includeGlue && (
-                      <tr style={{ borderBottom: "1px solid #E5E0D8" }}>
-                        <td style={{ padding: "8px 10px", fontWeight: 700 }}>
-                          Klej do płytek (zużycie {glueKgPerM2} kg/m², łącznie ok. {calc.glueKg} kg)
-                        </td>
-                        <td style={{ padding: "8px 10px", textAlign: "right" }}>
-                          {calc.glueBagsNeeded} worków ({calc.glueBagKg} kg)
-                        </td>
-                        <td style={{ padding: "8px 10px", textAlign: "right" }}>
-                          {gluePricePerBag > 0 ? `${gluePricePerBag} zł/worek` : "-"}
-                        </td>
-                        <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 700 }}>
-                          {gluePricePerBag > 0 ? fmtIntPln(calc.glueCost) : "-"}
-                        </td>
-                      </tr>
-                    )}
-                    {includeGrout && (
-                      <tr style={{ borderBottom: "1px solid #E5E0D8" }}>
-                        <td style={{ padding: "8px 10px", fontWeight: 700 }}>
-                          Fuga do płytek (zużycie {groutKgPerM2} kg/m², łącznie ok. {calc.groutKg} kg)
-                        </td>
-                        <td style={{ padding: "8px 10px", textAlign: "right" }}>
-                          {calc.groutPacksNeeded} opak. ({calc.groutPackKg} kg)
-                        </td>
-                        <td style={{ padding: "8px 10px", textAlign: "right" }}>
-                          {groutPricePerPack > 0 ? `${groutPricePerPack} zł/opak.` : "-"}
-                        </td>
-                        <td style={{ padding: "8px 10px", textAlign: "right", fontWeight: 700 }}>
-                          {groutPricePerPack > 0 ? fmtIntPln(calc.groutCost) : "-"}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-
-                {calc.totalMaterialCost > 0 && (
-                  <div
-                    style={{
-                      marginTop: "12px",
-                      border: "1.5px solid #20252B",
-                      borderRadius: "8px",
-                      padding: "12px 16px",
-                      backgroundColor: "#DCE8E6",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <span style={{ fontSize: "12.5px", fontWeight: 800, color: "#1F4E4A" }}>
-                      ŁĄCZNY SZACOWANY KOSZT MATERIAŁÓW (PŁYTKI + KLEJ + FUGA):
-                    </span>
-                    <span style={{ fontSize: "18px", fontWeight: 800, color: "#1F4E4A" }}>
-                      {fmtIntPln(calc.totalMaterialCost)}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Compact Surfaces Summary Table */}
-              <div style={{ marginTop: "22px" }}>
-                <div style={{ fontSize: "13px", fontWeight: 800, marginBottom: "8px" }}>
-                  Zestawienie zmierzonych powierzchni ({surfaceRows.length})
-                </div>
-                <table
-                  style={{
-                    width: "100%",
-                    borderCollapse: "collapse",
-                    fontSize: "11px",
-                    border: "1px solid #D8D2C8",
-                  }}
-                >
-                  <thead>
-                    <tr style={{ backgroundColor: "#F6F3EE", borderBottom: "1.5px solid #D8D2C8" }}>
-                      <th style={{ padding: "7px 10px", textAlign: "left" }}>Powierzchnia</th>
-                      <th style={{ padding: "7px 10px", textAlign: "right" }}>Wymiary (m)</th>
-                      <th style={{ padding: "7px 10px", textAlign: "right" }}>Otwory (-m²)</th>
-                      <th style={{ padding: "7px 10px", textAlign: "right" }}>Netto (m²)</th>
-                      <th style={{ padding: "7px 10px", textAlign: "right" }}>Z odpadem (+{wastePercent}%)</th>
-                      <th style={{ padding: "7px 10px", textAlign: "right" }}>Płytki (szt.)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {surfaceRows.map((s) => (
-                      <tr key={s.id} style={{ borderBottom: "1px solid #E5E0D8" }}>
-                        <td style={{ padding: "7px 10px", fontWeight: 700 }}>{s.name}</td>
-                        <td style={{ padding: "7px 10px", textAlign: "right" }}>
-                          {s.widthM} × {s.heightM} m
-                        </td>
-                        <td style={{ padding: "7px 10px", textAlign: "right" }}>
-                          -{s.deductM2} m²
-                        </td>
-                        <td style={{ padding: "7px 10px", textAlign: "right", fontWeight: 700 }}>
-                          {s.net.toFixed(2).replace(".", ",")} m²
-                        </td>
-                        <td style={{ padding: "7px 10px", textAlign: "right" }}>
-                          {s.withWaste.toFixed(2).replace(".", ",")} m²
-                        </td>
-                        <td style={{ padding: "7px 10px", textAlign: "right" }}>
-                          ok. {s.tilesCount} szt.
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div
-              style={{
-                padding: "12px 44px",
-                borderTop: "1px solid #E5E0D8",
-                fontSize: "10px",
-                color: "#4E5866",
-                display: "flex",
-                justifyContent: "space-between",
-              }}
-            >
-              <span>Wygenerowano w CalcuPDF · {projectName}</span>
-              <span style={{ fontWeight: 700, color: "#A94D0E" }}>
-                Strona 1 z {pdfTotalPages}
-              </span>
-            </div>
-          </div>
-
-          {/* PAGE 2: Print-Ready 3D Visualization + Detailed Per-Wall Description */}
-          {hasSecondPdfPage && (
-            <div
-              data-a4-page="true"
-              data-a4-native-footer="true"
-              style={{
-                width: "794px",
-                height: "1123px",
-                backgroundColor: "#FFFFFF",
-                color: "#20252B",
-                fontFamily:
-                  'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-                overflow: "hidden",
-                boxSizing: "border-box",
-              }}
-            >
-              <div style={{ height: "7px", backgroundColor: "#E98636", flexShrink: 0 }} />
-              <div style={{ padding: "28px 44px 20px 44px", flex: 1 }}>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    borderBottom: "1.5px solid #20252B",
-                    paddingBottom: "12px",
-                    marginBottom: "18px",
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: "17px", fontWeight: 800 }}>
-                      WIZUALIZACJA 3D I SZCZEGÓŁOWY OPIS ŚCIAN
-                    </div>
-                    <div style={{ fontSize: "11.5px", color: "#A94D0E", fontWeight: 700, marginTop: "2px" }}>
-                      Projekt: {projectName} · Format płytek: {tileWidthCm} × {tileHeightCm} cm · Wymiary:{" "}
-                      {formatDimMeters(pdfDiagram.rawLengthM)} × {formatDimMeters(pdfDiagram.rawDepthM)} × h{" "}
-                      {formatDimMeters(pdfDiagram.rawHeightM)}
-                    </div>
-                  </div>
-                  <div style={{ fontSize: "10.5px", fontWeight: 700, color: "#4E5866" }}>
-                    Strona 2 z {pdfTotalPages}
-                  </div>
-                </div>
-
-                {/* Crisp Vector 3D Isometric Room Diagram for Print */}
-                {include3dInPdf && pdfDiagram.hasSurfaces && (
-                  <div
-                    style={{
-                      borderRadius: "12px",
-                      border: "1.5px solid #CBD5E1",
-                      backgroundColor: "#20252B",
-                      padding: "16px",
-                      marginBottom: "20px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        marginBottom: "8px",
-                        fontSize: "10.5px",
-                        fontWeight: 700,
-                        color: "#F3BA83",
-                      }}
-                    >
-                      <span>WIZUALIZACJA IZOMETRYCZNA 3D POMIESZCZENIA</span>
-                      <span style={{ color: "#CBD5E1" }}>
-                        Suma netto: {pdfDiagram.totalNetM2.toFixed(2).replace(".", ",")} m²
-                      </span>
-                    </div>
-                    <svg
-                      viewBox="0 0 400 265"
-                      width="100%"
-                      height="290"
-                      style={{ display: "block", backgroundColor: "#181C21", borderRadius: "8px" }}
-                    >
-                      <defs>
-                        <pattern
-                          id="pdfTileGrid3d"
-                          width={pdfDiagram.tilePatternWidthPx}
-                          height={pdfDiagram.tilePatternHeightPx}
-                          patternUnits="userSpaceOnUse"
-                        >
-                          <path
-                            d={`M ${pdfDiagram.tilePatternWidthPx} 0 L 0 0 0 ${pdfDiagram.tilePatternHeightPx}`}
-                            fill="none"
-                            stroke="rgba(255,255,255,0.18)"
-                            strokeWidth="0.65"
-                          />
-                        </pattern>
-                      </defs>
-                      <polygon
-                        points={pdfDiagram.floor.shadowPointsAttr}
-                        fill="#000000"
-                        fillOpacity="0.38"
-                      />
-                      {[
-                        { wall: pdfDiagram.backLeftWall, fill: "#303741" },
-                        { wall: pdfDiagram.backRightWall, fill: "#272D35" },
-                      ].map(({ wall, fill }, idx) =>
-                        wall ? (
-                          <g key={`bw-${idx}`}>
-                            <polygon
-                              points={wall.quad.pointsAttr}
-                              fill={fill}
-                              stroke="#94A3B8"
-                              strokeWidth="1.2"
-                            />
-                            <polygon points={wall.quad.pointsAttr} fill="url(#pdfTileGrid3d)" />
-                            {wall.cutout && (
-                              <polygon
-                                points={wall.cutout.pointsAttr}
-                                fill="#171B20"
-                                fillOpacity="0.65"
-                                stroke="#CBD5E1"
-                                strokeWidth="1"
-                                strokeDasharray="3 2"
-                              />
-                            )}
-                            <text
-                              x={wall.quad.center.x}
-                              y={wall.quad.center.y - 4}
-                              textAnchor="middle"
-                              fill="#FFFFFF"
-                              fontSize="10"
-                              fontWeight="800"
-                            >
-                              {wall.surface.name.slice(0, 14)}
-                            </text>
-                            <text
-                              x={wall.quad.center.x}
-                              y={wall.quad.center.y + 9}
-                              textAnchor="middle"
-                              fill="#F3BA83"
-                              fontSize="9"
-                              fontWeight="700"
-                            >
-                              {computeSurfaceNetM2(wall.surface).toFixed(1).replace(".", ",")} m²
-                            </text>
-                          </g>
-                        ) : null
-                      )}
-
-                      {/* Floor */}
-                      <polygon
-                        points={pdfDiagram.floor.quad.pointsAttr}
-                        fill="#3B434F"
-                        stroke="#94A3B8"
-                        strokeWidth="1.2"
-                      />
-                      <polygon points={pdfDiagram.floor.quad.pointsAttr} fill="url(#pdfTileGrid3d)" />
-                      <text
-                        x={pdfDiagram.floor.quad.center.x}
-                        y={pdfDiagram.floor.quad.center.y - 7}
-                        textAnchor="middle"
-                        fill="#FFFFFF"
-                        fontSize="10"
-                        fontWeight="800"
-                      >
-                        {pdfDiagram.floor.surface ? pdfDiagram.floor.surface.name : "Podłoga"}
-                      </text>
-                      <text
-                        x={pdfDiagram.floor.quad.center.x}
-                        y={pdfDiagram.floor.quad.center.y + 6}
-                        textAnchor="middle"
-                        fill="#F3BA83"
-                        fontSize="9"
-                        fontWeight="700"
-                      >
-                        {pdfDiagram.floor.surface
-                          ? `${computeSurfaceNetM2(pdfDiagram.floor.surface).toFixed(1).replace(".", ",")} m²`
-                          : "-"}
-                      </text>
-
-                      {/* Front Cutaway Walls Labels */}
-                      {[pdfDiagram.frontLeftWall, pdfDiagram.frontRightWall].map((wall, idx) => {
-                        if (!wall) return null;
-                        const pillW = 94;
-                        const pillH = 19;
-                        const xShift = wall.role === "front-left" ? -30 : 30;
-                        const pillX = Math.max(
-                          8,
-                          Math.min(400 - pillW - 8, wall.quad.center.x - pillW / 2 + xShift)
-                        );
-                        const pillY = Math.max(22, Math.min(226, wall.quad.center.y + 22));
-                        return (
-                          <g key={`fw-${idx}`}>
-                            <polygon
-                              points={wall.quad.pointsAttr}
-                              fill="#94A3B8"
-                              fillOpacity="0.08"
-                              stroke="#647080"
-                              strokeWidth="1"
-                              strokeDasharray="4 3"
-                            />
-                            <rect
-                              x={pillX}
-                              y={pillY}
-                              width={pillW}
-                              height={pillH}
-                              rx="6"
-                              fill="#171B20"
-                              stroke="#E98636"
-                              strokeWidth="1"
-                            />
-                            <text
-                              x={pillX + pillW / 2}
-                              y={pillY + 12.5}
-                              textAnchor="middle"
-                              fill="#FFFFFF"
-                              fontSize="8.5"
-                              fontWeight="700"
-                            >
-                              {wall.surface.name.slice(0, 10)} ·{" "}
-                              {computeSurfaceNetM2(wall.surface).toFixed(1).replace(".", ",")} m²
-                            </text>
-                          </g>
-                        );
-                      })}
-                      {sketchStrokes.length > 0 && (
-                        <g>
-                          {sketchStrokes.map((st) => (
-                            <path
-                              key={`pdf-${st.id}`}
-                              d={buildSketchPathD(st.points)}
-                              fill="none"
-                              stroke={st.color}
-                              strokeWidth={st.width}
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          ))}
-                        </g>
-                      )}
-                    </svg>
-                  </div>
-                )}
-
-                {customPdfNotes.trim().length > 0 && (
-                  <div
-                    style={{
-                      borderRadius: "10px",
-                      border: "1px solid #F1C9A3",
-                      backgroundColor: "#FDF6EE",
-                      padding: "12px 14px",
-                      marginBottom: "16px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: "11px",
-                        fontWeight: 800,
-                        color: "#A94D0E",
-                        textTransform: "uppercase",
-                        marginBottom: "4px",
-                      }}
-                    >
-                      Dodatkowe uwagi i ustalenia ręczne
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "11.5px",
-                        lineHeight: 1.5,
-                        color: "#20252B",
-                        whiteSpace: "pre-wrap",
-                      }}
-                    >
-                      {customPdfNotes.trim()}
-                    </div>
-                  </div>
-                )}
-
-                {/* Detailed Per-Wall & Floor Breakdown Cards */}
-                {includeWallDetailsInPdf && (
-                  <div>
-                    <div style={{ fontSize: "13px", fontWeight: 800, marginBottom: "10px" }}>
-                      Szczegółowy opis każdej ściany i podłogi ({surfaceRows.length} powierzchni)
-                    </div>
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 1fr",
-                        gap: "10px",
-                      }}
-                    >
-                      {surfaceRows.map((s, idx) => (
-                        <div
-                          key={s.id}
-                          style={{
-                            border: "1px solid #CBD5E1",
-                            borderLeft: "3.5px solid #E98636",
-                            borderRadius: "8px",
-                            padding: "10px 12px",
-                            backgroundColor: "#F8FAFC",
-                            fontSize: "10.5px",
-                            lineHeight: 1.45,
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                              marginBottom: "4px",
-                            }}
-                          >
-                            <strong style={{ fontSize: "11.5px", color: "#0F172A" }}>
-                              {idx + 1}. {s.name}
-                            </strong>
-                            <span
-                              style={{
-                                fontWeight: 800,
-                                color: "#A94D0E",
-                                fontSize: "11px",
-                              }}
-                            >
-                              {s.net.toFixed(2).replace(".", ",")} m² netto
-                            </span>
-                          </div>
-                          <div style={{ color: "#475569" }}>
-                            Wymiary: <strong>{s.widthM} m × {s.heightM} m</strong> (brutto{" "}
-                            {s.raw.toFixed(2).replace(".", ",")} m²
-                            {s.deductM2 > 0
-                              ? `, odjęto otwory -${s.deductM2.toFixed(2).replace(".", ",")} m²`
-                              : ", bez odliczeń otworów"}
-                            )
-                          </div>
-                          <div style={{ color: "#334155", marginTop: "3px" }}>
-                            Z zapasem +{wastePercent}%:{" "}
-                            <strong>{s.withWaste.toFixed(2).replace(".", ",")} m²</strong> ·{" "}
-                            <strong>ok. {s.tilesCount} płytek</strong> (~{s.boxesNeeded} pacz.)
-                          </div>
-                          {(includeGlue || includeGrout) && (
-                            <div style={{ color: "#1F4E4A", marginTop: "3px", fontWeight: 600 }}>
-                              {includeGlue ? `Klej: ok. ${s.glueKg} kg` : ""}
-                              {includeGlue && includeGrout ? " · " : ""}
-                              {includeGrout ? `Fuga: ok. ${s.groutKg} kg` : ""}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div
-                style={{
-                  padding: "12px 44px",
-                  borderTop: "1px solid #E5E0D8",
-                  fontSize: "10px",
-                  color: "#4E5866",
-                  display: "flex",
-                  justifyContent: "space-between",
-                }}
-              >
-                <span>Wygenerowano w CalcuPDF · Wizualizacja 3D i opis ścian</span>
-                <span style={{ fontWeight: 700, color: "#A94D0E" }}>
-                  Strona 2 z {pdfTotalPages}
-                </span>
-              </div>
-            </div>
-          )}
+          {renderPdfA4Pages("export")}
         </div>
       </div>
     </div>
