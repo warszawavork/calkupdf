@@ -27,7 +27,7 @@ import {
 interface AssistantVisualFlowHubProps {
   bots: AssistantTeamBot[];
   activeBotId: string;
-  activeTab: "workspace" | "knowledge" | "publish" | "profile";
+  activeTab: "hub" | "reply_chat" | "calc_chat" | "knowledge" | "settings";
   tiles: AssistantKnowledgeTile[];
   books: AssistantKnowledgeBookRef[];
   saving?: boolean;
@@ -70,9 +70,9 @@ export function AssistantVisualFlowHub({
   );
 
   const isCalcActive =
-    activeTab === "workspace" && activeBot?.rolePreset === "calculation_assistant";
+    activeTab === "calc_chat" || (activeTab === "reply_chat" && activeBot?.rolePreset === "calculation_assistant");
   const isReplyActive =
-    activeTab === "workspace" && activeBot?.rolePreset !== "calculation_assistant";
+    activeTab === "reply_chat" && activeBot?.rolePreset !== "calculation_assistant";
   const isKnowledgeActive = activeTab === "knowledge";
 
   const pricingTilesCount = activeTiles.filter((t) =>
@@ -335,7 +335,9 @@ export function AssistantVisualFlowHub({
                 </div>
 
                 {bots.map((bot) => {
-                  const selected = bot.id === activeBotId && activeTab === "workspace";
+                  const selected =
+                    bot.id === activeBotId &&
+                    (activeTab === "reply_chat" || activeTab === "calc_chat");
                   const isCalc = bot.rolePreset === "calculation_assistant";
                   const tileCount = activeTiles.filter((t) =>
                     isKnowledgeItemVisibleForBot(t, bot.id)

@@ -25,6 +25,85 @@ export const MAX_KNOWLEDGE_TILES = 200;
 export const MAX_KNOWLEDGE_TILE_CONTENT_CHARS = 1600;
 export const MAX_KNOWLEDGE_BOOKS_PER_ASSISTANT = 30;
 export const MAX_TEAM_BOTS = 3;
+export const MAX_LOGIC_RULES = 30;
+
+export type KnowledgeTilePriority = 1 | 2 | 3;
+
+export type LogicRuleActionType =
+  | "prioritize_category"
+  | "ask_missing_details"
+  | "escalate_to_human"
+  | "append_note_or_link";
+
+export interface AssistantLogicRule {
+  id: string;
+  name: string;
+  /** Comma-separated keywords/phrases that trigger this rule (e.g. "cena, wycena, koszt") */
+  triggerKeywords: string;
+  actionType: LogicRuleActionType;
+  /** Action payload (category name, questions to ask, escalation instruction, or note/link) */
+  actionValue: string;
+  scope: KnowledgeRuleScope;
+  assignedBotIds?: string[];
+  active: boolean;
+  updatedAt: string;
+}
+
+export const LOGIC_RULE_ACTION_OPTIONS: readonly {
+  id: LogicRuleActionType;
+  label: string;
+  placeholder: string;
+}[] = [
+  {
+    id: "prioritize_category",
+    label: "Użyj priorytetowo kategorii wiedzy",
+    placeholder: "Np. Cennik i Dostawa (sprawdź najnowsze stawki przed odpowiedzią)",
+  },
+  {
+    id: "ask_missing_details",
+    label: "Zawsze dopytaj o brakujące dane",
+    placeholder: "Np. Metraż, miejscowość realizacji i wybrany standard wykończenia",
+  },
+  {
+    id: "escalate_to_human",
+    label: "Przekaż do doradcy / kontaktu bezpośredniego",
+    placeholder: "Np. Podaj numer telefonu do opiekuna i zaproponuj rozmowę telefoniczną",
+  },
+  {
+    id: "append_note_or_link",
+    label: "Dołącz stałą informację lub link",
+    placeholder: "Np. Zawsze dołącz link do aktualnego katalogu modeli i informację o gwarancji",
+  },
+];
+
+export const LOGIC_RULE_TEMPLATES: readonly {
+  name: string;
+  triggerKeywords: string;
+  actionType: LogicRuleActionType;
+  actionValue: string;
+}[] = [
+  {
+    name: "Pytanie o cenę lub wycenę",
+    triggerKeywords: "cena, wycena, koszt, ile kosztuje, cennik, oferta",
+    actionType: "ask_missing_details",
+    actionValue:
+      "Najpierw sprawdź kafelki kategorii Cennik (priorytet P1). Jeśli brakuje danych, dopytaj o metraż/model, lokalizację i termin realizacji.",
+  },
+  {
+    name: "Sprawa pilna lub reklamacja",
+    triggerKeywords: "reklamacja, zwrot, pilne, błąd, usterka, uszkodzenie",
+    actionType: "escalate_to_human",
+    actionValue:
+      "Przeproś za niedogodność, nie obiecuj samodzielnie zwrotów i poproś o numer zamówienia oraz kontakt telefoniczny dla opiekuna.",
+  },
+  {
+    name: "Pytanie o katalog lub warianty",
+    triggerKeywords: "katalog, modele, wymiary, rzut, warianty, porównanie",
+    actionType: "append_note_or_link",
+    actionValue:
+      "Przedstaw krótko dopasowane modele z bazy wiedzy i zaproponuj przesłanie pełnej karty katalogowej na WhatsApp lub e-mail.",
+  },
+];
 
 export type AssistantVoicePerspective = "company" | "advisor";
 export type AssistantTeamBotRolePreset =
@@ -271,6 +350,8 @@ export interface AssistantKnowledgeTile {
   scope?: KnowledgeRuleScope;
   /** Bot IDs allowed to read this rule when scope === "specific". */
   assignedBotIds?: string[];
+  /** Importance score: 3 = P1 Critical, 2 = P2 Standard (default), 1 = P3 Supporting. */
+  priority?: KnowledgeTilePriority;
   updatedAt: string;
 }
 
@@ -441,6 +522,8 @@ export interface AssistantProfileConfig {
   voicePerspective?: AssistantVoicePerspective;
   teamBots?: AssistantTeamBot[];
   activeBotId?: string;
+  /** Visual IF -> THEN priority logic rules (Make/Voiceflow style) */
+  logicRules?: AssistantLogicRule[];
 }
 
 export interface BusinessProfileConfig {
@@ -1150,6 +1233,9 @@ export function validateAssistantProfileConfig(
           )
         ).slice(0, MAX_TEAM_BOTS)
       : [];
+    const rawPriority = Number(rec.priority);
+    const priority: KnowledgeTilePriority =
+      rawPriority === 3 ? 3 : rawPriority === 1 ? 1 : 2;
     knowledgeTiles.push({
       id,
       title,
@@ -1159,6 +1245,7 @@ export function validateAssistantProfileConfig(
       active: rec.active !== false,
       scope: scope === "specific" && assignedBotIds.length > 0 ? "specific" : "all",
       ...(scope === "specific" && assignedBotIds.length > 0 ? { assignedBotIds } : {}),
+      priority,
       updatedAt,
     });
   }
@@ -1390,6 +1477,55 @@ export function validateAssistantProfileConfig(
       ? activeBotIdRaw
       : teamBots?.[0]?.id;
 
+  // Visual IF -> THEN priority logic rules (optional, backward-compatible)
+  const validRuleActions = new Set<LogicRuleActionType>([
+    "prioritize_category",
+    "ask_missing_details",
+    "escalate_to_human",
+    "append_note_or_link",
+  ]);
+  let logicRules: AssistantLogicRule[] | undefined = undefined;
+  if (Array.isArray(obj.logicRules)) {
+    const parsedRules: AssistantLogicRule[] = [];
+    for (let i = 0; i < Math.min(obj.logicRules.length, MAX_LOGIC_RULES); i++) {
+      const entry = obj.logicRules[i];
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+      const rec = entry as Record<string, unknown>;
+      const ruleId =
+        sanitizePlainText(rec.id, 48).replace(/[^a-zA-Z0-9_-]/g, "") || `rule_${i + 1}`;
+      const ruleName = sanitizePlainText(rec.name, 100);
+      const triggerKeywords = sanitizePlainText(rec.triggerKeywords, 240);
+      const actionValue = sanitizePlainText(rec.actionValue, 400);
+      if (ruleName.length < 2 || triggerKeywords.length < 2 || actionValue.length < 2) continue;
+      const actRaw = sanitizePlainText(rec.actionType, 36) as LogicRuleActionType;
+      const actionType: LogicRuleActionType = validRuleActions.has(actRaw)
+        ? actRaw
+        : "prioritize_category";
+      const rScope: KnowledgeRuleScope = rec.scope === "specific" ? "specific" : "all";
+      const rBotIds = Array.isArray(rec.assignedBotIds)
+        ? Array.from(
+            new Set(
+              rec.assignedBotIds
+                .map((b) => sanitizePlainText(b, 48).replace(/[^a-zA-Z0-9_-]/g, ""))
+                .filter(Boolean)
+            )
+          ).slice(0, MAX_TEAM_BOTS)
+        : [];
+      parsedRules.push({
+        id: ruleId,
+        name: ruleName,
+        triggerKeywords,
+        actionType,
+        actionValue,
+        scope: rScope === "specific" && rBotIds.length > 0 ? "specific" : "all",
+        ...(rScope === "specific" && rBotIds.length > 0 ? { assignedBotIds: rBotIds } : {}),
+        active: rec.active !== false,
+        updatedAt: sanitizePlainText(rec.updatedAt, 40) || new Date().toISOString(),
+      });
+    }
+    logicRules = parsedRules;
+  }
+
   return {
     ok: true,
     data: {
@@ -1435,6 +1571,7 @@ export function validateAssistantProfileConfig(
       voicePerspective,
       ...(teamBots !== undefined ? { teamBots } : {}),
       ...(activeBotId ? { activeBotId } : {}),
+      ...(logicRules !== undefined ? { logicRules } : {}),
     },
   };
 }

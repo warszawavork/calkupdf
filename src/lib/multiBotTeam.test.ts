@@ -142,4 +142,60 @@ test("Multi-Bot Team enforces max 3 bots, voice perspective, and shared vs per-b
   assert.match(scriptedPrompt.systemInstruction, /KROK 1 - POWITANIE PO IMIENIU/);
   assert.match(scriptedPrompt.systemInstruction, /Jaki metraz Pana\/Pania interesuje\?/);
   assert.match(scriptedPrompt.systemInstruction, /Zespol Norvil/);
+
+  // 6. Priority P1-P3 scoring & IF -> THEN Logic Rules with deterministic keyword match
+  const withLogic = validateAssistantProfileConfig(
+    {
+      ...valid.data,
+      knowledgeTiles: [
+        {
+          id: "t_low",
+          title: "Informacja dodatkowa",
+          category: "inne",
+          content: "Parking dla klientow przed biurem.",
+          validAsOf: "2026-12-29",
+          active: true,
+          scope: "all",
+          priority: 1,
+        },
+        {
+          id: "t_crit",
+          title: "Cennik glowny 2026",
+          category: "cennik",
+          content: "Dom 70m2 stan pod klucz kosztuje 3150 zl netto za m2.",
+          validAsOf: "2026-12-29",
+          active: true,
+          scope: "all",
+          priority: 3,
+        },
+      ],
+      logicRules: [
+        {
+          id: "rule_price",
+          name: "Wycena i cena",
+          triggerKeywords: "cena, wycena, koszt, ile kosztuje",
+          actionType: "ask_missing_details",
+          actionValue: "Dopytaj o miejscowosc i standard wykonania.",
+          scope: "all",
+          active: true,
+        },
+      ],
+    },
+    { allowDraftPartial: true }
+  );
+  assert.equal(withLogic.ok, true);
+  if (!withLogic.ok) return;
+
+  const logicPrompt = buildAssistantSystemPrompt(withLogic.data, {
+    activeBotId: "bot_contact",
+    userQuery: "Ile kosztuje dom 70m2?",
+  });
+  assert.match(logicPrompt.systemInstruction, /PRIORYTET P1 \(KRYTYCZNY\)/);
+  assert.ok(
+    logicPrompt.systemInstruction.indexOf("Cennik glowny 2026") <
+      logicPrompt.systemInstruction.indexOf("Informacja dodatkowa"),
+    "P1 critical tile must rank before P3 supporting tile"
+  );
+  assert.match(logicPrompt.systemInstruction, /2C\. LOGIKA DECYZYJNA I PRIORYTETY/);
+  assert.match(logicPrompt.systemInstruction, /AKTYWNA TERAZ - ZASTOSUJ OBOWIAZKOWO/);
 });

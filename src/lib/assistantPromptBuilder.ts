@@ -25,6 +25,7 @@ import {
   isKnowledgeItemVisibleForBot,
   KNOWLEDGE_TILE_CATEGORY_OPTIONS,
   LANGUAGE_OPTIONS,
+  LOGIC_RULE_ACTION_OPTIONS,
   PERSONALITY_TRAIT_OPTIONS,
   resolveActiveTeamBot,
   TASK_PRESET_OPTIONS,
@@ -375,6 +376,7 @@ export function buildAssistantSystemPrompt(
         t.content.trim() &&
         isKnowledgeItemVisibleForBot(t, activeBot.id)
     )
+    .sort((a, b) => (b.priority ?? 2) - (a.priority ?? 2))
     .slice(0, 200);
 
   let orderedTiles = rawActiveTiles;
@@ -394,17 +396,19 @@ export function buildAssistantSystemPrompt(
       Math.min(25, rawActiveTiles.length)
     );
     const rankedIds = new Set(ranked.map((r) => r.id));
+    const criticalAlways = rawActiveTiles.filter((t) => (t.priority ?? 2) === 3);
+    const criticalIds = new Set(criticalAlways.map((t) => t.id));
     const topMatches = ranked
       .map((r) => rawActiveTiles.find((t) => t.id === r.id))
-      .filter((t): t is NonNullable<typeof t> => Boolean(t));
-    const rest = rawActiveTiles.filter((t) => !rankedIds.has(t.id));
-    orderedTiles = [...topMatches, ...rest];
+      .filter((t): t is NonNullable<typeof t> => Boolean(t && !criticalIds.has(t.id)));
+    const rest = rawActiveTiles.filter((t) => !rankedIds.has(t.id) && !criticalIds.has(t.id));
+    orderedTiles = [...criticalAlways, ...topMatches, ...rest];
   }
 
   if (orderedTiles.length > 0) {
     const promptTiles = orderedTiles.slice(0, MAX_PROMPT_TILES);
     knowledgeParts.push(
-      "AKTUALNE KAFELKI BAZY WIEDZY FIRMY (nadrzedne wobec starszych opisow - zawsze sprawdzaj date aktualizacji):"
+      "AKTUALNE KAFELKI BAZY WIEDZY FIRMY (nadrzedne wobec starszych opisow - priorytet P1 Krytyczny ma najwyzsza wage, zawsze sprawdzaj date aktualizacji):"
     );
     for (const tile of promptTiles) {
       const catLabel =
@@ -412,8 +416,14 @@ export function buildAssistantSystemPrompt(
       const safeTitle = sanitizePromptDataBlock(tile.title, 100);
       const safeContent = sanitizePromptDataBlock(tile.content, 1_600);
       const dateNote = tile.validAsOf ? ` | aktualne na dzien: ${tile.validAsOf}` : "";
+      const prioNote =
+        (tile.priority ?? 2) === 3
+          ? " | PRIORYTET P1 (KRYTYCZNY)"
+          : (tile.priority ?? 2) === 1
+            ? " | PRIORYTET P3 (DODATKOWY)"
+            : "";
       knowledgeParts.push(
-        `[${catLabel.toUpperCase()}] ${safeTitle}${dateNote}\n${safeContent}`
+        `[${catLabel.toUpperCase()}] ${safeTitle}${prioNote}${dateNote}\n${safeContent}`
       );
     }
 
@@ -511,7 +521,41 @@ export function buildAssistantSystemPrompt(
             ? `KROK 5 - PODPIS: Zakoncz gotowa wiadomosc podpisem:\n${sanitizePromptDataBlock(activeBot.replyScript.signature, 260)}`
             : "")
         : ""
-    }`,
+    }${(() => {
+      const activeLogicRules = (profile.logicRules ?? []).filter(
+        (r) => r && r.active !== false && isKnowledgeItemVisibleForBot(r, activeBot.id)
+      );
+      if (activeLogicRules.length === 0) return "";
+      const normQuery = trimmedQuery
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      const compiled = activeLogicRules.map((rule, idx) => {
+        const keywords = rule.triggerKeywords
+          .split(/[,;\n]+/)
+          .map((k) => k.trim())
+          .filter(Boolean);
+        const matched =
+          normQuery.length >= 2 &&
+          keywords.some((kw) => {
+            const normKw = kw
+              .toLowerCase()
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "");
+            return normKw.length >= 2 && normQuery.includes(normKw);
+          });
+        const actionLabel =
+          LOGIC_RULE_ACTION_OPTIONS.find((a) => a.id === rule.actionType)?.label ??
+          rule.actionType;
+        return `  Regula #${idx + 1}${matched ? " [AKTYWNA TERAZ - ZASTOSUJ OBOWIAZKOWO]" : ""}: JESLI pytanie dotyczy (${sanitizePromptDataBlock(
+          rule.triggerKeywords,
+          240
+        )}) -> TO [${actionLabel}]: ${sanitizePromptDataBlock(rule.actionValue, 400)}`;
+      });
+      return `\n\n2C. LOGIKA DECYZYJNA I PRIORYTETY (REGULY JESLI -> TO, W KOLEJNOSCI WAZNOSCI):\n${compiled.join(
+        "\n"
+      )}`;
+    })()}`,
 
     // 3. Responsibilities
     `3. ZAKRES OBOWIAZKOW (RESPONSIBILITIES):\n${

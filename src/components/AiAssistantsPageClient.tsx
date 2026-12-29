@@ -6,12 +6,16 @@ import type { User } from "firebase/auth";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   BookOpen,
+  Calculator,
   Check,
   ChevronDown,
   ChevronUp,
   Compass,
   Copy,
+  Database,
+  GitBranch,
   Inbox,
   Layers,
   Lock,
@@ -23,10 +27,12 @@ import {
   Settings2,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { AiAssistantWizardPreview } from "@/components/AiAssistantWizardPreview";
 import { AssistantKnowledgeBasePanel } from "@/components/AssistantKnowledgeBasePanel";
 import { AssistantKnowledgeBooksLibrary } from "@/components/AssistantKnowledgeBooksLibrary";
+import { AssistantKnowledgeLogicStudio } from "@/components/AssistantKnowledgeLogicStudio";
 import { AssistantKnowledgeTilesPanel } from "@/components/AssistantKnowledgeTilesPanel";
 import { AssistantOwnerRuntimePanel } from "@/components/AssistantOwnerRuntimePanel";
 import { AssistantProfileView } from "@/components/AssistantProfileView";
@@ -44,6 +50,7 @@ import {
   resolveEffectiveTeamBots,
   TEAM_BOT_ROLE_PRESETS,
   type AssistantKnowledgeTile,
+  type AssistantLogicRule,
   type AssistantProfileConfig,
   type AssistantProfileRecord,
   type AssistantTeamBot,
@@ -98,8 +105,8 @@ export function AiAssistantsPageClient() {
 
   const [studioMode, setStudioMode] = useState<"view" | "create" | "edit">("view");
   const [workspaceTab, setWorkspaceTab] = useState<
-    "workspace" | "profile" | "knowledge" | "publish"
-  >("workspace");
+    "hub" | "reply_chat" | "calc_chat" | "knowledge" | "settings"
+  >("hub");
   const [showFoundationTab, setShowFoundationTab] = useState(false);
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -432,7 +439,7 @@ export function AiAssistantsPageClient() {
         });
       }
       setStudioMode("view");
-      setWorkspaceTab("workspace");
+      setWorkspaceTab("reply_chat");
       showTempNotice(
         saveMode === "draft"
           ? "Szkic asystenta zostal zapisany na Twoim koncie."
@@ -474,7 +481,7 @@ export function AiAssistantsPageClient() {
       }
       setProfileRecord(data.profile);
       setStudioMode("view");
-      setWorkspaceTab("workspace");
+      setWorkspaceTab("reply_chat");
       showTempNotice("Zmiany w profilu asystenta zostały zapisane.");
     } catch {
       setServerError("Błąd sieci podczas zapisywania zmian.");
@@ -581,6 +588,49 @@ export function AiAssistantsPageClient() {
     }
   };
 
+  const handleSaveLogicRules = async (
+    nextRules: AssistantLogicRule[],
+    noticeMsg: string
+  ): Promise<boolean> => {
+    if (!user || !profileRecord) return false;
+    setSaving(true);
+    setServerError(null);
+    try {
+      const idToken = await user.getIdToken();
+      const saveMode: "draft" | "testing" | "active" =
+        profileRecord.status === "active" || profileRecord.status === "testing"
+          ? profileRecord.status
+          : "draft";
+      const res = await fetch("/api/ai-assistants/profile", {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          mode: saveMode,
+          profile: {
+            ...profileRecord.profile,
+            logicRules: nextRules,
+          },
+        }),
+      });
+      const data = (await res.json()) as ProfileApiResponse;
+      if (!res.ok || !data.ok || !data.profile) {
+        setServerError(data.error || "Nie udało się zapisać reguł logicznych.");
+        return false;
+      }
+      setProfileRecord(data.profile);
+      showTempNotice(noticeMsg);
+      return true;
+    } catch {
+      setServerError("Błąd sieci podczas zapisywania reguł logicznych.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleStatusChange = async (nextStatus: "draft" | "testing" | "paused" | "active") => {
     if (!user) return;
     setSaving(true);
@@ -662,7 +712,7 @@ export function AiAssistantsPageClient() {
       }
       setProfileRecord(data.profile);
       setStudioMode("view");
-      setWorkspaceTab("workspace");
+      setWorkspaceTab("reply_chat");
       showTempNotice(
         "Profil asystenta zostal zarchiwizowany. Limit 1 darmowego asystenta pozostaje wykorzystany."
       );
@@ -746,33 +796,37 @@ export function AiAssistantsPageClient() {
 
     const studioNavItems = [
       {
-        id: "workspace" as const,
-        label: pl ? "1. Czat z asystentem" : "1. Assistant Chat",
-        shortLabel: pl ? "Czat" : "Chat",
+        id: "hub" as const,
+        label: pl ? "Menu AI" : "AI Menu",
+        shortLabel: pl ? "Menu" : "Menu",
+        icon: <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+      },
+      {
+        id: "reply_chat" as const,
+        label: pl ? "Asystent Odpowiedzi" : "Reply Assistant",
+        shortLabel: pl ? "Odpowiedzi" : "Replies",
         icon: <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+      },
+      {
+        id: "calc_chat" as const,
+        label: pl ? "Asystent Kalkulacji" : "Calculation Assistant",
+        shortLabel: pl ? "Kalkulacje" : "Calc",
+        icon: <Calculator className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
       },
       {
         id: "knowledge" as const,
         label: pl
-          ? `2. Baza wiedzy (${knowledgeCountSummary})`
-          : `2. Knowledge (${knowledgeCountSummary})`,
+          ? `Baza Wiedzy & Logika (${knowledgeCountSummary})`
+          : `Knowledge & Logic (${knowledgeCountSummary})`,
         shortLabel: pl
           ? `Wiedza (${activeBookCount > 0 ? `${activeBookCount}+${activeTileCount}` : activeTileCount})`
           : `Knowledge (${activeBookCount > 0 ? `${activeBookCount}+${activeTileCount}` : activeTileCount})`,
-        icon: <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+        icon: <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
       },
       {
-        id: "publish" as const,
-        label: pl
-          ? "3. Jak pracować w przestrzeni rozmów AI"
-          : "3. How to Use AI Workspace",
-        shortLabel: pl ? "Jak pracować" : "Guide",
-        icon: <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
-      },
-      {
-        id: "profile" as const,
-        label: pl ? "4. Profil i styl" : "4. Profile & Tone",
-        shortLabel: pl ? "Profil" : "Profile",
+        id: "settings" as const,
+        label: pl ? "Ustawienia" : "Settings",
+        shortLabel: pl ? "Ustawienia" : "Settings",
         icon: <Settings2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
       },
     ];
@@ -1060,16 +1114,35 @@ export function AiAssistantsPageClient() {
           />
         ) : profileRecord ? (() => {
           const teamBots = resolveEffectiveTeamBots(profileRecord.profile);
-          const activeBot = resolveActiveTeamBot(profileRecord.profile, selectedBotId);
+          const calcBot = teamBots.find((b) => b.rolePreset === "calculation_assistant") ?? null;
+          const replyBot =
+            teamBots.find((b) => b.rolePreset !== "calculation_assistant") ?? teamBots[0];
+          const activeBot =
+            workspaceTab === "calc_chat" && calcBot
+              ? calcBot
+              : workspaceTab === "reply_chat" &&
+                  selectedBotId &&
+                  teamBots.some((b) => b.id === selectedBotId)
+                ? resolveActiveTeamBot(profileRecord.profile, selectedBotId)
+                : workspaceTab === "reply_chat"
+                  ? replyBot
+                  : resolveActiveTeamBot(profileRecord.profile, selectedBotId);
+
+          const logicRules = profileRecord.profile.logicRules ?? [];
+          const activeLogicCount = logicRules.filter((r) => r.active !== false).length;
+
           const handleQuickCreateCalculationBot = async () => {
             const existingCalc = teamBots.find((b) => b.rolePreset === "calculation_assistant");
             if (existingCalc) {
               setSelectedBotId(existingCalc.id);
-              setWorkspaceTab("workspace");
+              setWorkspaceTab("calc_chat");
               return;
             }
             if (teamBots.length >= MAX_TEAM_BOTS) {
-              setServerError(`Osiagnieto limit ${MAX_TEAM_BOTS} botow na koncie. Usun jednego lub zmien role istniejacego bota na Kalkulacje.`);
+              setServerError(
+                `Osiągnięto limit ${MAX_TEAM_BOTS} botów na koncie. Usuń jednego w Ustawieniach lub zmień jego rolę na Kalkulacje.`
+              );
+              setWorkspaceTab("settings");
               return;
             }
             const calcPreset = TEAM_BOT_ROLE_PRESETS.find((p) => p.id === "calculation_assistant")!;
@@ -1088,236 +1161,464 @@ export function AiAssistantsPageClient() {
             };
             const ok = await handleSaveTeamBots([...teamBots, newCalcBot], newId);
             if (ok) {
-              setWorkspaceTab("workspace");
+              setWorkspaceTab("calc_chat");
             }
           };
+
+          const openCalcMode = () => {
+            if (calcBot) {
+              setSelectedBotId(calcBot.id);
+              setWorkspaceTab("calc_chat");
+            } else {
+              void handleQuickCreateCalculationBot();
+            }
+          };
+
+          const openReplyMode = () => {
+            if (replyBot) setSelectedBotId(replyBot.id);
+            setWorkspaceTab("reply_chat");
+          };
+
+          const isChatView = workspaceTab === "reply_chat" || workspaceTab === "calc_chat";
+
           return (
-          <div className="space-y-3.5">
-            <AssistantVisualFlowHub
-              bots={teamBots}
-              activeBotId={activeBot.id}
-              activeTab={workspaceTab}
-              tiles={profileRecord.profile.knowledgeTiles ?? []}
-              books={profileRecord.profile.knowledgeBooks ?? []}
-              saving={saving}
-              onSelectModeReply={() => {
-                const replyBot = teamBots.find((b) => b.rolePreset !== "calculation_assistant") ?? teamBots[0];
-                if (replyBot) setSelectedBotId(replyBot.id);
-                setWorkspaceTab("workspace");
-              }}
-              onSelectModeCalculation={() => {
-                const calcBot = teamBots.find((b) => b.rolePreset === "calculation_assistant");
-                if (calcBot) {
-                  setSelectedBotId(calcBot.id);
-                  setWorkspaceTab("workspace");
-                }
-              }}
-              onOpenKnowledge={() => setWorkspaceTab("knowledge")}
-              onSelectBot={(id) => {
-                setSelectedBotId(id);
-                setWorkspaceTab("workspace");
-              }}
-              onQuickCreateCalculationBot={handleQuickCreateCalculationBot}
-            />
-
-            <AssistantTeamBotsBar
-              bots={teamBots}
-              activeBotId={activeBot.id}
-              knowledgeTiles={profileRecord.profile.knowledgeTiles ?? []}
-              saving={saving}
-              onSelectBot={(id) => setSelectedBotId(id)}
-              onSaveTeamBots={handleSaveTeamBots}
-            />
-
-            {workspaceTab === "workspace" && (
-              <AssistantWorkspaceView
-                user={user}
-                profileRecord={profileRecord}
-                activeBot={activeBot}
-                dailyMessageLimit={isAdminSession ? null : (accessInfo.dailyMessageLimit ?? null)}
-                onOpenKnowledge={() => setWorkspaceTab("knowledge")}
-                onEditProfile={
-                  profileRecord.status !== "archived"
-                    ? () => {
-                        setServerError(null);
-                        setStudioMode("edit");
-                      }
-                    : undefined
-                }
-              />
-            )}
-
-            {workspaceTab === "profile" && (
-              <AssistantProfileView
-                record={profileRecord}
-                busy={saving}
-                onStatusChange={handleStatusChange}
-                onEdit={
-                  profileRecord.status !== "archived"
-                    ? () => {
-                        setServerError(null);
-                        setStudioMode("edit");
-                      }
-                    : undefined
-                }
-                onArchive={
-                  profileRecord.status !== "archived" ? handleArchiveProfile : undefined
-                }
-              />
-            )}
-
-            {workspaceTab === "knowledge" && (
-              <div className="space-y-5">
-                <AssistantKnowledgeBooksLibrary
-                  user={user}
-                  books={profileRecord.profile.knowledgeBooks ?? []}
-                  onProfileUpdated={(next) => setProfileRecord(next)}
-                  onOpenChat={() => setWorkspaceTab("workspace")}
-                />
-                <AssistantKnowledgeTilesPanel
-                  mode="workspace"
-                  user={user}
-                  tiles={profileRecord.profile.knowledgeTiles ?? []}
-                  roleCategory={profileRecord.profile.roleCategory}
-                  saving={saving}
-                  teamBots={teamBots}
-                  activeBotId={activeBot.id}
-                  onSaveTiles={handleSaveKnowledgeTiles}
-                  onOpenChat={() => setWorkspaceTab("workspace")}
-                />
-                {isAdminSession && (
-                  <details className="rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-4">
-                    <summary className="cursor-pointer text-xs font-bold text-[#4E5866] hover:text-[#20252B]">
-                      Zaawansowane (tylko admin): zewnętrzne pliki PDF/DOCX (Cloudflare R2 / Vectorize)
-                    </summary>
-                    <div className="mt-4">
-                      <AssistantKnowledgeBasePanel user={user} />
+            <div className="space-y-3">
+              {/* 1. CLEAN ENTRY HUB (Zero clutter: 4 clear studio pillars) */}
+              {workspaceTab === "hub" && (
+                <section
+                  aria-label="Menu główne Studio Asystentów AI"
+                  className="space-y-4"
+                >
+                  <div className="rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-7 shadow-[0_18px_46px_-34px_rgba(32,37,43,0.16)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-5 border-b border-[#20252B]/8">
+                      <div>
+                        <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#A94D0E]">
+                          Studio Asystentów AI · {teamBots.length} / {MAX_TEAM_BOTS} boty · 100 odp./dzień łącznie
+                        </p>
+                        <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#20252B] sm:text-2xl">
+                          Wybierz moduł, w którym chcesz pracować
+                        </h2>
+                      </div>
+                      <span className="rounded-full border border-[#20252B]/12 bg-[#FAF8F4] px-3 py-1 text-xs font-bold text-[#4E5866]">
+                        {activeTileCount} reguł · {activeLogicCount} logiki · {activeBookCount} PDF
+                      </span>
                     </div>
-                  </details>
-                )}
-              </div>
-            )}
 
-            {workspaceTab === "publish" && (
-              <div className="space-y-3">
-                <section className="overflow-hidden rounded-3xl border border-[#20252B]/12 bg-white p-5 sm:p-6 shadow-[0_20px_50px_-34px_rgba(32,37,43,0.16)] space-y-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/8 pb-4">
-                    <div className="space-y-1">
-                      <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#A94D0E]">
-                        <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{pl ? "Przewodnik po przestrzeni AI" : "AI Workspace Guide"}</span>
-                      </p>
-                      <h2 className="text-lg font-extrabold tracking-tight text-[#20252B] sm:text-xl">
-                        {pl
-                          ? "Jak pracować w przestrzeni rozmów AI"
-                          : "How to work in the AI conversation workspace"}
-                      </h2>
-                      <p className="text-xs leading-relaxed text-[#4E5866]">
-                        {pl
-                          ? "Krótki schemat 4 kroków, dzięki któremu Twój pomocnik AI odpowiada precyzyjnie w oparciu o aktualne zasady firmy."
-                          : "A simple 4-step workflow to keep your AI helper grounded in your current company rules."}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+                      {/* Pillar 1: Asystent Odpowiedzi */}
                       <button
                         type="button"
-                        onClick={() => setWorkspaceTab("workspace")}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#20252B] px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#313840] cursor-pointer"
+                        onClick={openReplyMode}
+                        className="group flex flex-col justify-between rounded-3xl border border-[#20252B]/12 bg-[#FCFBF8] p-5 text-left transition-all hover:-translate-y-0.5 hover:border-[#20252B] hover:bg-white hover:shadow-[0_18px_36px_-24px_rgba(32,37,43,0.28)] cursor-pointer"
                       >
-                        <MessageSquare className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
-                        <span>{pl ? "Wróć do czatu" : "Back to chat"}</span>
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#20252B] text-[#E98636]">
+                              <MessageSquare className="h-5 w-5" />
+                            </span>
+                            <span className="rounded-full bg-[#FDF3E8] px-2.5 py-0.5 text-[11px] font-extrabold text-[#9A4B11]">
+                              1. Kontakt &amp; Skrypt
+                            </span>
+                          </div>
+                          <h3 className="mt-4 text-lg font-extrabold text-[#20252B]">
+                            Asystent Odpowiedzi
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
+                            Czyste okno rozmowy bez rozpraszaczy. Wklejasz wiadomość od klienta, bot odpowiada po imieniu zgodnie ze skryptem i daje gotowy przycisk WhatsApp, E-mail i Gmail.
+                          </p>
+                        </div>
+                        <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#20252B] group-hover:text-[#A94D0E]">
+                          <span>Otwórz czat odpowiedzi</span>
+                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                        </div>
                       </button>
+
+                      {/* Pillar 2: Asystent Kalkulacji */}
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={openCalcMode}
+                        className="group flex flex-col justify-between rounded-3xl border border-[#1F4E4A]/22 bg-[#F5FAF9] p-5 text-left transition-all hover:-translate-y-0.5 hover:border-[#1F4E4A] hover:bg-white hover:shadow-[0_18px_36px_-24px_rgba(31,78,74,0.28)] disabled:opacity-60 cursor-pointer"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1F4E4A] text-white">
+                              <Calculator className="h-5 w-5" />
+                            </span>
+                            <span className="rounded-full bg-[#DCE8E6] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1F4E4A]">
+                              {calcBot ? "Gotowy do wycen" : "+ Uruchom 1 klikiem"}
+                            </span>
+                          </div>
+                          <h3 className="mt-4 text-lg font-extrabold text-[#20252B]">
+                            Asystent Kalkulacji
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
+                            Dedykowany bot wycenowy. Zbiera stawki z cenników, kafelków i wgranych PDF-ów, liczy pozycja po pozycji netto / VAT / brutto i wskazuje brakujące dane.
+                          </p>
+                        </div>
+                        <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1F4E4A]">
+                          <span>{calcBot ? "Otwórz czat kalkulacji" : "Utwórz i otwórz Asystenta Kalkulacji"}</span>
+                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                        </div>
+                      </button>
+
+                      {/* Pillar 3: Baza Wiedzy & Logika (Make / Voiceflow) */}
                       <button
                         type="button"
                         onClick={() => setWorkspaceTab("knowledge")}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#1F4E4A]/30 bg-[#DCE8E6] px-4 py-2 text-xs font-extrabold text-[#1F4E4A] transition-colors hover:bg-[#CFE1DE] cursor-pointer"
+                        className="group flex flex-col justify-between rounded-3xl border border-[#E98636]/35 bg-[#FDF9F3] p-5 text-left transition-all hover:-translate-y-0.5 hover:border-[#E98636] hover:bg-white hover:shadow-[0_18px_36px_-24px_rgba(233,134,54,0.28)] cursor-pointer"
                       >
-                        <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{pl ? "Otwórz bazę wiedzy" : "Open knowledge base"}</span>
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E98636] text-white">
+                              <GitBranch className="h-5 w-5" />
+                            </span>
+                            <span className="rounded-full bg-white border border-[#E98636]/35 px-2.5 py-0.5 text-[11px] font-extrabold text-[#9A4B11]">
+                              Mapa · Punktacja P1-P3 · JEŚLI-&gt;TO
+                            </span>
+                          </div>
+                          <h3 className="mt-4 text-lg font-extrabold text-[#20252B]">
+                            Baza Wiedzy &amp; Logika
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
+                            Serce nauki Twoich botów: wizualna mapa połączeń (jak w Make), stos reguł decyzyjnych JEŚLI -&gt; TO, punktacja ważności P1/P2/P3, kafelki i książki PDF do 500 stron.
+                          </p>
+                        </div>
+                        <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#A94D0E]">
+                          <span>Zarządzaj wiedzą i logiką botów</span>
+                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                        </div>
+                      </button>
+
+                      {/* Pillar 4: Ustawienia & Komercjalizacja */}
+                      <button
+                        type="button"
+                        onClick={() => setWorkspaceTab("settings")}
+                        className="group flex flex-col justify-between rounded-3xl border border-[#20252B]/12 bg-white p-5 text-left transition-all hover:-translate-y-0.5 hover:border-[#20252B]/40 hover:shadow-[0_18px_36px_-24px_rgba(32,37,43,0.2)] cursor-pointer"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] text-[#20252B]">
+                              <Settings2 className="h-5 w-5" />
+                            </span>
+                            <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/12 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
+                              Boty · Skrypty · Linki
+                            </span>
+                          </div>
+                          <h3 className="mt-4 text-lg font-extrabold text-[#20252B]">
+                            Ustawienia &amp; Linki
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
+                            Dodawanie i edycja do 3 botów, 5-krokowy skrypt 1. odpowiedzi, głos Firmy vs Doradcy, profil firmy oraz gotowość pod komercyjne linki dla klientów.
+                          </p>
+                        </div>
+                        <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#20252B] group-hover:text-[#A94D0E]">
+                          <span>Otwórz ustawienia zespołu AI</span>
+                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {/* 2. CLEAN DISTRACTION-FREE CHAT VIEWS (Reply Assistant / Calculation Assistant) */}
+              {isChatView && (
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#20252B]/12 bg-white px-3.5 py-2 shadow-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setWorkspaceTab("hub")}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-2.5 py-1 text-xs font-extrabold text-[#20252B] hover:border-[#E98636] cursor-pointer"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>Menu AI</span>
+                      </button>
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-extrabold ${
+                          workspaceTab === "calc_chat"
+                            ? "bg-[#1F4E4A] text-white"
+                            : "bg-[#20252B] text-white"
+                        }`}
+                      >
+                        {workspaceTab === "calc_chat" ? (
+                          <Calculator className="h-3.5 w-3.5 text-[#A7F3D0]" />
+                        ) : (
+                          <MessageSquare className="h-3.5 w-3.5 text-[#E98636]" />
+                        )}
+                        <span>{activeBot.name}</span>
+                      </span>
+
+                      {teamBots.length > 1 && (
+                        <div className="flex flex-wrap items-center gap-1">
+                          {teamBots.map((b) => (
+                            <button
+                              key={`quick-bot-${b.id}`}
+                              type="button"
+                              onClick={() => {
+                                setSelectedBotId(b.id);
+                                setWorkspaceTab(
+                                  b.rolePreset === "calculation_assistant"
+                                    ? "calc_chat"
+                                    : "reply_chat"
+                                );
+                              }}
+                              className={`rounded-lg px-2 py-1 text-[11px] font-bold transition cursor-pointer ${
+                                activeBot.id === b.id
+                                  ? "bg-[#FDF3E8] text-[#9A4B11] border border-[#E98636]/40"
+                                  : "text-[#5B6472] hover:bg-[#FAF8F4] hover:text-[#20252B]"
+                              }`}
+                            >
+                              {b.name}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setWorkspaceTab("knowledge")}
+                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-2.5 py-1 text-xs font-bold text-[#20252B] hover:border-[#E98636] cursor-pointer"
+                      >
+                        <Database className="h-3.5 w-3.5 text-[#A94D0E]" />
+                        <span className="hidden sm:inline">Baza Wiedzy</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setWorkspaceTab("settings")}
+                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-[#20252B]/14 bg-white px-2.5 py-1 text-xs font-bold text-[#4E5866] hover:text-[#20252B] cursor-pointer"
+                      >
+                        <Settings2 className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">Ustawienia</span>
                       </button>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4 space-y-1.5">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#20252B] text-[11px] font-extrabold text-[#E98636]">
-                        1
-                      </span>
-                      <h3 className="text-sm font-extrabold text-[#20252B]">
-                        {pl ? "Testuj asystenta w czacie" : "Test your assistant in chat"}
-                      </h3>
-                      <p className="text-xs leading-relaxed text-[#4E5866]">
-                        {pl
-                          ? "Zadawaj realne pytania klientów (o ceny, dostawę, terminy) w zakładce 1. Czat z asystentem i sprawdzaj, czy odpowiedzi są zgodne ze standardem firmy."
-                          : "Ask real customer questions (pricing, delivery, lead times) in tab 1 and verify replies match your company standards."}
-                      </p>
-                    </div>
+                  <AssistantWorkspaceView
+                    user={user}
+                    profileRecord={profileRecord}
+                    activeBot={activeBot}
+                    dailyMessageLimit={isAdminSession ? null : (accessInfo.dailyMessageLimit ?? null)}
+                    onOpenKnowledge={() => setWorkspaceTab("knowledge")}
+                    onEditProfile={() => setWorkspaceTab("settings")}
+                  />
+                </div>
+              )}
 
-                    <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4 space-y-1.5">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#1F4E4A] text-[11px] font-extrabold text-white">
-                        2
+              {/* 3. KNOWLEDGE BASE & VISUAL LOGIC STUDIO (Make/Voiceflow Heart) */}
+              {workspaceTab === "knowledge" && (
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#20252B]/12 bg-white px-4 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setWorkspaceTab("hub")}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-2.5 py-1 text-xs font-extrabold text-[#20252B] hover:border-[#E98636] cursor-pointer"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>Menu AI</span>
+                      </button>
+                      <span className="text-xs font-extrabold text-[#20252B]">
+                        Baza Wiedzy, Punktacja P1-P3 i Logika Botów
                       </span>
-                      <h3 className="text-sm font-extrabold text-[#20252B]">
-                        {pl ? "Rozbudowuj bazę wiedzy (do 200 kafelków)" : "Grow your knowledge base (up to 200 tiles)"}
-                      </h3>
-                      <p className="text-xs leading-relaxed text-[#4E5866]">
-                        {pl
-                          ? "W zakładce 2. Baza wiedzy dodawaj kafelki (np. Dostawa, Cennik, Gwarancja) lub wklej PDF/tekst - AI samo wyciągnie gotowe reguły z datą aktualizacji."
-                          : "Add tiles (Delivery, Pricing, Warranty) or paste a PDF/text in tab 2 so AI extracts structured rules automatically."}
-                      </p>
                     </div>
-
-                    <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4 space-y-1.5">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#E98636] text-[11px] font-extrabold text-[#20252B]">
-                        3
-                      </span>
-                      <h3 className="text-sm font-extrabold text-[#20252B]">
-                        {pl ? "Porządkuj wątki i skrzynkę spraw" : "Organize threads and cases inbox"}
-                      </h3>
-                      <p className="text-xs leading-relaxed text-[#4E5866]">
-                        {pl
-                          ? "W lewym panelu czatu filtruj rozmowy (Wszystkie / Testy / Klienci), nadawaj własne nazwy wątkom i archiwizuj zakończone tematy."
-                          : "Filter threads in the left sidebar, rename important conversations, and archive completed topics."}
-                      </p>
-                    </div>
-
-                    <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4 space-y-1.5">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-[#20252B]/15 bg-white text-[11px] font-extrabold text-[#20252B]">
-                        4
-                      </span>
-                      <h3 className="text-sm font-extrabold text-[#20252B]">
-                        {pl ? "Dopasuj ton i rolę asystenta" : "Fine-tune tone and role"}
-                      </h3>
-                      <p className="text-xs leading-relaxed text-[#4E5866]">
-                        {pl
-                          ? "W zakładce 4. Profil i styl w każdej chwili zmienisz powitanie, długość odpowiedzi, zasady bezpieczeństwa i styl komunikacji z klientem."
-                          : "Use tab 4 anytime to refine greeting, reply length, safety guardrails, and communication style."}
-                      </p>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={openReplyMode}
+                        className="rounded-xl bg-[#20252B] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#313840] cursor-pointer"
+                      >
+                        Testuj Odpowiedzi
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openCalcMode}
+                        className="rounded-xl bg-[#1F4E4A] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#173B38] cursor-pointer"
+                      >
+                        Testuj Kalkulacje
+                      </button>
                     </div>
                   </div>
-                </section>
 
-                {isAdminSession && (
-                  <details className="rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-4">
-                    <summary className="cursor-pointer text-xs font-bold text-[#4E5866] hover:text-[#20252B]">
-                      {pl
-                        ? "Zaawansowane (tylko admin): Runtime, zużycie i udostępnianie linku publicznego"
-                        : "Advanced (admin only): Runtime, usage & public link sharing"}
-                    </summary>
-                    <div className="mt-4">
-                      <AssistantOwnerRuntimePanel
-                        user={user}
-                        assistantStatus={profileRecord.status}
-                        isAdmin={isAdminSession}
-                      />
+                  {/* Interactive Make/n8n-Style Flow Map */}
+                  <AssistantVisualFlowHub
+                    bots={teamBots}
+                    activeBotId={activeBot.id}
+                    activeTab={workspaceTab}
+                    tiles={profileRecord.profile.knowledgeTiles ?? []}
+                    books={profileRecord.profile.knowledgeBooks ?? []}
+                    saving={saving}
+                    onSelectModeReply={openReplyMode}
+                    onSelectModeCalculation={openCalcMode}
+                    onOpenKnowledge={() => setWorkspaceTab("knowledge")}
+                    onSelectBot={(id) => {
+                      const target = teamBots.find((b) => b.id === id);
+                      setSelectedBotId(id);
+                      setWorkspaceTab(
+                        target?.rolePreset === "calculation_assistant"
+                          ? "calc_chat"
+                          : "reply_chat"
+                      );
+                    }}
+                    onQuickCreateCalculationBot={handleQuickCreateCalculationBot}
+                  />
+
+                  {/* Visual IF -> THEN Decision Logic Rules (Stack & Priority) */}
+                  <AssistantKnowledgeLogicStudio
+                    rules={logicRules}
+                    teamBots={teamBots}
+                    saving={saving}
+                    onSaveRules={handleSaveLogicRules}
+                  />
+
+                  {/* Full PDF Books Library */}
+                  <AssistantKnowledgeBooksLibrary
+                    user={user}
+                    books={profileRecord.profile.knowledgeBooks ?? []}
+                    onProfileUpdated={(next) => setProfileRecord(next)}
+                    onOpenChat={openReplyMode}
+                  />
+
+                  {/* Knowledge Tiles with P1/P2/P3 Priority Scoring & 1-Click Bot Routing */}
+                  <AssistantKnowledgeTilesPanel
+                    mode="workspace"
+                    user={user}
+                    tiles={profileRecord.profile.knowledgeTiles ?? []}
+                    roleCategory={profileRecord.profile.roleCategory}
+                    saving={saving}
+                    teamBots={teamBots}
+                    activeBotId={activeBot.id}
+                    onSaveTiles={handleSaveKnowledgeTiles}
+                    onOpenChat={openReplyMode}
+                  />
+
+                  {isAdminSession && (
+                    <details className="rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-4">
+                      <summary className="cursor-pointer text-xs font-bold text-[#4E5866] hover:text-[#20252B]">
+                        Zaawansowane (tylko admin): zewnętrzne pliki PDF/DOCX (Cloudflare R2 / Vectorize)
+                      </summary>
+                      <div className="mt-4">
+                        <AssistantKnowledgeBasePanel user={user} />
+                      </div>
+                    </details>
+                  )}
+                </div>
+              )}
+
+              {/* 4. SETTINGS, TEAM BOTS, SCRIPTS & COMMERCIAL LINK READINESS */}
+              {workspaceTab === "settings" && (
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#20252B]/12 bg-white px-4 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setWorkspaceTab("hub")}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-2.5 py-1 text-xs font-extrabold text-[#20252B] hover:border-[#E98636] cursor-pointer"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>Menu AI</span>
+                      </button>
+                      <span className="text-xs font-extrabold text-[#20252B]">
+                        Ustawienia Zespołu Botów, Skryptów i Komercjalizacji
+                      </span>
                     </div>
-                  </details>
-                )}
-              </div>
-            )}
+                  </div>
 
-            <StudioAdSlot lang={lang} />
-          </div>
+                  {/* Team Bots Management (1-3 Bots + First-Reply Script + Voice) */}
+                  <AssistantTeamBotsBar
+                    bots={teamBots}
+                    activeBotId={activeBot.id}
+                    knowledgeTiles={profileRecord.profile.knowledgeTiles ?? []}
+                    saving={saving}
+                    onSelectBot={(id) => setSelectedBotId(id)}
+                    onSaveTeamBots={handleSaveTeamBots}
+                  />
+
+                  {/* Commercial Bot Links Architecture Blueprint Card */}
+                  <section className="rounded-3xl border border-[#20252B]/12 bg-white p-5 sm:p-6 space-y-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#FDF3E8] text-[#A94D0E]">
+                          <Sparkles className="h-5 w-5" />
+                        </span>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-sm font-extrabold text-[#20252B]">
+                              Udostępnianie i komercyjna sprzedaż linków do botów (SaaS)
+                            </h3>
+                            <span className="rounded-full border border-[#E98636]/40 bg-[#FDF3E8] px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#9A4B11]">
+                              Dostęp linku publicznego: tylko Administrator
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-[#4E5866]">
+                            Twoja baza wiedzy i logika JEŚLI -&gt; TO są już w pełni odizolowane per bot. Pozwala to w przyszłości sprzedawać klientom gotowe linki do ich własnych botów (model agencji AI / SaaS) z twardymi limitami dziennymi chroniącymi koszty API.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
+                      <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3.5">
+                        <div className="font-extrabold text-[#20252B]">1. Izolacja wiedzy per bot</div>
+                        <p className="mt-1 text-[11px] text-[#5B6472]">
+                          Każdy bot ma własny zakres kafelków, priorytety P1-P3 oraz reguły JEŚLI -&gt; TO.
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3.5">
+                        <div className="font-extrabold text-[#20252B]">2. Ochrona marży (Limity)</div>
+                        <p className="mt-1 text-[11px] text-[#5B6472]">
+                          Twarde backendowe limity wiadomości (25 gość / 100 zalogowany) i automatyczny failover kluczy API.
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-3.5">
+                        <div className="font-extrabold text-[#20252B]">3. Gotowy link /a/[id]</div>
+                        <p className="mt-1 text-[11px] text-[#5B6472]">
+                          Infrastruktura publicznych linków jest gotowa pod kłódką administratora na moment uruchomienia pakietów komercyjnych.
+                        </p>
+                      </div>
+                    </div>
+
+                    {isAdminSession && (
+                      <details className="rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-4">
+                        <summary className="cursor-pointer text-xs font-bold text-[#20252B]">
+                          Panel Administratora: Publikacja i zarządzanie linkiem publicznym (/a/[publicId])
+                        </summary>
+                        <div className="mt-4">
+                          <AssistantOwnerRuntimePanel
+                            user={user}
+                            assistantStatus={profileRecord.status}
+                            isAdmin={isAdminSession}
+                          />
+                        </div>
+                      </details>
+                    )}
+                  </section>
+
+                  {/* Base Profile & Style */}
+                  <AssistantProfileView
+                    record={profileRecord}
+                    busy={saving}
+                    onStatusChange={handleStatusChange}
+                    onEdit={
+                      profileRecord.status !== "archived"
+                        ? () => {
+                            setServerError(null);
+                            setStudioMode("edit");
+                          }
+                        : undefined
+                    }
+                    onArchive={
+                      profileRecord.status !== "archived" ? handleArchiveProfile : undefined
+                    }
+                  />
+                </div>
+              )}
+
+              <StudioAdSlot lang={lang} />
+            </div>
           );
         })() : (
           /* Empty state: Warm Fox-guided 2-column Welcome before creating up to 3 specialized bots */

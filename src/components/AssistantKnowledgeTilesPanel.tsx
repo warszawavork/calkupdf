@@ -1571,9 +1571,51 @@ export function AssistantKnowledgeTilesPanel({
                       )}
                     </div>
 
+                    {/* 1-Click Priority Scoring Bar (P1 Critical / P2 Standard / P3 Extra) */}
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#20252B]/10 bg-white/85 px-2.5 py-1.5">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#5B6472] mr-1">
+                        Punktacja:
+                      </span>
+                      {(
+                        [
+                          { val: 3 as const, label: "P1 Krytyczne (3 pkt)", activeCls: "bg-[#9A2C22] text-white" },
+                          { val: 2 as const, label: "P2 Standard (2 pkt)", activeCls: "bg-[#20252B] text-white" },
+                          { val: 1 as const, label: "P3 Pomocnicze (1 pkt)", activeCls: "bg-[#64748B] text-white" },
+                        ]
+                      ).map((opt) => {
+                        const currentPrio = tile.priority ?? 2;
+                        const activeP = currentPrio === opt.val;
+                        return (
+                          <button
+                            key={`prio-${tile.id}-${opt.val}`}
+                            type="button"
+                            disabled={saving}
+                            onClick={() => {
+                              const next = tiles.map((t) =>
+                                t.id === tile.id
+                                  ? { ...t, priority: opt.val, updatedAt: new Date().toISOString() }
+                                  : t
+                              );
+                              void commitTiles(
+                                next,
+                                `Ustawiono priorytet „${opt.label}” dla kafelka „${tile.title}”.`
+                              );
+                            }}
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                              activeP
+                                ? opt.activeCls
+                                : "border border-[#20252B]/14 bg-[#FAF8F4] text-[#4E5866] hover:text-[#20252B]"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
                     {/* 1-Click Make/n8n-Style Bot Connection Bar */}
                     {teamBots.length > 0 && (
-                      <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#20252B]/10 bg-white/85 px-2.5 py-2">
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#20252B]/10 bg-white/85 px-2.5 py-2">
                         <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#5B6472] mr-1">
                           Podpięte do:
                         </span>
