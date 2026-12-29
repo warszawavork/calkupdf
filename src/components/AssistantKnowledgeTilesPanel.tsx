@@ -28,11 +28,14 @@ import {
   X,
 } from "lucide-react";
 import {
+  isKnowledgeItemVisibleForBot,
   KNOWLEDGE_TILE_CATEGORY_OPTIONS,
   MAX_KNOWLEDGE_TILE_CONTENT_CHARS,
   MAX_KNOWLEDGE_TILES,
   type AssistantKnowledgeTile,
   type AssistantRoleCategory,
+  type AssistantTeamBot,
+  type KnowledgeRuleScope,
   type KnowledgeTileCategory,
 } from "@/lib/assistantStudioTypes";
 import {
@@ -46,6 +49,9 @@ export interface AssistantKnowledgeTilesPanelProps {
   tiles: AssistantKnowledgeTile[];
   roleCategory?: AssistantRoleCategory;
   saving?: boolean;
+  /** Team bots (1-3) for scoping rules to whole company vs specific bots */
+  teamBots?: AssistantTeamBot[];
+  activeBotId?: string;
   /** Wizard mode: synchronous local state update */
   onChangeTiles?: (next: AssistantKnowledgeTile[]) => void;
   /** Workspace mode: async save directly to Firestore + live bot runtime */
@@ -102,12 +108,15 @@ export function AssistantKnowledgeTilesPanel({
   tiles,
   roleCategory = "other",
   saving = false,
+  teamBots = [],
+  activeBotId,
   onChangeTiles,
   onSaveTiles,
   onOpenChat,
 }: AssistantKnowledgeTilesPanelProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<KnowledgeTileCategory | "all">("all");
+  const [scopeFilter, setScopeFilter] = useState<"all" | "shared" | "active_bot">("all");
   const [localError, setLocalError] = useState<string | null>(null);
   const [localNotice, setLocalNotice] = useState<string | null>(null);
 
@@ -128,6 +137,8 @@ export function AssistantKnowledgeTilesPanel({
   const [draftTitle, setDraftTitle] = useState("");
   const [draftValidAsOf, setDraftValidAsOf] = useState(getTodayIso);
   const [draftContent, setDraftContent] = useState("");
+  const [draftScope, setDraftScope] = useState<KnowledgeRuleScope>("all");
+  const [draftBotIds, setDraftBotIds] = useState<string[]>([]);
 
   // Edit full tile state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -135,6 +146,8 @@ export function AssistantKnowledgeTilesPanel({
   const [editCategory, setEditCategory] = useState<KnowledgeTileCategory>("inne");
   const [editValidAsOf, setEditValidAsOf] = useState("");
   const [editContent, setEditContent] = useState("");
+  const [editScope, setEditScope] = useState<KnowledgeRuleScope>("all");
+  const [editBotIds, setEditBotIds] = useState<string[]>([]);
 
   // Quick dated update inside an existing tile
   const [quickUpdateId, setQuickUpdateId] = useState<string | null>(null);
@@ -150,10 +163,14 @@ export function AssistantKnowledgeTilesPanel({
     const q = searchQuery.trim().toLowerCase();
     return tiles.filter((tile) => {
       if (categoryFilter !== "all" && tile.category !== categoryFilter) return false;
+      if (scopeFilter === "shared" && tile.scope === "specific") return false;
+      if (scopeFilter === "active_bot" && activeBotId) {
+        if (!isKnowledgeItemVisibleForBot(tile, activeBotId)) return false;
+      }
       if (!q) return true;
       return `${tile.title} ${tile.content} ${tile.validAsOf}`.toLowerCase().includes(q);
     });
-  }, [tiles, categoryFilter, searchQuery]);
+  }, [tiles, categoryFilter, scopeFilter, activeBotId, searchQuery]);
 
   const showNotice = (msg: string) => {
     setLocalNotice(msg);
@@ -399,6 +416,8 @@ export function AssistantKnowledgeTilesPanel({
       setLocalError("Podaj nazwę kafelka i jego treść (min. 2 znaki).");
       return;
     }
+    const effectiveScope: KnowledgeRuleScope =
+      draftScope === "specific" && draftBotIds.length > 0 ? "specific" : "all";
     const newTile: AssistantKnowledgeTile = {
       id: makeTileId(),
       title: title.slice(0, 100),
@@ -406,6 +425,8 @@ export function AssistantKnowledgeTilesPanel({
       content: content.slice(0, MAX_KNOWLEDGE_TILE_CONTENT_CHARS),
       validAsOf: /^\d{4}-\d{2}-\d{2}$/.test(draftValidAsOf) ? draftValidAsOf : getTodayIso(),
       active: true,
+      scope: effectiveScope,
+      ...(effectiveScope === "specific" ? { assignedBotIds: draftBotIds } : {}),
       updatedAt: new Date().toISOString(),
     };
     const ok = await commitTiles(
@@ -417,6 +438,8 @@ export function AssistantKnowledgeTilesPanel({
     if (ok) {
       setDraftTitle("");
       setDraftContent("");
+      setDraftScope("all");
+      setDraftBotIds([]);
       setComposerOpen(false);
     }
   };
@@ -463,6 +486,8 @@ export function AssistantKnowledgeTilesPanel({
     setEditCategory(tile.category);
     setEditValidAsOf(tile.validAsOf || getTodayIso());
     setEditContent(tile.content);
+    setEditScope(tile.scope === "specific" && (tile.assignedBotIds?.length ?? 0) > 0 ? "specific" : "all");
+    setEditBotIds(tile.assignedBotIds ?? []);
     setLocalError(null);
   };
 
@@ -473,6 +498,8 @@ export function AssistantKnowledgeTilesPanel({
       setLocalError("Nazwa kafelka i treść wymagają co najmniej 2 znaków.");
       return;
     }
+    const effectiveScope: KnowledgeRuleScope =
+      editScope === "specific" && editBotIds.length > 0 ? "specific" : "all";
     const next = tiles.map((t) =>
       t.id === tileId
         ? {
@@ -481,6 +508,8 @@ export function AssistantKnowledgeTilesPanel({
             category: editCategory,
             validAsOf: /^\d{4}-\d{2}-\d{2}$/.test(editValidAsOf) ? editValidAsOf : t.validAsOf,
             content: content.slice(0, MAX_KNOWLEDGE_TILE_CONTENT_CHARS),
+            scope: effectiveScope,
+            assignedBotIds: effectiveScope === "specific" ? editBotIds : undefined,
             updatedAt: new Date().toISOString(),
           }
         : t
@@ -1051,6 +1080,74 @@ export function AssistantKnowledgeTilesPanel({
             />
           </div>
 
+          {teamBots.length > 0 && (
+            <div className="rounded-xl border border-[#20252B]/12 bg-white p-3 space-y-2">
+              <div className="text-[11px] font-extrabold text-[#20252B]">
+                Dla kogo ma obowiazywac ta regula?
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftScope("all");
+                    setDraftBotIds([]);
+                  }}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    draftScope === "all"
+                      ? "border-[#20252B] bg-[#20252B] text-white"
+                      : "border-[#20252B]/15 bg-[#FAF8F4] text-[#4E5866] hover:text-[#20252B]"
+                  }`}
+                >
+                  Wszystkie boty (cala firma)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftScope("specific");
+                    if (draftBotIds.length === 0) {
+                      setDraftBotIds([activeBotId || teamBots[0].id]);
+                    }
+                  }}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    draftScope === "specific"
+                      ? "border-[#E98636] bg-[#E98636] text-white"
+                      : "border-[#20252B]/15 bg-[#FAF8F4] text-[#4E5866] hover:text-[#20252B]"
+                  }`}
+                >
+                  Tylko wybrane boty
+                </button>
+              </div>
+              {draftScope === "specific" && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  {teamBots.map((b) => {
+                    const checked = draftBotIds.includes(b.id);
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() =>
+                          setDraftBotIds((prev) =>
+                            prev.includes(b.id)
+                              ? prev.filter((id) => id !== b.id)
+                              : [...prev, b.id]
+                          )
+                        }
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
+                          checked
+                            ? "border-[#E98636] bg-[#FDF3E8] text-[#9A4B11]"
+                            : "border-[#20252B]/15 bg-white text-[#5B6472]"
+                        }`}
+                      >
+                        {checked && <Check className="h-3 w-3" />}
+                        <span>{b.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
@@ -1077,7 +1174,47 @@ export function AssistantKnowledgeTilesPanel({
 
       {/* Filter & Search Toolbar (shown once at least 1 tile exists) */}
       {tiles.length > 0 && (
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-2">
+          {teamBots.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setScopeFilter("all")}
+                className={`min-h-[30px] rounded-full border px-3 py-0.5 text-[11px] font-bold cursor-pointer ${
+                  scopeFilter === "all"
+                    ? "border-[#20252B] bg-[#20252B] text-white"
+                    : "border-[#20252B]/14 bg-white text-[#4E5866] hover:text-[#20252B]"
+                }`}
+              >
+                Wszystkie reguly ({tiles.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setScopeFilter("shared")}
+                className={`min-h-[30px] rounded-full border px-3 py-0.5 text-[11px] font-bold cursor-pointer ${
+                  scopeFilter === "shared"
+                    ? "border-[#15803D] bg-[#15803D] text-white"
+                    : "border-[#20252B]/14 bg-white text-[#4E5866] hover:text-[#20252B]"
+                }`}
+              >
+                Wspolne dla calej firmy ({tiles.filter((t) => t.scope !== "specific").length})
+              </button>
+              {activeBotId && (
+                <button
+                  type="button"
+                  onClick={() => setScopeFilter("active_bot")}
+                  className={`min-h-[30px] rounded-full border px-3 py-0.5 text-[11px] font-bold cursor-pointer ${
+                    scopeFilter === "active_bot"
+                      ? "border-[#E98636] bg-[#E98636] text-white"
+                      : "border-[#20252B]/14 bg-white text-[#4E5866] hover:text-[#20252B]"
+                  }`}
+                >
+                  Widoczne dla aktywnego bota ({tiles.filter((t) => isKnowledgeItemVisibleForBot(t, activeBotId)).length})
+                </button>
+              )}
+            </div>
+          )}
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -1121,6 +1258,7 @@ export function AssistantKnowledgeTilesPanel({
               aria-label="Szukaj w kafelkach bazy wiedzy"
               className="h-9 w-full rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] pl-8.5 pr-3 text-xs text-[#20252B] placeholder:text-[#7A828E] focus:border-[#E98636] focus:bg-white focus:outline-none"
             />
+          </div>
           </div>
         </div>
       )}
@@ -1239,6 +1377,70 @@ export function AssistantKnowledgeTilesPanel({
                       onChange={(e) => setEditContent(e.target.value)}
                       className="w-full rounded-xl border border-[#20252B]/15 bg-white p-3 text-xs leading-relaxed text-[#20252B] focus:border-[#E98636] focus:outline-none"
                     />
+                    {teamBots.length > 0 && (
+                      <div className="rounded-xl border border-[#20252B]/10 bg-[#FAF8F4] p-2.5 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditScope("all");
+                              setEditBotIds([]);
+                            }}
+                            className={`rounded-lg border px-2 py-0.5 text-[10.5px] font-bold cursor-pointer ${
+                              editScope === "all"
+                                ? "border-[#20252B] bg-[#20252B] text-white"
+                                : "border-[#20252B]/15 bg-white text-[#4E5866]"
+                            }`}
+                          >
+                            Wszystkie boty (cala firma)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditScope("specific");
+                              if (editBotIds.length === 0) {
+                                setEditBotIds([activeBotId || teamBots[0].id]);
+                              }
+                            }}
+                            className={`rounded-lg border px-2 py-0.5 text-[10.5px] font-bold cursor-pointer ${
+                              editScope === "specific"
+                                ? "border-[#E98636] bg-[#E98636] text-white"
+                                : "border-[#20252B]/15 bg-white text-[#4E5866]"
+                            }`}
+                          >
+                            Wybrane boty
+                          </button>
+                        </div>
+                        {editScope === "specific" && (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {teamBots.map((b) => {
+                              const checked = editBotIds.includes(b.id);
+                              return (
+                                <button
+                                  key={b.id}
+                                  type="button"
+                                  onClick={() =>
+                                    setEditBotIds((prev) =>
+                                      prev.includes(b.id)
+                                        ? prev.filter((id) => id !== b.id)
+                                        : [...prev, b.id]
+                                    )
+                                  }
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold cursor-pointer ${
+                                    checked
+                                      ? "border-[#E98636] bg-[#FDF3E8] text-[#9A4B11]"
+                                      : "border-[#20252B]/15 bg-white text-[#5B6472]"
+                                  }`}
+                                >
+                                  {checked && <Check className="h-2.5 w-2.5" />}
+                                  <span>{b.name}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
                     <div className="flex items-center justify-end gap-2">
                       <button
                         type="button"
@@ -1273,6 +1475,21 @@ export function AssistantKnowledgeTilesPanel({
                             <span className="inline-flex items-center gap-1 rounded-lg border border-[#20252B]/10 bg-white px-2 py-0.5 text-[10.5px] font-bold text-[#4E5866] tabular-nums">
                               <Calendar className="h-3 w-3 text-[#A94D0E]" aria-hidden="true" />
                               <span>Aktualne: {tile.validAsOf}</span>
+                            </span>
+                          )}
+                          {teamBots.length > 0 && (
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10.5px] font-bold ${
+                                tile.scope === "specific" && (tile.assignedBotIds?.length ?? 0) > 0
+                                  ? "border-[#E98636]/40 bg-[#FDF3E8] text-[#9A4B11]"
+                                  : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                              }`}
+                            >
+                              {tile.scope === "specific" && (tile.assignedBotIds?.length ?? 0) > 0
+                                ? `Tylko: ${tile.assignedBotIds!
+                                    .map((id) => teamBots.find((b) => b.id === id)?.name || id)
+                                    .join(", ")}`
+                                : "Cala firma (wszystkie boty)"}
                             </span>
                           )}
                         </div>

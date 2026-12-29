@@ -76,6 +76,7 @@ export interface RuntimeExecutionContext {
   signal?: AbortSignal;
   nowMs?: number;
   ragBlocks?: readonly RagPromptBlock[];
+  activeBotId?: string | null;
   useSharedCircuitBreaker?: boolean;
 }
 
@@ -440,6 +441,7 @@ export async function executeAssistantTurn(
   const builtPrompt = buildAssistantSystemPrompt(ctx.assistant.profile, {
     ragBlocks: ctx.ragBlocks,
     userQuery: latestUserMsg,
+    activeBotId: ctx.activeBotId,
   });
   const { temperature, maxOutputTokens } = resolveEffectiveGenerationControls(
     ctx,
@@ -771,6 +773,7 @@ export async function* streamAssistantTurn(
   const builtPrompt = buildAssistantSystemPrompt(ctx.assistant.profile, {
     ragBlocks: ctx.ragBlocks,
     userQuery: latestUserMsg,
+    activeBotId: ctx.activeBotId,
   });
   const { temperature, maxOutputTokens } = resolveEffectiveGenerationControls(
     ctx,

@@ -22,10 +22,13 @@ import {
   FORMALITY_OPTIONS,
   getRoleLabel,
   GUARDRAIL_PRESET_OPTIONS,
+  isKnowledgeItemVisibleForBot,
   KNOWLEDGE_TILE_CATEGORY_OPTIONS,
   LANGUAGE_OPTIONS,
   PERSONALITY_TRAIT_OPTIONS,
+  resolveActiveTeamBot,
   TASK_PRESET_OPTIONS,
+  TEAM_BOT_ROLE_PRESETS,
   type AssistantProfileConfig,
   type AssistantStyleSettings,
 } from "./assistantStudioTypes";
@@ -85,6 +88,7 @@ export interface RagPromptBlock {
 export interface BuildSystemPromptOptions {
   ragBlocks?: readonly RagPromptBlock[];
   userQuery?: string;
+  activeBotId?: string | null;
 }
 
 export interface AssistantGenerationParams {
@@ -274,13 +278,23 @@ export function buildAssistantSystemPrompt(
   profile: AssistantProfileConfig,
   options?: BuildSystemPromptOptions
 ): BuiltSystemPrompt {
+  const activeBot = resolveActiveTeamBot(profile, options?.activeBotId);
+  const botRoleMeta = TEAM_BOT_ROLE_PRESETS.find((r) => r.id === activeBot.rolePreset);
+  const hasMultiBotOverride = Array.isArray(profile.teamBots) && profile.teamBots.length > 0;
   const roleLabel = sanitizePromptDataBlock(
-    getRoleLabel(profile.roleCategory, profile.customRoleTitle),
-    120
+    hasMultiBotOverride && activeBot.roleSubtitle
+      ? activeBot.roleSubtitle
+      : getRoleLabel(profile.roleCategory, profile.customRoleTitle),
+    140
   );
-  const name = sanitizePromptDataBlock(profile.name, 100) || "Asystent AI";
+  const name = sanitizePromptDataBlock(
+    hasMultiBotOverride && activeBot.name ? activeBot.name : profile.name,
+    100
+  ) || "Asystent AI";
+  const botInstructions = sanitizePromptDataBlock(activeBot.instructions, 1200);
   const roleDesc = sanitizePromptDataBlock(profile.roleDescription, 600);
   const style = resolveStyleSettings(profile);
+  const voicePerspective = activeBot.voicePerspective ?? profile.voicePerspective ?? "company";
 
   const taskLabels = profile.tasks
     .map((id) => TASK_PRESET_OPTIONS.find((t) => t.id === id)?.label ?? id)
@@ -353,7 +367,14 @@ export function buildAssistantSystemPrompt(
   }
 
   const rawActiveTiles = (profile.knowledgeTiles ?? [])
-    .filter((t) => t && t.active !== false && t.title.trim() && t.content.trim())
+    .filter(
+      (t) =>
+        t &&
+        t.active !== false &&
+        t.title.trim() &&
+        t.content.trim() &&
+        isKnowledgeItemVisibleForBot(t, activeBot.id)
+    )
     .slice(0, 200);
 
   let orderedTiles = rawActiveTiles;
@@ -414,7 +435,7 @@ export function buildAssistantSystemPrompt(
   }
 
   const activeBooks = (profile.knowledgeBooks ?? [])
-    .filter((b) => b && b.active !== false && b.title.trim())
+    .filter((b) => b && b.active !== false && b.title.trim() && isKnowledgeItemVisibleForBot(b, activeBot.id))
     .slice(0, 30);
   if (activeBooks.length > 0) {
     knowledgeParts.push(
@@ -457,8 +478,12 @@ export function buildAssistantSystemPrompt(
     // 1. Identity
     `1. TOZSAMOSC (IDENTITY):\nNazywasz sie "${name}". Jestes wirtualnym asystentem AI i zawsze uczciwie potwierdzasz, ze jestes AI (nie udajesz czlowieka).`,
 
-    // 2. Role
-    `2. ROLA I BRANZA (ROLE):\nPelisz role: ${roleLabel}.${industry ? ` Branza: ${industry}.` : ""}${goal ? `\nGlowny cel rozmow: ${goal}` : ""}${roleDesc ? `\nOpis roli: ${roleDesc}` : ""}`,
+    // 2. Role & Specialization
+    `2. ROLA, SPECJALIZACJA I BRANZA (ROLE):\nPelisz role: ${roleLabel}.${
+      botRoleMeta ? ` Specjalizacja bota: ${botRoleMeta.label}.` : ""
+    }${industry ? ` Branza: ${industry}.` : ""}${goal ? `\nGlowny cel rozmow: ${goal}` : ""}${
+      botInstructions ? `\nIndywidualne wytyczne tego bota: ${botInstructions}` : ""
+    }${roleDesc ? `\nOpis ogolny: ${roleDesc}` : ""}`,
 
     // 3. Responsibilities
     `3. ZAKRES OBOWIAZKOW (RESPONSIBILITIES):\n${
@@ -472,15 +497,21 @@ export function buildAssistantSystemPrompt(
       audienceLabels.length > 0 ? audienceLabels.join(", ") : "Klienci i osoby zainteresowane oferta firmy."
     }`,
 
-    // 5. Tone, style & 12-parameter response quality contract
+    // 5. Tone, style, voice perspective & punctuation quality contract
     [
-      "5. TON, STYL I STANDARD ODPOWIEDZI (12 PARAMETROW):",
+      "5. TON, STYL, GLOS KOMUNIKACJI I STANDARD INTERPUNKCJI:",
+      voicePerspective === "advisor"
+        ? "- Perspektywa wypowiedzi (GLOS DORADCY): mow w pierwszej osobie jako osobisty opiekun i doradca klienta ('ja', 'chetnie Panu/Pani pomoge', 'przygotowalem dla Pana/Pani'). Buduj zaufanie i partnerska relacje."
+        : "- Perspektywa wypowiedzi (GLOS FIRMY): mow oficjalnie w imieniu firmy ('my', 'nasza firma', 'oferujemy', 'zapewniamy'). Kazda odpowiedz ma brzmiec jak gotowa, profesjonalna korespondencja firmowa do wyslania klientowi.",
       `Poziom formalnosci: ${formalityLabel}. Cechy charakteru: ${
         traitLabels.length > 0 ? traitLabels.join(", ") : "profesjonalny, uprzejmy, konkretny"
       }.`,
       ...styleDirectives,
+      "- STANDARD INTERPUNKCJI I REDAKCJI: dbaj o bezbledna polska interpunkcje (przecinki przed 'ze', 'ktory', 'aby', 'poniewaz', 'jesli', poprawne kropki, dwukropki i znaki zapytania), poprawne wielkie litery i naturalna skladnie.",
+      "- STRUKTURA ODPOWIEDZI: dziel dluzsze odpowiedzi na krotkie, przejrzyste akapity (2-3 zdania) oraz czytelne punkty przy wyliczeniach (ceny, etapy, warunki, dokumenty). Unikaj scian tekstu i urwanych zdan.",
+      "- ZAKONCZENIE: koncz odpowiedz konkretnym kolejnym krokiem lub jednym krotkim pytaniem doprecyzowujacym, aby klient wiedzial, co zrobic dalej.",
       "- Oddzielaj fakty z danych firmy od ogolnych wskazowek; nigdy nie przedstawiaj przypuszczen jako faktow.",
-      "- Nie cytuj dokumentow w sposob mechaniczny - wplataj informacje naturalnie i uzywaj [1], [2] tylko przy rzeczywistych fragmentach z bazy wiedzy.",
+      "- Nie wstawiaj surowych technicznych znacznikow typu [1], [2] ani nazw modeli/dostawcow AI - wplataj informacje z bazy wiedzy naturalnie i czytelnie.",
     ].join("\n"),
 
     // 6. Language

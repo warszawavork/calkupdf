@@ -4,9 +4,9 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { AiAssistantsPageClient } from "@/components/AiAssistantsPageClient";
 
 export const metadata: Metadata = {
-  title: "Asystenci AI - Darmowe Studio (1 asystent, 100 odpowiedzi dziennie) | CalcuPDF",
+  title: "Asystenci AI - Studio Zespołu do 3 Botów (100 odpowiedzi dziennie) | CalcuPDF",
   description:
-    "Stwórz własnego firmowego Asystenta AI z bazą wiedzy RAG. Każdy zalogowany użytkownik otrzymuje 1 asystenta i 100 odpowiedzi AI dziennie za darmo.",
+    "Stwórz do 3 wyspecjalizowanych firmowych botów AI (1. kontakt, zasady i cennik, ekspert ogólny) ze wspólną i indywidualną bazą wiedzy. 100 odpowiedzi dziennie łącznie na konto.",
   robots: {
     index: false,
     follow: false,

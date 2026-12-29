@@ -18,6 +18,7 @@ import { NextResponse } from "next/server";
 import { requireRoleAuth, type AdminAuthOptions } from "./adminAuth";
 import { getSharedAiControlCenterStore } from "./aiControlCenter";
 import { isTrustedAdminOrigin } from "./aiProviderAdminHandler";
+import { isKnowledgeItemVisibleForBot } from "./assistantStudioTypes";
 import type { ManagedAiProviderId } from "./aiProviderRegistry";
 import {
   apiSecurityHeaders,
@@ -166,13 +167,14 @@ async function resolveScopedRagBlocks(params: {
   env: Record<string, string | undefined>;
   ownerProjectId?: string;
   ownerIdToken?: string;
+  activeBotId?: string | null;
 }): Promise<RagPromptBlock[]> {
   const combinedBlocks: RagPromptBlock[] = [];
 
   // 1. Durable Full-Book & Large-Document Library (Firestore ai_knowledge_chunks bundles)
   try {
     const activeBooks = (params.targetProfile.profile.knowledgeBooks ?? []).filter(
-      (b) => b && b.active !== false && b.bundleCount > 0
+      (b) => b && b.active !== false && b.bundleCount > 0 && isKnowledgeItemVisibleForBot(b, params.activeBotId)
     );
     if (activeBooks.length > 0) {
       const bookStore: KnowledgeBookStore | null =
@@ -1183,6 +1185,8 @@ export async function handleAssistantChatPost(
     ? "owner_test"
     : "customer";
 
+  const activeBotId = sanitizeSingleLine(body.activeBotId, 48) || null;
+
   const ragBlocks = await resolveScopedRagBlocks({
     targetProfile,
     query: lastUserText,
@@ -1190,6 +1194,7 @@ export async function handleAssistantChatPost(
     env,
     ownerProjectId,
     ownerIdToken,
+    activeBotId,
   });
 
   if (wantsStream) {
@@ -1222,6 +1227,7 @@ export async function handleAssistantChatPost(
             signal: req.signal,
             nowMs,
             ragBlocks,
+            activeBotId,
           })) {
             if (streamClosed) break;
             if (ev.type === "delta") {
@@ -1316,6 +1322,7 @@ export async function handleAssistantChatPost(
     signal: req.signal,
     nowMs,
     ragBlocks,
+    activeBotId,
   });
 
   if (outcome.quotaError) {

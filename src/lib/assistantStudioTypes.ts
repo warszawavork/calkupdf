@@ -24,6 +24,113 @@ export const MAX_FAQ_ITEMS = 20;
 export const MAX_KNOWLEDGE_TILES = 200;
 export const MAX_KNOWLEDGE_TILE_CONTENT_CHARS = 1600;
 export const MAX_KNOWLEDGE_BOOKS_PER_ASSISTANT = 30;
+export const MAX_TEAM_BOTS = 3;
+
+export type AssistantVoicePerspective = "company" | "advisor";
+export type AssistantTeamBotRolePreset =
+  | "first_contact"
+  | "rules_specialist"
+  | "full_expert"
+  | "custom";
+export type KnowledgeRuleScope = "all" | "specific";
+
+export interface AssistantTeamBot {
+  id: string;
+  name: string;
+  rolePreset: AssistantTeamBotRolePreset;
+  voicePerspective: AssistantVoicePerspective;
+  roleSubtitle: string;
+  instructions: string;
+  greeting: string;
+  avatarTone: AssistantAvatarTone;
+  active: boolean;
+  updatedAt: string;
+}
+
+export const TEAM_BOT_ROLE_PRESETS: readonly {
+  id: AssistantTeamBotRolePreset;
+  label: string;
+  shortLabel: string;
+  defaultName: string;
+  defaultSubtitle: string;
+  defaultPerspective: AssistantVoicePerspective;
+  defaultInstructions: string;
+  defaultGreeting: string;
+  avatarTone: AssistantAvatarTone;
+}[] = [
+  {
+    id: "first_contact",
+    label: "Pierwszy kontakt i kwalifikacja",
+    shortLabel: "1. Kontakt",
+    defaultName: "Recepcja i Pierwszy Kontakt",
+    defaultSubtitle: "Szybkie przywitanie, zebranie potrzeb klienta i danych do kontaktu",
+    defaultPerspective: "company",
+    defaultInstructions:
+      "Odpowiadasz na pierwsze pytania nowych klientow. Uprzejmie witasz, krotko przedstawiasz jak dzialamy, zbierasz 2-3 kluczowe informacje (zakres, termin, lokalizacja/kontakt) i proponujesz kolejny krok.",
+    defaultGreeting:
+      "Dzien dobry! Dziekujemy za kontakt z nasza firma. Prosze napisac, w czym mozemy pomoc - chetnie podpowiemy pierwsze kroki i przygotujemy dalsza oferte.",
+    avatarTone: "amber",
+  },
+  {
+    id: "rules_specialist",
+    label: "Zasady, cennik i formalnosci",
+    shortLabel: "Zasady i cennik",
+    defaultName: "Specjalista Zasad i Cennika",
+    defaultSubtitle: "Dokladne ceny, dostawa, gwarancje, terminy i regulaminy",
+    defaultPerspective: "company",
+    defaultInstructions:
+      "Odpowiadasz precyzyjnie na pytania o cennik, warunki wspolpracy, terminy, dostawe, gwarancje i formalnosci wylacznie na podstawie przypisanych regul i dokumentow firmy.",
+    defaultGreeting:
+      "Dzien dobry. Chetnie wyjasnie nasz cennik, zasady wspolpracy, terminy realizacji oraz warunki gwarancji.",
+    avatarTone: "slate",
+  },
+  {
+    id: "full_expert",
+    label: "Ekspert ogolny (cala wiedza)",
+    shortLabel: "Ekspert ogolny",
+    defaultName: "Doradca Ekspert Firmy",
+    defaultSubtitle: "Kompleksowe doradztwo na bazie calej wiedzy i dokumentow firmy",
+    defaultPerspective: "advisor",
+    defaultInstructions:
+      "Jestes glownym doradca klienta. Laczycie cala dostepna wiedze firmy, dokumenty i procedury, aby udzielac wyczerpujacych, dobrze uporzadkowanych odpowiedzi gotowych do wyslania klientowi.",
+    defaultGreeting:
+      "Dzien dobry! Jestem Twoim doradca. Odpowiem kompleksowo na pytania o nasza oferte, zasady, wyceny i realizacje.",
+    avatarTone: "graphite",
+  },
+  {
+    id: "custom",
+    label: "Wlasna specjalizacja",
+    shortLabel: "Wlasny",
+    defaultName: "Nowy Asystent Firmy",
+    defaultSubtitle: "Indywidualna rola i zakres odpowiedzialnosci",
+    defaultPerspective: "advisor",
+    defaultInstructions:
+      "Odpowiadaj rzeczowo, kulturalnie i z nienaganna interpunkcja wylacznie na podstawie przypisanej bazy wiedzy.",
+    defaultGreeting:
+      "Dzien dobry! W czym moge dzisiaj pomoc?",
+    avatarTone: "sage",
+  },
+];
+
+export const VOICE_PERSPECTIVE_OPTIONS: readonly {
+  id: AssistantVoicePerspective;
+  label: string;
+  shortLabel: string;
+  description: string;
+}[] = [
+  {
+    id: "company",
+    label: "Od strony firmy (my / nasza firma)",
+    shortLabel: "Glos firmy",
+    description: "Oficjalna komunikacja w imieniu firmy - gotowa do wklejenia w e-mail firmowy.",
+  },
+  {
+    id: "advisor",
+    label: "Od strony doradcy (ja / chetnie pomoge)",
+    shortLabel: "Glos doradcy",
+    description: "Osobisty, partnerski ton opiekuna klienta - idealny do czatu i WhatsApp.",
+  },
+];
 
 export type AssistantAccessStatus =
   | "not_granted"
@@ -115,6 +222,10 @@ export interface AssistantKnowledgeTile {
   validAsOf: string;
   /** Allows pausing seasonal rules/promos without deleting them. */
   active: boolean;
+  /** "all" = shared across all company bots; "specific" = only bots in assignedBotIds. */
+  scope?: KnowledgeRuleScope;
+  /** Bot IDs allowed to read this rule when scope === "specific". */
+  assignedBotIds?: string[];
   updatedAt: string;
 }
 
@@ -136,6 +247,10 @@ export interface AssistantKnowledgeBookRef {
   totalChars: number;
   validAsOf: string;
   active: boolean;
+  /** "all" = shared across all company bots; "specific" = only bots in assignedBotIds. */
+  scope?: KnowledgeRuleScope;
+  /** Bot IDs allowed to read this document when scope === "specific". */
+  assignedBotIds?: string[];
   outline: string;
   updatedAt: string;
 }
@@ -276,6 +391,11 @@ export interface AssistantProfileConfig {
 
   // Approved public model preference (never a secret reference)
   preferredModelId: string | null;
+
+  // Multi-Bot Team (up to MAX_TEAM_BOTS = 3 specialized bots sharing the 100/day account quota)
+  voicePerspective?: AssistantVoicePerspective;
+  teamBots?: AssistantTeamBot[];
+  activeBotId?: string;
 }
 
 export interface BusinessProfileConfig {
@@ -975,6 +1095,16 @@ export function validateAssistantProfileConfig(
     const updatedAt = updatedAtRaw || new Date().toISOString();
     const id =
       sanitizePlainText(rec.id, 48).replace(/[^a-zA-Z0-9_-]/g, "") || `tile_${i + 1}`;
+    const scope: KnowledgeRuleScope = rec.scope === "specific" ? "specific" : "all";
+    const assignedBotIds = Array.isArray(rec.assignedBotIds)
+      ? Array.from(
+          new Set(
+            rec.assignedBotIds
+              .map((b) => sanitizePlainText(b, 48).replace(/[^a-zA-Z0-9_-]/g, ""))
+              .filter(Boolean)
+          )
+        ).slice(0, MAX_TEAM_BOTS)
+      : [];
     knowledgeTiles.push({
       id,
       title,
@@ -982,6 +1112,8 @@ export function validateAssistantProfileConfig(
       content,
       validAsOf,
       active: rec.active !== false,
+      scope: scope === "specific" && assignedBotIds.length > 0 ? "specific" : "all",
+      ...(scope === "specific" && assignedBotIds.length > 0 ? { assignedBotIds } : {}),
       updatedAt,
     });
   }
@@ -1020,6 +1152,16 @@ export function validateAssistantProfileConfig(
       const validAsOf = /^\d{4}-\d{2}-\d{2}$/.test(validAsOfRaw) ? validAsOfRaw : "";
       const outline = sanitizePlainText(rec.outline, 800);
       const updatedAt = sanitizePlainText(rec.updatedAt, 40) || new Date().toISOString();
+      const bookScope: KnowledgeRuleScope = rec.scope === "specific" ? "specific" : "all";
+      const bookBotIds = Array.isArray(rec.assignedBotIds)
+        ? Array.from(
+            new Set(
+              rec.assignedBotIds
+                .map((b) => sanitizePlainText(b, 48).replace(/[^a-zA-Z0-9_-]/g, ""))
+                .filter(Boolean)
+            )
+          ).slice(0, MAX_TEAM_BOTS)
+        : [];
       parsedBooks.push({
         id,
         title,
@@ -1032,6 +1174,8 @@ export function validateAssistantProfileConfig(
         totalChars,
         validAsOf,
         active: rec.active !== false,
+        scope: bookScope === "specific" && bookBotIds.length > 0 ? "specific" : "all",
+        ...(bookScope === "specific" && bookBotIds.length > 0 ? { assignedBotIds: bookBotIds } : {}),
         outline,
         updatedAt,
       });
@@ -1112,6 +1256,76 @@ export function validateAssistantProfileConfig(
     creativity: pickEnum(rawStyle.creativity, ["strict_factual", "balanced", "expressive"] as const, DEFAULT_ASSISTANT_STYLE_SETTINGS.creativity),
   };
 
+  // Multi-Bot Team (up to MAX_TEAM_BOTS = 3 specialized bots per account)
+  const voicePerspective: AssistantVoicePerspective =
+    obj.voicePerspective === "advisor" ? "advisor" : "company";
+
+  const validTeamRolePresets = new Set<AssistantTeamBotRolePreset>([
+    "first_contact",
+    "rules_specialist",
+    "full_expert",
+    "custom",
+  ]);
+
+  let teamBots: AssistantTeamBot[] | undefined = undefined;
+  if (Array.isArray(obj.teamBots)) {
+    if (obj.teamBots.length > MAX_TEAM_BOTS) {
+      return {
+        ok: false,
+        field: "teamBots",
+        error: `Maksymalna liczba botow na koncie wynosi ${MAX_TEAM_BOTS}.`,
+      };
+    }
+    const parsedBots: AssistantTeamBot[] = [];
+    const seenBotIds = new Set<string>();
+    for (let i = 0; i < obj.teamBots.length; i++) {
+      const entry = obj.teamBots[i];
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+      const rec = entry as Record<string, unknown>;
+      const rawId = sanitizePlainText(rec.id, 48).replace(/[^a-zA-Z0-9_-]/g, "");
+      const id = rawId && !seenBotIds.has(rawId) ? rawId : `bot_${i + 1}`;
+      seenBotIds.add(id);
+      const botName = sanitizePlainText(rec.name, 80) || `Bot #${i + 1}`;
+      const rpRaw = sanitizePlainText(rec.rolePreset, 32) as AssistantTeamBotRolePreset;
+      const rolePreset: AssistantTeamBotRolePreset = validTeamRolePresets.has(rpRaw)
+        ? rpRaw
+        : i === 0
+          ? "full_expert"
+          : "custom";
+      const vp: AssistantVoicePerspective =
+        rec.voicePerspective === "advisor" ? "advisor" : "company";
+      const roleSubtitle = sanitizePlainText(rec.roleSubtitle, 140);
+      const instructions = sanitizePlainText(rec.instructions, 1200);
+      const botGreeting = sanitizePlainText(rec.greeting, 400) || greeting;
+      const toneRaw = sanitizePlainText(rec.avatarTone, 24);
+      const botTone: AssistantAvatarTone = VALID_AVATAR_TONES.has(toneRaw)
+        ? (toneRaw as AssistantAvatarTone)
+        : avatarTone;
+      const updatedAt = sanitizePlainText(rec.updatedAt, 40) || new Date().toISOString();
+      parsedBots.push({
+        id,
+        name: botName,
+        rolePreset,
+        voicePerspective: vp,
+        roleSubtitle,
+        instructions,
+        greeting: botGreeting,
+        avatarTone: botTone,
+        active: rec.active !== false,
+        updatedAt,
+      });
+    }
+    if (parsedBots.length > 0) {
+      teamBots = parsedBots;
+    }
+  }
+
+  const activeBotIdRaw = sanitizePlainText(obj.activeBotId, 48).replace(/[^a-zA-Z0-9_-]/g, "");
+  const activeBotId =
+    activeBotIdRaw && (!teamBots || teamBots.some((b) => b.id === activeBotIdRaw))
+      ? activeBotIdRaw
+      : teamBots?.[0]?.id;
+
   return {
     ok: true,
     data: {
@@ -1154,6 +1368,9 @@ export function validateAssistantProfileConfig(
       fallbackBehavior,
       escalationTopics,
       preferredModelId,
+      voicePerspective,
+      ...(teamBots !== undefined ? { teamBots } : {}),
+      ...(activeBotId ? { activeBotId } : {}),
     },
   };
 }
@@ -1200,4 +1417,55 @@ export function buildDeterministicAssistantId(uid: string, generation: number): 
   const safeUid = uid.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
   const gen = Math.max(1, Math.floor(generation));
   return `asst_${safeUid}_g${gen}`;
+}
+
+/**
+ * Always returns 1..MAX_TEAM_BOTS (3) bots for an account profile.
+ * If the profile predates Multi-Bot Team, synthesizes the primary bot cleanly from base profile fields.
+ */
+export function resolveEffectiveTeamBots(profile: AssistantProfileConfig): AssistantTeamBot[] {
+  if (Array.isArray(profile.teamBots) && profile.teamBots.length > 0) {
+    return profile.teamBots.slice(0, MAX_TEAM_BOTS);
+  }
+  return [
+    {
+      id: "bot_main",
+      name: profile.name || "Glowny Asystent Firmy",
+      rolePreset: "full_expert",
+      voicePerspective: profile.voicePerspective ?? "company",
+      roleSubtitle: getRoleLabel(profile.roleCategory, profile.customRoleTitle),
+      instructions: profile.roleDescription || profile.goal || "",
+      greeting: profile.greeting || "Dzien dobry! W czym mozemy pomoc?",
+      avatarTone: profile.avatarTone || "amber",
+      active: true,
+      updatedAt: new Date(0).toISOString(),
+    },
+  ];
+}
+
+export function resolveActiveTeamBot(
+  profile: AssistantProfileConfig,
+  requestedBotId?: string | null
+): AssistantTeamBot {
+  const bots = resolveEffectiveTeamBots(profile);
+  const targetId = requestedBotId || profile.activeBotId;
+  if (targetId) {
+    const found = bots.find((b) => b.id === targetId);
+    if (found) return found;
+  }
+  return bots[0];
+}
+
+/**
+ * Determines whether a knowledge tile or book is visible to a given bot.
+ * Rules with scope !== "specific" (default "all") are shared across the entire company team.
+ */
+export function isKnowledgeItemVisibleForBot(
+  item: { scope?: KnowledgeRuleScope; assignedBotIds?: string[] },
+  botId?: string | null
+): boolean {
+  if (!botId) return true;
+  if (item.scope !== "specific") return true;
+  if (!Array.isArray(item.assignedBotIds) || item.assignedBotIds.length === 0) return true;
+  return item.assignedBotIds.includes(botId);
 }

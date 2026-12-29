@@ -23,7 +23,11 @@ import {
 } from "lucide-react";
 import { AssistantMarkdownMessage } from "@/components/AssistantMarkdownMessage";
 import { ASSISTANT_INDUSTRY_PRESETS } from "@/lib/assistantRolePresets";
-import { getRoleLabel, type AssistantProfileRecord } from "@/lib/assistantStudioTypes";
+import {
+  getRoleLabel,
+  type AssistantProfileRecord,
+  type AssistantTeamBot,
+} from "@/lib/assistantStudioTypes";
 import { formatDailyUsageLabel, formatResponseTimeLabel } from "@/lib/aiDailyQuota";
 import type { KnowledgeSourceCitation } from "@/lib/knowledgeBaseTypes";
 
@@ -101,6 +105,7 @@ function deriveThreadTitle(
 export interface AssistantWorkspaceViewProps {
   user: User;
   profileRecord: AssistantProfileRecord;
+  activeBot?: AssistantTeamBot | null;
   dailyMessageLimit?: number | null;
   onEditProfile?: () => void;
   onOpenKnowledge?: () => void;
@@ -109,6 +114,7 @@ export interface AssistantWorkspaceViewProps {
 export function AssistantWorkspaceView({
   user,
   profileRecord,
+  activeBot = null,
   dailyMessageLimit = null,
   onEditProfile,
   onOpenKnowledge,
@@ -443,6 +449,7 @@ export function AssistantWorkspaceView({
           messages: nextHistory,
           stream: false,
           testMode: true,
+          ...(activeBot?.id ? { activeBotId: activeBot.id } : {}),
         }),
         signal: controller.signal,
       });
@@ -914,14 +921,21 @@ export function AssistantWorkspaceView({
                       />
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#A94D0E]">
-                        Powitanie asystenta
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#A94D0E]">
+                          Powitanie asystenta
+                        </p>
+                        {activeBot && (
+                          <span className="rounded-full bg-[#20252B] px-2 py-0.5 text-[10px] font-bold text-white">
+                            {activeBot.voicePerspective === "advisor" ? "Glos doradcy" : "Glos firmy"}
+                          </span>
+                        )}
+                      </div>
                       <h3 className="text-base font-extrabold tracking-tight text-[#20252B] sm:text-lg">
-                        {profileRecord.profile.name}
+                        {activeBot?.name || profileRecord.profile.name}
                       </h3>
                       <p className="text-sm leading-relaxed text-[#3C4552]">
-                        {profileRecord.profile.greeting}
+                        {activeBot?.greeting || profileRecord.profile.greeting}
                       </p>
                     </div>
                   </div>
@@ -979,7 +993,60 @@ export function AssistantWorkspaceView({
                       }`}
                     >
                       {msg.role === "assistant" ? (
-                        <AssistantMarkdownMessage content={msg.content} tone="light" />
+                        <>
+                          <AssistantMarkdownMessage content={msg.content} tone="light" />
+                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#20252B]/8 pt-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (typeof navigator !== "undefined" && navigator.clipboard) {
+                                  void navigator.clipboard.writeText(msg.content);
+                                  setCopiedMsgId(msg.id);
+                                  window.setTimeout(() => {
+                                    setCopiedMsgId((prev) => (prev === msg.id ? null : prev));
+                                  }, 2200);
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#20252B]/14 bg-[#FAF8F4] px-2.5 py-1 text-[11px] font-bold text-[#20252B] hover:border-[#E98636]/60 hover:bg-[#FDF6EE] cursor-pointer"
+                            >
+                              {copiedMsgId === msg.id ? (
+                                <>
+                                  <Check className="h-3 w-3 text-[#15803D]" />
+                                  <span>Skopiowano odpowiedz</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3 text-[#4E5866]" />
+                                  <span>Kopiuj odpowiedz</span>
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={sending}
+                              onClick={() =>
+                                void sendMessage(
+                                  "Przepisz powyzsza odpowiedz na krotka, uprzejma wiadomosc gotowa na WhatsApp z idealna interpunkcja."
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] hover:border-[#E98636]/50 hover:text-[#20252B] disabled:opacity-50 cursor-pointer"
+                            >
+                              <span>Wersja WhatsApp</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={sending}
+                              onClick={() =>
+                                void sendMessage(
+                                  "Przepisz powyzsza odpowiedz jako profesjonalnego, gotowego do wyslania maila firmowego z poprawna interpunkcja, powitaniem i zakonczeniem."
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] hover:border-[#E98636]/50 hover:text-[#20252B] disabled:opacity-50 cursor-pointer"
+                            >
+                              <span>Wersja E-mail</span>
+                            </button>
+                          </div>
+                        </>
                       ) : (
                         msg.content
                       )}

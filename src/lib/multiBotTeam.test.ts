@@ -1,0 +1,117 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  createDefaultAssistantProfileConfig,
+  isKnowledgeItemVisibleForBot,
+  MAX_TEAM_BOTS,
+  resolveEffectiveTeamBots,
+  validateAssistantProfileConfig,
+} from "./assistantStudioTypes";
+import { buildAssistantSystemPrompt } from "./assistantPromptBuilder";
+
+test("Multi-Bot Team enforces max 3 bots, voice perspective, and shared vs per-bot knowledge isolation", () => {
+  const base = createDefaultAssistantProfileConfig();
+  base.name = "Glowny Bot";
+  base.greeting = "Dzien dobry! W czym mozemy pomoc?";
+  base.fallbackBehavior = "Jesli nie znam odpowiedzi, proponuje kontakt z doradca.";
+
+  // 1. Rejects 4 bots (hard cap = MAX_TEAM_BOTS = 3)
+  const tooMany = validateAssistantProfileConfig(
+    {
+      ...base,
+      teamBots: Array.from({ length: MAX_TEAM_BOTS + 1 }, (_, idx) => ({
+        id: `bot_${idx + 1}`,
+        name: `Bot ${idx + 1}`,
+        rolePreset: "custom",
+        voicePerspective: "company",
+      })),
+    },
+    { allowDraftPartial: true }
+  );
+  assert.equal(tooMany.ok, false);
+
+  // 2. Accepts 3 specialized bots + shared and per-bot knowledge tiles
+  const valid = validateAssistantProfileConfig(
+    {
+      ...base,
+      teamBots: [
+        {
+          id: "bot_contact",
+          name: "Recepcja 1. Kontakt",
+          rolePreset: "first_contact",
+          voicePerspective: "company",
+          roleSubtitle: "Szybki pierwszy kontakt",
+          instructions: "Zbieraj podstawowe dane kontaktowe.",
+          greeting: "Dzien dobry! W czym mozemy pomoc?",
+          avatarTone: "amber",
+          active: true,
+        },
+        {
+          id: "bot_rules",
+          name: "Specjalista Zasad",
+          rolePreset: "rules_specialist",
+          voicePerspective: "advisor",
+          roleSubtitle: "Cennik i gwarancje",
+          instructions: "Podawaj dokladne stawki i zasady gwarancji.",
+          greeting: "Dzien dobry, chetnie wyjasnie cennik i zasady.",
+          avatarTone: "slate",
+          active: true,
+        },
+        {
+          id: "bot_expert",
+          name: "Ekspert Ogolny",
+          rolePreset: "full_expert",
+          voicePerspective: "advisor",
+          roleSubtitle: "Pelna wiedza firmy",
+          instructions: "Kompleksowe doradztwo.",
+          greeting: "Dzien dobry, pomoge w kazdej sprawie.",
+          avatarTone: "graphite",
+          active: true,
+        },
+      ],
+      knowledgeTiles: [
+        {
+          id: "tile_shared",
+          title: "Godziny pracy firmy",
+          category: "biuro",
+          content: "Biuro otwarte od poniedzialku do piatku 8:00-17:00.",
+          validAsOf: "2026-12-29",
+          active: true,
+          scope: "all",
+        },
+        {
+          id: "tile_rules_only",
+          title: "Poufny cennik hurtowy B2B",
+          category: "cennik",
+          content: "Rabat hurtowy wynosi 18 procent dla zamowien powyzej 50 000 zl.",
+          validAsOf: "2026-12-29",
+          active: true,
+          scope: "specific",
+          assignedBotIds: ["bot_rules"],
+        },
+      ],
+    },
+    { allowDraftPartial: true }
+  );
+
+  assert.equal(valid.ok, true);
+  if (!valid.ok) return;
+
+  assert.equal(resolveEffectiveTeamBots(valid.data).length, 3);
+  assert.equal(isKnowledgeItemVisibleForBot(valid.data.knowledgeTiles![0], "bot_contact"), true);
+  assert.equal(isKnowledgeItemVisibleForBot(valid.data.knowledgeTiles![1], "bot_contact"), false);
+  assert.equal(isKnowledgeItemVisibleForBot(valid.data.knowledgeTiles![1], "bot_rules"), true);
+
+  // 3. System prompt for bot_contact: Company voice, punctuation standard, shared tile YES, rules-only tile NO
+  const contactPrompt = buildAssistantSystemPrompt(valid.data, { activeBotId: "bot_contact" });
+  assert.match(contactPrompt.systemInstruction, /GLOS FIRMY/);
+  assert.match(contactPrompt.systemInstruction, /STANDARD INTERPUNKCJI/);
+  assert.match(contactPrompt.systemInstruction, /Godziny pracy firmy/);
+  assert.doesNotMatch(contactPrompt.systemInstruction, /Poufny cennik hurtowy B2B/);
+
+  // 4. System prompt for bot_rules: Advisor voice, shared tile YES, rules-only tile YES
+  const rulesPrompt = buildAssistantSystemPrompt(valid.data, { activeBotId: "bot_rules" });
+  assert.match(rulesPrompt.systemInstruction, /GLOS DORADCY/);
+  assert.match(rulesPrompt.systemInstruction, /Godziny pracy firmy/);
+  assert.match(rulesPrompt.systemInstruction, /Poufny cennik hurtowy B2B/);
+});

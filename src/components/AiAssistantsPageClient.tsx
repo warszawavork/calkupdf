@@ -31,15 +31,20 @@ import { AssistantKnowledgeTilesPanel } from "@/components/AssistantKnowledgeTil
 import { AssistantOwnerRuntimePanel } from "@/components/AssistantOwnerRuntimePanel";
 import { AssistantProfileView } from "@/components/AssistantProfileView";
 import { AssistantStudioWizard } from "@/components/AssistantStudioWizard";
+import { AssistantTeamBotsBar } from "@/components/AssistantTeamBotsBar";
 import { AssistantWorkspaceView } from "@/components/AssistantWorkspaceView";
 import { FoxAiStudioCard } from "@/components/FoxAiStudioCard";
 import { StudioAdSlot } from "@/components/StudioAdSlot";
 import type { AiAccessStatusResponse } from "@/lib/aiAssistantsContracts";
 import {
   MAX_KNOWLEDGE_TILES,
+  MAX_TEAM_BOTS,
+  resolveActiveTeamBot,
+  resolveEffectiveTeamBots,
   type AssistantKnowledgeTile,
   type AssistantProfileConfig,
   type AssistantProfileRecord,
+  type AssistantTeamBot,
   type BusinessProfileConfig,
   type BusinessProfileRecord,
 } from "@/lib/assistantStudioTypes";
@@ -519,6 +524,61 @@ export function AiAssistantsPageClient() {
     }
   };
 
+  const [selectedBotId, setSelectedBotId] = useState<string | null>(null);
+
+  const handleSaveTeamBots = async (
+    nextBots: AssistantTeamBot[],
+    nextActiveBotId: string
+  ): Promise<boolean> => {
+    if (!user || !profileRecord) return false;
+    setSaving(true);
+    setServerError(null);
+    try {
+      const idToken = await user.getIdToken();
+      const saveMode: "draft" | "testing" | "active" =
+        profileRecord.status === "active" || profileRecord.status === "testing"
+          ? profileRecord.status
+          : "draft";
+      const primaryBot = nextBots[0];
+      const res = await fetch("/api/ai-assistants/profile", {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          mode: saveMode,
+          profile: {
+            ...profileRecord.profile,
+            ...(primaryBot
+              ? {
+                  name: primaryBot.name,
+                  greeting: primaryBot.greeting,
+                  voicePerspective: primaryBot.voicePerspective,
+                }
+              : {}),
+            teamBots: nextBots.slice(0, MAX_TEAM_BOTS),
+            activeBotId: nextActiveBotId,
+          },
+        }),
+      });
+      const data = (await res.json()) as ProfileApiResponse;
+      if (!res.ok || !data.ok || !data.profile) {
+        setServerError(data.error || "Nie udalo sie zapisac zespolu botow AI.");
+        return false;
+      }
+      setProfileRecord(data.profile);
+      setSelectedBotId(nextActiveBotId);
+      showTempNotice("Zapisano ustawienia zespolu botow AI - zmiany sa juz aktywne.");
+      return true;
+    } catch {
+      setServerError("Blad sieci podczas zapisywania zespolu botow AI.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleStatusChange = async (nextStatus: "draft" | "testing" | "paused" | "active") => {
     if (!user) return;
     setSaving(true);
@@ -620,8 +680,8 @@ export function AiAssistantsPageClient() {
 
   if (!authReady || verifyingServer) {
     return (
-      <div className="mx-auto max-w-2xl py-16">
-        <div className="space-y-3 rounded-3xl border border-[#20252B]/12 bg-white p-8 text-center">
+      <div className="mx-auto max-w-2xl min-h-[640px] flex items-center justify-center py-16">
+        <div className="w-full space-y-3 rounded-3xl border border-[#20252B]/12 bg-white p-8 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#20252B] text-[#E98636]">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -996,13 +1056,25 @@ export function AiAssistantsPageClient() {
             }}
             onSubmit={handleUpdateProfile}
           />
-        ) : profileRecord ? (
-          <div className="space-y-2.5">
+        ) : profileRecord ? (() => {
+          const teamBots = resolveEffectiveTeamBots(profileRecord.profile);
+          const activeBot = resolveActiveTeamBot(profileRecord.profile, selectedBotId);
+          return (
+          <div className="space-y-3">
+            <AssistantTeamBotsBar
+              bots={teamBots}
+              activeBotId={activeBot.id}
+              knowledgeTiles={profileRecord.profile.knowledgeTiles ?? []}
+              saving={saving}
+              onSelectBot={(id) => setSelectedBotId(id)}
+              onSaveTeamBots={handleSaveTeamBots}
+            />
 
             {workspaceTab === "workspace" && (
               <AssistantWorkspaceView
                 user={user}
                 profileRecord={profileRecord}
+                activeBot={activeBot}
                 dailyMessageLimit={isAdminSession ? null : (accessInfo.dailyMessageLimit ?? null)}
                 onOpenKnowledge={() => setWorkspaceTab("knowledge")}
                 onEditProfile={
@@ -1049,6 +1121,8 @@ export function AiAssistantsPageClient() {
                   tiles={profileRecord.profile.knowledgeTiles ?? []}
                   roleCategory={profileRecord.profile.roleCategory}
                   saving={saving}
+                  teamBots={teamBots}
+                  activeBotId={activeBot.id}
                   onSaveTiles={handleSaveKnowledgeTiles}
                   onOpenChat={() => setWorkspaceTab("workspace")}
                 />
@@ -1185,15 +1259,16 @@ export function AiAssistantsPageClient() {
 
             <StudioAdSlot lang={lang} />
           </div>
-        ) : (
-          /* Empty state: Warm Fox-guided 2-column Welcome before creating 1 free assistant */
+          );
+        })() : (
+          /* Empty state: Warm Fox-guided 2-column Welcome before creating up to 3 specialized bots */
           <div className="space-y-6">
             <section className="rounded-3xl border border-[#20252B]/10 bg-white p-6 sm:p-8 shadow-[0_24px_60px_-34px_rgba(32,37,43,0.16)]">
               {canCreateNew ? (
                 <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12">
                   <div className="space-y-4 lg:col-span-6">
                     <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#1F4E4A]">
-                      1 darmowy asystent · do {MAX_KNOWLEDGE_TILES} kafelków wiedzy
+                      Do {MAX_TEAM_BOTS} wyspecjalizowanych botów AI · do {MAX_KNOWLEDGE_TILES} kafelków wiedzy
                     </p>
                     <h2 className="text-2xl font-extrabold tracking-tight text-[#20252B] sm:text-3xl">
                       Stwórz swojego pierwszego Asystenta AI
@@ -1284,7 +1359,7 @@ export function AiAssistantsPageClient() {
         : "Access Revoked by Administrator"
       : isGuest
         ? pl
-          ? "Darmowe konto - 1 asystent i 100 odpowiedzi dziennie"
+          ? `Darmowe konto - do ${MAX_TEAM_BOTS} botów AI i 100 odpowiedzi dziennie łącznie`
           : "Free Account - 1 Assistant & 100 Daily Replies"
         : pl
           ? "Dostęp kontrolowany przez administratora"
@@ -1402,8 +1477,8 @@ export function AiAssistantsPageClient() {
               {isGuest && (
                 <p className="text-center text-[11.5px] font-semibold text-[#626C7A] sm:text-left">
                   {pl
-                    ? `1 darmowy asystent · do ${MAX_KNOWLEDGE_TILES} kafelków wiedzy · 100 odpowiedzi dziennie · bez karty`
-                    : `1 free assistant · up to ${MAX_KNOWLEDGE_TILES} knowledge tiles · 100 replies/day · no card`}
+                    ? `Do ${MAX_TEAM_BOTS} botów AI · do ${MAX_KNOWLEDGE_TILES} kafelków wiedzy (wspólnych i per-bot) · 100 odpowiedzi dziennie łącznie · bez karty`
+                    : `Up to ${MAX_TEAM_BOTS} AI bots · up to ${MAX_KNOWLEDGE_TILES} knowledge tiles (shared & per-bot) · 100 replies/day pooled · no card`}
                 </p>
               )}
             </div>
