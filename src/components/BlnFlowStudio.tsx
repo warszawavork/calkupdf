@@ -17,6 +17,7 @@ import {
   Edit3,
   Eye,
   FileText,
+  GitBranch,
   History,
   Layers,
   Loader2,
@@ -24,7 +25,9 @@ import {
   MessageSquare,
   Phone,
   Play,
+  Plus,
   RotateCcw,
+  Save,
   Send,
   ShieldCheck,
   Sparkles,
@@ -32,18 +35,25 @@ import {
   UserCheck,
   Wand2,
   Workflow,
+  X,
 } from "lucide-react";
 import { AssistantMarkdownMessage } from "@/components/AssistantMarkdownMessage";
 import {
   appendBlnFlowHistory,
+  BLN_FLOW_CUSTOM_TEMPLATES_STORAGE_KEY,
   BLN_FLOW_HISTORY_STORAGE_KEY,
+  BLN_FLOW_MAX_CUSTOM_TEMPLATES,
   BLN_FLOW_PRESETS,
   BLN_FLOW_QUICK_COMMANDS,
   buildBlnFlowTrace,
   buildBlnFlowVariables,
   formatFlowRunTime,
   parseBlnFlowNaturalCommand,
+  resolveBlnFlowRoute,
+  sanitizeBlnFlowCustomTemplates,
   sanitizeBlnFlowHistory,
+  type BlnFlowBranchMode,
+  type BlnFlowCustomTemplate,
   type BlnFlowHistoryEntry,
   type BlnFlowInspectorTab,
   type BlnFlowPreset,
@@ -95,12 +105,18 @@ export function BlnFlowStudio({
   const [commandInput, setCommandInput] = useState("");
   const [commandFeedback, setCommandFeedback] = useState<string | null>(null);
 
-  // Selected workflow blocks
+  // Selected workflow blocks + conditional routing
+  const [branchMode, setBranchMode] = useState<BlnFlowBranchMode>("auto_conditional");
   const [selectedBotId, setSelectedBotId] = useState<string>(teamBots[0]?.id ?? "bot_main");
   const [includeOfferPdfStep, setIncludeOfferPdfStep] = useState(true);
   const [includeWhatsAppStep, setIncludeWhatsAppStep] = useState(true);
   const [requireHitlReview, setRequireHitlReview] = useState(true);
   const [preferredMail, setPreferredMail] = useState<PreferredMailClient>("gmail");
+
+  // User's custom saved flow templates (Local-First)
+  const [customTemplates, setCustomTemplates] = useState<BlnFlowCustomTemplate[]>([]);
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
+  const [customTemplateName, setCustomTemplateName] = useState("");
 
   // Input message + local 0-AI-cost extracted contact
   const [incomingText, setIncomingText] = useState("");
@@ -142,7 +158,24 @@ export function BlnFlowStudio({
     } catch {
       /* ignore */
     }
+    try {
+      const rawTpl = localStorage.getItem(BLN_FLOW_CUSTOM_TEMPLATES_STORAGE_KEY);
+      if (rawTpl) {
+        setCustomTemplates(sanitizeBlnFlowCustomTemplates(JSON.parse(rawTpl)));
+      }
+    } catch {
+      /* ignore */
+    }
   }, []);
+
+  const persistCustomTemplates = (next: BlnFlowCustomTemplate[]) => {
+    setCustomTemplates(next);
+    try {
+      localStorage.setItem(BLN_FLOW_CUSTOM_TEMPLATES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  };
 
   const persistHistory = (next: BlnFlowHistoryEntry[]) => {
     setHistory(next);
@@ -162,10 +195,29 @@ export function BlnFlowStudio({
     }
   };
 
-  const activeBot = useMemo(
-    () => teamBots.find((b) => b.id === selectedBotId) ?? teamBots[0],
-    [teamBots, selectedBotId]
+  const calcBot = useMemo(
+    () => teamBots.find((b) => b.rolePreset === "calculation_assistant") ?? null,
+    [teamBots]
   );
+  const replyBot = useMemo(
+    () => teamBots.find((b) => b.rolePreset !== "calculation_assistant") ?? teamBots[0] ?? null,
+    [teamBots]
+  );
+
+  const routeResolution = useMemo(
+    () => resolveBlnFlowRoute(incomingText, branchMode),
+    [incomingText, branchMode]
+  );
+
+  const activeBot = useMemo(() => {
+    if (branchMode === "auto_conditional") {
+      if (routeResolution.useCalculation && calcBot) return calcBot;
+      if (!routeResolution.useCalculation && replyBot) return replyBot;
+    }
+    if (branchMode === "with_calculation" && calcBot) return calcBot;
+    if (branchMode === "without_calculation" && replyBot) return replyBot;
+    return teamBots.find((b) => b.id === selectedBotId) ?? teamBots[0];
+  }, [branchMode, routeResolution.useCalculation, calcBot, replyBot, teamBots, selectedBotId]);
 
   const activePreset = useMemo(
     () => BLN_FLOW_PRESETS.find((p) => p.id === activePresetId) ?? BLN_FLOW_PRESETS[0],
@@ -218,6 +270,7 @@ export function BlnFlowStudio({
 
   const handleApplyPreset = (preset: BlnFlowPreset) => {
     setActivePresetId(preset.id);
+    setBranchMode(preset.preferCalcBot ? "with_calculation" : "without_calculation");
     applyBotPreference(preset.preferCalcBot);
     setIncludeOfferPdfStep(preset.includeOfferPdf);
     setIncludeWhatsAppStep(preset.includeWhatsApp);
@@ -225,6 +278,44 @@ export function BlnFlowStudio({
     setMailSubject(`${preset.defaultSubjectPrefix} - ${companyLabel}`);
     setCommandFeedback(`Wybrano szablon „${preset.name}” (0 zużycia AI).`);
     setRunError(null);
+  };
+
+  const handleSaveCustomTemplate = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = customTemplateName.trim();
+    if (cleanName.length < 2) return;
+    const nextItem: BlnFlowCustomTemplate = {
+      id: `ctpl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+      name: cleanName.slice(0, 48),
+      branchMode,
+      includeOfferPdf: includeOfferPdfStep,
+      includeWhatsApp: includeWhatsAppStep,
+      requireHitlReview,
+      mailClient: preferredMail,
+      subjectPrefix: mailSubject.trim().slice(0, 80),
+      createdAt: new Date().toISOString(),
+    };
+    const next = sanitizeBlnFlowCustomTemplates([nextItem, ...customTemplates]);
+    persistCustomTemplates(next);
+    setCustomTemplateName("");
+    setSaveTemplateOpen(false);
+    setActivePresetId("custom");
+    setCommandFeedback(`Zapisano własny szablon „${nextItem.name}” lokalnie.`);
+  };
+
+  const handleLoadCustomTemplate = (tpl: BlnFlowCustomTemplate) => {
+    setActivePresetId("custom");
+    setBranchMode(tpl.branchMode);
+    setIncludeOfferPdfStep(tpl.includeOfferPdf);
+    setIncludeWhatsAppStep(tpl.includeWhatsApp);
+    setRequireHitlReview(tpl.requireHitlReview);
+    handleSelectMailClient(tpl.mailClient);
+    if (tpl.subjectPrefix) setMailSubject(tpl.subjectPrefix);
+    setCommandFeedback(`Wczytano Twój szablon „${tpl.name}” (0 AI).`);
+  };
+
+  const handleDeleteCustomTemplate = (id: string) => {
+    persistCustomTemplates(customTemplates.filter((t) => t.id !== id));
   };
 
   const runNaturalCommand = (raw: string) => {
@@ -236,6 +327,7 @@ export function BlnFlowStudio({
       mailClient: preferredMail,
     });
     if (typeof res.next.preferCalcBot === "boolean") {
+      setBranchMode(res.next.preferCalcBot ? "with_calculation" : "without_calculation");
       applyBotPreference(res.next.preferCalcBot);
     }
     if (typeof res.next.includeOfferPdf === "boolean") {
@@ -674,43 +766,149 @@ export function BlnFlowStudio({
           </div>
         </div>
 
-        {/* 1-Click Starter Flow Templates */}
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          {BLN_FLOW_PRESETS.map((preset) => {
-            const active = activePresetId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => handleApplyPreset(preset)}
-                className={`flex flex-col items-start rounded-2xl border p-3 text-left transition cursor-pointer ${
-                  active
-                    ? "border-[#20252B] bg-[#20252B] text-white shadow-sm"
-                    : "border-[#20252B]/10 bg-[#FCFBF8] text-[#20252B] hover:border-[#E98636]/60 hover:bg-white"
-                }`}
-              >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold">{preset.name}</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[9.5px] font-extrabold ${
-                      active
-                        ? "bg-[#E98636] text-[#20252B]"
-                        : "bg-[#FDF3E8] text-[#9A4B11]"
-                    }`}
-                  >
-                    {preset.badge}
-                  </span>
-                </div>
-                <p
-                  className={`mt-1 text-[11px] leading-snug ${
-                    active ? "text-white/75" : "text-[#5B6472]"
+        {/* 1-Click Starter Flow Templates + Save Custom Template */}
+        <div className="space-y-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {BLN_FLOW_PRESETS.map((preset) => {
+              const active = activePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleApplyPreset(preset)}
+                  className={`flex flex-col items-start rounded-2xl border p-3 text-left transition cursor-pointer ${
+                    active
+                      ? "border-[#20252B] bg-[#20252B] text-white shadow-sm"
+                      : "border-[#20252B]/10 bg-[#FCFBF8] text-[#20252B] hover:border-[#E98636]/60 hover:bg-white"
                   }`}
                 >
-                  {preset.description}
-                </p>
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold">{preset.name}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[9.5px] font-extrabold ${
+                        active
+                          ? "bg-[#E98636] text-[#20252B]"
+                          : "bg-[#FDF3E8] text-[#9A4B11]"
+                      }`}
+                    >
+                      {preset.badge}
+                    </span>
+                  </div>
+                  <p
+                    className={`mt-1 text-[11px] leading-snug ${
+                      active ? "text-white/75" : "text-[#5B6472]"
+                    }`}
+                  >
+                    {preset.description}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Custom User Templates Strip + Save Current Button */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {customTemplates.map((tpl) => (
+              <div
+                key={tpl.id}
+                className="inline-flex items-center gap-1 rounded-full border border-[#1F4E4A]/30 bg-[#F3F8F7] pl-2.5 pr-1 py-0.5 text-[11px] font-bold text-[#1F4E4A]"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleLoadCustomTemplate(tpl)}
+                  className="hover:underline cursor-pointer"
+                >
+                  {tpl.name}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCustomTemplate(tpl.id)}
+                  aria-label={`Usuń szablon ${tpl.name}`}
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[#1F4E4A]/70 hover:bg-[#1F4E4A]/15 hover:text-[#1F4E4A] cursor-pointer"
+                >
+                  <X className="h-2.5 w-2.5" />
+                </button>
+              </div>
+            ))}
+
+            {!saveTemplateOpen && customTemplates.length < BLN_FLOW_MAX_CUSTOM_TEMPLATES && (
+              <button
+                type="button"
+                onClick={() => setSaveTemplateOpen(true)}
+                className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#20252B]/25 bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#20252B] transition hover:border-[#E98636] hover:text-[#A94D0E] cursor-pointer"
+              >
+                <Plus className="h-3 w-3 text-[#E98636]" />
+                <span>Zapisz obecny jako mój szablon</span>
               </button>
-            );
-          })}
+            )}
+
+            {saveTemplateOpen && (
+              <form
+                onSubmit={handleSaveCustomTemplate}
+                className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-[#E98636]/45 bg-[#FDF9F3] p-1"
+              >
+                <input
+                  type="text"
+                  value={customTemplateName}
+                  onChange={(e) => setCustomTemplateName(e.target.value)}
+                  maxLength={48}
+                  placeholder="Nazwa szablonu, np. Wycena Norvil"
+                  className="rounded-lg border border-[#20252B]/14 bg-white px-2.5 py-1 text-xs text-[#20252B] focus:border-[#E98636] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#20252B] px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-[#A94D0E] cursor-pointer"
+                >
+                  <Save className="h-3 w-3 text-[#E98636]" />
+                  <span>Zapisz</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSaveTemplateOpen(false)}
+                  className="rounded-lg px-2 py-1 text-[11px] font-bold text-[#5B6472] hover:text-[#20252B] cursor-pointer"
+                >
+                  Anuluj
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+
+        {/* Conditional Branching Bar: Bez kalkulacji | Warunkowo (Auto) | Z Asystentem Kalkulacji */}
+        <div className="flex flex-col gap-2 rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2 min-w-0">
+            <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
+              <GitBranch className="h-3.5 w-3.5" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs font-extrabold text-[#20252B]">
+                Warunkowość przepływu (Asystent Kalkulacji)
+              </div>
+              <div className="text-[11px] text-[#4E5866]">{routeResolution.reason}</div>
+            </div>
+          </div>
+          <div className="inline-flex shrink-0 flex-wrap items-center gap-1 rounded-xl border border-[#20252B]/10 bg-white p-1">
+            {[
+              { id: "without_calculation" as const, label: "Bez kalkulacji" },
+              { id: "auto_conditional" as const, label: "Warunkowo (Auto)" },
+              { id: "with_calculation" as const, label: "Z Kalkulacją" },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setBranchMode(opt.id)}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition cursor-pointer ${
+                  branchMode === opt.id
+                    ? opt.id === "with_calculation"
+                      ? "bg-[#1F4E4A] text-white"
+                      : "bg-[#20252B] text-white"
+                    : "text-[#4E5866] hover:bg-[#FAF8F4] hover:text-[#20252B]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Make-Maia Style Natural Command Bar + Quick Chips */}
@@ -805,9 +1003,17 @@ export function BlnFlowStudio({
                     {isAiNode && (
                       <div className="flex flex-col items-center">
                         <div className="h-3 w-px border-l border-dashed border-[#E98636]/70" />
-                        <div className="flex items-center gap-1 rounded-full border border-dashed border-[#20252B]/20 bg-white/90 px-2 py-0.5 text-[9px] font-bold text-[#4E5866]">
-                          <Layers className="h-2.5 w-2.5 text-[#E98636]" />
-                          <span>{visibleTilesCount} reg. · P1-P3</span>
+                        <div
+                          className={`flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-[9px] font-bold ${
+                            routeResolution.useCalculation
+                              ? "border-[#1F4E4A]/50 bg-[#F3F8F7] text-[#1F4E4A]"
+                              : "border-[#20252B]/20 bg-white/90 text-[#4E5866]"
+                          }`}
+                        >
+                          <GitBranch className="h-2.5 w-2.5 text-[#E98636]" />
+                          <span>
+                            {routeResolution.useCalculation ? "Z Kalkulacją" : "Bez kalkulacji"}
+                          </span>
                         </div>
                       </div>
                     )}

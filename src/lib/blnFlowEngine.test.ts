@@ -7,6 +7,8 @@ import {
   buildBlnFlowTrace,
   buildBlnFlowVariables,
   parseBlnFlowNaturalCommand,
+  resolveBlnFlowRoute,
+  sanitizeBlnFlowCustomTemplates,
   sanitizeBlnFlowHistory,
 } from "./blnFlowEngine";
 
@@ -106,4 +108,38 @@ test("appendBlnFlowHistory caps entries at BLN_FLOW_MAX_HISTORY and sanitizes co
   }
   assert.equal(list.length, BLN_FLOW_MAX_HISTORY);
   assert.equal(list[0].clientName, `Klient ${BLN_FLOW_MAX_HISTORY + 3}`);
+});
+
+test("resolveBlnFlowRoute supports manual bypass, forced calculation, and conditional auto-branching", () => {
+  const autoQuote = resolveBlnFlowRoute("Proszę o wycenę domu 70m2 netto", "auto_conditional");
+  assert.equal(autoQuote.useCalculation, true);
+  assert.ok(autoQuote.matchedTriggers.length >= 2);
+
+  const autoSimple = resolveBlnFlowRoute("Czy macie wolny termin w piątek?", "auto_conditional");
+  assert.equal(autoSimple.useCalculation, false);
+
+  const forcedOff = resolveBlnFlowRoute("Proszę o wycenę 70m2", "without_calculation");
+  assert.equal(forcedOff.useCalculation, false);
+
+  const forcedOn = resolveBlnFlowRoute("Dzień dobry", "with_calculation");
+  assert.equal(forcedOn.useCalculation, true);
+});
+
+test("sanitizeBlnFlowCustomTemplates validates and caps custom user templates", () => {
+  const clean = sanitizeBlnFlowCustomTemplates([
+    { bad: true },
+    {
+      id: "tpl_1",
+      name: "Mój przepływ Norvil",
+      branchMode: "with_calculation",
+      includeOfferPdf: true,
+      includeWhatsApp: true,
+      requireHitlReview: true,
+      mailClient: "outlook_office",
+      subjectPrefix: "Oferta Norvil",
+    },
+  ]);
+  assert.equal(clean.length, 1);
+  assert.equal(clean[0].branchMode, "with_calculation");
+  assert.equal(clean[0].mailClient, "outlook_office");
 });

@@ -17,6 +17,113 @@ export type BlnFlowPresetId =
   | "lead_qualify"
   | "custom";
 
+export type BlnFlowBranchMode = "without_calculation" | "auto_conditional" | "with_calculation";
+
+export interface BlnFlowRouteResolution {
+  useCalculation: boolean;
+  reason: string;
+  matchedTriggers: string[];
+}
+
+const CALC_TRIGGER_PATTERNS: readonly { label: string; rx: RegExp }[] = [
+  { label: "wycena", rx: /\bwycen/i },
+  { label: "koszt / cena", rx: /\b(koszt|cen[ayie]|cennik|ile\s+koszt)/i },
+  { label: "metraż (m2)", rx: /\b\d+\s*(m2|m²|mkw|metr)/i },
+  { label: "netto / brutto / VAT", rx: /\b(netto|brutto|vat|stawk)/i },
+  { label: "kalkulacja / oferta", rx: /\b(kalkul|ofert|kosztorys|policz)/i },
+];
+
+/**
+ * Deterministic conditional router for BLN FLOW (0 AI cost).
+ * Lets the user run WITHOUT calculation, WITH calculation, or AUTO-branch based on client message.
+ */
+export function resolveBlnFlowRoute(
+  incomingText: string,
+  branchMode: BlnFlowBranchMode
+): BlnFlowRouteResolution {
+  if (branchMode === "without_calculation") {
+    return {
+      useCalculation: false,
+      reason: "Tryb ręczny: pominięto Asystenta Kalkulacji (szybka odpowiedź).",
+      matchedTriggers: [],
+    };
+  }
+  if (branchMode === "with_calculation") {
+    return {
+      useCalculation: true,
+      reason: "Tryb ręczny: podłączono Asystenta Kalkulacji do przepływu.",
+      matchedTriggers: [],
+    };
+  }
+  const normalized = normalizeAscii(incomingText);
+  const matchedTriggers = CALC_TRIGGER_PATTERNS.filter((p) => p.rx.test(normalized)).map(
+    (p) => p.label
+  );
+  if (matchedTriggers.length > 0) {
+    return {
+      useCalculation: true,
+      reason: `Warunek JEŚLI spełniony (${matchedTriggers.slice(0, 2).join(", ")}) -> ścieżka Z Kalkulacją.`,
+      matchedTriggers,
+    };
+  }
+  return {
+    useCalculation: false,
+    reason: "Brak słów wycenowych -> ścieżka Bez kalkulacji (Szybka odpowiedź).",
+    matchedTriggers: [],
+  };
+}
+
+export const BLN_FLOW_CUSTOM_TEMPLATES_STORAGE_KEY = "calcupdf_bln_flow_custom_templates_v1";
+export const BLN_FLOW_MAX_CUSTOM_TEMPLATES = 8;
+
+export interface BlnFlowCustomTemplate {
+  id: string;
+  name: string;
+  branchMode: BlnFlowBranchMode;
+  includeOfferPdf: boolean;
+  includeWhatsApp: boolean;
+  requireHitlReview: boolean;
+  mailClient: PreferredMailClient;
+  subjectPrefix: string;
+  createdAt: string;
+}
+
+export function sanitizeBlnFlowCustomTemplates(raw: unknown): BlnFlowCustomTemplate[] {
+  if (!Array.isArray(raw)) return [];
+  const out: BlnFlowCustomTemplate[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Partial<BlnFlowCustomTemplate>;
+    if (typeof rec.id !== "string" || typeof rec.name !== "string" || !rec.name.trim()) continue;
+    const mode: BlnFlowBranchMode =
+      rec.branchMode === "with_calculation" ||
+      rec.branchMode === "without_calculation" ||
+      rec.branchMode === "auto_conditional"
+        ? rec.branchMode
+        : "auto_conditional";
+    const mail: PreferredMailClient =
+      rec.mailClient === "gmail" ||
+      rec.mailClient === "outlook_live" ||
+      rec.mailClient === "outlook_office" ||
+      rec.mailClient === "mailto"
+        ? rec.mailClient
+        : "gmail";
+    out.push({
+      id: rec.id.slice(0, 64),
+      name: rec.name.trim().slice(0, 48),
+      branchMode: mode,
+      includeOfferPdf: Boolean(rec.includeOfferPdf),
+      includeWhatsApp: Boolean(rec.includeWhatsApp),
+      requireHitlReview: rec.requireHitlReview !== false,
+      mailClient: mail,
+      subjectPrefix: typeof rec.subjectPrefix === "string" ? rec.subjectPrefix.slice(0, 80) : "",
+      createdAt: typeof rec.createdAt === "string" ? rec.createdAt : new Date().toISOString(),
+    });
+    if (out.length >= BLN_FLOW_MAX_CUSTOM_TEMPLATES) break;
+  }
+  return out;
+}
+
 export type BlnFlowStepStatus = "idle" | "running" | "waiting_review" | "done" | "error";
 
 export type BlnFlowInspectorTab = "output" | "trace" | "variables";
