@@ -28,6 +28,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Workflow,
 } from "lucide-react";
 import { AiAssistantWizardPreview } from "@/components/AiAssistantWizardPreview";
 import { AssistantKnowledgeBasePanel } from "@/components/AssistantKnowledgeBasePanel";
@@ -40,6 +41,7 @@ import { AssistantStudioWizard } from "@/components/AssistantStudioWizard";
 import { AssistantTeamBotsBar } from "@/components/AssistantTeamBotsBar";
 import { AssistantVisualFlowHub } from "@/components/AssistantVisualFlowHub";
 import { AssistantWorkspaceView } from "@/components/AssistantWorkspaceView";
+import { BogdanFlowStudio } from "@/components/BogdanFlowStudio";
 import { FoxAiStudioCard } from "@/components/FoxAiStudioCard";
 import { StudioAdSlot } from "@/components/StudioAdSlot";
 import type { AiAccessStatusResponse } from "@/lib/aiAssistantsContracts";
@@ -105,7 +107,7 @@ export function AiAssistantsPageClient() {
 
   const [studioMode, setStudioMode] = useState<"view" | "create" | "edit">("view");
   const [workspaceTab, setWorkspaceTab] = useState<
-    "hub" | "reply_chat" | "calc_chat" | "knowledge" | "settings"
+    "hub" | "reply_chat" | "calc_chat" | "knowledge" | "settings" | "bogdanflow"
   >("hub");
   const [showFoundationTab, setShowFoundationTab] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -824,6 +826,12 @@ export function AiAssistantsPageClient() {
         icon: <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
       },
       {
+        id: "bogdanflow" as const,
+        label: "BogdanFlow AI",
+        shortLabel: "BogdanFlow",
+        icon: <Workflow className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+      },
+      {
         id: "settings" as const,
         label: pl ? "Ustawienia" : "Settings",
         shortLabel: pl ? "Ustawienia" : "Settings",
@@ -1317,9 +1325,77 @@ export function AiAssistantsPageClient() {
                           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                         </div>
                       </button>
+
+                      {/* Pillar 5 (Full-Width Featured): BogdanFlow AI - Autorski Silnik Procesów */}
+                      <button
+                        type="button"
+                        onClick={() => setWorkspaceTab("bogdanflow")}
+                        className="group md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border-2 border-[#20252B] bg-[#20252B] p-5 sm:p-6 text-left text-white shadow-[0_18px_40px_-24px_rgba(32,37,43,0.45)] transition-all hover:-translate-y-0.5 hover:bg-[#272D35] cursor-pointer"
+                      >
+                        <div className="flex items-start gap-3.5">
+                          <span className="mt-0.5 inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E98636] text-[#20252B]">
+                            <Workflow className="h-6 w-6" />
+                          </span>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-lg font-extrabold text-white">
+                                BogdanFlow AI
+                              </h3>
+                              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#F3BA83]">
+                                NOWOŚĆ · Silnik procesów jak Make
+                              </span>
+                              <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-200">
+                                0 zużycia AI przed Twoim kliknięciem
+                              </span>
+                            </div>
+                            <p className="mt-1 text-xs leading-relaxed text-white/80 max-w-2xl">
+                              Wklej wiadomość od klienta lub opisz proces 1 zdaniem -&gt; lokalny ekstraktor wyciąga imię, telefon i e-mail za darmo -&gt; AI tworzy odpowiedź/wycenę -&gt; 1 kliknięciem otwierasz gotowego maila w Gmail lub Outlook (lub WhatsApp) + skrót do Oferty PDF.
+                            </p>
+                          </div>
+                        </div>
+                        <div className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#E98636] px-4 py-2.5 text-xs font-extrabold text-[#20252B] group-hover:bg-[#F39649]">
+                          <span>Uruchom BogdanFlow</span>
+                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                        </div>
+                      </button>
                     </div>
                   </div>
                 </section>
+              )}
+
+              {/* 1B. DEDICATED BOGDANFLOW AI PROCESS ENGINE VIEW */}
+              {workspaceTab === "bogdanflow" && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#20252B]/12 bg-white px-4 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setWorkspaceTab("hub")}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-2.5 py-1 text-xs font-extrabold text-[#20252B] hover:border-[#E98636] cursor-pointer"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>Menu AI</span>
+                      </button>
+                      <span className="text-xs font-extrabold text-[#20252B]">
+                        BogdanFlow AI - Autorski Silnik Procesów
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setWorkspaceTab("knowledge")}
+                      className="rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-3 py-1.5 text-xs font-bold text-[#20252B] hover:border-[#E98636] cursor-pointer"
+                    >
+                      Baza Wiedzy &amp; Reguły
+                    </button>
+                  </div>
+
+                  <BogdanFlowStudio
+                    user={user}
+                    profileRecord={profileRecord}
+                    teamBots={teamBots}
+                    onOpenKnowledge={() => setWorkspaceTab("knowledge")}
+                  />
+                </div>
               )}
 
               {/* 2. CLEAN DISTRACTION-FREE CHAT VIEWS (Reply Assistant / Calculation Assistant) */}

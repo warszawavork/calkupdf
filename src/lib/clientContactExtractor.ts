@@ -155,6 +155,21 @@ export function buildMailtoDispatchUrl(params: {
   return `mailto:${encodeURIComponent(to)}?subject=${subject}&body=${body}`;
 }
 
+export type PreferredMailClient = "gmail" | "outlook_live" | "outlook_office" | "mailto";
+
+export const PREFERRED_MAIL_CLIENT_STORAGE_KEY = "calcupdf_preferred_mail_client_v1";
+
+export const MAIL_CLIENT_OPTIONS: readonly {
+  id: PreferredMailClient;
+  label: string;
+  shortLabel: string;
+}[] = [
+  { id: "gmail", label: "Gmail (w przeglądarce)", shortLabel: "Gmail" },
+  { id: "outlook_live", label: "Outlook.com (prywatny)", shortLabel: "Outlook" },
+  { id: "outlook_office", label: "Outlook 365 (firmowy)", shortLabel: "Outlook 365" },
+  { id: "mailto", label: "Domyślna poczta w systemie", shortLabel: "Poczta" },
+];
+
 export function buildGmailComposeUrl(params: {
   email?: string;
   subject: string;
@@ -164,4 +179,36 @@ export function buildGmailComposeUrl(params: {
   const su = encodeURIComponent((params.subject || "Odpowiedz na zapytanie").trim());
   const body = encodeURIComponent(formatReplyForClientDispatch(params.body));
   return `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}&body=${body}`;
+}
+
+export function buildOutlookComposeUrl(params: {
+  email?: string;
+  subject: string;
+  body: string;
+  variant?: "live" | "office";
+}): string {
+  const base =
+    params.variant === "office"
+      ? "https://outlook.office.com/mail/0/deeplink/compose"
+      : "https://outlook.live.com/mail/0/deeplink/compose";
+  const to = encodeURIComponent((params.email ?? "").trim());
+  const subject = encodeURIComponent((params.subject || "Odpowiedz na zapytanie").trim());
+  const body = encodeURIComponent(formatReplyForClientDispatch(params.body));
+  return `${base}?to=${to}&subject=${subject}&body=${body}`;
+}
+
+export function buildPreferredEmailDispatchUrl(params: {
+  client: PreferredMailClient;
+  email?: string;
+  subject: string;
+  body: string;
+}): string {
+  if (params.client === "gmail") return buildGmailComposeUrl(params);
+  if (params.client === "outlook_live") {
+    return buildOutlookComposeUrl({ ...params, variant: "live" });
+  }
+  if (params.client === "outlook_office") {
+    return buildOutlookComposeUrl({ ...params, variant: "office" });
+  }
+  return buildMailtoDispatchUrl(params);
 }

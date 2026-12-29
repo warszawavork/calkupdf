@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildGmailComposeUrl,
   buildMailtoDispatchUrl,
+  buildPreferredEmailDispatchUrl,
   buildWhatsAppDispatchUrl,
   extractClientContactFromText,
   formatReplyForClientDispatch,
@@ -52,6 +53,22 @@ test("WhatsApp, mailto, and Gmail dispatch URLs encode clean client-ready text",
     body: clean,
   });
   assert.ok(gmailUrl.startsWith("https://mail.google.com/mail/?view=cm&fs=1&to=marek%40firma.pl"));
+
+  const outlookLive = buildPreferredEmailDispatchUrl({
+    client: "outlook_live",
+    email: "marek@firma.pl",
+    subject: "Oferta",
+    body: clean,
+  });
+  assert.ok(outlookLive.startsWith("https://outlook.live.com/mail/0/deeplink/compose?to=marek%40firma.pl"));
+
+  const outlookOffice = buildPreferredEmailDispatchUrl({
+    client: "outlook_office",
+    email: "marek@firma.pl",
+    subject: "Oferta",
+    body: clean,
+  });
+  assert.ok(outlookOffice.startsWith("https://outlook.office.com/mail/0/deeplink/compose?to=marek%40firma.pl"));
 });
 
 test("polishAssistantReplyFormatting strips [business_data] and [1], preserves Markdown links, and repairs glued/duplicate numbering", () => {
