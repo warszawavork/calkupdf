@@ -1165,7 +1165,7 @@ export function PolishDocumentGenerator({ slug }: PolishDocumentGeneratorProps) 
 
         {/* Live Scaled A4 Preview Column */}
         <div
-          className={`lg:col-span-6 lg:sticky lg:top-24 ${
+          className={`lg:col-span-6 lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain calcu-scrollbar lg:pr-1.5 ${
             mobileView === "edit" ? "hidden lg:block" : "block"
           }`}
         >

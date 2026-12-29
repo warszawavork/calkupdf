@@ -1137,3 +1137,26 @@ body {
     animation: none;
   }
 }
+
+/* Always-visible, easy-to-grab CalcuPDF scrollbar for split panes & AI chat */
+.calcu-scrollbar {
+  scrollbar-width: auto;
+  scrollbar-color: #9aa3b0 #efece6;
+}
+.calcu-scrollbar::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.calcu-scrollbar::-webkit-scrollbar-track {
+  background: #efece6;
+  border-radius: 9999px;
+}
+.calcu-scrollbar::-webkit-scrollbar-thumb {
+  background: #9aa3b0;
+  border-radius: 9999px;
+  border: 2px solid #efece6;
+}
+.calcu-scrollbar::-webkit-scrollbar-thumb:hover,
+.calcu-scrollbar::-webkit-scrollbar-thumb:active {
+  background: #e98636;
+}

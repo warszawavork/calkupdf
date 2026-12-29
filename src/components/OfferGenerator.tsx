@@ -3459,7 +3459,7 @@ export function OfferGenerator({
         </div>
 
         {/* RIGHT STICKY PANEL - CALCUPDF STUDIO LIVE A4 PREVIEW */}
-        <aside className="hidden lg:block lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto lg:pr-1 pb-6">
+        <aside className="hidden lg:block lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain calcu-scrollbar lg:pr-1.5 pb-6">
           <DocumentPreviewPanel
             title={
               (activeOfferId

@@ -774,7 +774,7 @@ export function TileCalculator({
         </div>
 
         {/* RIGHT: Sticky 3D Room Visualizer + Live Summary Card */}
-        <aside className="lg:sticky lg:top-24 space-y-4">
+        <aside className="lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain calcu-scrollbar lg:pr-1.5 pb-4 space-y-4">
           <RoomVisualizer3D
             surfaces={surfaces}
             activeSurfaceId={activeSurfaceId}

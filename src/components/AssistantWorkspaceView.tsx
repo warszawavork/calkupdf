@@ -794,9 +794,9 @@ export function AssistantWorkspaceView({
 
   return (
     <section className="relative overflow-hidden rounded-3xl border border-[#20252B]/14 bg-white shadow-[0_24px_60px_-34px_rgba(32,37,43,0.18)]">
-      <div className="grid min-h-[560px] lg:min-h-[620px] grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)]">
+      <div className="grid h-[calc(100dvh-13.5rem)] min-h-[520px] max-h-[820px] grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)]">
         {/* Desktop Left Sidebar */}
-        <aside className="hidden border-r border-[#20252B]/12 lg:block">
+        <aside className="hidden min-h-0 overflow-hidden border-r border-[#20252B]/12 lg:block">
           {sidebarContent}
         </aside>
 
@@ -827,7 +827,7 @@ export function AssistantWorkspaceView({
         )}
 
         {/* Right Panel: Active Conversation */}
-        <div className="flex min-w-0 flex-col bg-white">
+        <div className="flex min-h-0 min-w-0 flex-col overflow-hidden bg-white">
           {/* Active Workspace Header */}
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#20252B]/10 bg-white px-4 py-2.5 sm:px-5">
             <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -911,7 +911,7 @@ export function AssistantWorkspaceView({
           )}
 
           {/* Message Stream */}
-          <div className="flex-1 overflow-y-auto px-4 py-3.5 sm:px-6 space-y-3.5">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain calcu-scrollbar px-4 py-3.5 sm:px-6 space-y-3.5">
             {loadingThread ? (
               <div className="flex items-center justify-center gap-2 py-12 text-xs font-semibold text-[#4E5866]">
                 <RefreshCw className="h-4 w-4 animate-spin text-[#A94D0E]" aria-hidden="true" />
