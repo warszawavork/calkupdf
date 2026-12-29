@@ -3,6 +3,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
   Bot,
   Check,
   CheckCircle2,
@@ -151,6 +154,7 @@ export function AdminAiKeysTab() {
   const [legacyScrubNotice, setLegacyScrubNotice] = useState(false);
   const [loadingEnv, setLoadingEnv] = useState(false);
   const [testingId, setTestingId] = useState<string | null>(null);
+  const [testingChain, setTestingChain] = useState(false);
   const [results, setResults] = useState<Record<string, TestResult>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -421,6 +425,34 @@ export function AdminAiKeysTab() {
     persistSlots(slots.filter((s) => s.id !== id));
   };
 
+  const handleMoveSlot = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= slots.length) return;
+    const next = [...slots];
+    const [moved] = next.splice(index, 1);
+    next.splice(target, 0, moved);
+    persistSlots(next);
+  };
+
+  const handleMakePrimary = (index: number) => {
+    if (index <= 0 || index >= slots.length) return;
+    const next = [...slots];
+    const [moved] = next.splice(index, 1);
+    next.unshift(moved);
+    persistSlots(next);
+  };
+
+  const handleTestFailoverChain = async () => {
+    setTestingChain(true);
+    try {
+      for (const slot of slots) {
+        await handleTestSlot(slot);
+      }
+    } finally {
+      setTestingChain(false);
+    }
+  };
+
   const copyEnvName = (id: string, text: string) => {
     void navigator.clipboard?.writeText(text);
     setCopiedId(id);
@@ -602,6 +634,156 @@ export function AdminAiKeysTab() {
           </button>
         </div>
       </div>
+
+      {/* Visual Failover Chain (Key #1 -> Key #2 -> Key #3) */}
+      <section className="rounded-2xl border border-[#E98636]/35 bg-[#FAF8F4] p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-extrabold text-[#20252B]">
+                Kolejność kluczy API aplikacji (Automatyczny Failover #1 -&gt; #2 -&gt; #3)
+              </h3>
+              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                Automatyczne przełączanie przy błędzie / limicie
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-[#4E5866]">
+              Jeśli Klucz #1 (np. Gemini) nie odpowie, przekroczy limit lub zwróci błąd 429/5xx, aplikacja automatycznie przechodzi do Klucza #2 i kolejnych.
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold">
+              <span className="text-[#5B6472]">Obsługiwane moduły:</span>
+              <span className="rounded-full border border-[#20252B]/12 bg-white px-2 py-0.5 text-[#20252B]">Lisek AI</span>
+              <span className="rounded-full border border-[#20252B]/12 bg-white px-2 py-0.5 text-[#20252B]">Asystenci AI (3 boty)</span>
+              <span className="rounded-full border border-[#20252B]/12 bg-white px-2 py-0.5 text-[#20252B]">Asystent Odpowiedzi PDF</span>
+              <span className="rounded-full border border-[#20252B]/12 bg-white px-2 py-0.5 text-[#20252B]">Ekstraktor wiedzy</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleTestFailoverChain()}
+            disabled={testingChain || testingId !== null}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#20252B] px-3.5 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-[#313840] disabled:opacity-50 cursor-pointer"
+          >
+            {testingChain ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#E98636]" />
+            ) : (
+              <Play className="h-3.5 w-3.5 text-[#E98636]" />
+            )}
+            <span>{testingChain ? "Testuję łańcuch..." : "Testuj cały łańcuch (1 -> 2 -> ...)"}</span>
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-stretch">
+          {slots.map((slot, idx) => {
+            const envActive = configuredStatus ? Boolean(configuredStatus[slot.provider]) : false;
+            const res = results[slot.id];
+            const isPrimary = idx === 0;
+            return (
+              <React.Fragment key={`chain-${slot.id}`}>
+                <div
+                  className={`flex-1 rounded-2xl border p-3.5 transition ${
+                    isPrimary
+                      ? "border-[#20252B] bg-white shadow-xs ring-2 ring-[#E98636]/20"
+                      : "border-[#20252B]/14 bg-white/90"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold ${
+                        isPrimary
+                          ? "bg-[#20252B] text-white"
+                          : "bg-[#FDF3E8] text-[#9A4B11]"
+                      }`}
+                    >
+                      {isPrimary ? "Klucz #1 (Główny)" : `Klucz #${idx + 1} (Zapasowy)`}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        envActive
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-slate-100 text-slate-500"
+                      }`}
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${envActive ? "bg-emerald-500" : "bg-slate-400"}`} />
+                      {envActive ? "Aktywny" : "Brak w Env"}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 text-xs font-extrabold text-[#20252B]">
+                    {PROVIDER_LABELS[slot.provider]}
+                  </div>
+                  <div className="mt-0.5 font-mono text-[10.5px] text-[#5B6472] truncate">
+                    {slot.envVarName} · {slot.model}
+                  </div>
+
+                  {res && (
+                    <div
+                      className={`mt-2 flex items-center gap-1.5 rounded-lg px-2 py-1 text-[10.5px] font-bold ${
+                        res.ok
+                          ? "bg-emerald-50 text-emerald-800"
+                          : "bg-rose-50 text-rose-700"
+                      }`}
+                    >
+                      {res.ok ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                      ) : (
+                        <XCircle className="h-3.5 w-3.5 shrink-0" />
+                      )}
+                      <span className="truncate">
+                        {res.ok
+                          ? `OK (${res.latencyMs ?? 0} ms)`
+                          : res.error || "Błąd - przejście dalej"}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1 pt-2 border-t border-[#20252B]/8">
+                    {!isPrimary && (
+                      <button
+                        type="button"
+                        onClick={() => handleMakePrimary(idx)}
+                        className="rounded-lg border border-[#E98636]/45 bg-[#FDF6EE] px-2 py-1 text-[10.5px] font-bold text-[#9A4B11] hover:bg-[#FCEAD6] cursor-pointer"
+                      >
+                        Ustaw jako #1
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => handleMoveSlot(idx, -1)}
+                      title="Przesuń wyżej w kolejności"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#20252B]/14 bg-white text-[#4E5866] hover:text-[#20252B] disabled:opacity-30 cursor-pointer"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === slots.length - 1}
+                      onClick={() => handleMoveSlot(idx, 1)}
+                      title="Przesuń niżej w kolejności"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#20252B]/14 bg-white text-[#4E5866] hover:text-[#20252B] disabled:opacity-30 cursor-pointer"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {idx < slots.length - 1 && (
+                  <div className="flex items-center justify-center py-0.5 lg:px-1 text-[#A94D0E]">
+                    <div className="flex flex-col items-center gap-0.5">
+                      <ArrowRight className="hidden h-4 w-4 lg:block" />
+                      <ArrowDown className="h-4 w-4 lg:hidden" />
+                      <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-[#9A4B11]">
+                        Failover
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      </section>
 
       {authBannerError && (
         <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900">
