@@ -13,11 +13,16 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AssistantMarkdownMessage } from "@/components/AssistantMarkdownMessage";
 import { LANG_STORAGE_KEY, Lang } from "@/lib/i18n";
 import { routeHasBottomGeneratorBar } from "@/lib/phase10Studio";
 import { getFoxContextGuide } from "@/lib/foxContextGuide";
+import { stageOfferItemsForNavigation } from "@/lib/calcStorage";
+import {
+  LISEK_AGENT_QUICK_COMMANDS,
+  parseLisekSiteCommand,
+} from "@/lib/lisekSiteAgent";
 import {
   type DailyQuotaSnapshot,
   formatDailyLimitExhaustedMessage,
@@ -73,6 +78,7 @@ function saveLisekSession(messages: Msg[]): void {
  */
 export function FoxHelperWidget() {
   const pathname = usePathname();
+  const router = useRouter();
   const hasFullWidthDock = routeHasBottomGeneratorBar(pathname);
   const [open, setOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<"lisek" | "assistant">("lisek");
@@ -219,7 +225,51 @@ export function FoxHelperWidget() {
 
   const send = async (text?: string, isRetry = false) => {
     const q = (text ?? input).trim();
-    if (!q || loading || tired) return;
+    if (!q || loading) return;
+
+    // 1. Check Lisek Site Agent local commands first (0 AI token cost, instant execution)
+    const siteAction = !isRetry ? parseLisekSiteCommand(q) : null;
+    if (siteAction) {
+      setPiiWarning(null);
+      setTransientError(null);
+      setRetryPrompt(null);
+      const replyText = pl ? siteAction.replyPl : siteAction.replyEn;
+      const nextMsgs: Msg[] = [
+        ...messages,
+        { role: "user", content: q },
+        { role: "assistant", content: replyText, latencyMs: 12 },
+      ];
+      setMessages(nextMsgs);
+      saveLisekSession(nextMsgs);
+      setInput("");
+
+      if (siteAction.type === "stage_offer_and_navigate") {
+        stageOfferItemsForNavigation(siteAction.items);
+        router.push(siteAction.href);
+        window.setTimeout(() => setOpen(false), 450);
+      } else if (siteAction.type === "navigate") {
+        router.push(siteAction.href);
+        window.setTimeout(() => setOpen(false), 350);
+      } else if (siteAction.type === "open_search") {
+        setOpen(false);
+        window.setTimeout(() => {
+          window.dispatchEvent(new Event("calcupdf-open-search"));
+        }, 120);
+      } else if (siteAction.type === "switch_lang") {
+        try {
+          localStorage.setItem(LANG_STORAGE_KEY, siteAction.targetLang);
+          setLang(siteAction.targetLang);
+          window.dispatchEvent(new Event("calcupdf-lang-change"));
+        } catch {
+          /* ignore */
+        }
+      } else if (siteAction.type === "scroll_top") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return;
+    }
+
+    if (tired) return;
     if (containsLikelyPii(q)) {
       setPiiWarning(
         pl
@@ -561,6 +611,24 @@ export function FoxHelperWidget() {
                     <ArrowRight className="h-3.5 w-3.5 text-[#646C76] transition-transform group-hover:translate-x-0.5 group-hover:text-[#A94D0E] motion-reduce:group-hover:translate-x-0" aria-hidden="true" />
                   </Link>
                 ))}
+              </div>
+
+              <div className="mt-2.5 border-t border-[#E5E0D8] pt-2.5">
+                <p className="mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#A94D0E]">
+                  {pl ? "Steruj stroną poleceniem (0 AI)" : "Control the site by command (0 AI)"}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {LISEK_AGENT_QUICK_COMMANDS[lang].map((cmd) => (
+                    <button
+                      key={cmd}
+                      type="button"
+                      onClick={() => void send(cmd)}
+                      className="rounded-full border border-[#E98636]/35 bg-[#FDF6EE] px-2.5 py-1 text-[10.5px] font-bold text-[#9A4B11] transition hover:border-[#E98636] hover:bg-[#FAE7D2] cursor-pointer"
+                    >
+                      {cmd}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
