@@ -49,6 +49,8 @@ import {
   extractContractFields,
   loadDeskContractById,
   loadSavedContractTemplates,
+  paginateBlocksIntoA4Pages,
+  reflowUploadedContractText,
   renderFilledContract,
   resolveConditionalClauses,
   saveCustomContractTemplate,
@@ -191,6 +193,9 @@ export function SmartContractFillerClient() {
   const [deskSavedNotice, setDeskSavedNotice] = useState<string | null>(null);
   const [customSignatureUrl, setCustomSignatureUrl] = useState<string | null>(null);
   const [signatureModalOpen, setSignatureModalOpen] = useState(false);
+  const [aiPolishing, setAiPolishing] = useState(false);
+  const [aiPolishNotice, setAiPolishNotice] = useState<string | null>(null);
+  const [activePreviewPage, setActivePreviewPage] = useState(0);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const a4SheetRef = useRef<HTMLDivElement | null>(null);
@@ -233,6 +238,14 @@ export function SmartContractFillerClient() {
   const parsed = useMemo(
     () => extractContractFields(resolvedTemplate),
     [resolvedTemplate]
+  );
+  const a4Pages = useMemo(
+    () => paginateBlocksIntoA4Pages(parsed.blocks, 36),
+    [parsed.blocks]
+  );
+  const safePreviewPage = Math.min(
+    Math.max(0, activePreviewPage),
+    Math.max(0, a4Pages.length - 1)
   );
 
   const totalFields = parsed.fields.length;
@@ -434,7 +447,10 @@ export function SmartContractFillerClient() {
         );
         return;
       }
-      const joined = result.pages.map((p) => p.text).join("\n\n").trim();
+      const joined = reflowUploadedContractText(
+        result.pages.map((p) => p.text).join("\n\n")
+      );
+      setActivePreviewPage(0);
       const initialFields = extractContractFields(joined).fields.length;
       if (initialFields === 0) {
         const auto = autoDetectContractFields(joined);
@@ -558,6 +574,60 @@ export function SmartContractFillerClient() {
     });
     setDeskDocId(id);
     setDeskSavedNotice(`Zapisano "${title}" w Moim Biurku!`);
+  };
+
+  const handleAiPolishAndDetect = async () => {
+    if (aiPolishing || !rawTemplate.trim()) return;
+    setAiPolishing(true);
+    setAiPolishNotice(null);
+    try {
+      const reflowed = reflowUploadedContractText(rawTemplate);
+      const snippet = reflowed.slice(0, 6500);
+      const remainder = reflowed.slice(6500);
+      const res = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lang: "pl",
+          stream: false,
+          messages: [
+            {
+              role: "user",
+              content:
+                "Jesteś redaktorem dokumentów prawnych A4. Popraw wyłącznie formatowanie, łamanie akapitów (§ 1., 1., 2.) i zamień puste wykropkowania/luki (...... / ____) na czytelne znaczniki {{Nazwa pola}} (np. {{Imię i nazwisko}}, {{NIP}}, {{Kwota}}, {{Data}}). Nie zmieniaj sensu prawnego umowy i nie dodawaj komentarzy ani znaczników markdown ```. Zwróć wyłącznie gotową treść umowy:\n\n" +
+                snippet,
+            },
+          ],
+        }),
+      });
+      const data = (await res.json()) as { reply?: string; tired?: boolean };
+      if (!res.ok || data.tired || !data.reply?.trim()) {
+        setRawTemplate(reflowed);
+        setAiPolishNotice(
+          data.tired
+            ? "Dzienny limit AI został wyczerpany - wyrównałem akapity A4 lokalnie."
+            : "Wyrównałem akapity i strukturę A4 lokalnie."
+        );
+        return;
+      }
+      const cleanedReply = data.reply
+        .replace(/^```[a-z]*\n?/i, "")
+        .replace(/```$/i, "")
+        .trim();
+      const combined = remainder
+        ? `${cleanedReply}\n\n${remainder}`
+        : cleanedReply;
+      setActiveTemplateId("custom");
+      setRawTemplate(reflowUploadedContractText(combined));
+      setAiPolishNotice(
+        "AI poprawiło formatowanie pod A4 i nazwało pola do wypełnienia!"
+      );
+    } catch {
+      setRawTemplate(reflowUploadedContractText(rawTemplate));
+      setAiPolishNotice("Wyrównałem akapity i układ A4 lokalnie.");
+    } finally {
+      setAiPolishing(false);
+    }
   };
 
   const handleCopyFilled = async () => {
@@ -758,12 +828,23 @@ export function SmartContractFillerClient() {
 
             <button
               type="button"
+              onClick={handleAiPolishAndDetect}
+              disabled={aiPolishing}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E98636]/45 bg-[#FFF7EE] px-3 py-1.5 text-xs font-extrabold text-[#A94D0E] hover:bg-[#FDEBD6] disabled:opacity-50 cursor-pointer"
+              title="AI wyrówna tekst pod A4 i nazwie wykropkowane pola"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{aiPolishing ? "AI porządkuje..." : "AI: Wyrównaj A4 i pola"}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowSaveBar((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-xl border border-[#D8D1C6] bg-white px-2.5 py-1.5 text-xs font-bold text-[#20252B] hover:bg-[#FAF8F4] cursor-pointer"
-              title="Zapisz jako własny szablon lokalnie"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#D8D1C6] bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#20252B] hover:border-[#E98636] hover:bg-[#FAF8F4] cursor-pointer"
+              title="Zapisz ten dokument jako własny szablon do wielokrotnego użycia"
             >
               <BookmarkPlus className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
-              <span className="hidden md:inline">Zapisz</span>
+              <span>Stwórz szablon</span>
             </button>
 
             <button
@@ -1457,12 +1538,58 @@ export function SmartContractFillerClient() {
               </div>
             )}
 
-            {/* Shared ScaledA4Preview wrapper (794px -> adaptive zoom + 1123px page break markers) */}
+            {aiPolishNotice && (
+              <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-[#2D7A74]/35 bg-[#ECFDF5] px-3.5 py-2 text-xs font-semibold text-[#14532D] print:hidden">
+                <span>{aiPolishNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setAiPolishNotice(null)}
+                  className="text-[11px] font-extrabold underline cursor-pointer"
+                >
+                  OK
+                </button>
+              </div>
+            )}
+
+            {a4Pages.length > 1 && (
+              <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-[#E5E0D8] bg-[#FAF8F4] px-3 py-2 text-xs print:hidden">
+                <button
+                  type="button"
+                  onClick={() => setActivePreviewPage((p) => Math.max(0, p - 1))}
+                  disabled={safePreviewPage === 0}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#D8D1C6] bg-white px-3 py-1 font-extrabold text-[#20252B] hover:border-[#E98636] disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Poprzednia</span>
+                </button>
+                <span className="font-extrabold text-[#20252B]">
+                  Strona {safePreviewPage + 1} z {a4Pages.length} (A4)
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActivePreviewPage((p) =>
+                      Math.min(a4Pages.length - 1, p + 1)
+                    )
+                  }
+                  disabled={safePreviewPage >= a4Pages.length - 1}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#D8D1C6] bg-white px-3 py-1 font-extrabold text-[#20252B] hover:border-[#E98636] disabled:opacity-40 cursor-pointer"
+                >
+                  <span>Następna</span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
+            {/* Shared ScaledA4Preview wrapper (794px -> adaptive zoom + discrete A4 pages) */}
             <ScaledA4Preview>
               <div
                 ref={a4SheetRef}
-                className="relative min-h-[1123px] w-[794px] bg-white px-[54px] py-[48px] text-[#1E242B]"
+                data-a4-page="true"
+                data-a4-native-footer="true"
+                className="relative flex min-h-[1123px] w-[794px] flex-col justify-between bg-white px-[54px] py-[48px] text-[#1E242B]"
               >
+                <div>
                 {/* Top Legal Header / Optional Company Branding */}
                 <div
                   className="mb-6 flex items-center justify-between border-b-2 pb-4"
@@ -1519,9 +1646,9 @@ export function SmartContractFillerClient() {
                   </div>
                 )}
 
-                {/* Structured Legal Typography Body */}
+                {/* Structured Legal Typography Body (Active A4 Page) */}
                 <div className="relative z-10 space-y-3.5 text-[13px] leading-[1.68]">
-                  {parsed.blocks.map((block) => {
+                  {(a4Pages[safePreviewPage] ?? []).map((block) => {
                     const renderTokens = block.tokens.map((tok, tIdx) => {
                       if (tok.type === "text") {
                         return (
@@ -1676,6 +1803,13 @@ export function SmartContractFillerClient() {
                       Data: ........................ r.
                     </div>
                   </div>
+                </div>
+                </div>
+                <div className="mt-6 flex items-center justify-between border-t border-[#EFEAE2] pt-2.5 font-sans text-[10px] text-[#646C76]">
+                  <span>{activeTemplateTitle}</span>
+                  <span>
+                    Strona {safePreviewPage + 1} z {a4Pages.length}
+                  </span>
                 </div>
               </div>
             </ScaledA4Preview>

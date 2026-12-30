@@ -4,6 +4,8 @@ import {
   autoDetectContractFields,
   extractConditionalClauses,
   extractContractFields,
+  paginateBlocksIntoA4Pages,
+  reflowUploadedContractText,
   renderFilledContract,
   resolveConditionalClauses,
   STARTER_CONTRACT_TEMPLATES,
@@ -100,4 +102,31 @@ test("autoDetectContractFields deduplicates repeated identical NIP, date, and am
   assert.equal(res.templatedText.includes("{{NIP 2}}"), false);
   assert.equal(res.templatedText.includes("{{Data 2}}"), false);
   assert.equal(res.templatedText.includes("{{Kwota 2}}"), false);
+});
+
+test("reflowUploadedContractText joins hard-wrapped PDF lines while preserving § and numbered clauses", () => {
+  const messyPdf =
+    "§ 1. Przedmiot umowy\nZamawiający zobowiązuje się do dostarczenia pełnej dokumentacji technicznej oraz\nuzgodnień w terminie 7 dni.\n1. Pierwszy punkt umowy.\n2. Drugi punkt umowy.";
+  const clean = reflowUploadedContractText(messyPdf);
+  assert.equal(
+    clean.includes("dokumentacji technicznej oraz uzgodnień w terminie 7 dni."),
+    true
+  );
+  assert.equal(clean.includes("\n1. Pierwszy punkt umowy."), true);
+  assert.equal(clean.includes("\n2. Drugi punkt umowy."), true);
+});
+
+test("paginateBlocksIntoA4Pages splits long contracts into discrete A4 pages without empty pages", () => {
+  const longText = Array.from(
+    { length: 25 },
+    (_, i) =>
+      `§ ${i + 1}. Paragraf testowy\nTo jest dłuższy akapit umowy numer ${i + 1}, który symuluje wielostronicową umowę budowlaną z wieloma postanowieniami szczegółowymi dla obu stron.`
+  ).join("\n\n");
+  const parsed = extractContractFields(longText);
+  const pages = paginateBlocksIntoA4Pages(parsed.blocks, 36);
+  assert.ok(pages.length >= 2, "Long contract should split into multiple discrete A4 pages");
+  assert.equal(
+    pages.reduce((sum, p) => sum + p.length, 0),
+    parsed.blocks.length
+  );
 });

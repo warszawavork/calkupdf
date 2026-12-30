@@ -346,6 +346,92 @@ export function extractContractFields(rawText: string): ParsedContractTemplate {
   return { rawText: text, tokens: flatTokens, fields, sections, blocks };
 }
 
+/**
+ * Repairs hard-wrapped lines from PDF/DOCX extraction so uploaded contracts
+ * reflow cleanly into crisp A4 paragraphs without jagged mid-sentence breaks.
+ */
+export function reflowUploadedContractText(rawText: string): string {
+  const normalized = (rawText ?? "").replace(/\r\n/g, "\n").replace(/\u00a0/g, " ");
+  const rawParagraphs = normalized.split(/\n{2,}/);
+  const cleanedParagraphs: string[] = [];
+
+  for (const para of rawParagraphs) {
+    const lines = para
+      .split("\n")
+      .map((l) => l.replace(/[ \t]{2,}/g, " ").trim())
+      .filter(Boolean);
+    if (lines.length === 0) continue;
+
+    const merged: string[] = [];
+    for (const line of lines) {
+      const startsNewClause =
+        /^(§\s*\d+|Art\.\s*\d+|Rozdział\s+[IVX0-9]+|\d+\.\s|[a-z]\)\s|[-•]\s|ZAŁĄCZNIK)/i.test(
+          line
+        );
+      if (merged.length === 0 || startsNewClause) {
+        merged.push(line);
+      } else {
+        const prev = merged[merged.length - 1];
+        const prevEndsSentence = /[:;?!]$/.test(prev);
+        if (prevEndsSentence || prev.length < 48) {
+          merged.push(line);
+        } else {
+          // Join mid-sentence wrapped PDF line cleanly
+          merged[merged.length - 1] = `${prev} ${line}`;
+        }
+      }
+    }
+    cleanedParagraphs.push(merged.join("\n"));
+  }
+
+  return cleanedParagraphs.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/**
+ * Splits structured contract blocks into discrete A4 pages (~36 visual lines per page)
+ * so each page renders as a real separate A4 sheet with proper margins and footer,
+ * never slicing a paragraph in half.
+ */
+export function paginateBlocksIntoA4Pages(
+  blocks: ContractVisualBlock[],
+  maxLinesPerPage = 36
+): ContractVisualBlock[][] {
+  if (blocks.length === 0) return [[]];
+  const pages: ContractVisualBlock[][] = [];
+  let currentPage: ContractVisualBlock[] = [];
+  let currentLines = 0;
+
+  const estimateBlockLines = (block: ContractVisualBlock): number => {
+    const text = block.tokens.map((t) => t.value).join("");
+    const explicitLines = text.split("\n");
+    let lines = 0;
+    for (const l of explicitLines) {
+      lines += Math.max(1, Math.ceil(l.length / 86));
+    }
+    if (block.kind === "title") return lines + 3;
+    if (block.kind === "section_heading") return lines + 2;
+    return lines + 1;
+  };
+
+  for (const block of blocks) {
+    const est = estimateBlockLines(block);
+    if (currentPage.length > 0 && currentLines + est > maxLinesPerPage) {
+      pages.push(currentPage);
+      currentPage = [block];
+      currentLines = est;
+    } else {
+      currentPage.push(block);
+      currentLines += est;
+    }
+  }
+
+  if (currentPage.length > 0) {
+    pages.push(currentPage);
+  }
+
+  return pages;
+}
+
 export function renderFilledContract(
   parsed: ParsedContractTemplate,
   values: Record<string, string>
