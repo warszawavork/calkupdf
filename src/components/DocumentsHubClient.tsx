@@ -94,6 +94,16 @@ export function DocumentsHubClient() {
             legalRef: pl ? "Art. 66 KC · Oferta handlowa" : "Commercial Proposal · Polish Civil Code Art. 66",
           },
           {
+            href: "/wypelniacz-umow",
+            icon: ClipboardCheck,
+            title: pl ? "Inteligentny Wypełniacz Umów (Ankieta -> PDF)" : "Smart Contract Filler (Q&A -> PDF)",
+            desc: pl
+              ? "Wgraj własną umowę PDF/TXT lub wybierz szablon. System sam wykryje luki do wypełnienia i zamieni je w prostą ankietę pytań krok po kroku."
+              : "Upload your own PDF/TXT contract or pick a starter template. Blanks become a guided Q&A survey that fills the live A4 PDF.",
+            tag: pl ? "NOWOŚĆ · Ankieta -> PDF" : "NEW · Q&A -> PDF",
+            legalRef: pl ? "100% lokalnie w przeglądarce · PDF / TXT" : "100% local in browser · PDF / TXT",
+          },
+          {
             href: "/generator-faktur",
             icon: Receipt,
             title: pl ? "Generator Faktur i Dokumentów (9 typów + KSeF)" : "Invoice & Sales Document Hub (9 types + KSeF)",

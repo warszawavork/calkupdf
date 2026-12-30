@@ -73,6 +73,12 @@ const ROUTE_RULES: readonly {
   pattern: RegExp;
 }[] = [
   {
+    href: "/wypelniacz-umow",
+    labelPl: "Wypełniacz Umów (Ankieta -> PDF)",
+    labelEn: "Smart Contract Filler (Q&A -> PDF)",
+    pattern: /\b(wypelniacz|ankiet|wypelnij umow|fill contract|contract filler)/i,
+  },
+  {
     href: "/generator-faktur",
     labelPl: "Generator Faktur VAT",
     labelEn: "VAT Invoice Generator",
