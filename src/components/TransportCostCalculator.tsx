@@ -6,6 +6,7 @@ import { ArrowRight, Truck } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
+import { ScaledA4Preview } from "@/components/ScaledA4Preview";
 import { computeTransportCost } from "@/lib/calcMath";
 import { formatCurrency } from "@/lib/formatters";
 import { buildCalcScenarioId, saveCalcToDesk, stageOfferItemsForNavigation } from "@/lib/calcStorage";
@@ -340,6 +341,54 @@ export function TransportCostCalculator({
           >
             Otwórz List Przewozowy CMR
           </button>
+
+          {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
+          <div className="pt-4 border-t border-[#20252B]/10">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
+                  Podgląd dokumentu PDF A4
+                </p>
+                <p className="text-xs font-semibold text-[#20252B]">
+                  Dokładny widok karty, którą pobierzesz
+                </p>
+              </div>
+              <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
+                Na żywo
+              </span>
+            </div>
+            <ScaledA4Preview>
+              <CalculatorPdfSheet
+                badge="CALCUPDF · KALKULACJA FRACHTU TSL"
+                title={`Kalkulacja Transportu - ${routeName}`}
+                subtitle="Pełne zestawienie kosztów przejazdu, zużycia paliwa, opłat drogowych oraz sugerowanej stawki frachtowej netto."
+                metrics={[
+                  { label: "Sugerowany fracht netto", value: fmtIntPln(res.suggestedFreightNet), highlight: true },
+                  { label: "Stawka za 1 km", value: `${fmtPln(res.ratePerKm)}/km` },
+                  { label: "Zysk netto przewozu", value: fmtIntPln(res.profitNet) },
+                ]}
+                rows={[
+                  { label: "Dystans trasy", value: `${distanceKm} km` },
+                  {
+                    label: "Zużycie paliwa",
+                    detail: `Średnie spalanie ${fuelPer100Km} L/100 km × ${fmtPln(fuelPricePerL)}/L`,
+                    value: `${res.litersTotal.toFixed(1)} L (${fmtIntPln(res.fuelCost)})`,
+                  },
+                  { label: "Opłaty drogowe / myto / winiety", value: fmtIntPln(tollsCost) },
+                  { label: "Koszt pracy kierowcy i amortyzacja", value: fmtIntPln(driverAndOtherCost) },
+                  { label: "Łączny koszt własny realizacji", value: fmtIntPln(res.totalCost) },
+                  {
+                    label: `Sugerowany fracht netto (marża ${targetMarginPct}%)`,
+                    value: `${fmtIntPln(res.suggestedFreightNet)} netto`,
+                    strong: true,
+                  },
+                ]}
+                summaryTitle="Wskaźnik rentowności na kilometr"
+                summaryLeft="Kwota bazowa netto do wyceny zlecenia spedycyjnego lub oferty dla klienta."
+                summaryRight={`${fmtPln(res.ratePerKm)} / km`}
+              />
+            </ScaledA4Preview>
+          </div>
         </aside>
       </div>
 

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Home as HomeIcon } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
+import { ScaledA4Preview } from "@/components/ScaledA4Preview";
 import { computeHouseBudget } from "@/lib/constructionMath";
 import { formatCurrency } from "@/lib/formatters";
 import { saveCalcToDesk, stageOfferItemsForNavigation } from "@/lib/calcStorage";
@@ -389,6 +390,58 @@ export function HouseBuildCalculator({
               Przenieś wybrane etapy do Oferty A4
               <ArrowRight className="h-4 w-4" />
             </button>
+          </div>
+
+          {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
+          <div className="mt-4 rounded-3xl border border-[#20252B]/12 bg-white p-4 shadow-[0_14px_34px_rgba(32,37,43,0.06)]">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-2.5">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
+                  Podgląd dokumentu PDF A4
+                </p>
+                <p className="text-xs font-semibold text-[#20252B]">
+                  Dokładny widok kosztorysu, który pobierzesz
+                </p>
+              </div>
+              <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
+                Na żywo
+              </span>
+            </div>
+            <ScaledA4Preview>
+              <div
+                style={{ width: "794px", minHeight: "1123px", backgroundColor: "#FFFFFF", color: "#20252B", padding: "36px 44px", fontFamily: "sans-serif" }}
+              >
+                <div style={{ fontSize: "20px", fontWeight: 800, borderBottom: "3px solid #E98636", paddingBottom: "10px" }}>
+                  KOSZTORYS BUDOWY DOMU - {projectName} ({houseAreaM2} m²)
+                </div>
+                <table style={{ width: "100%", marginTop: "16px", borderCollapse: "collapse", fontSize: "10.5px", border: "1px solid #D8D2C8" }}>
+                  <thead>
+                    <tr style={{ backgroundColor: "#F6F3EE", borderBottom: "1px solid #D8D2C8" }}>
+                      <th style={{ padding: "6px 8px", textAlign: "left" }}>Etap</th>
+                      <th style={{ padding: "6px 8px", textAlign: "left" }}>Pozycja</th>
+                      <th style={{ padding: "6px 8px", textAlign: "right" }}>Koszt (zł)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeItems.map((i) => (
+                      <tr key={`live-${i.id}`} style={{ borderBottom: "1px solid #E5E0D8" }}>
+                        <td style={{ padding: "5px 8px", color: "#4E5866" }}>{i.stage}</td>
+                        <td style={{ padding: "5px 8px", fontWeight: 600 }}>{i.name}</td>
+                        <td style={{ padding: "5px 8px", textAlign: "right", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+                          {fmtIntPln(Math.max(0, Number(i.cost) || 0))}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div style={{ marginTop: "16px", padding: "14px 16px", border: "1.5px solid #20252B", backgroundColor: "#FAF8F4", borderRadius: "8px", fontSize: "13px" }}>
+                  <div>Suma etapów: <strong>{fmtIntPln(baseTotal)}</strong> · Rezerwa ({reservePctClamped}%): <strong>{fmtIntPln(reserveAmount)}</strong></div>
+                  <div style={{ fontSize: "18px", fontWeight: 800, color: "#A94D0E", marginTop: "6px" }}>
+                    RAZEM INWESTYCJA: {fmtIntPln(grandTotal)} ({fmtIntPln(costPerM2)} / m²)
+                  </div>
+                </div>
+              </div>
+            </ScaledA4Preview>
           </div>
         </aside>
       </div>

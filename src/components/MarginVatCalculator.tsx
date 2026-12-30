@@ -6,6 +6,7 @@ import { ArrowRight, Percent, TrendingUp } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
+import { ScaledA4Preview } from "@/components/ScaledA4Preview";
 import { computeMarginVat } from "@/lib/calcMath";
 import { formatCurrency } from "@/lib/formatters";
 import { buildCalcScenarioId, saveCalcToDesk, stageOfferItemsForNavigation } from "@/lib/calcStorage";
@@ -334,6 +335,49 @@ export function MarginVatCalculator({ onBack, onTransferToOffer }: MarginVatCalc
             Przenieś pozycję do Oferty A4
             <ArrowRight className="h-4 w-4 text-[#E98636]" />
           </button>
+
+          {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
+          <div className="pt-4 border-t border-[#20252B]/10">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
+                  Podgląd dokumentu PDF A4
+                </p>
+                <p className="text-xs font-semibold text-[#20252B]">
+                  Dokładny widok karty, którą pobierzesz
+                </p>
+              </div>
+              <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
+                Na żywo
+              </span>
+            </div>
+            <ScaledA4Preview>
+              <CalculatorPdfSheet
+                badge="CALCUPDF · KALKULACJA CENY, MARŻY I VAT"
+                title={`Marża, Narzut i VAT - ${productName}`}
+                subtitle="Analiza rentowności jednostkowej, struktury ceny brutto oraz szacowanego wyniku miesięcznego."
+                metrics={[
+                  { label: "Marża handlowa", value: `${res.marginPct.toFixed(1)}%`, highlight: true },
+                  { label: "Narzut (Markup)", value: `${res.markupPct.toFixed(1)}%` },
+                  { label: "Cena sprzedaży brutto", value: fmtPln(res.sellGross) },
+                ]}
+                rows={[
+                  { label: "Koszt zakupu / wytworzenia netto", value: fmtPln(costNet) },
+                  { label: "Cena sprzedaży netto", value: fmtPln(sellNet) },
+                  { label: "Zysk netto na 1 sztuce", value: fmtPln(res.profitNet) },
+                  { label: `Podatek VAT (${vatRate}%)`, value: fmtPln(res.vatAmount) },
+                  {
+                    label: "Cena sprzedaży brutto dla klienta",
+                    value: fmtPln(res.sellGross),
+                    strong: true,
+                  },
+                ]}
+                summaryTitle={`Prognoza miesięcznego zysku netto (${safeUnits} szt.)`}
+                summaryLeft="Suma marży jednostkowej przemnożona przez planowany miesięczny wolumen."
+                summaryRight={`${formatCurrency("PLN", Math.round(res.monthlyProfitNet), { alwaysTwoDecimals: false })} netto`}
+              />
+            </ScaledA4Preview>
+          </div>
         </section>
       </div>
 
