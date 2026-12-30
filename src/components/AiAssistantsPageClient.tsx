@@ -31,6 +31,7 @@ import {
   Workflow,
 } from "lucide-react";
 import { AiAssistantWizardPreview } from "@/components/AiAssistantWizardPreview";
+import { AssistantGuardrailsCard } from "@/components/AssistantGuardrailsCard";
 import { AssistantKnowledgeBasePanel } from "@/components/AssistantKnowledgeBasePanel";
 import { AssistantKnowledgeBooksLibrary } from "@/components/AssistantKnowledgeBooksLibrary";
 import { AssistantKnowledgeLogicStudio } from "@/components/AssistantKnowledgeLogicStudio";
@@ -1828,6 +1829,13 @@ export function AiAssistantsPageClient() {
                     saving={saving}
                     onSelectBot={(id) => setSelectedBotId(id)}
                     onSaveTeamBots={handleSaveTeamBots}
+                  />
+
+                  {/* Guardrails & Human Handoff Card (Chatbase + Lindy pattern) */}
+                  <AssistantGuardrailsCard
+                    rules={logicRules}
+                    saving={saving}
+                    onSaveRules={handleSaveLogicRules}
                   />
 
                   {/* Commercial Bot Links Architecture Blueprint Card */}
