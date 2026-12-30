@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   FileText,
   Upload,
@@ -34,7 +35,13 @@ import {
   Mail,
   MessageCircle,
   Printer,
+  PenTool,
 } from "lucide-react";
+
+const SignaturePad = dynamic(
+  () => import("@/components/SignaturePad").then((m) => m.SignaturePad),
+  { ssr: false }
+);
 import {
   autoDetectContractFields,
   deleteCustomContractTemplate,
@@ -182,6 +189,8 @@ export function SmartContractFillerClient() {
   const [autoDetectNotice, setAutoDetectNotice] = useState<string | null>(null);
   const [deskDocId, setDeskDocId] = useState<string | null>(null);
   const [deskSavedNotice, setDeskSavedNotice] = useState<string | null>(null);
+  const [customSignatureUrl, setCustomSignatureUrl] = useState<string | null>(null);
+  const [signatureModalOpen, setSignatureModalOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const a4SheetRef = useRef<HTMLDivElement | null>(null);
@@ -710,6 +719,20 @@ export function SmartContractFillerClient() {
             >
               <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Dane firmy</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSignatureModalOpen(true)}
+              className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
+                customSignatureUrl
+                  ? "border-[#2D7A74]/40 bg-[#ECFDF5] text-[#14532D]"
+                  : "border-[#D8D1C6] bg-white text-[#20252B] hover:border-[#E98636] hover:bg-[#FFF7EE]"
+              }`}
+              title="Narysuj podpis odręczny myszką lub palcem na umowie A4"
+            >
+              <PenTool className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+              <span>{customSignatureUrl ? "Podpisano" : "Podpisz odręcznie"}</span>
             </button>
 
             <button
@@ -1611,12 +1634,17 @@ export function SmartContractFillerClient() {
                           className="max-h-14 max-w-[120px] object-contain opacity-90"
                         />
                       )}
-                      {applyBrandingToA4 && companyBranding?.signatureDataUrl && (
+                      {(customSignatureUrl ||
+                        (applyBrandingToA4 && companyBranding?.signatureDataUrl)) && (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
-                          src={companyBranding.signatureDataUrl}
+                          src={
+                            customSignatureUrl ||
+                            companyBranding?.signatureDataUrl ||
+                            ""
+                          }
                           alt="Podpis reprezentanta"
-                          className="max-h-12 max-w-[110px] object-contain"
+                          className="max-h-14 max-w-[140px] object-contain"
                         />
                       )}
                     </div>
@@ -1771,6 +1799,51 @@ export function SmartContractFillerClient() {
                 className="rounded-xl bg-[#20252B] px-5 py-2 text-xs font-extrabold text-white hover:bg-[#A94D0E] cursor-pointer"
               >
                 Gotowe - wróć do ankiety
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Handwritten Signature Modal (SignaturePad) */}
+      {signatureModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Podpis odręczny na umowie"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#20252B]/60 p-4 backdrop-blur-xs print:hidden"
+        >
+          <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-[#D8D1C6] bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#EFEAE2] px-5 py-4">
+              <div>
+                <h2 className="text-base font-black text-[#20252B]">
+                  Podpis odręczny na umowie A4
+                </h2>
+                <p className="text-xs text-[#5A626C]">
+                  Narysuj podpis myszką lub palcem - pojawi się od razu w stopce dokumentu.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSignatureModalOpen(false)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E0D8] text-[#4E5866] hover:bg-[#FAF8F4] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-5">
+              <SignaturePad
+                value={customSignatureUrl}
+                onChange={setCustomSignatureUrl}
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 border-t border-[#EFEAE2] bg-[#FAF8F4] px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => setSignatureModalOpen(false)}
+                className="rounded-xl bg-[#20252B] px-5 py-2 text-xs font-extrabold text-white hover:bg-[#A94D0E] cursor-pointer"
+              >
+                Zastosuj podpis na A4
               </button>
             </div>
           </div>
