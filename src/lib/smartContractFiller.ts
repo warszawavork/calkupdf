@@ -368,9 +368,11 @@ export function renderFilledContract(
 export function autoDetectContractFields(rawText: string): {
   templatedText: string;
   detectedCount: number;
+  deduplicatedCount: number;
 } {
-  let text = rawText ?? "";
+  let text = (rawText ?? "").replace(/\r\n/g, "\n");
   let detectedCount = 0;
+  let deduplicatedCount = 0;
 
   const counters = {
     data: 0,
@@ -382,10 +384,26 @@ export function autoDetectContractFields(rawText: string): {
     tel: 0,
   };
 
-  const tag = (base: string, key: keyof typeof counters) => {
+  // Deduplicate identical values across the whole document so the user NEVER types the same value twice
+  const valueToTag = new Map<string, string>();
+
+  const tagForValue = (
+    base: string,
+    key: keyof typeof counters,
+    rawVal: string
+  ) => {
+    const norm = `${key}:${rawVal.toLowerCase().replace(/[\s-]+/g, "").trim()}`;
+    const existing = valueToTag.get(norm);
+    if (existing) {
+      deduplicatedCount += 1;
+      return existing;
+    }
     counters[key] += 1;
     detectedCount += 1;
-    return counters[key] === 1 ? `{{${base}}}` : `{{${base} ${counters[key]}}}`;
+    const token =
+      counters[key] === 1 ? `{{${base}}}` : `{{${base} ${counters[key]}}}`;
+    valueToTag.set(norm, token);
+    return token;
   };
 
   // Skip already-templated {{...}} segments by temporarily protecting them
@@ -398,43 +416,45 @@ export function autoDetectContractFields(rawText: string): {
   // 1. Polish IBAN / 26-digit bank account
   text = text.replace(
     /\b(?:PL\s*)?\d{2}(?:[\s-]?\d{4}){6}\b/g,
-    () => tag("Numer konta bankowego", "konto")
+    (m) => tagForValue("Numer konta bankowego", "konto", m)
   );
 
   // 2. NIP (with optional NIP: prefix or hyphenated 10-digit NIP)
   text = text.replace(
     /\b(NIP\s*:?\s*)(\d{3}[-\s]?\d{3}[-\s]?\d{2}[-\s]?\d{2}|\d{3}[-\s]?\d{2}[-\s]?\d{2}[-\s]?\d{3})\b/gi,
-    (_m, prefix: string) => `${prefix}${tag("NIP", "nip")}`
+    (_m, prefix: string, val: string) =>
+      `${prefix}${tagForValue("NIP", "nip", val)}`
   );
 
   // 3. PESEL (11 digits after PESEL label)
   text = text.replace(
     /\b(PESEL\s*:?\s*)(\d{11})\b/gi,
-    (_m, prefix: string) => `${prefix}${tag("PESEL", "pesel")}`
+    (_m, prefix: string, val: string) =>
+      `${prefix}${tagForValue("PESEL", "pesel", val)}`
   );
 
   // 4. Dates (YYYY-MM-DD or DD.MM.YYYY)
   text = text.replace(
     /\b(?:\d{4}-\d{2}-\d{2}|\d{2}\.\d{2}\.\d{4})\b/g,
-    () => tag("Data", "data")
+    (m) => tagForValue("Data", "data", m)
   );
 
   // 5. Amounts in PLN / zł / EUR (Polish-safe boundary after ł)
   text = text.replace(
     /\b\d{1,3}(?:[\s ]\d{3})*(?:[.,]\d{2})?\s*(?:zł|PLN|EUR)(?![A-Za-zĄąĆćĘęŁłŃńÓóŚśŹźŻż])/gi,
-    () => tag("Kwota", "kwota")
+    (m) => tagForValue("Kwota", "kwota", m)
   );
 
   // 6. Emails
   text = text.replace(
     /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
-    () => tag("Adres e-mail", "email")
+    (m) => tagForValue("Adres e-mail", "email", m)
   );
 
   // 7. Polish phone numbers
   text = text.replace(
     /(?:\+48[\s-]?)?\b\d{3}[\s-]\d{3}[\s-]\d{3}\b/g,
-    () => tag("Telefon", "tel")
+    (m) => tagForValue("Telefon", "tel", m)
   );
 
   // Restore protected {{...}} tokens
@@ -442,7 +462,7 @@ export function autoDetectContractFields(rawText: string): {
     return protectedTokens[Number(i)] ?? "";
   });
 
-  return { templatedText: text, detectedCount };
+  return { templatedText: text, detectedCount, deduplicatedCount };
 }
 
 export function extractConditionalClauses(rawText: string): ContractConditionalClause[] {

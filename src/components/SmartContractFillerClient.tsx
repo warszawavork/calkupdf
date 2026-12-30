@@ -504,15 +504,26 @@ export function SmartContractFillerClient() {
     if (!selectedSnippet) return;
     const label = customFieldName.trim() || selectedSnippet.text.slice(0, 32);
     const replacement = `{{${label}}}`;
+    const exactPhrase = selectedSnippet.text;
+    // Automatically replace ALL identical occurrences across the document so user never types the same value twice
+    const escaped = exactPhrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const globalRx = new RegExp(escaped, "g");
+    const matches = rawTemplate.match(globalRx)?.length ?? 1;
     const next =
-      rawTemplate.slice(0, selectedSnippet.start) +
-      replacement +
-      rawTemplate.slice(selectedSnippet.end);
+      matches > 1
+        ? rawTemplate.replace(globalRx, replacement)
+        : rawTemplate.slice(0, selectedSnippet.start) +
+          replacement +
+          rawTemplate.slice(selectedSnippet.end);
     setActiveTemplateId("custom");
     setRawTemplate(next);
     setSelectedSnippet(null);
     setCustomFieldName("");
-    setAutoDetectNotice(`Dodano nowy kafelek: {{${label}}}`);
+    setAutoDetectNotice(
+      matches > 1
+        ? `Dodano kafelek {{${label}}} - automatycznie połączono ${matches} identyczne wystąpienia (wpisujesz raz!).`
+        : `Dodano nowy kafelek: {{${label}}}`
+    );
   };
 
   const handleSaveCustomTemplate = () => {

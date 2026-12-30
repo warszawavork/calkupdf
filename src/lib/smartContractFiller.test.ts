@@ -90,3 +90,14 @@ test("autoDetectContractFields converts real dates, NIP, PESEL, IBAN, amounts, e
   assert.equal(res.templatedText.includes("{{Adres e-mail}}"), true);
   assert.equal(res.templatedText.includes("{{Telefon}}"), true);
 });
+
+test("autoDetectContractFields deduplicates repeated identical NIP, date, and amount so user never types twice", () => {
+  const repeatedDoc =
+    "Dnia 15.05.2026 firma NIP: 525-291-44-10 płaci 4 500,00 zł. Potwierdzenie z dnia 15.05.2026: NIP: 5252914410, kwota 4 500,00 zł.";
+  const res = autoDetectContractFields(repeatedDoc);
+  assert.equal(res.detectedCount, 3);
+  assert.equal(res.deduplicatedCount, 3);
+  assert.equal(res.templatedText.includes("{{NIP 2}}"), false);
+  assert.equal(res.templatedText.includes("{{Data 2}}"), false);
+  assert.equal(res.templatedText.includes("{{Kwota 2}}"), false);
+});
