@@ -238,8 +238,8 @@ describe("Phase 3 Gold Standard - Security, Right-Panel UX, 7-Industry AI Qualit
       // Structural completeness & 12 behavioral directives
       assert.equal(built.sectionCount, 12, `${preset.id}: expected 12 base prompt sections`);
       assert.ok(
-        built.systemInstruction.includes("5. TON, STYL I STANDARD ODPOWIEDZI (12 PARAMETROW):"),
-        `${preset.id}: missing 12-parameter style section`
+        built.systemInstruction.includes("5. TON, STYL, GLOS KOMUNIKACJI I STANDARD INTERPUNKCJI:"),
+        `${preset.id}: missing style and punctuation section`
       );
       assert.ok(
         built.systemInstruction.includes("<business_data>") &&
