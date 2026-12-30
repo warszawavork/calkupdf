@@ -1,4 +1,5 @@
 import type { PreferredMailClient } from "./clientContactExtractor";
+import type { OfferItem } from "@/types/offer";
 
 /**
  * BLN FLOW - Lightweight Human-in-the-Loop AI Workflow Engine (Local-First)
@@ -581,4 +582,128 @@ export function formatFlowRunTime(iso: string): string {
   } catch {
     return "";
   }
+}
+
+const SUMMARY_LINE_RX =
+  /^(razem|lacznie|łącznie|suma|podsumowanie|do zaplaty|do zapłaty|razem netto|razem brutto|kwota vat|podatek vat|vat\s+\d+%)/i;
+
+function parsePolishMoney(raw: string): number {
+  const cleaned = (raw ?? "")
+    .replace(/\u00A0/g, " ")
+    .replace(/\s+/g, "")
+    .replace(",", ".");
+  const num = Number(cleaned);
+  return Number.isFinite(num) && num > 0 ? Math.round(num * 100) / 100 : 0;
+}
+
+/**
+ * Deterministic Offer Item Extractor for BLN FLOW (Agent Ofertowy):
+ * Extracts structured OfferItem[] from AI pricing replies (bulleted lists,
+ * numbered lists, or Markdown tables) with 0 extra AI cost, skipping summary/total rows.
+ */
+export function extractOfferItemsFromAiReply(replyText: string): OfferItem[] {
+  const lines = (replyText ?? "").replace(/\r\n/g, "\n").split("\n");
+  const items: OfferItem[] = [];
+  const seenTitles = new Set<string>();
+
+  for (const rawLine of lines) {
+    let line = rawLine.trim();
+    if (!line || line.length < 5) continue;
+    // Skip markdown table separator rows
+    if (/^\|?[\s:-]+\|[\s|:-]+$/.test(line)) continue;
+
+    // Strip leading bullets / numbering / bold markers
+    line = line
+      .replace(/^[-*•]\s+/, "")
+      .replace(/^\d+[.)]\s+/, "")
+      .replace(/\*\*/g, "")
+      .replace(/__/g, "")
+      .trim();
+
+    if (!line || SUMMARY_LINE_RX.test(line)) continue;
+
+    // Case A: Markdown table row `| Nazwa | Ilość | Cena netto | VAT |`
+    if (line.startsWith("|") && line.endsWith("|")) {
+      const cols = line
+        .slice(1, -1)
+        .split("|")
+        .map((c) => c.trim())
+        .filter(Boolean);
+      if (cols.length >= 2) {
+        const title = cols[0];
+        if (!title || /^(lp\.?|pozycja|nazwa|usługa|produkt)$/i.test(title) || SUMMARY_LINE_RX.test(title)) {
+          continue;
+        }
+        const priceCol = cols.find((c, idx) => idx > 0 && /\d[\d\s.,]*\s*(zł|zl|pln)/i.test(c));
+        const priceMatch = priceCol?.match(/(\d[\d\s]*(?:[.,]\d{1,2})?)\s*(?:zł|zl|pln)/i);
+        const amount = priceMatch ? parsePolishMoney(priceMatch[1]) : 0;
+        if (amount > 0) {
+          const vatCol = cols.find((c) => /\b(23|8|5|0)\s*%/.test(c));
+          const vatMatch = vatCol?.match(/\b(23|8|5|0)\s*%/);
+          const vatRate = vatMatch ? Number(vatMatch[1]) : 23;
+          const key = title.toLowerCase();
+          if (!seenTitles.has(key)) {
+            seenTitles.add(key);
+            items.push({
+              id: `bln_item_${items.length + 1}`,
+              title: title.slice(0, 120),
+              description: "Pozycja przeniesiona z BLN FLOW",
+              quantity: 1,
+              unit: "szt.",
+              netPrice: amount,
+              vatRate,
+            });
+          }
+        }
+      }
+      continue;
+    }
+
+    // Case B: Line with currency amount (e.g. "Montaż podstawowy: 2 000 zł netto (VAT 23%)")
+    const moneyMatches = [
+      ...line.matchAll(
+        /(\d[\d\s\u00A0]*(?:[.,]\d{1,2})?)\s*(?:zł|zl|pln)(?![A-Za-zĄąĆćĘęŁłŃńÓóŚśŹźŻż])/gi
+      ),
+    ];
+    if (moneyMatches.length === 0) continue;
+
+    // Prefer the first amount labeled "netto", otherwise the first amount on the line
+    const nettoMatch = line.match(
+      /(\d[\d\s\u00A0]*(?:[.,]\d{1,2})?)\s*(?:zł|zl|pln)\s*netto/i
+    );
+    const chosenAmount = nettoMatch
+      ? parsePolishMoney(nettoMatch[1])
+      : parsePolishMoney(moneyMatches[0][1]);
+    if (chosenAmount <= 0) continue;
+
+    // Extract title before the first separator or before the price
+    const priceIdx = line.indexOf(moneyMatches[0][0]);
+    let title = (priceIdx > 0 ? line.slice(0, priceIdx) : line)
+      .replace(/[:\-=\u2013\u2014\s]+$/, "")
+      .replace(/\(\s*$/, "")
+      .trim();
+
+    if (title.length < 3 || SUMMARY_LINE_RX.test(title)) continue;
+
+    const vatMatch = line.match(/\b(?:vat\s*)?(23|8|5|0)\s*%/i);
+    const vatRate = vatMatch ? Number(vatMatch[1]) : 23;
+
+    const key = title.toLowerCase();
+    if (seenTitles.has(key)) continue;
+    seenTitles.add(key);
+
+    items.push({
+      id: `bln_item_${items.length + 1}`,
+      title: title.slice(0, 120),
+      description: "Pozycja wygenerowana przez Agenta Ofertowego (BLN FLOW)",
+      quantity: 1,
+      unit: "szt.",
+      netPrice: chosenAmount,
+      vatRate,
+    });
+
+    if (items.length >= 20) break;
+  }
+
+  return items;
 }

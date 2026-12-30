@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { User } from "firebase/auth";
 import {
   ArrowDown,
@@ -50,6 +51,7 @@ import {
   BLN_FLOW_TONE_OPTIONS,
   buildBlnFlowTrace,
   buildBlnFlowVariables,
+  extractOfferItemsFromAiReply,
   formatFlowRunTime,
   parseBlnFlowNaturalCommand,
   resolveBlnFlowRoute,
@@ -78,6 +80,8 @@ import {
   type AssistantProfileRecord,
   type AssistantTeamBot,
 } from "@/lib/assistantStudioTypes";
+import { stageOfferItemsForNavigation } from "@/lib/calcStorage";
+import { formatCurrency } from "@/lib/formatters";
 
 interface BlnFlowStudioProps {
   user: User;
@@ -101,6 +105,7 @@ export function BlnFlowStudio({
   teamBots,
   onOpenKnowledge,
 }: BlnFlowStudioProps) {
+  const router = useRouter();
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const companyLabel =
     profileRecord.profile.companyName || profileRecord.profile.name || "Twoja firma";
@@ -458,7 +463,7 @@ export function BlnFlowStudio({
       .join(" | ");
 
     const routeDirective = routeResolution.useCalculation
-      ? "Wykonaj wycenę / kalkulację pozycji (netto / VAT / brutto) na podstawie bazy wiedzy i wskaż brakujące parametry jeśli występują."
+      ? "Wykonaj wycenę / kalkulację pozycji na podstawie bazy wiedzy. Każdą wycenianą pozycję wypisz w osobnej linii w formacie: - Nazwa pozycji - kwota zł netto (VAT 23%). Na końcu podaj podsumowanie i wskaż brakujące parametry jeśli występują."
       : "Przygotuj zwięzłą, gotową odpowiedź do klienta zgodnie ze skryptem i bazą wiedzy (bez rozbudowanej tabeli kosztorysowej).";
 
     const promptText = [
@@ -514,6 +519,22 @@ export function BlnFlowStudio({
   };
 
   const dispatchUnlocked = Boolean(generatedReply) && (!requireHitlReview || hitlApproved);
+
+  const extractedOfferItems = useMemo(
+    () => (generatedReply ? extractOfferItemsFromAiReply(generatedReply) : []),
+    [generatedReply]
+  );
+
+  const extractedOfferNetSum = useMemo(
+    () => extractedOfferItems.reduce((acc, item) => acc + item.quantity * item.netPrice, 0),
+    [extractedOfferItems]
+  );
+
+  const handleLoadItemsToOfferGenerator = () => {
+    if (extractedOfferItems.length === 0) return;
+    stageOfferItemsForNavigation(extractedOfferItems);
+    router.push("/generator-ofert");
+  };
 
   const emailDispatchHref = generatedReply
     ? buildPreferredEmailDispatchUrl({
@@ -1575,7 +1596,52 @@ export function BlnFlowStudio({
                 </button>
               </div>
 
-              {includeOfferPdfStep && (
+              {includeOfferPdfStep && extractedOfferItems.length > 0 ? (
+                <div className="rounded-2xl border border-[#1F4E4A]/30 bg-[#F3F8F7] p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-extrabold text-[#1F4E4A]">
+                        Agent Ofertowy wykrył {extractedOfferItems.length}{" "}
+                        {extractedOfferItems.length === 1
+                          ? "pozycję"
+                          : extractedOfferItems.length < 5
+                            ? "pozycje"
+                            : "pozycji"}{" "}
+                        do Oferty A4
+                      </div>
+                      <div className="text-[10.5px] font-semibold text-[#4E5866] tabular-nums">
+                        Suma netto: {formatCurrency("PLN", extractedOfferNetSum)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleLoadItemsToOfferGenerator}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#1F4E4A] px-4 py-1.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-[#163B38] cursor-pointer"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-[#A7F3D0]" />
+                      <span>Załaduj do Generatora Ofert PDF</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {extractedOfferItems.slice(0, 4).map((item) => (
+                      <span
+                        key={item.id}
+                        className="rounded-full border border-[#1F4E4A]/20 bg-white px-2.5 py-0.5 text-[10.5px] font-bold text-[#20252B] tabular-nums"
+                      >
+                        {item.title.slice(0, 34)}
+                        {item.title.length > 34 ? "..." : ""} ·{" "}
+                        {formatCurrency("PLN", item.netPrice, { alwaysTwoDecimals: false })} netto
+                      </span>
+                    ))}
+                    {extractedOfferItems.length > 4 && (
+                      <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10.5px] font-bold text-[#1F4E4A]">
+                        +{extractedOfferItems.length - 4} więcej
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ) : includeOfferPdfStep ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E98636]/30 bg-[#FDF6EE] px-3.5 py-2 text-[11px]">
                   <span className="font-semibold text-[#9A4B11]">
                     Chcesz dołączyć wycenę jako plik PDF do {mailClientMeta.shortLabel}?
@@ -1589,7 +1655,7 @@ export function BlnFlowStudio({
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
-              )}
+              ) : null}
             </div>
           </div>
         </div>

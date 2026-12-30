@@ -8,6 +8,7 @@ import {
   BLN_FLOW_TONE_OPTIONS,
   buildBlnFlowTrace,
   buildBlnFlowVariables,
+  extractOfferItemsFromAiReply,
   parseBlnFlowNaturalCommand,
   resolveBlnFlowRoute,
   sanitizeBlnFlowCustomTemplates,
@@ -149,4 +150,24 @@ test("sanitizeBlnFlowCustomTemplates validates and caps custom user templates", 
 test("BLN_FLOW_TONE_OPTIONS and BLN_FLOW_REFINE_ACTIONS expose 3 concise choices each", () => {
   assert.equal(BLN_FLOW_TONE_OPTIONS.length, 3);
   assert.equal(BLN_FLOW_REFINE_ACTIONS.length, 3);
+});
+
+test("extractOfferItemsFromAiReply parses priced bullet lines and skips summary totals", () => {
+  const sample = [
+    "Dzień dobry Panie Marku, poniżej wstępna kalkulacja:",
+    "1. **Budynek modułowy 70 m2** - 220 500 zł netto (VAT 23%)",
+    "2. Transport i montaż - 5 000 zł netto (VAT 8%)",
+    "- Dokumentacja projektowa: 12 500,50 PLN netto (23% VAT)",
+    "Razem netto: 238 000,50 zł",
+    "Łącznie brutto: 292 000 zł",
+  ].join("\n");
+
+  const items = extractOfferItemsFromAiReply(sample);
+  assert.equal(items.length, 3);
+  assert.equal(items[0].title, "Budynek modułowy 70 m2");
+  assert.equal(items[0].netPrice, 220500);
+  assert.equal(items[0].vatRate, 23);
+  assert.equal(items[1].netPrice, 5000);
+  assert.equal(items[1].vatRate, 8);
+  assert.equal(items[2].netPrice, 12500.5);
 });
