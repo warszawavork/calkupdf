@@ -71,4 +71,7 @@ test("extractConditionalClauses and resolveConditionalClauses toggle optional pa
   });
   assert.equal(withoutCopyright.includes("Prawa autorskie"), false);
   assert.equal(withoutCopyright.includes("RODO"), true);
+  assert.equal(withoutCopyright.includes("§ 3. Poufność"), true);
+  assert.equal(withoutCopyright.includes("§ 4. Postanowienia końcowe"), true);
+  assert.equal(withoutCopyright.includes("§ 5."), false);
 });

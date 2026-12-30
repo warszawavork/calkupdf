@@ -367,7 +367,7 @@ export function resolveConditionalClauses(
   enabledClauses: Record<string, boolean>
 ): string {
   CONDITIONAL_BLOCK_RX.lastIndex = 0;
-  return (rawText ?? "")
+  const resolved = (rawText ?? "")
     .replace(CONDITIONAL_BLOCK_RX, (_full, rawLabel: string, inner: string) => {
       const key = normalizeKey(String(rawLabel || "").trim());
       const enabled = enabledClauses[key] ?? true;
@@ -375,6 +375,13 @@ export function resolveConditionalClauses(
     })
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+
+  // Auto-renumber sequential `§ N.` headings so disabling an optional clause never leaves a gap
+  let sectionNum = 0;
+  return resolved.replace(/^§\s*\d+\./gm, () => {
+    sectionNum += 1;
+    return `§ ${sectionNum}.`;
+  });
 }
 
 export function loadSavedContractTemplates(): SavedCustomContractTemplate[] {

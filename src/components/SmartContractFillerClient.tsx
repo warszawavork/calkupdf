@@ -493,7 +493,7 @@ export function SmartContractFillerClient() {
   const activeSectionId = currentField?.sectionId ?? parsed.sections[0]?.id;
 
   return (
-    <div className="mx-auto max-w-[1400px] px-3 py-3 sm:px-6 sm:py-5">
+    <div className="mx-auto max-w-[1400px] px-3 pt-3 pb-24 sm:px-6 sm:pt-5 lg:pb-6">
       {/* Slim Executive Workspace Toolbar (Juro / PandaDoc style - compact above-the-fold) */}
       <div className="mb-3 rounded-2xl border border-[#E5E0D8] bg-white px-3.5 py-2.5 shadow-xs sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -1299,12 +1299,15 @@ export function SmartContractFillerClient() {
                         surveyMode === "step" && currentField?.key === key;
 
                       if (val) {
+                        const keepNoWrap = val.length <= 24;
                         return (
                           <span
                             key={tIdx}
                             ref={isActive ? activeTokenRef : undefined}
                             onClick={() => fieldIdx >= 0 && jumpToField(fieldIdx)}
                             className={`cursor-pointer rounded px-1 py-0.5 font-sans font-bold transition-all ${
+                              keepNoWrap ? "whitespace-nowrap" : ""
+                            } ${
                               isActive
                                 ? "bg-[#FEF3C7] text-[#92400E] ring-2 ring-[#E98636]"
                                 : "bg-[#ECFDF5] text-[#14532D] underline decoration-[#2D7A74]/35 underline-offset-2 hover:bg-[#D1FAE5]"
