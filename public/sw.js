@@ -1,10 +1,9 @@
-const CACHE_VERSION = "calcupdf-static-v5";
+const CACHE_VERSION = "calcupdf-static-v6";
 const MAX_CACHE_ENTRIES = 80;
 const PRECACHE_URLS = [
   "/manifest.webmanifest",
-  "/icon.svg",
-  "/assets/fox-favicon.png",
-  "/assets/fox-logo-3d.jpg",
+  "/icon-96.png",
+  "/assets/fox-logo-clickable.webp",
 ];
 
 async function trimCache(cacheName, maxEntries) {
@@ -52,8 +51,9 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept API endpoints, Next.js RSC prefetches, admin, configurators, sitemaps, or HMR
+  // Never intercept API endpoints, Next.js RSC prefetches, admin, configurators, sitemaps, sw.js, or HMR
   if (
+    url.pathname === "/sw.js" ||
     url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/admin") ||
     url.pathname.startsWith("/konfiguratory") ||
@@ -65,10 +65,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Always revalidate HTML page navigations from network so new deploys never serve stale chunk hashes
+  // Always bypass HTTP cache on HTML navigations so fresh deploys never serve stale chunk hashes
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request, { cache: "no-cache" })
+      fetch(request, { cache: "reload" })
         .then((response) => response)
         .catch(() => {
           return new Response(
@@ -83,11 +83,17 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for immutable content-hashed Next.js static chunks (never cache HTML error pages)
+  // Cache-first for immutable content-hashed Next.js static chunks (never cache HTML fallback/404s)
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
       caches.match(request).then((cached) => {
-        if (cached) return cached;
+        if (cached) {
+          const cachedCt = (cached.headers.get("content-type") || "").toLowerCase();
+          if (cached.status === 200 && !cachedCt.includes("text/html")) {
+            return cached;
+          }
+          caches.open(CACHE_VERSION).then((c) => c.delete(request)).catch(() => {});
+        }
         return fetch(request).then((response) => {
           const ct = (response.headers.get("content-type") || "").toLowerCase();
           if (response && response.status === 200 && !ct.includes("text/html")) {

@@ -5,6 +5,7 @@ import { ArrowRight, PaintBucket } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
+import { ScaledA4Preview } from "@/components/ScaledA4Preview";
 import { computePaintNeeds } from "@/lib/constructionMath";
 import { formatCurrency } from "@/lib/formatters";
 import { buildCalcScenarioId, saveCalcToDesk } from "@/lib/calcStorage";
@@ -261,48 +262,86 @@ export function PaintCalculator({
           </div>
         </section>
 
-        <aside className="lg:sticky lg:top-24 rounded-3xl border border-[#20252B]/10 bg-white p-6 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.14)] space-y-4">
-          <div className="flex items-center gap-2 text-sm font-extrabold text-[#20252B]">
-            <PaintBucket className="h-4 w-4 text-[#A94D0E]" />
-            Podsumowanie malowania
+        <aside className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain calcu-scrollbar space-y-4">
+          <div className="rounded-3xl border border-[#20252B]/10 bg-white p-6 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.14)] space-y-4">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-[#20252B]">
+              <PaintBucket className="h-4 w-4 text-[#A94D0E]" />
+              Podsumowanie malowania
+            </div>
+            <div className="rounded-2xl border border-[#F1C9A3] bg-[#FDF1E5] p-5 text-center">
+              <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A94D0E]">
+                Do zakupu
+              </div>
+              <div className="mt-1 text-3xl font-extrabold text-[#20252B] tabular-nums">
+                {bucketsNeeded} × {bucketLiters} L
+              </div>
+              <div className="mt-1 text-xs text-[#4E5866] tabular-nums">
+                Potrzeba ok. <strong className="text-[#20252B]">{litersNeeded.toFixed(1)} L</strong> farby
+              </div>
+            </div>
+            <div className="space-y-2.5 text-sm tabular-nums">
+              <div className="flex justify-between">
+                <span className="text-[#4E5866]">Powierzchnia netto:</span>
+                <strong className="text-[#20252B]">{netArea.toFixed(1)} m²</strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#4E5866]">Łącznie do malowania ({coats}×):</span>
+                <strong className="text-[#20252B]">{totalPaintArea.toFixed(1)} m²</strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#4E5866]">Grunt (szac. 1L / 10 m²):</span>
+                <strong className="text-[#20252B]">ok. {primerLiters} L</strong>
+              </div>
+              <div className="flex justify-between pt-3 border-t border-[#20252B]/10">
+                <span className="font-bold text-[#20252B]">Szacowany koszt farby:</span>
+                <strong className="text-[#A94D0E]">{fmtIntPln(estimatedCost)}</strong>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleTransfer}
+              className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-4 py-3 text-sm font-bold text-white shadow-[0_12px_26px_-14px_rgba(32,37,43,0.45)] transition-colors hover:bg-[#2E353E] cursor-pointer"
+            >
+              Przenieś do Generatora Ofert
+              <ArrowRight className="h-4 w-4 text-[#E98636]" />
+            </button>
           </div>
-          <div className="rounded-2xl border border-[#F1C9A3] bg-[#FDF1E5] p-5 text-center">
-            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A94D0E]">
-              Do zakupu
+
+          {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
+          <div className="rounded-3xl border border-[#20252B]/12 bg-white p-4 shadow-[0_14px_34px_rgba(32,37,43,0.06)]">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-2.5">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
+                  Podgląd dokumentu PDF A4
+                </p>
+                <p className="text-xs font-semibold text-[#20252B]">
+                  Dokładny widok karty, którą pobierzesz
+                </p>
+              </div>
+              <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
+                Na żywo
+              </span>
             </div>
-            <div className="mt-1 text-3xl font-extrabold text-[#20252B] tabular-nums">
-              {bucketsNeeded} × {bucketLiters} L
-            </div>
-            <div className="mt-1 text-xs text-[#4E5866] tabular-nums">
-              Potrzeba ok. <strong className="text-[#20252B]">{litersNeeded.toFixed(1)} L</strong> farby
-            </div>
+            <ScaledA4Preview>
+              <CalculatorPdfSheet
+                badge="CALCUPDF · KALKULACJA FARBY I MALOWANIA"
+                title={`Zestawienie Malowania - ${roomName}`}
+                subtitle="Szacunkowe zapotrzebowanie na farbę nawierzchniową, środek gruntujący oraz orientacyjny budżet zakupowy."
+                metrics={[
+                  { label: "Liczba opakowań", value: `${bucketsNeeded} × ${bucketLiters} L`, highlight: true },
+                  { label: "Łącznie litrów farby", value: `${litersNeeded.toFixed(1)} L` },
+                  { label: "Koszt zakupu farby", value: fmtIntPln(estimatedCost) },
+                ]}
+                rows={[
+                  { label: "Powierzchnia ścian + sufitów (po odjęciu otworów)", value: `${netArea.toFixed(1)} m²` },
+                  { label: "Liczba warstw malowania", value: `${coats} warstwy (łącznie ${totalPaintArea.toFixed(1)} m²)` },
+                  { label: "Wydajność katalogowa farby", value: `${coverageM2PerL} m² / L` },
+                  { label: "Zalecany grunt podłoża (1 L / 10 m²)", value: `ok. ${primerLiters} L` },
+                  { label: "Szacowany koszt zakupu farby", value: fmtIntPln(estimatedCost), strong: true },
+                ]}
+              />
+            </ScaledA4Preview>
           </div>
-          <div className="space-y-2.5 text-sm tabular-nums">
-            <div className="flex justify-between">
-              <span className="text-[#4E5866]">Powierzchnia netto:</span>
-              <strong className="text-[#20252B]">{netArea.toFixed(1)} m²</strong>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#4E5866]">Łącznie do malowania ({coats}×):</span>
-              <strong className="text-[#20252B]">{totalPaintArea.toFixed(1)} m²</strong>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#4E5866]">Grunt (szac. 1L / 10 m²):</span>
-              <strong className="text-[#20252B]">ok. {primerLiters} L</strong>
-            </div>
-            <div className="flex justify-between pt-3 border-t border-[#20252B]/10">
-              <span className="font-bold text-[#20252B]">Szacowany koszt farby:</span>
-              <strong className="text-[#A94D0E]">{fmtIntPln(estimatedCost)}</strong>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleTransfer}
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-4 py-3 text-sm font-bold text-white shadow-[0_12px_26px_-14px_rgba(32,37,43,0.45)] transition-colors hover:bg-[#2E353E] cursor-pointer"
-          >
-            Przenieś do Generatora Ofert
-            <ArrowRight className="h-4 w-4 text-[#E98636]" />
-          </button>
         </aside>
       </div>
 
