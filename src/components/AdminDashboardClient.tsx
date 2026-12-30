@@ -19,13 +19,11 @@ import {
   FileCode2,
   HardDrive,
   History,
-  Inbox,
   LayoutDashboard,
   Lock,
   LockOpen,
   LogIn,
   LogOut,
-  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -51,7 +49,6 @@ import {
   clearAdminAuditLog,
   CloudCompanySummary,
   computeCloudStorageSummary,
-  CONFIGURATOR_CATEGORY_LABELS,
   ConfiguratorCategory,
   ConfiguratorEngine,
   DEFAULT_APP_ACCESS_SETTINGS,
@@ -152,10 +149,6 @@ interface HealthPayload {
     vat?: { size?: number };
   };
 }
-
-const INPUT_CLS =
-  "w-full rounded-xl border border-slate-300/90 bg-slate-50/75 px-3.5 py-2.5 text-[14px] font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:bg-white focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20";
-const LABEL_CLS = "mb-1.5 block text-xs font-bold tracking-tight text-slate-700";
 
 const CAPABILITY_LABELS: Record<string, string> = {
   nbpBatchProxy: "Proxy kursów NBP",
@@ -273,8 +266,6 @@ export function AdminDashboardClient() {
     onConfirm: () => Promise<void>;
   } | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
-  const [showTallyGuide, setShowTallyGuide] = useState(false);
-  const [checkEmailInput, setCheckEmailInput] = useState("");
 
   // Create / Edit configurator form state
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
