@@ -250,7 +250,7 @@ export function SiteNavbar() {
       {/* Unified Mobile & Tablet Navigation Bar */}
       <nav
         aria-label={lang === "pl" ? "Nawigacja mobilna" : "Mobile navigation"}
-        className="flex lg:hidden border-t border-[#20252B]/8 bg-[#FAF8F4]/95 px-2 py-1.5 items-center gap-1 overflow-x-auto no-scrollbar"
+        className="flex lg:hidden border-t border-[#20252B]/8 bg-[#FAF8F4]/95 pl-2 pr-3 py-1.5 items-center gap-0.5 overflow-x-auto no-scrollbar"
       >
         <Link
           href={routes.home}
