@@ -31,6 +31,8 @@ import {
   ChevronDown,
   Eye,
   Stamp,
+  Mail,
+  MessageCircle,
 } from "lucide-react";
 import {
   autoDetectContractFields,
@@ -546,6 +548,48 @@ export function SmartContractFillerClient() {
     } catch {
       /* ignore */
     }
+  };
+
+  const buildShareSummary = () => {
+    const partyName =
+      Object.entries(values).find(
+        ([k, v]) => v.trim() && /(nazwa|imie)/.test(k)
+      )?.[1]?.trim() || "";
+    const recipientEmail =
+      Object.entries(values).find(
+        ([k, v]) => v.trim() && /email|e_mail/.test(k)
+      )?.[1]?.trim() || "";
+    const recipientPhone =
+      Object.entries(values).find(
+        ([k, v]) => v.trim() && /tel/.test(k)
+      )?.[1]?.replace(/[^\d+]/g, "") || "";
+    const subject = partyName
+      ? `${activeTemplateTitle} - ${partyName}`
+      : activeTemplateTitle;
+    const body = [
+      "Dzień dobry,",
+      "",
+      `Przesyłam przygotowany dokument: ${subject}.`,
+      "Proszę o zapoznanie się z treścią (plik PDF w załączniku) i odesłanie podpisanego egzemplarza.",
+      "",
+      "Pozdrawiam",
+    ].join("\n");
+    return { subject, body, recipientEmail, recipientPhone };
+  };
+
+  const handleShareEmail = () => {
+    const { subject, body, recipientEmail } = buildShareSummary();
+    const url = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.open(url, "_self");
+  };
+
+  const handleShareWhatsApp = () => {
+    const { body, recipientPhone } = buildShareSummary();
+    const phoneDigits = recipientPhone.replace(/^\+/, "");
+    const url = phoneDigits
+      ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(body)}`
+      : `https://wa.me/?text=${encodeURIComponent(body)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const handleExportPdf = async () => {
@@ -1311,6 +1355,24 @@ export function SmartContractFillerClient() {
                 >
                   <ImageIcon className="h-3 w-3 text-[#4E5866]" aria-hidden="true" />
                   <span>{exporting === "jpg" ? "..." : "JPG"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShareEmail}
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#20252B]/14 bg-white px-2.5 py-1 text-[11px] font-bold text-[#20252B] transition hover:border-[#E98636] hover:bg-[#FFF7EE] cursor-pointer"
+                  title="Otwórz gotowego e-maila do klienta"
+                >
+                  <Mail className="h-3 w-3 text-[#A94D0E]" aria-hidden="true" />
+                  <span>E-mail</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShareWhatsApp}
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#2D7A74]/30 bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-bold text-[#14532D] transition hover:bg-[#D1FAE5] cursor-pointer"
+                  title="Wyślij wiadomość przez WhatsApp"
+                >
+                  <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                  <span>WhatsApp</span>
                 </button>
               </div>
             </div>
