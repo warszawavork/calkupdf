@@ -4,6 +4,8 @@ import {
   appendBlnFlowHistory,
   BLN_FLOW_MAX_HISTORY,
   BLN_FLOW_PRESETS,
+  BLN_FLOW_REFINE_ACTIONS,
+  BLN_FLOW_TONE_OPTIONS,
   buildBlnFlowTrace,
   buildBlnFlowVariables,
   parseBlnFlowNaturalCommand,
@@ -142,4 +144,9 @@ test("sanitizeBlnFlowCustomTemplates validates and caps custom user templates", 
   assert.equal(clean.length, 1);
   assert.equal(clean[0].branchMode, "with_calculation");
   assert.equal(clean[0].mailClient, "outlook_office");
+});
+
+test("BLN_FLOW_TONE_OPTIONS and BLN_FLOW_REFINE_ACTIONS expose 3 concise choices each", () => {
+  assert.equal(BLN_FLOW_TONE_OPTIONS.length, 3);
+  assert.equal(BLN_FLOW_REFINE_ACTIONS.length, 3);
 });

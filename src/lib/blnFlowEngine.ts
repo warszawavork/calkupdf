@@ -19,6 +19,52 @@ export type BlnFlowPresetId =
 
 export type BlnFlowBranchMode = "without_calculation" | "auto_conditional" | "with_calculation";
 
+export type BlnFlowTone = "concise" | "friendly" | "formal";
+
+export const BLN_FLOW_TONE_OPTIONS: readonly {
+  id: BlnFlowTone;
+  label: string;
+  promptHint: string;
+}[] = [
+  {
+    id: "concise",
+    label: "Konkretnie",
+    promptHint: "Odpowiedz krótko, rzeczowo i przejrzyście (bez zbędnych ozdobników).",
+  },
+  {
+    id: "friendly",
+    label: "Uprzejmie",
+    promptHint: "Zachowaj ciepły, pomocny i naturalny ton doradcy klienta.",
+  },
+  {
+    id: "formal",
+    label: "Formalnie B2B",
+    promptHint: "Zastosuj oficjalny, elegancki ton biznesowy B2B z pełną kulturą korespondencji.",
+  },
+];
+
+export const BLN_FLOW_REFINE_ACTIONS: readonly {
+  id: string;
+  label: string;
+  instruction: string;
+}[] = [
+  {
+    id: "shorter",
+    label: "Skróć o połowę",
+    instruction: "Skróć powyższą odpowiedź o około połowę, zachowując wszystkie kluczowe liczby i konkrety.",
+  },
+  {
+    id: "ask_date",
+    label: "Dodaj pytanie o termin",
+    instruction: "Dopisz na końcu uprzejme pytanie o preferowany termin realizacji lub rozmowy telefonicznej.",
+  },
+  {
+    id: "more_formal",
+    label: "Bardziej formalnie",
+    instruction: "Przeredaguj powyższą odpowiedź na bardziej oficjalny i elegancki ton biznesowy.",
+  },
+];
+
 export interface BlnFlowRouteResolution {
   useCalculation: boolean;
   reason: string;
