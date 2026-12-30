@@ -1576,6 +1576,51 @@ export function AiAssistantsPageClient() {
                         </div>
                       </button>
 
+                      {/* Featured Bright Card: Wypełniacz Umów AI (Ankieta -> Gotowy PDF A4) */}
+                      <button
+                        type="button"
+                        onClick={() => setWorkspaceTab("contracts")}
+                        className="group w-full flex flex-col gap-4 rounded-3xl border border-[#2D7A74]/35 bg-gradient-to-br from-white via-[#F9FCFB] to-[#ECFDF5]/70 p-5 sm:p-6 text-left shadow-[0_14px_34px_-24px_rgba(45,122,116,0.28)] transition-all hover:-translate-y-0.5 hover:border-[#2D7A74] cursor-pointer"
+                      >
+                        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                          <div className="flex items-center gap-4">
+                            <div className="hidden sm:flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#2D7A74]/25 bg-white p-1.5 shadow-xs">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src="/assets/fox-scenes/fox-scene-documents.jpg"
+                                alt=""
+                                width={96}
+                                height={96}
+                                loading="lazy"
+                                className="h-full w-full object-contain mix-blend-multiply"
+                              />
+                            </div>
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="text-lg font-extrabold tracking-tight text-[#20252B]">
+                                  {pl ? "Wypełniacz Umów AI" : "Smart Contract Filler AI"}
+                                </h3>
+                                <span className="rounded-full bg-[#ECFDF5] border border-[#2D7A74]/35 px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#14532D]">
+                                  {pl ? "PDF / DOCX -> Ankieta -> A4" : "PDF / DOCX -> Q&A -> A4"}
+                                </span>
+                                <span className="rounded-full bg-[#FFF7EE] border border-[#E98636]/40 px-2.5 py-0.5 text-[10.5px] font-bold text-[#9A4B11]">
+                                  {pl ? "Bez dublowania pól" : "Zero duplicate inputs"}
+                                </span>
+                              </div>
+                              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#4E5866]">
+                                {pl
+                                  ? "Wgraj własną umowę PDF/DOCX lub wybierz szablon -> AI wyrówna układ A4 i wykryje luki -> odpowiadasz raz na pytania -> pobierasz gotowy PDF z podpisem."
+                                  : "Upload your PDF/DOCX contract or pick a template -> AI refines A4 layout and detects blanks -> answer once -> download signed A4 PDF."}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#20252B] px-5 py-2.5 text-xs font-extrabold text-white transition group-hover:bg-[#1F4E4A]">
+                            <span>{pl ? "Otwórz Wypełniacz" : "Open Contract Filler"}</span>
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </button>
+
                       {/* Calm 3-Item Trust & Control Footer Strip (Chatbase + Lindy Psychology) */}
                       <div className="grid grid-cols-1 gap-2 border-t border-[#20252B]/8 pt-4 text-[11px] font-semibold text-[#5B6472] sm:grid-cols-3">
                         <div className="flex items-center gap-2">
