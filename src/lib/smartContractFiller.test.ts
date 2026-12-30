@@ -37,7 +37,21 @@ test("extractContractFields infers context labels for dotted and underscored bla
   assert.match(parsed.fields[2].label, /PESEL/i);
 });
 
+test("extractContractFields groups sections, party roles, NIP flags, and structured blocks", () => {
+  const resolved = resolveConditionalClauses(STARTER_CONTRACT_TEMPLATES[0].text, {});
+  const parsed = extractContractFields(resolved);
+
+  assert.ok(parsed.sections.length >= 4, "Should group into Meta, Parties, Scope, Finance");
+  assert.equal(parsed.blocks[0]?.kind, "title");
+  assert.ok(parsed.blocks.some((b) => b.kind === "section_heading"));
+
+  const nipField = parsed.fields.find((f) => f.isNipField);
+  assert.ok(nipField, "Umowa Zlecenie should flag NIP field for GUS lookup");
+  assert.equal(nipField?.partyRole, "party1");
+});
+
 test("STARTER_CONTRACT_TEMPLATES all parse cleanly and fill 100% with demoValues", () => {
+  assert.equal(STARTER_CONTRACT_TEMPLATES.length, 4);
   for (const tpl of STARTER_CONTRACT_TEMPLATES) {
     const resolved = resolveConditionalClauses(tpl.text, {});
     const parsed = extractContractFields(resolved);

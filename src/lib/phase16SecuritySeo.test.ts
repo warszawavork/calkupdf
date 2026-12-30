@@ -194,11 +194,11 @@ describe("Phase 16 / 16.1 Pre-Release Security, Indexing, Assets & Typography Ga
     );
   });
 
-  it("Sitemap has 66 unique public indexable URLs with x-default on all 4 bilingual pairs and zero private/settings routes", () => {
+  it("Sitemap has 67 unique public indexable URLs with x-default on all 4 bilingual pairs and zero private/settings routes", () => {
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
     assert.equal(new Set(urls).size, urls.length, "Sitemap must not contain duplicate URLs");
-    assert.equal(urls.length, 66, "Expected 66 public indexable URLs in sitemap");
+    assert.equal(urls.length, 67, "Expected 67 public indexable URLs in sitemap");
 
     for (const url of urls) {
       assert.ok(url.startsWith("https://calcupdf.com"), `Sitemap URL must use canonical origin: ${url}`);
