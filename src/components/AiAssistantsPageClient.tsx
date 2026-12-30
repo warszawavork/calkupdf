@@ -42,6 +42,7 @@ import { AssistantTeamBotsBar } from "@/components/AssistantTeamBotsBar";
 import { AssistantVisualFlowHub } from "@/components/AssistantVisualFlowHub";
 import { AssistantWorkspaceView } from "@/components/AssistantWorkspaceView";
 import { BlnFlowStudio } from "@/components/BlnFlowStudio";
+import { SmartContractFillerClient } from "@/components/SmartContractFillerClient";
 import { FoxAiStudioCard } from "@/components/FoxAiStudioCard";
 import { StudioAdSlot } from "@/components/StudioAdSlot";
 import type { AiAccessStatusResponse } from "@/lib/aiAssistantsContracts";
@@ -107,7 +108,7 @@ export function AiAssistantsPageClient() {
 
   const [studioMode, setStudioMode] = useState<"view" | "create" | "edit">("view");
   const [workspaceTab, setWorkspaceTab] = useState<
-    "hub" | "reply_chat" | "calc_chat" | "knowledge" | "settings" | "blnflow"
+    "hub" | "reply_chat" | "calc_chat" | "knowledge" | "settings" | "blnflow" | "contracts"
   >("hub");
   const [showFoundationTab, setShowFoundationTab] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -824,6 +825,13 @@ export function AiAssistantsPageClient() {
         label: "BLN FLOW",
         shortLabel: "BLN FLOW",
         icon: <Workflow className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+      },
+      {
+        id: "contracts" as const,
+        group: "work" as const,
+        label: pl ? "Wypełniacz Umów" : "Contracts",
+        shortLabel: pl ? "Umowy" : "Contracts",
+        icon: <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
       },
       {
         id: "knowledge" as const,
@@ -1622,6 +1630,29 @@ export function AiAssistantsPageClient() {
                     teamBots={teamBots}
                     onOpenKnowledge={() => setWorkspaceTab("knowledge")}
                   />
+                </div>
+              )}
+
+              {/* 1C. SMART CONTRACT FILLER INSIDE STUDIO AI */}
+              {workspaceTab === "contracts" && (
+                <div className="space-y-2.5 scroll-mt-32">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-1 py-0.5">
+                    <div className="flex items-center gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setWorkspaceTab("hub")}
+                        className="inline-flex items-center gap-1 font-bold text-[#5B6472] hover:text-[#20252B] cursor-pointer"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>{pl ? "Przegląd" : "Overview"}</span>
+                      </button>
+                      <span className="text-[#20252B]/25">/</span>
+                      <span className="font-extrabold text-[#20252B]">
+                        {pl ? "Wypełniacz Umów" : "Smart Contract Filler"}
+                      </span>
+                    </div>
+                  </div>
+                  <SmartContractFillerClient />
                 </div>
               )}
 
