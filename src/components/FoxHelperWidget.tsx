@@ -12,6 +12,8 @@ import {
   Check,
   RefreshCw,
   Trash2,
+  Mic,
+  MicOff,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { AssistantMarkdownMessage } from "@/components/AssistantMarkdownMessage";
@@ -163,6 +165,86 @@ export function FoxHelperWidget() {
   }, [messages, loading]);
 
   const pl = lang === "pl";
+  const [isListening, setIsListening] = useState(false);
+  const [voiceSupported, setVoiceSupported] = useState(false);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const w = window as unknown as {
+      SpeechRecognition?: unknown;
+      webkitSpeechRecognition?: unknown;
+    };
+    setVoiceSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        /* ignore */
+      }
+    };
+  }, []);
+
+  const toggleVoiceInput = () => {
+    if (typeof window === "undefined" || tired) return;
+    if (isListening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        /* ignore */
+      }
+      setIsListening(false);
+      return;
+    }
+    const w = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
+    };
+    const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SpeechRec) return;
+    try {
+      const rec = new SpeechRec();
+      rec.lang = pl ? "pl-PL" : "en-US";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript?.trim() || "";
+        if (transcript) {
+          setInput(transcript);
+          void send(transcript);
+        }
+      };
+      rec.onerror = () => {
+        setIsListening(false);
+      };
+      rec.onend = () => {
+        setIsListening(false);
+      };
+      recognitionRef.current = rec;
+      setIsListening(true);
+      rec.start();
+    } catch {
+      setIsListening(false);
+    }
+  };
   const contextGuide = getFoxContextGuide(pathname, lang);
 
   const handleCopyReply = async (content: string, idx: number) => {
@@ -265,6 +347,39 @@ export function FoxHelperWidget() {
         }
       } else if (siteAction.type === "scroll_top") {
         window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (siteAction.type === "trigger_demo" || siteAction.type === "trigger_pdf") {
+        const pattern =
+          siteAction.type === "trigger_demo"
+            ? /\b(demo|przyk[łl]ad)\b/i
+            : /\b(pobierz pdf|eksport.*pdf|zapisz pdf|download pdf|export pdf|^pdf$)\b/i;
+        const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("button"));
+        const targetBtn = buttons.find((btn) => {
+          if (btn.disabled) return false;
+          if (btn.closest("[data-fox-widget]")) return false;
+          const rect = btn.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) return false;
+          const text = (btn.innerText || btn.getAttribute("aria-label") || "").trim();
+          return pattern.test(text);
+        });
+        if (targetBtn) {
+          targetBtn.click();
+          window.setTimeout(() => setOpen(false), 350);
+        } else {
+          const fallbackMsg =
+            siteAction.type === "trigger_demo"
+              ? pl
+                ? "Na tej podstronie nie znalazłem przycisku trybu DEMO. Otwórz dowolny generator (np. napisz: Otwórz generator ofert)."
+                : "No DEMO button found on this page. Open any generator first (e.g. say: Open offer generator)."
+              : pl
+                ? "Na tej podstronie nie ma aktywnego przycisku eksportu PDF. Otwórz najpierw generator lub kalkulator."
+                : "No active PDF export button found on this page. Open a generator or calculator first.";
+          const updated: Msg[] = [
+            ...nextMsgs.slice(0, -1),
+            { role: "assistant", content: fallbackMsg, latencyMs: 12 },
+          ];
+          setMessages(updated);
+          saveLisekSession(updated);
+        }
       }
       return;
     }
@@ -772,6 +887,42 @@ export function FoxHelperWidget() {
               }
               className="flex-1 rounded-xl border border-[#D8D1C6] bg-[#FAF8F4] px-3 py-2 text-xs text-[#20252B] placeholder:text-[#646C76] disabled:opacity-60"
             />
+            {voiceSupported && (
+              <button
+                type="button"
+                onClick={toggleVoiceInput}
+                disabled={loading || tired}
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors cursor-pointer disabled:opacity-45 ${
+                  isListening
+                    ? "border-rose-500 bg-rose-500 text-white animate-pulse"
+                    : "border-[#D8D1C6] bg-[#FAF8F4] text-[#4E5866] hover:border-[#E98636] hover:text-[#20252B]"
+                }`}
+                aria-label={
+                  isListening
+                    ? pl
+                      ? "Zatrzymaj nagrywanie głosu"
+                      : "Stop voice input"
+                    : pl
+                      ? "Powiedz polecenie głosowo (0 AI)"
+                      : "Speak a voice command (0 AI)"
+                }
+                title={
+                  isListening
+                    ? pl
+                      ? "Słucham... kliknij, aby zatrzymać"
+                      : "Listening... click to stop"
+                    : pl
+                      ? "Sterowanie głosowe (0 AI)"
+                      : "Voice command (0 AI)"
+                }
+              >
+                {isListening ? (
+                  <MicOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Mic className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            )}
             <button
               type="submit"
               disabled={loading || tired || !input.trim()}

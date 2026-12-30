@@ -38,3 +38,17 @@ test("parseLisekSiteCommand handles search, language switch, and ignores normal 
   const question = parseLisekSiteCommand("Jak obliczyć marżę handlową od ceny netto?");
   assert.equal(question, null);
 });
+
+test("parseLisekSiteCommand triggers DEMO mode and PDF export on current tool", () => {
+  const demo = parseLisekSiteCommand("Włącz tryb DEMO");
+  assert.equal(demo?.type, "trigger_demo");
+
+  const demoEn = parseLisekSiteCommand("Load demo");
+  assert.equal(demoEn?.type, "trigger_demo");
+
+  const pdf = parseLisekSiteCommand("Pobierz PDF");
+  assert.equal(pdf?.type, "trigger_pdf");
+
+  const pdfEn = parseLisekSiteCommand("Export PDF");
+  assert.equal(pdfEn?.type, "trigger_pdf");
+});

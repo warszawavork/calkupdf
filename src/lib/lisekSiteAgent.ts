@@ -42,6 +42,16 @@ export type LisekSiteAction =
       type: "scroll_top";
       replyPl: string;
       replyEn: string;
+    }
+  | {
+      type: "trigger_demo";
+      replyPl: string;
+      replyEn: string;
+    }
+  | {
+      type: "trigger_pdf";
+      replyPl: string;
+      replyEn: string;
     };
 
 function normalizeAscii(input: string): string {
@@ -262,6 +272,31 @@ export function parseLisekSiteCommand(rawMessage: string): LisekSiteAction | nul
       type: "scroll_top",
       replyPl: "Przewijam stronę na samą górę.",
       replyEn: "Scrolling back to the top of the page.",
+    };
+  }
+
+  // 3b. Trigger DEMO mode on current generator/calculator
+  if (
+    /\b(demo|przyklad)\b/.test(low) &&
+    (/\b(wlacz|uruchom|pokaz|zaladuj|zobacz|load|show|enable|start|tryb)\b/.test(low) ||
+      low.split(/\s+/).filter(Boolean).length <= 3)
+  ) {
+    return {
+      type: "trigger_demo",
+      replyPl: "Uruchamiam tryb DEMO na bieżącej stronie...",
+      replyEn: "Activating DEMO mode on the current page...",
+    };
+  }
+
+  // 3c. Trigger PDF download on current generator/calculator
+  if (
+    /\bpdf\b/.test(low) &&
+    /\b(pobierz|zapisz|eksportuj|generuj|drukuj|download|export|save|print)\b/.test(low)
+  ) {
+    return {
+      type: "trigger_pdf",
+      replyPl: "Uruchamiam pobieranie pliku PDF z bieżącego narzędzia...",
+      replyEn: "Triggering PDF export from the current tool...",
     };
   }
 
