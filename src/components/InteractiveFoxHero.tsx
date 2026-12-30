@@ -104,7 +104,7 @@ export function InteractiveFoxHero({
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
           <Link
             href="/generator-ofert"
-            className="group inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-[#20252B] px-5 sm:px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-[0_14px_28px_-14px_rgba(32,37,43,0.5)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[#2C333B] whitespace-nowrap shrink-0"
+            className="group inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#20252B] px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-[0_14px_28px_-14px_rgba(32,37,43,0.5)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#A94D0E] whitespace-nowrap shrink-0"
           >
             <span>{pl ? "Stwórz ofertę A4" : "Create A4 quote"}</span>
             <ArrowRight className="h-4 w-4 text-[#E98636] transition-transform duration-150 group-hover:translate-x-0.5" />
@@ -113,7 +113,7 @@ export function InteractiveFoxHero({
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("calcupdf-open-search"))}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border border-[#20252B]/14 bg-white px-4 py-3 text-xs sm:text-sm font-semibold text-[#20252B] shadow-[0_2px_10px_-6px_rgba(32,37,43,0.12)] transition-colors hover:border-[#E98636] hover:bg-[#FAF8F4] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#20252B]/14 bg-white px-5 py-3 text-xs sm:text-sm font-semibold text-[#20252B] shadow-[0_2px_10px_-6px_rgba(32,37,43,0.12)] transition-colors hover:border-[#E98636] hover:bg-[#FAF8F4] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Search className="h-4 w-4 text-[#A94D0E]" aria-hidden="true" />
             <span>{pl ? "Szukaj narzędzia" : "Search tools"}</span>

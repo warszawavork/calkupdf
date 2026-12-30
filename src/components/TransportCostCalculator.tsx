@@ -6,7 +6,7 @@ import { ArrowRight, Truck } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
-import { ScaledA4Preview } from "@/components/ScaledA4Preview";
+import { CalculatorA4PreviewCard } from "@/components/calculators/CalculatorA4PreviewCard";
 import { computeTransportCost } from "@/lib/calcMath";
 import { formatCurrency } from "@/lib/formatters";
 import { buildCalcScenarioId, saveCalcToDesk, stageOfferItemsForNavigation } from "@/lib/calcStorage";
@@ -343,21 +343,12 @@ export function TransportCostCalculator({
           </button>
 
           {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
-          <div className="pt-4 border-t border-[#20252B]/10">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
-                  Podgląd dokumentu PDF A4
-                </p>
-                <p className="text-xs font-semibold text-[#20252B]">
-                  Dokładny widok karty, którą pobierzesz
-                </p>
-              </div>
-              <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
-                Na żywo
-              </span>
-            </div>
-            <ScaledA4Preview>
+          <div className="pt-2">
+            <CalculatorA4PreviewCard
+              exporting={exporting}
+              onExportPdf={handleExportPDF}
+              onExportJpg={handleExportJPG}
+            >
               <CalculatorPdfSheet
                 badge="CALCUPDF · KALKULACJA FRACHTU TSL"
                 title={`Kalkulacja Transportu - ${routeName}`}
@@ -387,7 +378,7 @@ export function TransportCostCalculator({
                 summaryLeft="Kwota bazowa netto do wyceny zlecenia spedycyjnego lub oferty dla klienta."
                 summaryRight={`${fmtPln(res.ratePerKm)} / km`}
               />
-            </ScaledA4Preview>
+            </CalculatorA4PreviewCard>
           </div>
         </aside>
       </div>

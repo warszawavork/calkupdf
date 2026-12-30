@@ -5,7 +5,7 @@ import { ArrowRight, Layers } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
-import { ScaledA4Preview } from "@/components/ScaledA4Preview";
+import { CalculatorA4PreviewCard } from "@/components/calculators/CalculatorA4PreviewCard";
 import { computeFlooringNeeds } from "@/lib/constructionMath";
 import { formatCurrency } from "@/lib/formatters";
 import { buildCalcScenarioId, saveCalcToDesk } from "@/lib/calcStorage";
@@ -278,42 +278,31 @@ export function FlooringCalculator({
           </div>
 
           {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
-          <div className="rounded-3xl border border-[#20252B]/12 bg-white p-4 shadow-[0_14px_34px_rgba(32,37,43,0.06)]">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-2.5">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
-                  Podgląd dokumentu PDF A4
-                </p>
-                <p className="text-xs font-semibold text-[#20252B]">
-                  Dokładny widok karty, którą pobierzesz
-                </p>
-              </div>
-              <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
-                Na żywo
-              </span>
-            </div>
-            <ScaledA4Preview>
-              <CalculatorPdfSheet
-                badge="CALCUPDF · KALKULACJA PANELI I PODŁÓG"
-                title={`Zapotrzebowanie na Panele - ${roomName}`}
-                subtitle="Kompletna specyfikacja zakupowa podłóg warstwowych/laminowanych, podkładu oraz listew przypodłogowych."
-                metrics={[
-                  { label: "Liczba paczek", value: `${packsNeeded} paczek`, highlight: true },
-                  { label: "Łączny zakup", value: `${purchasedM2.toFixed(2)} m²` },
-                  { label: "Szacowany koszt", value: fmtIntPln(estimatedCost) },
-                ]}
-                rows={[
-                  { label: "Wymiary pomieszczenia", value: `${lengthM} × ${widthM} m` },
-                  { label: "Powierzchnia netto podłogi", value: `${netM2.toFixed(2)} m²` },
-                  { label: `Zapas montażowy (+${wastePct}%)`, value: `${withWasteM2.toFixed(2)} m²` },
-                  { label: `Paczki po ${packM2} m²`, value: `${packsNeeded} paczek (${purchasedM2.toFixed(2)} m²)` },
-                  { label: "Podkład akustyczny / paroizolacja", value: `ok. ${underlayM2} m²` },
-                  { label: `Listwy przypodłogowe (obwód ${perimeterM.toFixed(1)} m)`, value: `${skirtingPieces} szt. (dł. 2,4 m)` },
-                  { label: "Szacunkowa wartość paneli", value: fmtIntPln(estimatedCost), strong: true },
-                ]}
-              />
-            </ScaledA4Preview>
-          </div>
+          <CalculatorA4PreviewCard
+            exporting={exporting}
+            onExportPdf={handleExportPDF}
+            onExportJpg={handleExportJPG}
+          >
+            <CalculatorPdfSheet
+              badge="CALCUPDF · KALKULACJA PANELI I PODŁÓG"
+              title={`Zapotrzebowanie na Panele - ${roomName}`}
+              subtitle="Kompletna specyfikacja zakupowa podłóg warstwowych/laminowanych, podkładu oraz listew przypodłogowych."
+              metrics={[
+                { label: "Liczba paczek", value: `${packsNeeded} paczek`, highlight: true },
+                { label: "Łączny zakup", value: `${purchasedM2.toFixed(2)} m²` },
+                { label: "Szacowany koszt", value: fmtIntPln(estimatedCost) },
+              ]}
+              rows={[
+                { label: "Wymiary pomieszczenia", value: `${lengthM} × ${widthM} m` },
+                { label: "Powierzchnia netto podłogi", value: `${netM2.toFixed(2)} m²` },
+                { label: `Zapas montażowy (+${wastePct}%)`, value: `${withWasteM2.toFixed(2)} m²` },
+                { label: `Paczki po ${packM2} m²`, value: `${packsNeeded} paczek (${purchasedM2.toFixed(2)} m²)` },
+                { label: "Podkład akustyczny / paroizolacja", value: `ok. ${underlayM2} m²` },
+                { label: `Listwy przypodłogowe (obwód ${perimeterM.toFixed(1)} m)`, value: `${skirtingPieces} szt. (dł. 2,4 m)` },
+                { label: "Szacunkowa wartość paneli", value: fmtIntPln(estimatedCost), strong: true },
+              ]}
+            />
+          </CalculatorA4PreviewCard>
         </aside>
       </div>
 

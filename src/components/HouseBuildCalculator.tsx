@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Home as HomeIcon } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
-import { ScaledA4Preview } from "@/components/ScaledA4Preview";
+import { CalculatorA4PreviewCard } from "@/components/calculators/CalculatorA4PreviewCard";
 import { computeHouseBudget } from "@/lib/constructionMath";
 import { formatCurrency } from "@/lib/formatters";
 import { saveCalcToDesk, stageOfferItemsForNavigation } from "@/lib/calcStorage";
@@ -313,34 +313,39 @@ export function HouseBuildCalculator({
         </div>
 
         {/* RIGHT: Sticky Investment Summary */}
-        <aside className="lg:sticky lg:top-24 space-y-4">
-          <div className="rounded-3xl bg-[#20252B] p-6 text-white shadow-[0_18px_40px_-24px_rgba(32,37,43,0.45)]">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-[#F4B179] mb-3">
-              <HomeIcon className="h-4 w-4" />
+        <aside className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain calcu-scrollbar space-y-4">
+          <div className="rounded-3xl border border-[#20252B]/10 bg-white p-6 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.14)]">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-[#20252B] mb-3">
+              <HomeIcon className="h-4 w-4 text-[#A94D0E]" />
               Podsumowanie inwestycji
             </div>
-            <div className="text-3xl font-extrabold tracking-tight text-white tabular-nums">
-              {fmtIntPln(grandTotal)}
-            </div>
-            <div className="mt-1.5 text-xs text-white/80 tabular-nums">
-              Średnio:{" "}
-              <strong className="text-[#F4B179]">{fmtIntPln(costPerM2)} / m²</strong>{" "}
-              (dla {houseAreaM2} m²)
+            <div className="rounded-2xl border border-[#F1C9A3] bg-[#FDF1E5] p-5 text-center">
+              <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A94D0E]">
+                Łączny budżet
+              </div>
+              <div className="mt-1 text-3xl font-extrabold tracking-tight text-[#20252B] tabular-nums">
+                {fmtIntPln(grandTotal)}
+              </div>
+              <div className="mt-1 text-xs text-[#4E5866] tabular-nums">
+                Średnio:{" "}
+                <strong className="text-[#A94D0E]">{fmtIntPln(costPerM2)} / m²</strong>{" "}
+                (dla {houseAreaM2} m²)
+              </div>
             </div>
 
-            <div className="mt-5 space-y-2 border-t border-white/12 pt-4 text-xs tabular-nums">
-              <div className="flex justify-between text-white/80">
+            <div className="mt-4 space-y-2 border-t border-[#20252B]/10 pt-3.5 text-xs tabular-nums">
+              <div className="flex justify-between text-[#4E5866]">
                 <span>Suma wybranych etapów ({activeItems.length}):</span>
-                <strong className="text-white">{fmtIntPln(baseTotal)}</strong>
+                <strong className="text-[#20252B]">{fmtIntPln(baseTotal)}</strong>
               </div>
-              <div className="flex justify-between text-white/80">
+              <div className="flex justify-between text-[#4E5866]">
                 <span>Rezerwa bezpieczeństwa ({reservePctClamped}%):</span>
-                <strong className="text-[#F4B179]">+{fmtIntPln(reserveAmount)}</strong>
+                <strong className="text-[#A94D0E]">+{fmtIntPln(reserveAmount)}</strong>
               </div>
             </div>
 
             {/* Per-stage mini bars (largest-remainder rounded so visible integers always sum to 100%) */}
-            <div className="mt-5 space-y-2.5 border-t border-white/12 pt-4">
+            <div className="mt-4 space-y-2.5 border-t border-[#20252B]/10 pt-3.5">
               {(() => {
                 const rawStages = stages.map((st) => {
                   const sum = items
@@ -364,13 +369,13 @@ export function HouseBuildCalculator({
                   const pct = roundedPcts[idx];
                   return (
                     <div key={entry.st}>
-                      <div className="flex justify-between text-[11px] text-white/80 mb-1">
+                      <div className="flex justify-between text-[11px] text-[#4E5866] mb-1">
                         <span className="truncate pr-2">{entry.st}</span>
-                        <span className="font-bold text-white tabular-nums">
+                        <span className="font-bold text-[#20252B] tabular-nums">
                           {pct}%
                         </span>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/12">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#20252B]/10">
                         <div
                           style={{ width: `${entry.exact}%` }}
                           className="h-full rounded-full bg-[#E98636] transition-all duration-300"
@@ -385,29 +390,20 @@ export function HouseBuildCalculator({
             <button
               type="button"
               onClick={handleTransfer}
-              className="mt-6 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#E98636] px-4 py-3 text-xs sm:text-sm font-bold text-[#20252B] transition-colors hover:bg-[#DF7928] cursor-pointer"
+              className="mt-5 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-4 py-3 text-xs sm:text-sm font-bold text-white shadow-[0_12px_26px_-14px_rgba(32,37,43,0.45)] transition-colors hover:bg-[#2E353E] cursor-pointer"
             >
               Przenieś wybrane etapy do Oferty A4
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 text-[#E98636]" />
             </button>
           </div>
 
           {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
-          <div className="mt-4 rounded-3xl border border-[#20252B]/12 bg-white p-4 shadow-[0_14px_34px_rgba(32,37,43,0.06)]">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-2.5">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
-                  Podgląd dokumentu PDF A4
-                </p>
-                <p className="text-xs font-semibold text-[#20252B]">
-                  Dokładny widok kosztorysu, który pobierzesz
-                </p>
-              </div>
-              <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
-                Na żywo
-              </span>
-            </div>
-            <ScaledA4Preview>
+          <CalculatorA4PreviewCard
+            subtitle="Dokładny widok kosztorysu, który pobierzesz"
+            exporting={exporting}
+            onExportPdf={handleExportPDF}
+            onExportJpg={handleExportJPG}
+          >
               <div
                 style={{ width: "794px", minHeight: "1123px", backgroundColor: "#FFFFFF", color: "#20252B", padding: "36px 44px", fontFamily: "sans-serif" }}
               >
@@ -441,8 +437,7 @@ export function HouseBuildCalculator({
                   </div>
                 </div>
               </div>
-            </ScaledA4Preview>
-          </div>
+            </CalculatorA4PreviewCard>
         </aside>
       </div>
 

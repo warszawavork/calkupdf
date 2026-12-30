@@ -6,7 +6,7 @@ import { ArrowRight, Clock } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
-import { ScaledA4Preview } from "@/components/ScaledA4Preview";
+import { CalculatorA4PreviewCard } from "@/components/calculators/CalculatorA4PreviewCard";
 import { computeFreelanceRate } from "@/lib/calcMath";
 import { getPayrollParamsByYear } from "@/lib/payrollParams";
 import { getWarsawYear } from "@/lib/warsawDate";
@@ -248,63 +248,55 @@ export function FreelanceRateCalculator({
           </div>
         </section>
 
-        <aside className="lg:sticky lg:top-24 rounded-3xl bg-[#20252B] p-6 text-white shadow-[0_18px_40px_-24px_rgba(32,37,43,0.45)] space-y-5">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-[#F4B179]">
-            <Clock className="h-4 w-4" />
-            Twoja minimalna stawka B2B
-          </div>
-          <div className="rounded-2xl bg-white/8 border border-white/12 p-5 text-center">
-            <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-white/75">
-              Stawka godzinowa netto
+        <aside className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain calcu-scrollbar space-y-4">
+          <div className="rounded-3xl border border-[#20252B]/10 bg-white p-6 shadow-[0_1px_2px_rgba(32,37,43,0.03),0_16px_34px_-24px_rgba(32,37,43,0.14)] space-y-4">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-[#20252B]">
+              <Clock className="h-4 w-4 text-[#A94D0E]" />
+              Twoja minimalna stawka B2B
             </div>
-            <div className="mt-1 text-4xl font-extrabold text-[#F4B179] tabular-nums">
-              {formatCurrency("PLN", Math.ceil(res.hourlyNet), { alwaysTwoDecimals: false })}
-              <span className="text-base font-semibold text-white"> / h</span>
+            <div className="rounded-2xl border border-[#F1C9A3] bg-[#FDF1E5] p-5 text-center">
+              <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#A94D0E]">
+                Stawka godzinowa netto
+              </div>
+              <div className="mt-1 text-3xl sm:text-4xl font-extrabold text-[#20252B] tabular-nums">
+                {formatCurrency("PLN", Math.ceil(res.hourlyNet), { alwaysTwoDecimals: false })}
+                <span className="text-base font-bold text-[#A94D0E]"> / h</span>
+              </div>
+              <div className="mt-1.5 text-xs text-[#4E5866] tabular-nums">
+                Brutto (23% VAT): <strong className="text-[#20252B]">{fmtIntPln(res.hourlyGross23)} / h</strong>
+              </div>
             </div>
-            <div className="mt-1.5 text-xs text-white/80 tabular-nums">
-              Brutto (23% VAT): <strong>{fmtIntPln(res.hourlyGross23)} / h</strong>
+            <div className="space-y-2.5 text-sm tabular-nums">
+              <div className="flex justify-between">
+                <span className="text-[#4E5866]">Dniówka (8h netto):</span>
+                <strong className="text-[#20252B]">{fmtIntPln(res.dailyNet8h)}</strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#4E5866]">Wymagana faktura / mies.:</span>
+                <strong className="text-[#20252B]">{fmtIntPln(res.monthlyRevenueNet)} netto</strong>
+              </div>
+              <div className="flex justify-between pt-3 border-t border-[#20252B]/10">
+                <span className="font-bold text-[#20252B]">Rozliczane godz. / rok:</span>
+                <strong className="text-[#A94D0E]">{res.annualBillableHours} h</strong>
+              </div>
             </div>
-          </div>
-          <div className="space-y-2.5 text-sm tabular-nums">
-            <div className="flex justify-between text-white/80">
-              <span>Dniówka (8h netto):</span>
-              <strong className="text-white">{fmtIntPln(res.dailyNet8h)}</strong>
-            </div>
-            <div className="flex justify-between text-white/80">
-              <span>Wymagana faktura / mies.:</span>
-              <strong className="text-white">{fmtIntPln(res.monthlyRevenueNet)} netto</strong>
-            </div>
-            <div className="flex justify-between text-white/80 pt-2.5 border-t border-white/12">
-              <span>Rozliczane godz. / rok:</span>
-              <strong className="text-[#F4B179]">{res.annualBillableHours} h</strong>
-            </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={handleTransfer}
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#E98636] px-4 py-3 text-xs sm:text-sm font-bold text-[#20252B] transition-colors hover:bg-[#DF7928] cursor-pointer"
-          >
-            Przenieś stawkę do Oferty A4
-            <ArrowRight className="h-4 w-4" />
-          </button>
+            <button
+              type="button"
+              onClick={handleTransfer}
+              className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#20252B] px-4 py-3 text-xs sm:text-sm font-bold text-white shadow-[0_12px_26px_-14px_rgba(32,37,43,0.45)] transition-colors hover:bg-[#2E353E] cursor-pointer"
+            >
+              Przenieś stawkę do Oferty A4
+              <ArrowRight className="h-4 w-4 text-[#E98636]" />
+            </button>
+          </div>
 
           {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
-          <div className="pt-4 border-t border-white/12">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#F4B179]">
-                  Podgląd dokumentu PDF A4
-                </p>
-                <p className="text-xs font-semibold text-white">
-                  Dokładny widok karty, którą pobierzesz
-                </p>
-              </div>
-              <span className="rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white/90">
-                Na żywo
-              </span>
-            </div>
-            <ScaledA4Preview>
+          <CalculatorA4PreviewCard
+            exporting={exporting}
+            onExportPdf={handleExportPDF}
+            onExportJpg={handleExportJPG}
+          >
               <CalculatorPdfSheet
                 badge="CALCUPDF · KALKULACJA STAWKI B2B"
                 title={`Stawka Godzinowa - ${roleName}`}
@@ -328,9 +320,8 @@ export function FreelanceRateCalculator({
                 summaryTitle="Rekomendowana stawka do ofert dla klientów"
                 summaryLeft="Zaokrąglona w górę dla pełnego pokrycia bufora urlopowego i podatkowego."
                 summaryRight={`${fmtIntPln(res.hourlyNet)} netto / h`}
-              />
-            </ScaledA4Preview>
-          </div>
+            />
+          </CalculatorA4PreviewCard>
         </aside>
       </div>
 

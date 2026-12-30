@@ -27,7 +27,7 @@ import { buildSketchPathD, type SketchStroke } from "./RoomVisualizer3D";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
 import { OfferItem } from "@/types/offer";
 import { AdSlot } from "./AdSlot";
-import { ScaledA4Preview } from "./ScaledA4Preview";
+import { CalculatorA4PreviewCard } from "@/components/calculators/CalculatorA4PreviewCard";
 
 const RoomVisualizer3D = dynamic(
   () => import("./RoomVisualizer3D").then((m) => m.RoomVisualizer3D),
@@ -1611,24 +1611,14 @@ export function TileCalculator({
 
           <AdSlot variant="rectangle" slotId="tile-sidebar-rect" />
           {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
-          <div className="rounded-3xl border border-[#20252B]/12 bg-white p-4 shadow-[0_14px_34px_rgba(32,37,43,0.06)]">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-2.5">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
-                  Podgląd dokumentu PDF A4
-                </p>
-                <p className="text-xs font-semibold text-[#20252B]">
-                  Dokładny widok tego, co pobierzesz ({pdfTotalPages} {pdfTotalPages === 1 ? "strona" : "strony"} A4)
-                </p>
-              </div>
-              <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
-                Na żywo
-              </span>
-            </div>
-            <ScaledA4Preview>
-              {renderPdfA4Pages("live")}
-            </ScaledA4Preview>
-          </div>
+          <CalculatorA4PreviewCard
+            subtitle={`Dokładny widok tego, co pobierzesz (${pdfTotalPages} ${pdfTotalPages === 1 ? "strona" : "strony"} A4)`}
+            exporting={exporting}
+            onExportPdf={handleExportPDF}
+            onExportJpg={handleExportJPG}
+          >
+            {renderPdfA4Pages("live")}
+          </CalculatorA4PreviewCard>
 
         </aside>
       </div>

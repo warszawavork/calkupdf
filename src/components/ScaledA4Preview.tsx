@@ -115,7 +115,7 @@ export function ScaledA4Preview({
         <div className="flex flex-wrap items-center gap-1.5">
           {onPageBreakModeChange && (
             <div
-              className="inline-flex items-center rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] p-0.5"
+              className="inline-flex items-center rounded-full border border-[#20252B]/12 bg-[#FAF8F4] p-0.5"
               role="group"
               aria-label="Tryb podziału stron A4"
             >
@@ -123,10 +123,10 @@ export function ScaledA4Preview({
                 type="button"
                 onClick={() => onPageBreakModeChange("single")}
                 title="Mieści na 1 stronie A4 - jeśli braknie miejsca, automatycznie tworzy 2. stronę"
-                className={`inline-flex min-h-[28px] items-center rounded-lg px-2.5 py-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[28px] items-center rounded-full px-3 py-0.5 text-[11px] font-extrabold transition-all cursor-pointer ${
                   effectiveMode === "single"
-                    ? "bg-[#20252B] text-white shadow-xs"
-                    : "text-[#4E5866] hover:text-[#20252B]"
+                    ? "bg-white text-[#20252B] shadow-2xs ring-1 ring-[#20252B]/10"
+                    : "text-[#5B6472] hover:text-[#20252B]"
                 }`}
               >
                 1 strona A4
@@ -135,10 +135,10 @@ export function ScaledA4Preview({
                 type="button"
                 onClick={() => onPageBreakModeChange("auto")}
                 title="Swobodny podział wielostronicowy A4 (2, 3, 4+ strony)"
-                className={`inline-flex min-h-[28px] items-center rounded-lg px-2.5 py-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[28px] items-center rounded-full px-3 py-0.5 text-[11px] font-extrabold transition-all cursor-pointer ${
                   effectiveMode === "auto"
-                    ? "bg-[#E98636] text-white shadow-xs"
-                    : "text-[#4E5866] hover:text-[#20252B]"
+                    ? "bg-[#FDF3E8] text-[#9A4B11] ring-1 ring-[#E98636]/45"
+                    : "text-[#5B6472] hover:text-[#20252B]"
                 }`}
               >
                 2+ strony A4
@@ -161,10 +161,10 @@ export function ScaledA4Preview({
                     key={pageNum}
                     type="button"
                     onClick={() => jumpToPage(pageNum)}
-                    className={`inline-flex min-h-[28px] items-center justify-center rounded-lg border px-2 py-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                    className={`inline-flex min-h-[28px] items-center justify-center rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold transition-all cursor-pointer ${
                       activePage === pageNum
-                        ? "border-[#20252B] bg-[#20252B] text-white"
-                        : "border-[#20252B]/15 bg-white text-[#4E5866] hover:border-[#E98636]/60 hover:text-[#20252B]"
+                        ? "border-[#E98636]/50 bg-[#FDF3E8] text-[#9A4B11]"
+                        : "border-[#20252B]/12 bg-white text-[#4E5866] hover:border-[#E98636]/60 hover:text-[#20252B]"
                     }`}
                   >
                     Str. {pageNum}

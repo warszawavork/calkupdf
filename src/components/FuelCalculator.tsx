@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Check, Download, Fuel, Plus, Trash2, Zap } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
-import { ScaledA4Preview } from "@/components/ScaledA4Preview";
+import { CalculatorA4PreviewCard } from "@/components/calculators/CalculatorA4PreviewCard";
 import { computeFuelLogSummary, computeFuelStats } from "@/lib/constructionMath";
 import { formatCurrency } from "@/lib/formatters";
 import { saveCalcToDesk } from "@/lib/calcStorage";
@@ -375,21 +375,13 @@ export function FuelCalculator({ onBack }: FuelCalculatorProps) {
           </div>
 
           {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
-          <div className="pt-4 border-t border-[#20252B]/10">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
-                  Podgląd dokumentu PDF A4
-                </p>
-                <p className="text-xs font-semibold text-[#20252B]">
-                  Dokładny widok raportu, który pobierzesz
-                </p>
-              </div>
-              <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
-                Na żywo
-              </span>
-            </div>
-            <ScaledA4Preview>
+          <div className="pt-2">
+            <CalculatorA4PreviewCard
+              subtitle="Dokładny widok raportu, który pobierzesz"
+              exporting={exporting}
+              onExportPdf={handleExportPDF}
+              onExportJpg={handleExportJPG}
+            >
               <div
                 style={{ width: "794px", minHeight: "1123px", backgroundColor: "#FFFFFF", color: "#20252B", padding: "44px", fontFamily: "sans-serif" }}
               >
@@ -443,7 +435,7 @@ export function FuelCalculator({ onBack }: FuelCalculatorProps) {
                   </tbody>
                 </table>
               </div>
-            </ScaledA4Preview>
+            </CalculatorA4PreviewCard>
           </div>
         </aside>
       </div>

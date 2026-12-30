@@ -333,10 +333,10 @@ export function CalculatorsHubClient() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveCategory(cat.id)}
-                className={`min-h-[40px] whitespace-nowrap rounded-xl border px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                className={`min-h-[38px] whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
                   active
-                    ? "border-[#20252B] bg-[#20252B] text-white"
-                    : "border-[#20252B]/12 bg-white text-[#4E5866] hover:border-[#E98636] hover:text-[#20252B]"
+                    ? "border-[#E98636]/55 bg-[#FDF3E8] text-[#9A4B11] shadow-2xs"
+                    : "border-[#20252B]/10 bg-white text-[#4E5866] hover:border-[#E98636]/60 hover:text-[#20252B]"
                 }`}
               >
                 {pl ? cat.labelPl : cat.labelEn} ({count})
@@ -402,7 +402,7 @@ export function CalculatorsHubClient() {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className="group flex flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-white p-5 shadow-[0_1px_2px_rgba(32,37,43,0.03)] transition-all duration-150 ease-out hover:-translate-y-0.5 hover:border-[#E98636] hover:shadow-[0_14px_28px_-18px_rgba(32,37,43,0.2)]"
+                      className="group flex flex-col justify-between rounded-3xl border border-[#20252B]/10 bg-white p-5 shadow-[0_2px_10px_-6px_rgba(32,37,43,0.08)] transition-all duration-150 ease-out hover:-translate-y-0.5 hover:border-[#E98636]/75 hover:shadow-[0_18px_32px_-20px_rgba(32,37,43,0.18)]"
                     >
                       <div>
                         <div className="mb-3.5 flex items-center justify-between gap-2">

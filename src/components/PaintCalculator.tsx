@@ -5,7 +5,7 @@ import { ArrowRight, PaintBucket } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
-import { ScaledA4Preview } from "@/components/ScaledA4Preview";
+import { CalculatorA4PreviewCard } from "@/components/calculators/CalculatorA4PreviewCard";
 import { computePaintNeeds } from "@/lib/constructionMath";
 import { formatCurrency } from "@/lib/formatters";
 import { buildCalcScenarioId, saveCalcToDesk } from "@/lib/calcStorage";
@@ -308,40 +308,29 @@ export function PaintCalculator({
           </div>
 
           {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
-          <div className="rounded-3xl border border-[#20252B]/12 bg-white p-4 shadow-[0_14px_34px_rgba(32,37,43,0.06)]">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-2.5">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
-                  Podgląd dokumentu PDF A4
-                </p>
-                <p className="text-xs font-semibold text-[#20252B]">
-                  Dokładny widok karty, którą pobierzesz
-                </p>
-              </div>
-              <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
-                Na żywo
-              </span>
-            </div>
-            <ScaledA4Preview>
-              <CalculatorPdfSheet
-                badge="CALCUPDF · KALKULACJA FARBY I MALOWANIA"
-                title={`Zestawienie Malowania - ${roomName}`}
-                subtitle="Szacunkowe zapotrzebowanie na farbę nawierzchniową, środek gruntujący oraz orientacyjny budżet zakupowy."
-                metrics={[
-                  { label: "Liczba opakowań", value: `${bucketsNeeded} × ${bucketLiters} L`, highlight: true },
-                  { label: "Łącznie litrów farby", value: `${litersNeeded.toFixed(1)} L` },
-                  { label: "Koszt zakupu farby", value: fmtIntPln(estimatedCost) },
-                ]}
-                rows={[
-                  { label: "Powierzchnia ścian + sufitów (po odjęciu otworów)", value: `${netArea.toFixed(1)} m²` },
-                  { label: "Liczba warstw malowania", value: `${coats} warstwy (łącznie ${totalPaintArea.toFixed(1)} m²)` },
-                  { label: "Wydajność katalogowa farby", value: `${coverageM2PerL} m² / L` },
-                  { label: "Zalecany grunt podłoża (1 L / 10 m²)", value: `ok. ${primerLiters} L` },
-                  { label: "Szacowany koszt zakupu farby", value: fmtIntPln(estimatedCost), strong: true },
-                ]}
-              />
-            </ScaledA4Preview>
-          </div>
+          <CalculatorA4PreviewCard
+            exporting={exporting}
+            onExportPdf={handleExportPDF}
+            onExportJpg={handleExportJPG}
+          >
+            <CalculatorPdfSheet
+              badge="CALCUPDF · KALKULACJA FARBY I MALOWANIA"
+              title={`Zestawienie Malowania - ${roomName}`}
+              subtitle="Szacunkowe zapotrzebowanie na farbę nawierzchniową, środek gruntujący oraz orientacyjny budżet zakupowy."
+              metrics={[
+                { label: "Liczba opakowań", value: `${bucketsNeeded} × ${bucketLiters} L`, highlight: true },
+                { label: "Łącznie litrów farby", value: `${litersNeeded.toFixed(1)} L` },
+                { label: "Koszt zakupu farby", value: fmtIntPln(estimatedCost) },
+              ]}
+              rows={[
+                { label: "Powierzchnia ścian + sufitów (po odjęciu otworów)", value: `${netArea.toFixed(1)} m²` },
+                { label: "Liczba warstw malowania", value: `${coats} warstwy (łącznie ${totalPaintArea.toFixed(1)} m²)` },
+                { label: "Wydajność katalogowa farby", value: `${coverageM2PerL} m² / L` },
+                { label: "Zalecany grunt podłoża (1 L / 10 m²)", value: `ok. ${primerLiters} L` },
+                { label: "Szacowany koszt zakupu farby", value: fmtIntPln(estimatedCost), strong: true },
+              ]}
+            />
+          </CalculatorA4PreviewCard>
         </aside>
       </div>
 
