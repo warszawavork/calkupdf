@@ -52,6 +52,16 @@ const QUICK_ACTIONS: CommandEntry[] = [
     keywords: "nowa faktura vat szybka akcja wystaw ksef",
   },
   {
+    id: "act-smart-contract-filler",
+    group: "action",
+    titlePl: "Inteligentny Wypełniacz Umów (Ankieta -> PDF)",
+    titleEn: "Smart Contract Filler (Q&A -> PDF)",
+    subPl: "Wgraj umowę PDF/DOCX/TXT, zaznacz pola lub wykryj je automatycznie",
+    subEn: "Upload PDF/DOCX/TXT contract, auto-detect blanks and fill live A4 PDF",
+    href: "/wypelniacz-umow",
+    keywords: "wypelniacz umow ankieta umowa zlecenie nda dzielo pelnomocnictwo docx pdf",
+  },
+  {
     id: "act-my-desk",
     group: "action",
     titlePl: "Otwórz Moje Biurko",
