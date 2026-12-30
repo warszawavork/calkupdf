@@ -5,6 +5,7 @@ import { BarChart3, Info, Wallet } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
+import { ScaledA4Preview } from "@/components/ScaledA4Preview";
 import {
   computePolishSalary,
   computeSalaryComparison2026,
@@ -579,6 +580,105 @@ export function SalaryCalculatorPL({ onBack }: SalaryCalculatorPLProps) {
                 </p>
               )}
             </div>
+          </div>
+
+          {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
+          <div className="pt-4 border-t border-[#20252B]/10">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
+                  Podgląd dokumentu PDF A4
+                </p>
+                <p className="text-xs font-semibold text-[#20252B]">
+                  Dokładny widok karty, którą pobierzesz
+                </p>
+              </div>
+              <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
+                Na żywo
+              </span>
+            </div>
+            <ScaledA4Preview>
+              <CalculatorPdfSheet
+                badge={
+                  viewMode === "compare"
+                    ? `CALCUPDF · PORÓWNANIE FORM ${activeParams.year}`
+                    : `CALCUPDF · KALKULACJA PŁAC ${activeParams.year}`
+                }
+                title={
+                  viewMode === "compare"
+                    ? `Porównanie UoP / Zlecenie / Dzieło / B2B (${activeParams.year})`
+                    : `Kalkulacja Wynagrodzenia - ${contractLabels[contract]}`
+                }
+                subtitle={
+                  viewMode === "compare"
+                    ? `Szacunkowe porównanie kwoty na rękę dla jednego budżetu miesięcznego (${formatCurrency("PLN", Math.round(res.totalEmployerCost), { alwaysTwoDecimals: false })}). Wartości B2B są poglądowe.`
+                    : `Pełne rozbicie składek ZUS, ubezpieczenia zdrowotnego 9%, zaliczki PIT oraz łącznego kosztu pracodawcy wg parametrów ${activeParams.year}${activeParams.provisionalCarriedFrom2026 ? " (ZUS/zdrowotna poglądowo z 2026)" : ""}.`
+                }
+                metrics={
+                  viewMode === "compare"
+                    ? [
+                        {
+                          label: "Budżet miesięczny",
+                          value: formatCurrency("PLN", Math.round(res.totalEmployerCost), { alwaysTwoDecimals: false }),
+                        },
+                        {
+                          label: "UoP na rękę",
+                          value: formatCurrency("PLN", comparisonRows[0].netTakeHome, { alwaysTwoDecimals: false }),
+                        },
+                        {
+                          label: `B2B Ryczałt ${b2bRyczaltPct}%`,
+                          value: formatCurrency("PLN", comparisonRows[3].netTakeHome, { alwaysTwoDecimals: false }),
+                          highlight: true,
+                        },
+                      ]
+                    : [
+                        { label: "Wynagrodzenie brutto", value: formatCurrency("PLN", g, { alwaysTwoDecimals: false }) },
+                        { label: "Wypłata netto (na rękę)", value: fmtPln(res.netSalary), highlight: true },
+                        { label: "Koszt pracodawcy", value: fmtPln(res.totalEmployerCost) },
+                      ]
+                }
+                rows={
+                  viewMode === "compare"
+                    ? comparisonRows.map((row) => ({
+                        label: row.label,
+                        detail: `${row.subtitle} · zostaje ${row.retentionPct.toFixed(1).replace(".", ",")}% budżetu`,
+                        value: `${formatCurrency("PLN", row.netTakeHome, { alwaysTwoDecimals: false })} netto`,
+                        strong: row.netTakeHome === maxCompNet,
+                      }))
+                    : [
+                        { label: "Podstawa wynagrodzenia brutto", value: fmtPln(g) },
+                        { label: "Składka emerytalna (9,76%)", value: `-${fmtPln(res.zusEmerytalna)}` },
+                        { label: "Składka rentowa (1,50%)", value: `-${fmtPln(res.zusRentowa)}` },
+                        { label: "Składka chorobowa (2,45%)", value: `-${fmtPln(res.zusChorobowa)}` },
+                        { label: "Składka zdrowotna (9%)", value: `-${fmtPln(res.zdrowotna)}` },
+                        {
+                          label: `Zaliczka PIT (${higherBracket ? "32%" : "12%"})${pit2 ? " z ulgą PIT-2" : ""}`,
+                          value: `-${fmtPln(res.pit)}`,
+                        },
+                        ...(res.ppkEmployee > 0
+                          ? [{ label: "Wpłata pracownika PPK (2%)", value: `-${fmtPln(res.ppkEmployee)}` }]
+                          : []),
+                        {
+                          label: "Wynagrodzenie netto do wypłaty",
+                          detail: `Stanowi ${netPct.toFixed(1).replace(".", ",")}% kwoty brutto`,
+                          value: fmtPln(res.netSalary),
+                          strong: true,
+                        },
+                      ]
+                }
+                summaryTitle={
+                  viewMode === "compare"
+                    ? "Punkt odniesienia (budżet pracodawcy / faktura netto B2B)"
+                    : "Szacunkowy łączny koszt zatrudnienia po stronie pracodawcy / zleceniodawcy"
+                }
+                summaryLeft={
+                  activeParams.provisionalCarriedFrom2026
+                    ? `Kalkulacja ma charakter poglądowy. Dla ${activeParams.year} r. płaca minimalna wg ${activeParams.legalAct}; składki ZUS/zdrowotna B2B przeniesiono poglądowo z 2026 r.`
+                    : "Kalkulacja ma charakter poglądowy. Dla B2B przyjęto Duży ZUS 2026 bez chorobowego; nie uwzględniono urlopu, L4 ani księgowości."
+                }
+                summaryRight={formatCurrency("PLN", Math.round(res.totalEmployerCost), { alwaysTwoDecimals: false })}
+              />
+            </ScaledA4Preview>
           </div>
         </aside>
       </div>

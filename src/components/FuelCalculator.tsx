@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Check, Download, Fuel, Plus, Trash2, Zap } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
+import { ScaledA4Preview } from "@/components/ScaledA4Preview";
 import { computeFuelLogSummary, computeFuelStats } from "@/lib/constructionMath";
 import { formatCurrency } from "@/lib/formatters";
 import { saveCalcToDesk } from "@/lib/calcStorage";
@@ -371,6 +372,78 @@ export function FuelCalculator({ onBack }: FuelCalculatorProps) {
               <span className="font-bold text-[#20252B]">Koszt tankowania:</span>
               <strong className="text-[#A94D0E]">{fmtPln(stats.totalCost)}</strong>
             </div>
+          </div>
+
+          {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
+          <div className="pt-4 border-t border-[#20252B]/10">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#A94D0E]">
+                  Podgląd dokumentu PDF A4
+                </p>
+                <p className="text-xs font-semibold text-[#20252B]">
+                  Dokładny widok raportu, który pobierzesz
+                </p>
+              </div>
+              <span className="rounded-full bg-[#FAF8F4] border border-[#20252B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#4E5866]">
+                Na żywo
+              </span>
+            </div>
+            <ScaledA4Preview>
+              <div
+                style={{ width: "794px", minHeight: "1123px", backgroundColor: "#FFFFFF", color: "#20252B", padding: "44px", fontFamily: "sans-serif" }}
+              >
+                <div style={{ fontSize: "20px", fontWeight: 800, borderBottom: "3px solid #E98636", paddingBottom: "10px" }}>
+                  RAPORT SPALANIA I TANKOWAŃ - {carBrandModel}
+                </div>
+                <div style={{ marginTop: "14px", fontSize: "12px", color: "#4E5866" }}>
+                  Łączny dystans: <strong>{entries.length > 0 ? totalLogKm : distanceKm} km</strong> ·
+                  Łączny koszt: <strong>{fmtPln(entries.length > 0 ? totalLogCost : stats.totalCost)}</strong> ·
+                  Średnie zużycie: <strong>{avgLogConsumption.toFixed(2)} {meta.unit}/100 km</strong>
+                </div>
+                <table style={{ width: "100%", marginTop: "20px", borderCollapse: "collapse", fontSize: "11px", border: "1px solid #D8D2C8" }}>
+                  <thead>
+                    <tr style={{ backgroundColor: "#F6F3EE", borderBottom: "1px solid #D8D2C8" }}>
+                      <th style={{ padding: "8px", textAlign: "left" }}>Data</th>
+                      <th style={{ padding: "8px", textAlign: "left" }}>Auto</th>
+                      <th style={{ padding: "8px", textAlign: "right" }}>Dystans</th>
+                      <th style={{ padding: "8px", textAlign: "right" }}>Zużycie</th>
+                      <th style={{ padding: "8px", textAlign: "right" }}>Koszt</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(entries.length > 0
+                      ? entries
+                      : [
+                          {
+                            id: "cur-live",
+                            date,
+                            carBrandModel,
+                            fuelType,
+                            distanceKm,
+                            amount,
+                            unitPrice,
+                            consumptionPer100: stats.consumptionPer100,
+                            totalCost: stats.totalCost,
+                          },
+                        ]
+                    ).map((e) => (
+                      <tr key={`live-${e.id}`} style={{ borderBottom: "1px solid #E5E0D8" }}>
+                        <td style={{ padding: "7px 8px" }}>{e.date}</td>
+                        <td style={{ padding: "7px 8px", fontWeight: 600 }}>{e.carBrandModel}</td>
+                        <td style={{ padding: "7px 8px", textAlign: "right" }}>{e.distanceKm} km</td>
+                        <td style={{ padding: "7px 8px", textAlign: "right" }}>
+                          {e.consumptionPer100.toFixed(2)} {FUEL_META[e.fuelType].unit}/100
+                        </td>
+                        <td style={{ padding: "7px 8px", textAlign: "right", fontWeight: 700 }}>
+                          {fmtPln(e.totalCost)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </ScaledA4Preview>
           </div>
         </aside>
       </div>

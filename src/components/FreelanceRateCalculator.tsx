@@ -6,6 +6,7 @@ import { ArrowRight, Clock } from "lucide-react";
 import { CalculatorHeader } from "@/components/calculators/CalculatorHeader";
 import { CalculatorHistoryPanel } from "@/components/CalculatorHistoryPanel";
 import { CalculatorPdfSheet } from "@/components/CalculatorPdfSheet";
+import { ScaledA4Preview } from "@/components/ScaledA4Preview";
 import { computeFreelanceRate } from "@/lib/calcMath";
 import { getPayrollParamsByYear } from "@/lib/payrollParams";
 import { getWarsawYear } from "@/lib/warsawDate";
@@ -287,6 +288,49 @@ export function FreelanceRateCalculator({
             Przenieś stawkę do Oferty A4
             <ArrowRight className="h-4 w-4" />
           </button>
+
+          {/* Live Scaled A4 PDF Preview - standard CalcuPDF right-column document view */}
+          <div className="pt-4 border-t border-white/12">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#F4B179]">
+                  Podgląd dokumentu PDF A4
+                </p>
+                <p className="text-xs font-semibold text-white">
+                  Dokładny widok karty, którą pobierzesz
+                </p>
+              </div>
+              <span className="rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white/90">
+                Na żywo
+              </span>
+            </div>
+            <ScaledA4Preview>
+              <CalculatorPdfSheet
+                badge="CALCUPDF · KALKULACJA STAWKI B2B"
+                title={`Stawka Godzinowa - ${roleName}`}
+                subtitle="Kalkulacja minimalnej stawki godzinowej i dniówki netto/brutto uwzględniająca koszty prowadzenia działalności, podatki i urlop."
+                metrics={[
+                  { label: "Stawka godzinowa netto", value: `${fmtIntPln(res.hourlyNet)}/h`, highlight: true },
+                  { label: "Stawka brutto (23% VAT)", value: `${fmtIntPln(res.hourlyGross23)}/h` },
+                  { label: "Dniówka (8h netto)", value: fmtIntPln(res.dailyNet8h) },
+                ]}
+                rows={[
+                  { label: "Cel wynagrodzenia na rękę", value: `${formatCurrency("PLN", targetNetMonthly, { alwaysTwoDecimals: false })} / mies.` },
+                  { label: "Koszty stałe firmy (ZUS, księgowość, biuro)", value: `${formatCurrency("PLN", monthlyCosts, { alwaysTwoDecimals: false })} / mies.` },
+                  { label: "Stawka podatku dochodowego", value: `${taxRatePct}%` },
+                  {
+                    label: "Czas pracy i urlop",
+                    detail: `${billableHoursPerWeek} h/tydz. × ${res.workingWeeksPerYear} tyg. roboczych`,
+                    value: `${res.annualBillableHours} h / rok`,
+                  },
+                  { label: "Wymagana kwota faktury B2B miesięcznie", value: `${fmtIntPln(res.monthlyRevenueNet)} netto`, strong: true },
+                ]}
+                summaryTitle="Rekomendowana stawka do ofert dla klientów"
+                summaryLeft="Zaokrąglona w górę dla pełnego pokrycia bufora urlopowego i podatkowego."
+                summaryRight={`${fmtIntPln(res.hourlyNet)} netto / h`}
+              />
+            </ScaledA4Preview>
+          </div>
         </aside>
       </div>
 
