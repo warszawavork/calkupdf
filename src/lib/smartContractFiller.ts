@@ -81,7 +81,20 @@ export interface SavedCustomContractTemplate {
   createdAt: string;
 }
 
+export interface SavedDeskContract {
+  id: string;
+  title: string;
+  templateId: string;
+  rawTemplate: string;
+  values: Record<string, string>;
+  enabledClauses: Record<string, boolean>;
+  filledCount: number;
+  totalFields: number;
+  updatedAt: string;
+}
+
 const CUSTOM_TEMPLATES_STORAGE_KEY = "calcupdf_custom_contract_templates_v1";
+export const SMART_CONTRACTS_STORAGE_KEY = "calcupdf_smart_contracts_v1";
 const CONDITIONAL_BLOCK_RX = /\{\{#if\s+([^}]{1,80}?)\s*\}\}([\s\S]*?)\{\{\/if\}\}/g;
 const PLACEHOLDER_RX =
   /\{\{\s*([^}]{1,80}?)\s*\}\}|\[\s*([^\]]{1,80}?)\s*\]|<\s*([A-Za-zĄąĆćĘęŁłŃńÓóŚśŹźŻż][^>]{0,60}?)\s*>|([._\u2026]{4,})/g;
@@ -525,6 +538,49 @@ export function deleteCustomContractTemplate(id: string): SavedCustomContractTem
     }
   }
   return updated;
+}
+
+export function loadSavedDeskContracts(): SavedDeskContract[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(SMART_CONTRACTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (x): x is SavedDeskContract =>
+          Boolean(x) &&
+          typeof x === "object" &&
+          typeof (x as SavedDeskContract).id === "string" &&
+          typeof (x as SavedDeskContract).title === "string" &&
+          typeof (x as SavedDeskContract).rawTemplate === "string"
+      )
+      .slice(0, 50);
+  } catch {
+    return [];
+  }
+}
+
+export function saveDeskContract(entry: Omit<SavedDeskContract, "updatedAt">): SavedDeskContract {
+  const record: SavedDeskContract = {
+    ...entry,
+    updatedAt: new Date().toISOString(),
+  };
+  const current = loadSavedDeskContracts().filter((c) => c.id !== record.id);
+  const updated = [record, ...current].slice(0, 50);
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(SMART_CONTRACTS_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      /* ignore */
+    }
+  }
+  return record;
+}
+
+export function loadDeskContractById(id: string): SavedDeskContract | null {
+  return loadSavedDeskContracts().find((c) => c.id === id) ?? null;
 }
 
 export const STARTER_CONTRACT_TEMPLATES: readonly StarterContractTemplate[] = [

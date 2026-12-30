@@ -31,7 +31,8 @@ export type ShortcutSourceKind =
   | "fuel"
   | "house"
   | "calc-report"
-  | "configurator";
+  | "configurator"
+  | "smart-contract";
 
 export interface WorkspaceShortcut {
   id: string;
@@ -59,6 +60,7 @@ export const PROTOCOL_DRAFT_STORAGE_KEY = "calcupdf_protocol_draft_v1";
 export const PL_DOC_DRAFTS_STORAGE_KEY = "calcupdf_pl_doc_drafts_v1";
 export const CALC_SAVED_RESULTS_KEY = "calcupdf_calc_saved_v1";
 export const CONFIGURATOR_SAVED_KEY = "calcupdf_configurator_saved_v1";
+export const SMART_CONTRACTS_STORAGE_KEY = "calcupdf_smart_contracts_v1";
 
 function safeParseJson<T>(raw: string | null | undefined): T | null {
   if (!raw) return null;
@@ -480,6 +482,37 @@ export function collectWorkspaceShortcuts(
     }
   }
 
+  // 10. Saved Smart Contracts (Wypełniacz Umów)
+  const smartContracts = safeParseJson<
+    Array<{
+      id?: string;
+      title?: string;
+      filledCount?: number;
+      totalFields?: number;
+      updatedAt?: string;
+    }>
+  >(storage[SMART_CONTRACTS_STORAGE_KEY]);
+  if (Array.isArray(smartContracts)) {
+    for (const sc of smartContracts.slice(0, 50)) {
+      if (!sc || typeof sc.id !== "string" || !sc.title) continue;
+      const progress =
+        typeof sc.filledCount === "number" && typeof sc.totalFields === "number"
+          ? `${sc.filledCount}/${sc.totalFields} ${pl ? "pól" : "fields"}`
+          : "";
+      const parts = [progress, sc.updatedAt ? sc.updatedAt.slice(0, 10) : ""].filter(Boolean);
+      list.push({
+        id: `smart-contract-${sc.id}`,
+        category: "document",
+        sourceKind: "smart-contract",
+        rawId: sc.id,
+        label: sc.title,
+        meta: parts.join(" · ") || (pl ? "Umowa PDF A4" : "A4 Contract PDF"),
+        href: `/wypelniacz-umow?id=${encodeURIComponent(sc.id)}`,
+        removable: true,
+      });
+    }
+  }
+
   return list;
 }
 
@@ -504,6 +537,7 @@ export function loadWorkspaceShortcuts(lang: "pl" | "en" = "pl"): WorkspaceShort
     HOUSE_BUDGET_STORAGE_KEY,
     CALC_SAVED_RESULTS_KEY,
     CONFIGURATOR_SAVED_KEY,
+    SMART_CONTRACTS_STORAGE_KEY,
   ];
   for (const key of keys) {
     try {
