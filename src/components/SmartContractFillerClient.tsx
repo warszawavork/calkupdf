@@ -33,6 +33,7 @@ import {
   Stamp,
   Mail,
   MessageCircle,
+  Printer,
 } from "lucide-react";
 import {
   autoDetectContractFields,
@@ -639,7 +640,7 @@ export function SmartContractFillerClient() {
   return (
     <div className="mx-auto max-w-[1400px] px-3 pt-3 pb-24 sm:px-6 sm:pt-5 lg:pb-6">
       {/* Slim Executive Workspace Toolbar (Juro / PandaDoc style - compact above-the-fold) */}
-      <div className="mb-3 rounded-2xl border border-[#E5E0D8] bg-white px-3.5 py-2.5 shadow-xs sm:px-5">
+      <div className="mb-3 rounded-2xl border border-[#E5E0D8] bg-white px-3.5 py-2.5 shadow-xs print:hidden sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF7EE] text-[#A94D0E] ring-1 ring-[#E98636]/30">
@@ -964,7 +965,7 @@ export function SmartContractFillerClient() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
         {/* LEFT COLUMN: Sectioned Q&A Wizard */}
         <div
-          className={`space-y-4 lg:col-span-5 ${
+          className={`space-y-4 print:hidden lg:col-span-5 ${
             mobilePane === "preview" ? "hidden lg:block" : "block"
           }`}
         >
@@ -1312,7 +1313,7 @@ export function SmartContractFillerClient() {
           }`}
         >
           <div className="rounded-3xl border border-[#20252B]/10 bg-white p-4 shadow-[0_14px_34px_-24px_rgba(32,37,43,0.14)] sm:p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-2.5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-2.5 print:hidden">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
@@ -1355,6 +1356,15 @@ export function SmartContractFillerClient() {
                 >
                   <ImageIcon className="h-3 w-3 text-[#4E5866]" aria-hidden="true" />
                   <span>{exporting === "jpg" ? "..." : "JPG"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#20252B]/14 bg-[#FAF8F4] px-2.5 py-1 text-[11px] font-bold text-[#20252B] transition hover:border-[#E98636] hover:bg-white cursor-pointer"
+                  title="Wydrukuj gotową umowę A4"
+                >
+                  <Printer className="h-3 w-3 text-[#4E5866]" aria-hidden="true" />
+                  <span>Drukuj</span>
                 </button>
                 <button
                   type="button"
