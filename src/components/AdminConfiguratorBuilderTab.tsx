@@ -6,10 +6,8 @@ import {
   ArrowDown,
   ArrowUp,
   Building2,
-  Check,
   Copy,
   CopyPlus,
-  Eye,
   ExternalLink,
   Home,
   Lock,
@@ -96,6 +94,9 @@ const PRICING_MODE_LABELS: Record<PipelinePricingMode, string> = {
   per_sum_fields: "Cena opcji x suma pol (np. dom+taras)",
   multiplier_on_base: "Mnoznik na pozycje bazowa (np. x1.5)",
 };
+
+const makeBuilderId = (prefix: string, suffix = "") =>
+  `${prefix}_${Date.now().toString(36)}${suffix}`;
 
 export function AdminConfiguratorBuilderTab({
   configs,
@@ -539,7 +540,7 @@ export function AdminConfiguratorBuilderTab({
   };
 
   const addField = (stepId: string, type: PipelineFieldType) => {
-    const id = `q_${Date.now().toString(36)}`;
+    const id = makeBuilderId("q");
     const newField: PipelineField = {
       id,
       type,
@@ -571,8 +572,8 @@ export function AdminConfiguratorBuilderTab({
       options:
         type === "single_choice" || type === "multi_choice"
           ? [
-              { id: `o_${Date.now()}_1`, value: "opcja_1", label: "Wariant Podstawowy", price: 1000 },
-              { id: `o_${Date.now()}_2`, value: "opcja_2", label: "Wariant Premium", price: 2500 },
+              { id: makeBuilderId("o", "_1"), value: "opcja_1", label: "Wariant Podstawowy", price: 1000 },
+              { id: makeBuilderId("o", "_2"), value: "opcja_2", label: "Wariant Premium", price: 2500 },
             ]
           : [],
       pricingMode:

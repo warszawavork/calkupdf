@@ -31,6 +31,9 @@ interface AssistantKnowledgeLogicStudioProps {
   onSaveRules: (nextRules: AssistantLogicRule[], noticeMsg: string) => Promise<boolean>;
 }
 
+const makeLogicRuleId = () =>
+  `rule_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+
 export function AssistantKnowledgeLogicStudio({
   rules,
   teamBots,
@@ -55,7 +58,7 @@ export function AssistantKnowledgeLogicStudio({
       return;
     }
     const nextRule: AssistantLogicRule = {
-      id: `rule_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+      id: makeLogicRuleId(),
       name: tpl.name,
       triggerKeywords: tpl.triggerKeywords,
       actionType: tpl.actionType,
@@ -84,7 +87,7 @@ export function AssistantKnowledgeLogicStudio({
     const effectiveScope: KnowledgeRuleScope =
       scope === "specific" && assignedBotIds.length > 0 ? "specific" : "all";
     const nextRule: AssistantLogicRule = {
-      id: `rule_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+      id: makeLogicRuleId(),
       name: name.trim(),
       triggerKeywords: triggerKeywords.trim(),
       actionType,

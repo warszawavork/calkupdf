@@ -15,7 +15,6 @@ import {
   Compass,
   Copy,
   Database,
-  GitBranch,
   Inbox,
   Layers,
   Lock,
