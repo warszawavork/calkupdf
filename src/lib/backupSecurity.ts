@@ -50,6 +50,8 @@ export const BACKUP_KEY_SCHEMAS: Readonly<Record<string, BackupValueKind>> = Obj
   calcupdf_company_stamp_v1: "json-object-or-string",
   calcupdf_offer_history_v1: "json-array",
   calcupdf_invoice_history_v1: "json-array",
+  calcupdf_smart_contracts_v1: "json-array",
+  calcupdf_custom_contract_templates_v1: "json-array",
 
   // D. Transport, fleet, calculations & configurator records
   calcupdf_cmr_profile_v1: "json-object",
