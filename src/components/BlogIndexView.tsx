@@ -406,10 +406,10 @@ export function BlogIndexView() {
               role="tab"
               aria-selected={activeCategory === "all"}
               onClick={() => setActiveCategory("all")}
-              className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
+              className={`min-h-[38px] rounded-full border px-4 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
                 activeCategory === "all"
-                  ? "bg-[#20252B] text-white"
-                  : "border border-[#20252B]/12 bg-white text-[#20252B] hover:border-[#A94D0E]"
+                  ? "border-[#E98636]/55 bg-[#FDF3E8] text-[#9A4B11] shadow-2xs"
+                  : "border-[#20252B]/10 bg-white text-[#4E5866] hover:border-[#E98636]/60 hover:text-[#20252B]"
               }`}
             >
               {pl ? "Wszystkie" : "All"}{" "}
@@ -424,10 +424,10 @@ export function BlogIndexView() {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                  className={`min-h-[38px] rounded-full border px-4 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
                     selected
-                      ? "bg-[#20252B] text-white"
-                      : "border border-[#20252B]/12 bg-white text-[#20252B] hover:border-[#A94D0E]"
+                      ? "border-[#E98636]/55 bg-[#FDF3E8] text-[#9A4B11] shadow-2xs"
+                      : "border-[#20252B]/10 bg-white text-[#4E5866] hover:border-[#E98636]/60 hover:text-[#20252B]"
                   }`}
                 >
                   {pl ? cat.labelPl : cat.labelEn}{" "}
@@ -637,7 +637,7 @@ export function BlogIndexView() {
               return (
                 <article
                   key={article.slug}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-[#20252B]/12 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#A94D0E]/60 hover:shadow-[0_18px_34px_-24px_rgba(32,37,43,0.18)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  className="group flex flex-col overflow-hidden rounded-3xl border border-[#20252B]/10 bg-white shadow-[0_2px_10px_-6px_rgba(32,37,43,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E98636]/75 hover:shadow-[0_18px_34px_-22px_rgba(32,37,43,0.18)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 >
                   <Link
                     href={`/blog/${article.slug}`}

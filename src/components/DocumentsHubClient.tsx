@@ -296,10 +296,10 @@ export function DocumentsHubClient() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveCategory(tab.id)}
-                className={`min-h-[40px] shrink-0 rounded-xl px-3.5 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                className={`min-h-[38px] shrink-0 rounded-full border px-4 text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
                   active
-                    ? "bg-[#20252B] text-white"
-                    : "bg-[#FAF8F4] text-[#4E5866] hover:bg-[#EFEBE3] hover:text-[#20252B]"
+                    ? "border-[#E98636]/55 bg-[#FDF3E8] text-[#9A4B11] shadow-2xs"
+                    : "border-[#20252B]/10 bg-[#FAF8F4] text-[#4E5866] hover:border-[#E98636]/60 hover:bg-white hover:text-[#20252B]"
                 }`}
               >
                 {tab.label}
@@ -427,7 +427,7 @@ export function DocumentsHubClient() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="studio-item-enter group flex flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-white p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636] hover:shadow-[0_12px_28px_-18px_rgba(32,37,43,0.18)]"
+                    className="studio-item-enter group flex flex-col justify-between rounded-3xl border border-[#20252B]/10 bg-white p-5 shadow-[0_2px_10px_-6px_rgba(32,37,43,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/75 hover:shadow-[0_18px_32px_-20px_rgba(32,37,43,0.18)]"
                   >
                     <div>
                       <div className="mb-3 flex items-center justify-between gap-2">
