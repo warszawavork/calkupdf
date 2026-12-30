@@ -17,9 +17,26 @@ export interface ContractField {
   label: string;
   question: string;
   placeholder: string;
+  helpTip: string;
   inputType: "text" | "date" | "number" | "textarea";
   occurrences: number;
 }
+
+export interface ContractConditionalClause {
+  key: string;
+  label: string;
+  defaultEnabled: boolean;
+}
+
+export interface SavedCustomContractTemplate {
+  id: string;
+  title: string;
+  text: string;
+  createdAt: string;
+}
+
+const CUSTOM_TEMPLATES_STORAGE_KEY = "calcupdf_custom_contract_templates_v1";
+const CONDITIONAL_BLOCK_RX = /\{\{#if\s+([^}]{1,80}?)\s*\}\}([\s\S]*?)\{\{\/if\}\}/g;
 
 export interface ContractToken {
   type: "text" | "field";
@@ -69,6 +86,117 @@ function buildQuestionFromLabel(label: string): string {
   if (!clean) return "Podaj wartość dla tego pola:";
   if (clean.endsWith("?")) return clean;
   return `Podaj: ${clean}`;
+}
+
+export function getFieldHelpTip(label: string): string {
+  const low = normalizeKey(label);
+  if (/pesel/.test(low)) {
+    return "11-cyfrowy numer PESEL osoby fizycznej. Dane zostają wyłącznie w Twojej przeglądarce.";
+  }
+  if (/nip/.test(low)) {
+    return "10-cyfrowy numer NIP firmy (możesz wpisać z myślnikami lub bez).";
+  }
+  if (/(konto|rachunk)/.test(low)) {
+    return "26-cyfrowy numer rachunku bankowego (IBAN) do rozliczenia przelewem.";
+  }
+  if (/(kwota|wynagrodzen|czynsz|kara)/.test(low)) {
+    return "Wpisz dokładną kwotę liczbowo (np. 3 500,00) - unikniesz nieporozumień przy rozliczeniu.";
+  }
+  if (/(data|termin)/.test(low)) {
+    return "Wybierz konkretną datę kalendarzową, od której liczy się termin z umowy.";
+  }
+  if (/(zakres|przedmiot)/.test(low)) {
+    return "Opisz konkretnie efekt prac lub usługę - precyzyjny opis chroni obie strony przy odbiorze.";
+  }
+  return "Wpisana wartość pojawi się od razu w podglądzie A4 po prawej stronie.";
+}
+
+export function extractConditionalClauses(rawText: string): ContractConditionalClause[] {
+  const clauses: ContractConditionalClause[] = [];
+  const seen = new Set<string>();
+  CONDITIONAL_BLOCK_RX.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = CONDITIONAL_BLOCK_RX.exec(rawText ?? "")) !== null) {
+    const label = (m[1] || "").trim();
+    const key = normalizeKey(label) || `klauzula_${clauses.length + 1}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      clauses.push({ key, label, defaultEnabled: true });
+    }
+  }
+  return clauses;
+}
+
+export function resolveConditionalClauses(
+  rawText: string,
+  enabledClauses: Record<string, boolean>
+): string {
+  CONDITIONAL_BLOCK_RX.lastIndex = 0;
+  return (rawText ?? "")
+    .replace(CONDITIONAL_BLOCK_RX, (_full, rawLabel: string, inner: string) => {
+      const key = normalizeKey(String(rawLabel || "").trim());
+      const enabled = enabledClauses[key] ?? true;
+      return enabled ? inner : "";
+    })
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+export function loadSavedContractTemplates(): SavedCustomContractTemplate[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(CUSTOM_TEMPLATES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (x): x is SavedCustomContractTemplate =>
+          Boolean(x) &&
+          typeof x === "object" &&
+          typeof (x as SavedCustomContractTemplate).id === "string" &&
+          typeof (x as SavedCustomContractTemplate).title === "string" &&
+          typeof (x as SavedCustomContractTemplate).text === "string"
+      )
+      .slice(0, 20);
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomContractTemplate(
+  title: string,
+  text: string
+): SavedCustomContractTemplate[] {
+  const cleanTitle = title.trim().slice(0, 60) || "Mój szablon umowy";
+  const current = loadSavedContractTemplates();
+  const nextItem: SavedCustomContractTemplate = {
+    id: `custom_${Date.now()}`,
+    title: cleanTitle,
+    text,
+    createdAt: new Date().toISOString().slice(0, 10),
+  };
+  const updated = [nextItem, ...current].slice(0, 20);
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(CUSTOM_TEMPLATES_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      /* ignore */
+    }
+  }
+  return updated;
+}
+
+export function deleteCustomContractTemplate(id: string): SavedCustomContractTemplate[] {
+  const updated = loadSavedContractTemplates().filter((t) => t.id !== id);
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(CUSTOM_TEMPLATES_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      /* ignore */
+    }
+  }
+  return updated;
 }
 
 function inferBlankLabelFromContext(beforeText: string, blankIndex: number): string {
@@ -142,6 +270,7 @@ export function extractContractFields(rawText: string): ParsedContractTemplate {
         label,
         question: buildQuestionFromLabel(label),
         placeholder: `Wpisz: ${label.toLowerCase()}...`,
+        helpTip: getFieldHelpTip(label),
         inputType: inferInputType(label),
         occurrences: 1,
       };
@@ -203,7 +332,17 @@ a
 1. Za prawidłowe wykonanie przedmiotu umowy Zleceniodawca zapłaci Zleceniobiorcy wynagrodzenie w wysokości {{Kwota wynagrodzenia brutto}} zł brutto.
 2. Wynagrodzenie zostanie wypłacone przelewem na rachunek bankowy Zleceniobiorcy nr {{Numer konta bankowego}} w terminie 14 dni od odbioru prac.
 
-§ 3. Postanowienia końcowe
+{{#if Przeniesienie praw autorskich}}
+§ 3. Prawa autorskie
+Z chwilą zapłaty wynagrodzenia Zleceniobiorca przenosi na Zleceniodawcę autorskie prawa majątkowe do wszelkich utworów powstałych w wyniku realizacji niniejszej umowy na wszystkich znanych polach eksploatacji.
+{{/if}}
+
+{{#if Klauzula poufności i RODO}}
+§ 4. Poufność i ochrona danych (RODO)
+Strony zobowiązują się do zachowania w poufności danych uzyskanych w trakcie współpracy oraz przetwarzania danych osobowych wyłącznie w celu realizacji niniejszej umowy zgodnie z Rozporządzeniem RODO.
+{{/if}}
+
+§ 5. Postanowienia końcowe
 1. W sprawach nieuregulowanych niniejszą umową mają zastosowanie przepisy Kodeksu cywilnego.
 2. Umowę sporządzono w dwóch jednobrzmiących egzemplarzach, po jednym dla każdej ze stron.`,
     demoValues: {

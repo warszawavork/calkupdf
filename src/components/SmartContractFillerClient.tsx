@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FileText,
   Upload,
@@ -17,11 +17,22 @@ import {
   Layers,
   AlertTriangle,
   Plus,
+  BookmarkPlus,
+  Trash2,
+  Building2,
+  Info,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
+  deleteCustomContractTemplate,
+  extractConditionalClauses,
   extractContractFields,
+  loadSavedContractTemplates,
   renderFilledContract,
+  resolveConditionalClauses,
+  saveCustomContractTemplate,
   STARTER_CONTRACT_TEMPLATES,
+  type SavedCustomContractTemplate,
 } from "@/lib/smartContractFiller";
 
 async function extractTextFromPdfFile(file: File): Promise<string> {
@@ -62,20 +73,104 @@ export function SmartContractFillerClient() {
   const [exportingPdf, setExportingPdf] = useState(false);
   const [copied, setCopied] = useState(false);
   const [demoExportNotice, setDemoExportNotice] = useState(false);
+  const [enabledClauses, setEnabledClauses] = useState<Record<string, boolean>>({});
+  const [savedTemplates, setSavedTemplates] = useState<SavedCustomContractTemplate[]>([]);
+  const [savingTitle, setSavingTitle] = useState("");
+  const [showSaveBar, setShowSaveBar] = useState(false);
+  const [companyPrefillNotice, setCompanyPrefillNotice] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewSheetRef = useRef<HTMLDivElement | null>(null);
   const templateTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const parsed = useMemo(() => extractContractFields(rawTemplate), [rawTemplate]);
+  useEffect(() => {
+    setSavedTemplates(loadSavedContractTemplates());
+  }, []);
+
+  const conditionalClauses = useMemo(
+    () => extractConditionalClauses(rawTemplate),
+    [rawTemplate]
+  );
+  const resolvedTemplate = useMemo(
+    () => resolveConditionalClauses(rawTemplate, enabledClauses),
+    [rawTemplate, enabledClauses]
+  );
+  const parsed = useMemo(
+    () => extractContractFields(resolvedTemplate),
+    [resolvedTemplate]
+  );
   const totalFields = parsed.fields.length;
   const filledCount = useMemo(
     () =>
       parsed.fields.filter((f) => Boolean((values[f.key] ?? "").trim())).length,
     [parsed.fields, values]
   );
+  const firstMissingIndex = useMemo(
+    () => parsed.fields.findIndex((f) => !(values[f.key] ?? "").trim()),
+    [parsed.fields, values]
+  );
   const progressPct =
     totalFields > 0 ? Math.round((filledCount / totalFields) * 100) : 0;
+
+  const handlePrefillMyCompany = () => {
+    setCompanyPrefillNotice(null);
+    try {
+      const raw =
+        localStorage.getItem("calcupdf_company_profile_v1") ||
+        localStorage.getItem("calcupdf_company_settings") ||
+        "";
+      if (!raw) {
+        setCompanyPrefillNotice(
+          "Nie znaleziono zapisanych danych firmy. Uzupełnij je najpierw w Ustawieniach Firmy."
+        );
+        return;
+      }
+      const data = JSON.parse(raw) as Record<string, string>;
+      const name = data.name || data.companyName || "";
+      const address = [data.address, data.postalCode, data.city]
+        .filter(Boolean)
+        .join(", ");
+      const nip = data.nip || data.taxId || "";
+      const bank = data.bankAccount || data.iban || "";
+
+      const updates: Record<string, string> = {};
+      for (const f of parsed.fields) {
+        const k = f.key;
+        if (name && /(zleceniodawc|ujawniaj|sprzedaj|wynajmuj|nazwa_firmy)/.test(k) && !/(adres|nip)/.test(k)) {
+          updates[k] = name;
+        } else if (address && /(adres_zleceniodawc|adres_strony_ujawniaj|adres_firmy)/.test(k)) {
+          updates[k] = address;
+        } else if (nip && /(nip_zleceniodawc|nip_strony_ujawniaj|^nip)/.test(k)) {
+          updates[k] = nip;
+        } else if (bank && /(konto|rachunk|iban)/.test(k)) {
+          updates[k] = bank;
+        }
+      }
+      const count = Object.keys(updates).length;
+      if (count === 0) {
+        setCompanyPrefillNotice(
+          "Zapisane dane firmy nie pasowały automatycznie do nazw pól w tym szablonie."
+        );
+      } else {
+        setValues((prev) => ({ ...prev, ...updates }));
+        setIsDemoMode(false);
+        setCompanyPrefillNotice(`Wstawiono automatycznie ${count} pól z Ustawień Firmy.`);
+      }
+    } catch {
+      setCompanyPrefillNotice("Nie udało się odczytać danych z Ustawień Firmy.");
+    }
+  };
+
+  const handleSaveCustomTemplate = () => {
+    if (!rawTemplate.trim()) return;
+    const updated = saveCustomContractTemplate(
+      savingTitle || "Mój szablon umowy",
+      rawTemplate
+    );
+    setSavedTemplates(updated);
+    setSavingTitle("");
+    setShowSaveBar(false);
+  };
 
   const safeStepIndex = Math.min(
     Math.max(0, stepIndex),
@@ -286,6 +381,22 @@ export function SmartContractFillerClient() {
           </button>
           <button
             type="button"
+            onClick={handlePrefillMyCompany}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#2D7A74]/35 bg-[#ECFDF5] px-3.5 py-2.5 text-xs font-extrabold text-[#14532D] transition-colors hover:bg-[#D1FAE5] cursor-pointer"
+          >
+            <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Wstaw dane firmy</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSaveBar((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#20252B]/15 bg-white px-3.5 py-2.5 text-xs font-extrabold text-[#20252B] transition-colors hover:bg-[#FAF8F4] cursor-pointer"
+          >
+            <BookmarkPlus className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+            <span>Zapisz szablon</span>
+          </button>
+          <button
+            type="button"
             onClick={handleLoadDemo}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#E98636]/40 bg-[#FFF7EE] px-3.5 py-2.5 text-xs font-extrabold text-[#A94D0E] transition-colors hover:bg-[#FDEBD6] cursor-pointer"
           >
@@ -309,6 +420,72 @@ export function SmartContractFillerClient() {
         <div className="mb-5 flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{uploadError}</span>
+        </div>
+      )}
+
+      {companyPrefillNotice && (
+        <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-[#2D7A74]/30 bg-[#ECFDF5] px-4 py-2.5 text-xs font-semibold text-[#14532D]">
+          <span>{companyPrefillNotice}</span>
+          <button
+            type="button"
+            onClick={() => setCompanyPrefillNotice(null)}
+            className="text-[11px] font-extrabold underline cursor-pointer"
+          >
+            OK
+          </button>
+        </div>
+      )}
+
+      {showSaveBar && (
+        <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-[#E98636]/40 bg-[#FFF7EE] p-3.5">
+          <input
+            type="text"
+            value={savingTitle}
+            onChange={(e) => setSavingTitle(e.target.value)}
+            placeholder="Nazwa Twojego szablonu (np. Umowa na montaż drzwi)..."
+            className="min-w-[220px] flex-1 rounded-xl border border-[#D8D1C6] bg-white px-3 py-2 text-xs text-[#20252B] focus:border-[#E98636] focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={handleSaveCustomTemplate}
+            className="rounded-xl bg-[#20252B] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#323942] cursor-pointer"
+          >
+            Zapisz lokalnie
+          </button>
+        </div>
+      )}
+
+      {savedTemplates.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold text-[#2D7A74]">Moje zapisane szablony:</span>
+          {savedTemplates.map((st) => (
+            <div
+              key={st.id}
+              className="inline-flex items-center overflow-hidden rounded-xl border border-[#2D7A74]/30 bg-white text-xs font-bold text-[#20252B]"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTemplateId(st.id);
+                  setRawTemplate(st.text);
+                  setValues({});
+                  setIsDemoMode(false);
+                  setStepIndex(0);
+                }}
+                className="px-3 py-1.5 hover:bg-[#ECFDF5] cursor-pointer"
+              >
+                {st.title}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSavedTemplates(deleteCustomContractTemplate(st.id))}
+                className="border-l border-[#E5E0D8] px-2 py-1.5 text-[#9BA3AE] hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                aria-label={`Usuń szablon ${st.title}`}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
         </div>
       )}
 
@@ -425,6 +602,49 @@ export function SmartContractFillerClient() {
             </div>
           </div>
 
+          {/* Conditional Clauses (PandaDoc / DocAssemble style) */}
+          {conditionalClauses.length > 0 && (
+            <div className="rounded-3xl border border-[#E5E0D8] bg-white p-5 shadow-xs">
+              <div className="mb-2.5 flex items-center gap-2 text-xs font-black text-[#20252B]">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+                <span>Klauzule warunkowe (włącz / wyłącz w umowie)</span>
+              </div>
+              <div className="space-y-2">
+                {conditionalClauses.map((clause) => {
+                  const enabled = enabledClauses[clause.key] ?? clause.defaultEnabled;
+                  return (
+                    <button
+                      key={clause.key}
+                      type="button"
+                      onClick={() =>
+                        setEnabledClauses((prev) => ({
+                          ...prev,
+                          [clause.key]: !enabled,
+                        }))
+                      }
+                      className={`flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left text-xs font-bold transition-colors cursor-pointer ${
+                        enabled
+                          ? "border-[#2D7A74]/40 bg-[#ECFDF5] text-[#14532D]"
+                          : "border-[#E5E0D8] bg-[#FAF8F4] text-[#5A626C]"
+                      }`}
+                    >
+                      <span>{clause.label}</span>
+                      <span
+                        className={`rounded-lg px-2 py-0.5 text-[10px] font-black uppercase ${
+                          enabled
+                            ? "bg-[#2D7A74] text-white"
+                            : "bg-[#E5E0D8] text-[#5A626C]"
+                        }`}
+                      >
+                        {enabled ? "TAK" : "NIE"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Survey Questions Area */}
           {totalFields === 0 ? (
             <div className="rounded-3xl border border-dashed border-[#D8D1C6] bg-white p-6 text-center">
@@ -456,6 +676,10 @@ export function SmartContractFillerClient() {
               >
                 {currentField.question}
               </label>
+              <p className="mt-1 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-[#5A626C]">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E98636]" aria-hidden="true" />
+                <span>{currentField.helpTip}</span>
+              </p>
 
               <div className="mt-3">
                 {currentField.inputType === "textarea" ? (
@@ -614,6 +838,24 @@ export function SmartContractFillerClient() {
             {demoExportNotice && isDemoMode && (
               <div className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
                 Uwaga: pobierasz dokument z danymi DEMO. Kliknij &quot;Pobierz PDF&quot; jeszcze raz, aby potwierdzić, lub kliknij &quot;Rozpocznij własny dokument&quot;.
+              </div>
+            )}
+
+            {firstMissingIndex >= 0 && filledCount > 0 && !isDemoMode && (
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E98636]/35 bg-[#FFF7EE] px-3.5 py-2 text-xs text-[#7C3409]">
+                <span className="font-semibold">
+                  Safety Check: pozostało jeszcze {totalFields - filledCount} pustych pól przed podpisem.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSurveyMode("step");
+                    setStepIndex(firstMissingIndex);
+                  }}
+                  className="rounded-lg bg-[#E98636] px-2.5 py-1 text-[11px] font-extrabold text-[#20252B] hover:bg-[#DC7524] cursor-pointer"
+                >
+                  Przejdź do brakującego pola
+                </button>
               </div>
             )}
 
