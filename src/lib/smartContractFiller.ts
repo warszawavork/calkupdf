@@ -346,6 +346,92 @@ export function renderFilledContract(
     .join("");
 }
 
+/**
+ * Smart Auto-Detector for uploaded real-world contracts (PDF / DOCX / TXT) that
+ * don't yet contain {{placeholder}} markers. Converts detected dates, NIP, PESEL,
+ * IBAN bank accounts, amounts, emails, and phones into clean {{Field}} tiles
+ * (0 AI quota cost, 100% local in browser).
+ */
+export function autoDetectContractFields(rawText: string): {
+  templatedText: string;
+  detectedCount: number;
+} {
+  let text = rawText ?? "";
+  let detectedCount = 0;
+
+  const counters = {
+    data: 0,
+    nip: 0,
+    pesel: 0,
+    konto: 0,
+    kwota: 0,
+    email: 0,
+    tel: 0,
+  };
+
+  const tag = (base: string, key: keyof typeof counters) => {
+    counters[key] += 1;
+    detectedCount += 1;
+    return counters[key] === 1 ? `{{${base}}}` : `{{${base} ${counters[key]}}}`;
+  };
+
+  // Skip already-templated {{...}} segments by temporarily protecting them
+  const protectedTokens: string[] = [];
+  text = text.replace(/\{\{[^}]+\}\}/g, (m) => {
+    const idx = protectedTokens.push(m) - 1;
+    return `__CALCU_PROTECTED_${idx}__`;
+  });
+
+  // 1. Polish IBAN / 26-digit bank account
+  text = text.replace(
+    /\b(?:PL\s*)?\d{2}(?:[\s-]?\d{4}){6}\b/g,
+    () => tag("Numer konta bankowego", "konto")
+  );
+
+  // 2. NIP (with optional NIP: prefix or hyphenated 10-digit NIP)
+  text = text.replace(
+    /\b(NIP\s*:?\s*)(\d{3}[-\s]?\d{3}[-\s]?\d{2}[-\s]?\d{2}|\d{3}[-\s]?\d{2}[-\s]?\d{2}[-\s]?\d{3})\b/gi,
+    (_m, prefix: string) => `${prefix}${tag("NIP", "nip")}`
+  );
+
+  // 3. PESEL (11 digits after PESEL label)
+  text = text.replace(
+    /\b(PESEL\s*:?\s*)(\d{11})\b/gi,
+    (_m, prefix: string) => `${prefix}${tag("PESEL", "pesel")}`
+  );
+
+  // 4. Dates (YYYY-MM-DD or DD.MM.YYYY)
+  text = text.replace(
+    /\b(?:\d{4}-\d{2}-\d{2}|\d{2}\.\d{2}\.\d{4})\b/g,
+    () => tag("Data", "data")
+  );
+
+  // 5. Amounts in PLN / zł / EUR (Polish-safe boundary after ł)
+  text = text.replace(
+    /\b\d{1,3}(?:[\s ]\d{3})*(?:[.,]\d{2})?\s*(?:zł|PLN|EUR)(?![A-Za-zĄąĆćĘęŁłŃńÓóŚśŹźŻż])/gi,
+    () => tag("Kwota", "kwota")
+  );
+
+  // 6. Emails
+  text = text.replace(
+    /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+    () => tag("Adres e-mail", "email")
+  );
+
+  // 7. Polish phone numbers
+  text = text.replace(
+    /(?:\+48[\s-]?)?\b\d{3}[\s-]\d{3}[\s-]\d{3}\b/g,
+    () => tag("Telefon", "tel")
+  );
+
+  // Restore protected {{...}} tokens
+  text = text.replace(/__CALCU_PROTECTED_(\d+)__/g, (_m, i: string) => {
+    return protectedTokens[Number(i)] ?? "";
+  });
+
+  return { templatedText: text, detectedCount };
+}
+
 export function extractConditionalClauses(rawText: string): ContractConditionalClause[] {
   const clauses: ContractConditionalClause[] = [];
   const seen = new Set<string>();

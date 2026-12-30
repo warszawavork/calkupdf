@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  autoDetectContractFields,
   extractConditionalClauses,
   extractContractFields,
   renderFilledContract,
@@ -74,4 +75,18 @@ test("extractConditionalClauses and resolveConditionalClauses toggle optional pa
   assert.equal(withoutCopyright.includes("§ 3. Poufność"), true);
   assert.equal(withoutCopyright.includes("§ 4. Postanowienia końcowe"), true);
   assert.equal(withoutCopyright.includes("§ 5."), false);
+});
+
+test("autoDetectContractFields converts real dates, NIP, PESEL, IBAN, amounts, email, and phone into {{Field}} tiles", () => {
+  const realDoc =
+    "Umowa z dnia 15.05.2026. Firma NIP: 525-291-44-10, PESEL: 89041205431, kwota 4 500,00 zł, konto 48 1020 1026 0000 1202 0345 6789, kontakt jan@firma.pl tel. +48 500 600 700.";
+  const res = autoDetectContractFields(realDoc);
+  assert.equal(res.detectedCount, 7);
+  assert.equal(res.templatedText.includes("{{Data}}"), true);
+  assert.equal(res.templatedText.includes("{{NIP}}"), true);
+  assert.equal(res.templatedText.includes("{{PESEL}}"), true);
+  assert.equal(res.templatedText.includes("{{Kwota}}"), true);
+  assert.equal(res.templatedText.includes("{{Numer konta bankowego}}"), true);
+  assert.equal(res.templatedText.includes("{{Adres e-mail}}"), true);
+  assert.equal(res.templatedText.includes("{{Telefon}}"), true);
 });

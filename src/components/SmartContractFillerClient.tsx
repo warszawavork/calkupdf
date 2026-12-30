@@ -33,6 +33,7 @@ import {
   Stamp,
 } from "lucide-react";
 import {
+  autoDetectContractFields,
   deleteCustomContractTemplate,
   extractConditionalClauses,
   extractContractFields,
@@ -167,6 +168,13 @@ export function SmartContractFillerClient() {
 
   const [nipLookupLoadingKey, setNipLookupLoadingKey] = useState<string | null>(null);
   const [nipLookupStatus, setNipLookupStatus] = useState<string | null>(null);
+  const [selectedSnippet, setSelectedSnippet] = useState<{
+    start: number;
+    end: number;
+    text: string;
+  } | null>(null);
+  const [customFieldName, setCustomFieldName] = useState("");
+  const [autoDetectNotice, setAutoDetectNotice] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const a4SheetRef = useRef<HTMLDivElement | null>(null);
@@ -394,12 +402,30 @@ export function SmartContractFillerClient() {
         return;
       }
       const joined = result.pages.map((p) => p.text).join("\n\n").trim();
-      setActiveTemplateId("custom");
-      setRawTemplate(joined);
-      setValues({});
-      setIsDemoMode(false);
-      setStepIndex(0);
-      setTemplateDrawerOpen(false);
+      const initialFields = extractContractFields(joined).fields.length;
+      if (initialFields === 0) {
+        const auto = autoDetectContractFields(joined);
+        setActiveTemplateId("custom");
+        setRawTemplate(auto.templatedText);
+        setValues({});
+        setIsDemoMode(false);
+        setStepIndex(0);
+        setTemplateDrawerOpen(false);
+        setAutoDetectNotice(
+          auto.detectedCount > 0
+            ? `Wykryłem automatycznie ${auto.detectedCount} miejsc do wypełnienia (daty, NIP, kwoty itp.). Możesz też zaznaczyć myszką inne fragmenty poniżej.`
+            : "Wgrałem dokument. Zaznacz myszką dowolne słowo poniżej i zamień je w kafelek do wypełnienia."
+        );
+        setEditorModalOpen(true);
+      } else {
+        setActiveTemplateId("custom");
+        setRawTemplate(joined);
+        setValues({});
+        setIsDemoMode(false);
+        setStepIndex(0);
+        setTemplateDrawerOpen(false);
+        setAutoDetectNotice(null);
+      }
     } catch {
       setUploadError(
         "Nie udało się odczytać tego pliku. Obsługiwane formaty: PDF, DOCX, TXT i MD."
@@ -424,6 +450,36 @@ export function SmartContractFillerClient() {
       ta.focus();
       ta.setSelectionRange(start + 2, start + snippet.length - 2);
     }, 0);
+  };
+
+  const handleAutoDetectInEditor = () => {
+    const auto = autoDetectContractFields(rawTemplate);
+    if (auto.detectedCount === 0) {
+      setAutoDetectNotice(
+        "Nie znaleziono dodatkowych dat, NIP-ów ani kwot. Zaznacz myszką dowolny fragment tekstu, aby zamienić go w kafelek."
+      );
+      return;
+    }
+    setActiveTemplateId("custom");
+    setRawTemplate(auto.templatedText);
+    setAutoDetectNotice(
+      `Automatycznie zamieniono ${auto.detectedCount} miejsc na kafelki do wypełnienia!`
+    );
+  };
+
+  const handleConvertSelectionToField = () => {
+    if (!selectedSnippet) return;
+    const label = customFieldName.trim() || selectedSnippet.text.slice(0, 32);
+    const replacement = `{{${label}}}`;
+    const next =
+      rawTemplate.slice(0, selectedSnippet.start) +
+      replacement +
+      rawTemplate.slice(selectedSnippet.end);
+    setActiveTemplateId("custom");
+    setRawTemplate(next);
+    setSelectedSnippet(null);
+    setCustomFieldName("");
+    setAutoDetectNotice(`Dodano nowy kafelek: {{${label}}}`);
   };
 
   const handleSaveCustomTemplate = () => {
@@ -552,10 +608,10 @@ export function SmartContractFillerClient() {
             <button
               type="button"
               onClick={() => setEditorModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8D1C6] bg-white px-3 py-1.5 text-xs font-bold text-[#4E5866] hover:text-[#20252B] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8D1C6] bg-white px-3 py-1.5 text-xs font-extrabold text-[#20252B] hover:border-[#E98636] hover:bg-[#FFF7EE] cursor-pointer"
             >
-              <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Edytuj treść</span>
+              <Edit3 className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+              <span>Zaznacz pola / Edytuj</span>
             </button>
 
             <button
@@ -1474,25 +1530,87 @@ export function SmartContractFillerClient() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-5">
+              {autoDetectNotice && (
+                <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-[#2D7A74]/30 bg-[#ECFDF5] px-3.5 py-2 text-xs font-semibold text-[#14532D]">
+                  <span>{autoDetectNotice}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAutoDetectNotice(null)}
+                    className="text-[11px] font-extrabold underline cursor-pointer"
+                  >
+                    OK
+                  </button>
+                </div>
+              )}
+
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={handleInsertPlaceholder}
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#FFF7EE] px-3 py-1.5 text-xs font-extrabold text-[#A94D0E] hover:bg-[#FDEBD6] cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Wstaw {"{{Nowe pole}}"}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAutoDetectInEditor}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#20252B] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#A94D0E] cursor-pointer"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+                    <span>Auto-wykryj pola (daty, NIP, kwoty)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleInsertPlaceholder}
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#FFF7EE] px-3 py-1.5 text-xs font-extrabold text-[#A94D0E] hover:bg-[#FDEBD6] cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Wstaw {"{{Nowe pole}}"}</span>
+                  </button>
+                </div>
                 <span className="text-xs font-bold text-[#2D7A74]">
-                  Wykryto automatycznie: {totalFields} pól
+                  Wykryte kafelki: {totalFields}
                 </span>
               </div>
+
+              {selectedSnippet && (
+                <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[#E98636]/50 bg-[#FFF7EE] p-3">
+                  <span className="text-xs font-bold text-[#7C3409]">
+                    Zaznaczono: &quot;{selectedSnippet.text.slice(0, 36)}
+                    {selectedSnippet.text.length > 36 ? "..." : ""}&quot;
+                  </span>
+                  <input
+                    type="text"
+                    value={customFieldName}
+                    onChange={(e) => setCustomFieldName(e.target.value)}
+                    placeholder="Nazwa kafelka (np. Nazwa klienta)..."
+                    className="min-w-[180px] flex-1 rounded-xl border border-[#D8D1C6] bg-white px-3 py-1.5 text-xs text-[#20252B] focus:border-[#E98636] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleConvertSelectionToField}
+                    className="rounded-xl bg-[#E98636] px-3.5 py-1.5 text-xs font-extrabold text-[#20252B] hover:bg-[#DC7524] cursor-pointer"
+                  >
+                    Zamień na kafelek {"{{...}}"}
+                  </button>
+                </div>
+              )}
+
               <textarea
                 ref={templateTextareaRef}
                 value={rawTemplate}
                 onChange={(e) => {
                   setActiveTemplateId("custom");
                   setRawTemplate(e.target.value);
+                  setSelectedSnippet(null);
+                }}
+                onSelect={(e) => {
+                  const ta = e.currentTarget;
+                  const start = ta.selectionStart ?? 0;
+                  const end = ta.selectionEnd ?? 0;
+                  const text = rawTemplate.slice(start, end).trim();
+                  if (end > start && text.length >= 2 && text.length <= 120) {
+                    setSelectedSnippet({ start, end, text });
+                    if (!customFieldName) {
+                      setCustomFieldName(text.slice(0, 28));
+                    }
+                  } else {
+                    setSelectedSnippet(null);
+                  }
                 }}
                 rows={14}
                 className="w-full rounded-2xl border border-[#D8D1C6] bg-[#FAF8F4] p-4 text-xs leading-relaxed text-[#20252B] focus:border-[#E98636] focus:bg-white focus:outline-none"
