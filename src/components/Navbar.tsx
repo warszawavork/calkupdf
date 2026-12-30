@@ -252,6 +252,18 @@ export function Navbar({
             <span>{t.navAiAssistants}</span>
           </Link>
 
+          <Link
+            href="/wypelniacz-umow"
+            title={
+              lang === "pl"
+                ? "Inteligentny Wypełniacz Umów (Ankieta -> PDF)"
+                : "Smart Contract Filler (Q&A -> PDF)"
+            }
+            className={navLinkClass(false)}
+          >
+            <span>{lang === "pl" ? "Wypełniacz Umów" : "Contract Filler"}</span>
+          </Link>
+
           <Link href="/blog" className={navLinkClass(false)}>
             Blog
           </Link>
@@ -369,6 +381,13 @@ export function Navbar({
             aria-hidden="true"
           />
           <span>AI</span>
+        </Link>
+        <Link
+          href="/wypelniacz-umow"
+          aria-label={lang === "pl" ? "Wypełniacz Umów" : "Contract Filler"}
+          className="inline-flex min-h-[38px] flex-1 items-center justify-center rounded-full px-2 py-1.5 text-[10.5px] tracking-tight font-semibold text-[#4E5866] hover:bg-white hover:text-[#20252B] whitespace-nowrap shrink-0 touch-manipulation"
+        >
+          <span>{lang === "pl" ? "Umowy" : "Fill"}</span>
         </Link>
         <Link
           href="/blog"

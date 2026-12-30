@@ -112,6 +112,7 @@ export function SiteNavbar() {
     pathname.startsWith("/kalkulatory") || pathname.startsWith("/kalkulator-");
   const isConfigurators = pathname.startsWith("/konfiguratory");
   const isAiAssistants = pathname.startsWith("/asystenci-ai");
+  const isContractFiller = pathname.startsWith("/wypelniacz-umow");
   const isBlog = pathname.startsWith("/blog");
 
   const navLinkClass = (active: boolean) =>
@@ -205,6 +206,19 @@ export function SiteNavbar() {
               aria-hidden="true"
             />
             <span>{t.navAiAssistants}</span>
+          </Link>
+
+          <Link
+            href="/wypelniacz-umow"
+            aria-current={isContractFiller ? "page" : undefined}
+            title={
+              lang === "pl"
+                ? "Inteligentny Wypełniacz Umów (Ankieta -> PDF)"
+                : "Smart Contract Filler (Q&A -> PDF)"
+            }
+            className={navLinkClass(isContractFiller)}
+          >
+            <span>{lang === "pl" ? "Wypełniacz Umów" : "Contract Filler"}</span>
           </Link>
 
           <Link href="/blog" aria-current={isBlog ? "page" : undefined} className={navLinkClass(isBlog)}>
@@ -323,6 +337,18 @@ export function SiteNavbar() {
             aria-hidden="true"
           />
           <span>AI</span>
+        </Link>
+        <Link
+          href="/wypelniacz-umow"
+          aria-label={lang === "pl" ? "Wypełniacz Umów" : "Contract Filler"}
+          aria-current={isContractFiller ? "page" : undefined}
+          className={`inline-flex min-h-[38px] flex-1 items-center justify-center rounded-full px-2 py-1.5 text-[10.5px] tracking-tight font-semibold whitespace-nowrap shrink-0 touch-manipulation ${
+            isContractFiller
+              ? "bg-[#20252B] text-white shadow-xs"
+              : "text-[#4E5866] hover:bg-white hover:text-[#20252B]"
+          }`}
+        >
+          <span>{lang === "pl" ? "Umowy" : "Fill"}</span>
         </Link>
         <Link
           href="/blog"
