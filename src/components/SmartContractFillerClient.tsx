@@ -49,7 +49,6 @@ import {
   extractContractFields,
   loadDeskContractById,
   loadSavedContractTemplates,
-  paginateBlocksIntoA4Pages,
   reflowUploadedContractText,
   renderFilledContract,
   resolveConditionalClauses,
@@ -57,8 +56,22 @@ import {
   saveDeskContract,
   STARTER_CONTRACT_TEMPLATES,
   type ContractField,
+  type ContractToken,
   type SavedCustomContractTemplate,
 } from "@/lib/smartContractFiller";
+import {
+  A4_CONTRACT_CONT_BODY_PX,
+  A4_CONTRACT_HEIGHT_PX,
+  A4_CONTRACT_MARGIN_X_PX,
+  A4_CONTRACT_PAGE1_BODY_PX,
+  A4_CONTRACT_SIGNATURE_HEIGHT_PX,
+  A4_CONTRACT_TEXT_WIDTH_PX,
+  A4_CONTRACT_WIDTH_PX,
+  buildContractLayoutBlocks,
+  paginateContractSheets,
+  polishContractTypography,
+  type ContractLayoutBlock,
+} from "@/lib/contractLayoutEngine";
 import { readFullBookFileInBrowser } from "@/lib/clientDocumentReader";
 import { ScaledA4Preview } from "@/components/ScaledA4Preview";
 import { exportElementToJpg, exportElementToPdf } from "@/lib/exportDocument";
@@ -195,10 +208,12 @@ export function SmartContractFillerClient() {
   const [signatureModalOpen, setSignatureModalOpen] = useState(false);
   const [aiPolishing, setAiPolishing] = useState(false);
   const [aiPolishNotice, setAiPolishNotice] = useState<string | null>(null);
-  const [activePreviewPage, setActivePreviewPage] = useState(0);
+  const [measuredHeights, setMeasuredHeights] = useState<Record<string, number>>({});
+  const [outlineOpen, setOutlineOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const a4SheetRef = useRef<HTMLDivElement | null>(null);
+  const measureContainerRef = useRef<HTMLDivElement | null>(null);
   const templateTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const activeTokenRef = useRef<HTMLElement | null>(null);
 
@@ -239,14 +254,61 @@ export function SmartContractFillerClient() {
     () => extractContractFields(resolvedTemplate),
     [resolvedTemplate]
   );
-  const a4Pages = useMemo(
-    () => paginateBlocksIntoA4Pages(parsed.blocks, 36),
-    [parsed.blocks]
+  const layoutBlocks = useMemo(
+    () => buildContractLayoutBlocks(parsed),
+    [parsed]
   );
-  const safePreviewPage = Math.min(
-    Math.max(0, activePreviewPage),
-    Math.max(0, a4Pages.length - 1)
+  const sheets = useMemo(
+    () =>
+      paginateContractSheets(layoutBlocks, measuredHeights, {
+        page1BodyPx: A4_CONTRACT_PAGE1_BODY_PX,
+        contBodyPx: A4_CONTRACT_CONT_BODY_PX,
+        signatureHeightPx: A4_CONTRACT_SIGNATURE_HEIGHT_PX,
+      }),
+    [layoutBlocks, measuredHeights]
   );
+  const outlineEntries = useMemo(() => {
+    const entries: Array<{ id: string; label: string; pageNumber: number }> = [];
+    for (const sheet of sheets) {
+      for (const b of sheet.blocks) {
+        if (b.kind === "heading" && b.outlineLabel) {
+          entries.push({
+            id: b.id,
+            label: b.outlineLabel,
+            pageNumber: sheet.pageNumber,
+          });
+        }
+      }
+    }
+    return entries;
+  }, [sheets]);
+
+  // Measure real rendered DOM heights of every layout block offscreen at exact A4 text width (658px)
+  useEffect(() => {
+    const container = measureContainerRef.current;
+    if (!container) return;
+    const raf = window.requestAnimationFrame(() => {
+      const nodes = container.querySelectorAll<HTMLElement>("[data-measure-id]");
+      const next: Record<string, number> = {};
+      let changed = false;
+      nodes.forEach((el) => {
+        const id = el.getAttribute("data-measure-id");
+        if (!id) return;
+        const style = window.getComputedStyle(el);
+        const mt = parseFloat(style.marginTop || "0") || 0;
+        const mb = parseFloat(style.marginBottom || "0") || 0;
+        const h = Math.ceil(el.getBoundingClientRect().height + mt + mb);
+        next[id] = Math.max(18, h);
+        if (Math.abs((measuredHeights[id] ?? 0) - next[id]) > 2) {
+          changed = true;
+        }
+      });
+      if (changed || Object.keys(next).length !== Object.keys(measuredHeights).length) {
+        setMeasuredHeights(next);
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [layoutBlocks, values, measuredHeights]);
 
   const totalFields = parsed.fields.length;
   const filledCount = useMemo(
@@ -447,10 +509,10 @@ export function SmartContractFillerClient() {
         );
         return;
       }
-      const joined = reflowUploadedContractText(
-        result.pages.map((p) => p.text).join("\n\n")
+      const joined = polishContractTypography(
+        reflowUploadedContractText(result.pages.map((p) => p.text).join("\n\n"))
       );
-      setActivePreviewPage(0);
+      setMeasuredHeights({});
       const initialFields = extractContractFields(joined).fields.length;
       if (initialFields === 0) {
         const auto = autoDetectContractFields(joined);
@@ -581,7 +643,7 @@ export function SmartContractFillerClient() {
     setAiPolishing(true);
     setAiPolishNotice(null);
     try {
-      const reflowed = reflowUploadedContractText(rawTemplate);
+      const reflowed = polishContractTypography(reflowUploadedContractText(rawTemplate));
       const snippet = reflowed.slice(0, 6500);
       const remainder = reflowed.slice(6500);
       const res = await fetch("/api/ai", {
@@ -618,7 +680,8 @@ export function SmartContractFillerClient() {
         ? `${cleanedReply}\n\n${remainder}`
         : cleanedReply;
       setActiveTemplateId("custom");
-      setRawTemplate(reflowUploadedContractText(combined));
+      setRawTemplate(polishContractTypography(reflowUploadedContractText(combined)));
+      setMeasuredHeights({});
       setAiPolishNotice(
         "AI poprawiło formatowanie pod A4 i nazwało pola do wypełnienia!"
       );
@@ -707,16 +770,193 @@ export function SmartContractFillerClient() {
       setDemoExportNotice(true);
       return;
     }
-    const sheet = a4SheetRef.current;
-    if (!sheet || exporting) return;
+    const root = a4SheetRef.current;
+    if (!root || exporting) return;
+    const firstSheet =
+      root.querySelector<HTMLElement>('[data-a4-page="true"]') ?? root;
     setExporting("jpg");
     try {
       const fileSlug =
         activeTemplateId === "custom" ? "wypelniona_umowa" : activeTemplateId;
-      await exportElementToJpg(sheet, fileSlug);
+      await exportElementToJpg(firstSheet, fileSlug);
     } finally {
       setExporting(null);
     }
+  };
+
+  const scrollToSheetPage = (pageNumber: number) => {
+    const root = a4SheetRef.current;
+    if (!root) return;
+    const sheetEl = root.querySelector<HTMLElement>(
+      `[data-a4-page="true"][data-page-number="${pageNumber}"]`
+    );
+    if (sheetEl) {
+      sheetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  const renderBlockTokens = (
+    tokens: ContractToken[],
+    interactive: boolean
+  ) =>
+    tokens.map((tok, tIdx) => {
+      if (tok.type === "text") {
+        return <React.Fragment key={tIdx}>{tok.value}</React.Fragment>;
+      }
+      const key = tok.fieldKey || "";
+      const val = (values[key] ?? "").trim();
+      const fieldIdx = parsed.fields.findIndex((f) => f.key === key);
+      const fieldObj = fieldIdx >= 0 ? parsed.fields[fieldIdx] : null;
+      const isActive =
+        interactive && surveyMode === "step" && currentField?.key === key;
+
+      if (val) {
+        const keepNoWrap = val.length <= 24;
+        return (
+          <span
+            key={tIdx}
+            ref={isActive ? activeTokenRef : undefined}
+            onClick={
+              interactive ? () => fieldIdx >= 0 && jumpToField(fieldIdx) : undefined
+            }
+            className={`${interactive ? "cursor-pointer" : ""} rounded px-1 py-0.5 font-sans font-bold transition-all ${
+              keepNoWrap ? "whitespace-nowrap" : ""
+            } ${
+              isActive
+                ? "bg-[#FEF3C7] text-[#92400E] ring-2 ring-[#E98636]"
+                : "bg-[#ECFDF5] text-[#14532D] underline decoration-[#2D7A74]/35 underline-offset-2 hover:bg-[#D1FAE5]"
+            }`}
+            title={fieldObj?.label}
+          >
+            {val}
+          </span>
+        );
+      }
+      return (
+        <button
+          key={tIdx}
+          ref={
+            isActive
+              ? (activeTokenRef as React.Ref<HTMLButtonElement>)
+              : undefined
+          }
+          type="button"
+          onClick={
+            interactive ? () => fieldIdx >= 0 && jumpToField(fieldIdx) : undefined
+          }
+          className={`mx-0.5 inline-block rounded px-1.5 py-0.5 font-sans text-[10.5px] font-bold transition-all ${
+            interactive ? "cursor-pointer" : ""
+          } ${
+            isActive
+              ? "border border-[#E98636] bg-[#FFF0DB] text-[#92400E] ring-2 ring-[#E98636] shadow-xs"
+              : "border border-[#D8D1C6] bg-[#FAF8F4] text-[#4E5866] hover:border-[#E98636] hover:bg-[#FFF7EE] hover:text-[#A94D0E]"
+          }`}
+        >
+          {fieldObj?.label || tok.value}
+        </button>
+      );
+    });
+
+  const renderContractBlock = (
+    block: ContractLayoutBlock,
+    interactive: boolean
+  ) => {
+    const content = renderBlockTokens(block.tokens, interactive);
+    const measureProps = interactive ? {} : { "data-measure-id": block.id };
+
+    if (block.kind === "title") {
+      return (
+        <div
+          key={block.id}
+          {...measureProps}
+          className="mb-4 border-b border-[#E5E0D8] pb-3 text-center font-serif text-[19px] font-bold uppercase tracking-wide text-[#111827]"
+        >
+          {content}
+        </div>
+      );
+    }
+
+    if (block.kind === "heading") {
+      return (
+        <h3
+          key={block.id}
+          {...measureProps}
+          className="mt-4 mb-1.5 font-sans text-[12.5px] font-extrabold tracking-tight text-[#111827]"
+        >
+          {content}
+        </h3>
+      );
+    }
+
+    if (block.kind === "numbered") {
+      return (
+        <div
+          key={block.id}
+          {...measureProps}
+          className="mb-1.5 grid grid-cols-[26px_1fr] gap-x-2 text-justify font-serif text-[12.5px] leading-[1.52] text-[#1E242B]"
+        >
+          <span className="font-sans text-[12px] font-bold tabular-nums text-[#20252B]">
+            {block.marker}
+          </span>
+          <div>{content}</div>
+        </div>
+      );
+    }
+
+    if (block.kind === "sub_numbered") {
+      return (
+        <div
+          key={block.id}
+          {...measureProps}
+          className="mb-1.5 grid grid-cols-[36px_1fr] gap-x-1.5 pl-[26px] text-justify font-serif text-[12.5px] leading-[1.52] text-[#1E242B]"
+        >
+          <span className="font-sans text-[11.5px] font-semibold tabular-nums text-[#4E5866]">
+            {block.marker}
+          </span>
+          <div>{content}</div>
+        </div>
+      );
+    }
+
+    if (block.kind === "lettered") {
+      return (
+        <div
+          key={block.id}
+          {...measureProps}
+          className="mb-1 grid grid-cols-[22px_1fr] gap-x-1.5 pl-[34px] text-justify font-serif text-[12.5px] leading-[1.5] text-[#1E242B]"
+        >
+          <span className="font-sans text-[12px] font-semibold text-[#4E5866]">
+            {block.marker}
+          </span>
+          <div>{content}</div>
+        </div>
+      );
+    }
+
+    if (block.kind === "bullet") {
+      return (
+        <div
+          key={block.id}
+          {...measureProps}
+          className="mb-1 grid grid-cols-[14px_1fr] gap-x-1.5 pl-[20px] text-justify font-serif text-[12.5px] leading-[1.5] text-[#1E242B]"
+        >
+          <span aria-hidden="true" className="font-sans text-[13px] font-bold leading-[1.35] text-[#A94D0E]">
+            {block.marker || "\u2022"}
+          </span>
+          <div>{content}</div>
+        </div>
+      );
+    }
+
+    return (
+      <p
+        key={block.id}
+        {...measureProps}
+        className="mb-2 text-justify font-serif text-[12.5px] leading-[1.52] text-[#1E242B]"
+      >
+        {content}
+      </p>
+    );
   };
 
   const jumpToField = (idx: number) => {
@@ -1461,7 +1701,13 @@ export function SmartContractFillerClient() {
                   className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-[#20252B] px-3.5 py-1 text-[11px] font-extrabold text-white transition hover:bg-[#A94D0E] disabled:opacity-50 cursor-pointer"
                 >
                   <Download className="h-3 w-3 text-[#E98636]" aria-hidden="true" />
-                  <span>{exporting === "pdf" ? "..." : "Pobierz PDF"}</span>
+                  <span>
+                    {exporting === "pdf"
+                      ? "..."
+                      : sheets.length > 1
+                        ? `Pobierz PDF (${sheets.length} str.)`
+                        : "Pobierz PDF"}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -1551,266 +1797,214 @@ export function SmartContractFillerClient() {
               </div>
             )}
 
-            {a4Pages.length > 1 && (
-              <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-[#E5E0D8] bg-[#FAF8F4] px-3 py-2 text-xs print:hidden">
+            {outlineEntries.length > 0 && (
+              <div className="mb-3 print:hidden">
                 <button
                   type="button"
-                  onClick={() => setActivePreviewPage((p) => Math.max(0, p - 1))}
-                  disabled={safePreviewPage === 0}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#D8D1C6] bg-white px-3 py-1 font-extrabold text-[#20252B] hover:border-[#E98636] disabled:opacity-40 cursor-pointer"
+                  onClick={() => setOutlineOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#20252B]/14 bg-[#FAF8F4] px-3 py-1 text-[11px] font-extrabold text-[#20252B] hover:border-[#E98636] cursor-pointer"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Poprzednia</span>
+                  <ListChecks className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
+                  <span>Spis paragrafów ({outlineEntries.length})</span>
+                  <ChevronDown
+                    className={`h-3 w-3 transition-transform ${outlineOpen ? "rotate-180" : ""}`}
+                    aria-hidden="true"
+                  />
                 </button>
-                <span className="font-extrabold text-[#20252B]">
-                  Strona {safePreviewPage + 1} z {a4Pages.length} (A4)
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setActivePreviewPage((p) =>
-                      Math.min(a4Pages.length - 1, p + 1)
-                    )
-                  }
-                  disabled={safePreviewPage >= a4Pages.length - 1}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#D8D1C6] bg-white px-3 py-1 font-extrabold text-[#20252B] hover:border-[#E98636] disabled:opacity-40 cursor-pointer"
-                >
-                  <span>Następna</span>
-                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                {outlineOpen && (
+                  <div className="mt-2 grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded-2xl border border-[#E5E0D8] bg-[#FAF8F4] p-2 sm:grid-cols-2">
+                    {outlineEntries.map((entry) => (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={() => {
+                          scrollToSheetPage(entry.pageNumber);
+                          setOutlineOpen(false);
+                        }}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 text-left text-[11px] font-bold text-[#20252B] hover:bg-[#FFF7EE] cursor-pointer"
+                      >
+                        <span className="truncate">{entry.label}</span>
+                        <span className="shrink-0 rounded bg-[#FAF8F4] px-1.5 py-0.5 text-[10px] font-extrabold text-[#A94D0E]">
+                          str. {entry.pageNumber}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
-            {/* Shared ScaledA4Preview wrapper (794px -> adaptive zoom + discrete A4 pages) */}
+            {/* Offscreen exact-width DOM measurer for pixel-accurate A4 pagination */}
+            <div
+              ref={measureContainerRef}
+              aria-hidden="true"
+              className="pointer-events-none fixed -left-[99999px] top-0 -z-10 bg-white"
+              style={{ width: `${A4_CONTRACT_TEXT_WIDTH_PX}px` }}
+            >
+              {layoutBlocks.map((block) => renderContractBlock(block, false))}
+            </div>
+
+            {/* Shared ScaledA4Preview wrapper with TRUE discrete 794x1123 stacked A4 sheets */}
             <ScaledA4Preview>
               <div
                 ref={a4SheetRef}
-                data-a4-page="true"
-                data-a4-native-footer="true"
-                className="relative flex min-h-[1123px] w-[794px] flex-col justify-between bg-white px-[54px] py-[48px] text-[#1E242B]"
+                className="flex flex-col gap-6 bg-transparent"
+                style={{ width: `${A4_CONTRACT_WIDTH_PX}px` }}
               >
-                <div>
-                {/* Top Legal Header / Optional Company Branding */}
-                <div
-                  className="mb-6 flex items-center justify-between border-b-2 pb-4"
-                  style={{
-                    borderColor:
-                      applyBrandingToA4 && companyBranding?.accentColor
-                        ? companyBranding.accentColor
-                        : "#E98636",
-                  }}
-                >
-                  <div className="flex items-center gap-3">
-                    {applyBrandingToA4 && companyBranding?.logoDataUrl ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={companyBranding.logoDataUrl}
-                        alt="Logo firmy"
-                        className="h-11 max-w-[140px] object-contain"
-                      />
-                    ) : (
-                      <div className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#5A626C]">
-                        Dokument Prawny A4
-                      </div>
-                    )}
-                    {applyBrandingToA4 && companyBranding?.companyName && (
-                      <div className="text-[11px] leading-snug text-[#4E5866]">
-                        <div className="font-bold text-[#20252B]">
-                          {companyBranding.companyName}
-                        </div>
-                        {companyBranding.companyNip && (
-                          <div>NIP: {companyBranding.companyNip}</div>
+                {sheets.map((sheet) => {
+                  const isFirst = sheet.pageNumber === 1;
+                  return (
+                    <div
+                      key={sheet.pageNumber}
+                      data-a4-page="true"
+                      data-page-number={sheet.pageNumber}
+                      data-a4-native-footer="true"
+                      className="relative flex flex-col justify-between overflow-hidden bg-white text-[#1E242B] ring-1 ring-[#20252B]/10 shadow-[0_2px_8px_rgba(15,23,42,0.06),0_12px_28px_-14px_rgba(15,23,42,0.18)] print:break-after-page print:shadow-none print:ring-0"
+                      style={{
+                        width: `${A4_CONTRACT_WIDTH_PX}px`,
+                        height: `${A4_CONTRACT_HEIGHT_PX}px`,
+                        paddingLeft: `${A4_CONTRACT_MARGIN_X_PX}px`,
+                        paddingRight: `${A4_CONTRACT_MARGIN_X_PX}px`,
+                        paddingTop: isFirst ? "42px" : "36px",
+                        paddingBottom: "32px",
+                      }}
+                    >
+                      <div>
+                        {/* Page 1: Full Branding/Document Header; Page 2+: Subtle Running Header */}
+                        {isFirst ? (
+                          <div
+                            className="mb-5 flex items-center justify-between border-b-2 pb-3"
+                            style={{
+                              borderColor:
+                                applyBrandingToA4 && companyBranding?.accentColor
+                                  ? companyBranding.accentColor
+                                  : "#E98636",
+                            }}
+                          >
+                            <div className="flex items-center gap-3">
+                              {applyBrandingToA4 && companyBranding?.logoDataUrl ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={companyBranding.logoDataUrl}
+                                  alt="Logo firmy"
+                                  className="h-10 max-w-[140px] object-contain"
+                                />
+                              ) : (
+                                <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#5A626C]">
+                                  Dokument Prawny A4
+                                </div>
+                              )}
+                              {applyBrandingToA4 && companyBranding?.companyName && (
+                                <div className="text-[11px] leading-snug text-[#4E5866]">
+                                  <div className="font-bold text-[#20252B]">
+                                    {companyBranding.companyName}
+                                  </div>
+                                  {companyBranding.companyNip && (
+                                    <div>NIP: {companyBranding.companyNip}</div>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                            <div className="text-right text-[10px] text-[#646C76]">
+                              <div>Ukończenie pól: {progressPct}%</div>
+                              {isDemoMode && (
+                                <span className="mt-0.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 font-extrabold text-amber-800">
+                                  WZÓR DEMO
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="mb-4 flex items-center justify-between border-b border-[#E5E0D8] pb-2 font-sans text-[10px] font-semibold text-[#646C76]">
+                            <span className="truncate max-w-[420px]">{activeTemplateTitle}</span>
+                            <span>
+                              {applyBrandingToA4 && companyBranding?.companyName
+                                ? companyBranding.companyName
+                                : "Dokument A4"}
+                            </span>
+                          </div>
                         )}
+
+                        {/* Watermark in DEMO mode */}
+                        {isDemoMode && (
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+                          >
+                            <span className="-rotate-45 select-none text-[84px] font-black tracking-widest text-[#E98636]/10">
+                              WZÓR DEMO
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Real Paginated Legal Typography Body */}
+                        <div className="relative z-10">
+                          {sheet.blocks.map((block) => renderContractBlock(block, true))}
+                        </div>
                       </div>
-                    )}
-                  </div>
-                  <div className="text-right text-[10.5px] text-[#646C76]">
-                    <div>Ukończenie pól: {progressPct}%</div>
-                    {isDemoMode && (
-                      <span className="mt-0.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 font-extrabold text-amber-800">
-                        WZÓR DEMO
-                      </span>
-                    )}
-                  </div>
-                </div>
 
-                {/* Watermark in DEMO mode */}
-                {isDemoMode && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
-                  >
-                    <span className="-rotate-45 select-none text-[84px] font-black tracking-widest text-[#E98636]/10">
-                      WZÓR DEMO
-                    </span>
-                  </div>
-                )}
-
-                {/* Structured Legal Typography Body (Active A4 Page) */}
-                <div className="relative z-10 space-y-3.5 text-[13px] leading-[1.68]">
-                  {(a4Pages[safePreviewPage] ?? []).map((block) => {
-                    const renderTokens = block.tokens.map((tok, tIdx) => {
-                      if (tok.type === "text") {
-                        return (
-                          <React.Fragment key={tIdx}>{tok.value}</React.Fragment>
-                        );
-                      }
-                      const key = tok.fieldKey || "";
-                      const val = (values[key] ?? "").trim();
-                      const fieldIdx = parsed.fields.findIndex((f) => f.key === key);
-                      const fieldObj = fieldIdx >= 0 ? parsed.fields[fieldIdx] : null;
-                      const isActive =
-                        surveyMode === "step" && currentField?.key === key;
-
-                      if (val) {
-                        const keepNoWrap = val.length <= 24;
-                        return (
-                          <span
-                            key={tIdx}
-                            ref={isActive ? activeTokenRef : undefined}
-                            onClick={() => fieldIdx >= 0 && jumpToField(fieldIdx)}
-                            className={`cursor-pointer rounded px-1 py-0.5 font-sans font-bold transition-all ${
-                              keepNoWrap ? "whitespace-nowrap" : ""
-                            } ${
-                              isActive
-                                ? "bg-[#FEF3C7] text-[#92400E] ring-2 ring-[#E98636]"
-                                : "bg-[#ECFDF5] text-[#14532D] underline decoration-[#2D7A74]/35 underline-offset-2 hover:bg-[#D1FAE5]"
-                            }`}
-                            title={fieldObj?.label}
-                          >
-                            {val}
-                          </span>
-                        );
-                      }
-                      return (
-                        <button
-                          key={tIdx}
-                          ref={isActive ? (activeTokenRef as React.Ref<HTMLButtonElement>) : undefined}
-                          type="button"
-                          onClick={() => fieldIdx >= 0 && jumpToField(fieldIdx)}
-                          className={`mx-0.5 inline-block rounded px-1.5 py-0.5 font-sans text-[11px] font-bold transition-all cursor-pointer ${
-                            isActive
-                              ? "border border-[#E98636] bg-[#FFF0DB] text-[#92400E] ring-2 ring-[#E98636] shadow-xs"
-                              : "border border-[#D8D1C6] bg-[#FAF8F4] text-[#4E5866] hover:border-[#E98636] hover:bg-[#FFF7EE] hover:text-[#A94D0E]"
-                          }`}
-                        >
-                          {fieldObj?.label || tok.value}
-                        </button>
-                      );
-                    });
-
-                    if (block.kind === "title") {
-                      return (
-                        <div
-                          key={block.id}
-                          data-pdf-block
-                          className="pb-2 text-center font-serif text-[20px] font-bold tracking-wide text-[#111827]"
-                        >
-                          {renderTokens}
-                        </div>
-                      );
-                    }
-
-                    if (block.kind === "section_heading") {
-                      // Bold only the `§ X. Heading` first line, keep following clauses readable serif
-                      const firstLineEndIdx = block.tokens.findIndex(
-                        (t) => t.type === "text" && t.value.includes("\n")
-                      );
-                      if (firstLineEndIdx === -1) {
-                        return (
-                          <h3
-                            key={block.id}
+                      <div>
+                        {/* Atomic 2-Column Legal Signature + Optional Stamp Block (final page only) */}
+                        {sheet.showSignatures && (
+                          <div
                             data-pdf-block
-                            className="pt-2.5 font-sans text-[13px] font-extrabold text-[#20252B]"
+                            className="mb-5 grid grid-cols-2 gap-12 border-t border-dashed border-[#D8D1C6] pt-6 font-sans text-[11px] text-[#5A626C]"
                           >
-                            {renderTokens}
-                          </h3>
-                        );
-                      }
-                      const firstTokenText = block.tokens[firstLineEndIdx].value;
-                      const nlPos = firstTokenText.indexOf("\n");
-                      const headingHead = firstTokenText.slice(0, nlPos);
-                      const headingRest = firstTokenText.slice(nlPos + 1);
-                      return (
-                        <div key={block.id} data-pdf-block className="pt-2.5">
-                          <h3 className="font-sans text-[13px] font-extrabold text-[#20252B]">
-                            {renderTokens.slice(0, firstLineEndIdx)}
-                            {headingHead}
-                          </h3>
-                          <p className="mt-1 whitespace-pre-line text-justify font-serif text-[13px] leading-[1.7] text-[#1E242B]">
-                            {headingRest}
-                            {renderTokens.slice(firstLineEndIdx + 1)}
-                          </p>
+                            <div className="flex flex-col items-center">
+                              <div className="flex h-16 w-full items-center justify-center gap-3">
+                                {applyBrandingToA4 && companyBranding?.stampImageDataUrl && (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img
+                                    src={companyBranding.stampImageDataUrl}
+                                    alt="Pieczątka firmowa"
+                                    className="max-h-14 max-w-[120px] object-contain opacity-90"
+                                  />
+                                )}
+                                {(customSignatureUrl ||
+                                  (applyBrandingToA4 && companyBranding?.signatureDataUrl)) && (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img
+                                    src={
+                                      customSignatureUrl ||
+                                      companyBranding?.signatureDataUrl ||
+                                      ""
+                                    }
+                                    alt="Podpis reprezentanta"
+                                    className="max-h-14 max-w-[140px] object-contain"
+                                  />
+                                )}
+                              </div>
+                              <div className="mt-1 w-full border-t border-[#9BA3AE] pt-1.5 text-center font-semibold text-[#20252B]">
+                                Podpis i pieczęć Strony 1
+                              </div>
+                              <div className="mt-0.5 text-[10px] text-[#646C76]">
+                                Data: ........................ r.
+                              </div>
+                            </div>
+
+                            <div className="flex flex-col items-center">
+                              <div className="h-16 w-full" />
+                              <div className="mt-1 w-full border-t border-[#9BA3AE] pt-1.5 text-center font-semibold text-[#20252B]">
+                                Czytelny podpis Strony 2
+                              </div>
+                              <div className="mt-0.5 text-[10px] text-[#646C76]">
+                                Data: ........................ r.
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Subtle Running A4 Footer */}
+                        <div className="flex items-center justify-between border-t border-[#E5E0D8] pt-2 font-sans text-[10px] text-[#646C76]">
+                          <span className="truncate max-w-[420px]">{activeTemplateTitle}</span>
+                          <span className="font-semibold tabular-nums">
+                            Strona {sheet.pageNumber} z {sheets.length}
+                          </span>
                         </div>
-                      );
-                    }
-
-                    return (
-                      <p
-                        key={block.id}
-                        data-pdf-block
-                        className="whitespace-pre-line text-justify font-serif text-[13px] leading-[1.7] text-[#1E242B]"
-                      >
-                        {renderTokens}
-                      </p>
-                    );
-                  })}
-                </div>
-
-                {/* Formal 2-Column Legal Signature + Optional Stamp Footer */}
-                <div
-                  data-pdf-block
-                  className="mt-14 grid grid-cols-2 gap-12 border-t border-dashed border-[#D8D1C6] pt-8 font-sans text-[11px] text-[#5A626C]"
-                >
-                  <div className="flex flex-col items-center">
-                    <div className="flex h-16 w-full items-center justify-center gap-3">
-                      {applyBrandingToA4 && companyBranding?.stampImageDataUrl && (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={companyBranding.stampImageDataUrl}
-                          alt="Pieczątka firmowa"
-                          className="max-h-14 max-w-[120px] object-contain opacity-90"
-                        />
-                      )}
-                      {(customSignatureUrl ||
-                        (applyBrandingToA4 && companyBranding?.signatureDataUrl)) && (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={
-                            customSignatureUrl ||
-                            companyBranding?.signatureDataUrl ||
-                            ""
-                          }
-                          alt="Podpis reprezentanta"
-                          className="max-h-14 max-w-[140px] object-contain"
-                        />
-                      )}
+                      </div>
                     </div>
-                    <div className="mt-1 w-full border-t border-[#9BA3AE] pt-1.5 text-center font-semibold text-[#20252B]">
-                      Podpis i pieczęć Strony 1
-                    </div>
-                    <div className="mt-0.5 text-[10px] text-[#646C76]">
-                      Data: ........................ r.
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col items-center">
-                    <div className="h-16 w-full" />
-                    <div className="mt-1 w-full border-t border-[#9BA3AE] pt-1.5 text-center font-semibold text-[#20252B]">
-                      Czytelny podpis Strony 2
-                    </div>
-                    <div className="mt-0.5 text-[10px] text-[#646C76]">
-                      Data: ........................ r.
-                    </div>
-                  </div>
-                </div>
-                </div>
-                <div className="mt-6 flex items-center justify-between border-t border-[#EFEAE2] pt-2.5 font-sans text-[10px] text-[#646C76]">
-                  <span>{activeTemplateTitle}</span>
-                  <span>
-                    Strona {safePreviewPage + 1} z {a4Pages.length}
-                  </span>
-                </div>
+                  );
+                })}
               </div>
             </ScaledA4Preview>
           </div>
@@ -1872,6 +2066,24 @@ export function SmartContractFillerClient() {
                   >
                     <Sparkles className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
                     <span>Auto-wykryj pola (daty, NIP, kwoty)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cleaned = polishContractTypography(
+                        reflowUploadedContractText(rawTemplate)
+                      );
+                      setActiveTemplateId("custom");
+                      setRawTemplate(cleaned);
+                      setMeasuredHeights({});
+                      setAutoDetectNotice(
+                        "Uporządkowano interpunkcję, punktację (§, 1., a), -) i odstępy pod A4!"
+                      );
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#2D7A74]/40 bg-[#ECFDF5] px-3 py-1.5 text-xs font-extrabold text-[#14532D] hover:bg-[#D1FAE5] cursor-pointer"
+                  >
+                    <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Porządkuj tekst i punktację (0 AI)</span>
                   </button>
                   <button
                     type="button"

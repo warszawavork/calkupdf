@@ -155,22 +155,61 @@ export function ScaledA4Preview({
                 <span className="h-1.5 w-1.5 rounded-full bg-[#E98636]" />
                 <span>{formatPolishA4PageCount(totalPages)}</span>
               </div>
-              <div className="inline-flex flex-wrap items-center gap-1" role="navigation" aria-label="Przeskocz do strony A4">
-                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+              {totalPages <= 6 ? (
+                <div className="inline-flex flex-wrap items-center gap-1" role="navigation" aria-label="Przeskocz do strony A4">
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => jumpToPage(pageNum)}
+                      className={`inline-flex min-h-[28px] items-center justify-center rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold transition-all cursor-pointer ${
+                        activePage === pageNum
+                          ? "border-[#E98636]/50 bg-[#FDF3E8] text-[#9A4B11]"
+                          : "border-[#20252B]/12 bg-white text-[#4E5866] hover:border-[#E98636]/60 hover:text-[#20252B]"
+                      }`}
+                    >
+                      Str. {pageNum}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div
+                  className="inline-flex items-center gap-1 rounded-full border border-[#20252B]/12 bg-white px-1 py-0.5"
+                  role="navigation"
+                  aria-label="Przeskocz do strony A4"
+                >
                   <button
-                    key={pageNum}
                     type="button"
-                    onClick={() => jumpToPage(pageNum)}
-                    className={`inline-flex min-h-[28px] items-center justify-center rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold transition-all cursor-pointer ${
-                      activePage === pageNum
-                        ? "border-[#E98636]/50 bg-[#FDF3E8] text-[#9A4B11]"
-                        : "border-[#20252B]/12 bg-white text-[#4E5866] hover:border-[#E98636]/60 hover:text-[#20252B]"
-                    }`}
+                    disabled={activePage <= 1}
+                    onClick={() => jumpToPage(Math.max(1, activePage - 1))}
+                    aria-label="Poprzednia strona A4"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-black text-[#20252B] hover:bg-[#FAF8F4] disabled:opacity-35 cursor-pointer"
                   >
-                    Str. {pageNum}
+                    &lt;
                   </button>
-                ))}
-              </div>
+                  <select
+                    aria-label="Wybierz numer strony A4"
+                    value={activePage}
+                    onChange={(e) => jumpToPage(Number(e.target.value) || 1)}
+                    className="bg-transparent px-1 text-[11px] font-extrabold text-[#20252B] focus:outline-none cursor-pointer tabular-nums"
+                  >
+                    {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                      <option key={pageNum} value={pageNum}>
+                        Str. {pageNum} / {totalPages}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={activePage >= totalPages}
+                    onClick={() => jumpToPage(Math.min(totalPages, activePage + 1))}
+                    aria-label="Następna strona A4"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-black text-[#20252B] hover:bg-[#FAF8F4] disabled:opacity-35 cursor-pointer"
+                  >
+                    &gt;
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>
