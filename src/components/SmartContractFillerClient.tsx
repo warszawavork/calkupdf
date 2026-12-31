@@ -210,6 +210,9 @@ export function SmartContractFillerClient() {
   const [aiPolishNotice, setAiPolishNotice] = useState<string | null>(null);
   const [measuredHeights, setMeasuredHeights] = useState<Record<string, number>>({});
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [docAccentColor, setDocAccentColor] = useState<string>("#E98636");
+  const [customWatermarkEnabled, setCustomWatermarkEnabled] = useState(false);
+  const [customWatermarkText, setCustomWatermarkText] = useState("POUFNE");
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const a4SheetRef = useRef<HTMLDivElement | null>(null);
@@ -650,56 +653,28 @@ export function SmartContractFillerClient() {
     setDeskSavedNotice(`Zapisano "${title}" w Moim Biurku!`);
   };
 
-  const handleAiPolishAndDetect = async () => {
+  const handleAiPolishAndDetect = () => {
     if (aiPolishing || !rawTemplate.trim()) return;
     setAiPolishing(true);
     setAiPolishNotice(null);
     try {
+      // Pure deterministic local formatting & field detection on 100% of the document
+      // (zero Lisek chat persona, zero truncation on 20+ page contracts, 0 AI quota cost)
       const reflowed = polishContractTypography(reflowUploadedContractText(rawTemplate));
-      const snippet = reflowed.slice(0, 6500);
-      const remainder = reflowed.slice(6500);
-      const res = await fetch("/api/ai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          lang: "pl",
-          stream: false,
-          messages: [
-            {
-              role: "user",
-              content:
-                "Jesteś redaktorem dokumentów prawnych A4. Popraw wyłącznie formatowanie, łamanie akapitów (§ 1., 1., 2.) i zamień puste wykropkowania/luki (...... / ____) na czytelne znaczniki {{Nazwa pola}} (np. {{Imię i nazwisko}}, {{NIP}}, {{Kwota}}, {{Data}}). Nie zmieniaj sensu prawnego umowy i nie dodawaj komentarzy ani znaczników markdown ```. Zwróć wyłącznie gotową treść umowy:\n\n" +
-                snippet,
-            },
-          ],
-        }),
-      });
-      const data = (await res.json()) as { reply?: string; tired?: boolean };
-      if (!res.ok || data.tired || !data.reply?.trim()) {
-        setRawTemplate(reflowed);
-        setAiPolishNotice(
-          data.tired
-            ? "Dzienny limit AI został wyczerpany - wyrównałem akapity A4 lokalnie."
-            : "Wyrównałem akapity i strukturę A4 lokalnie."
-        );
-        return;
-      }
-      const cleanedReply = data.reply
-        .replace(/^```[a-z]*\n?/i, "")
-        .replace(/```$/i, "")
-        .trim();
-      const combined = remainder
-        ? `${cleanedReply}\n\n${remainder}`
-        : cleanedReply;
+      const existingFields = extractContractFields(reflowed).fields.length;
+      const auto =
+        existingFields === 0
+          ? autoDetectContractFields(reflowed)
+          : { templatedText: reflowed, detectedCount: 0, deduplicatedCount: 0 };
+
       setActiveTemplateId("custom");
-      setRawTemplate(polishContractTypography(reflowUploadedContractText(combined)));
+      setRawTemplate(auto.templatedText);
       setMeasuredHeights({});
       setAiPolishNotice(
-        "AI poprawiło formatowanie pod A4 i nazwało pola do wypełnienia!"
+        auto.detectedCount > 0
+          ? `Wyrównano układ A4, punktację i wykryto ${auto.detectedCount} unikalnych pól (100% lokalnie, bez zmian w treści prawnej).`
+          : "Wyrównano cały dokument pod A4 (akapity, punktacja § / 1. / a) / • i interpunkcja) bez ingerencji w treść prawną."
       );
-    } catch {
-      setRawTemplate(reflowUploadedContractText(rawTemplate));
-      setAiPolishNotice("Wyrównałem akapity i układ A4 lokalnie.");
     } finally {
       setAiPolishing(false);
     }
@@ -1587,9 +1562,8 @@ export function SmartContractFillerClient() {
             </div>
           )}
 
-          {/* Collapsible Conditional Clauses & A4 Branding Accordion */}
-          {(conditionalClauses.length > 0 || companyBranding) && (
-            <div className="rounded-3xl border border-[#E5E0D8] bg-white p-4 shadow-xs">
+          {/* Collapsible Conditional Clauses, Style & A4 Watermark Accordion */}
+          <div className="rounded-3xl border border-[#E5E0D8] bg-white p-4 shadow-xs">
               <button
                 type="button"
                 onClick={() => setClausesExpanded((v) => !v)}
@@ -1598,7 +1572,7 @@ export function SmartContractFillerClient() {
                 <span className="inline-flex items-center gap-2">
                   <SlidersHorizontal className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
                   <span>
-                    Klauzule warunkowe ({conditionalClauses.length}) i pieczątka/logo A4
+                    Klauzule warunkowe ({conditionalClauses.length}), styl i znak wodny A4
                   </span>
                 </span>
                 <ChevronDown
@@ -1668,10 +1642,60 @@ export function SmartContractFillerClient() {
                       </span>
                     </button>
                   )}
+                  {/* Custom Document Style & Watermark Controls */}
+                  <div className="rounded-2xl border border-[#E5E0D8] bg-[#FAF8F4] p-3 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-extrabold text-[#20252B]">
+                        Kolor akcentu A4:
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {[
+                          { hex: "#E98636", label: "Bursztyn" },
+                          { hex: "#1E3A8A", label: "Granat" },
+                          { hex: "#1F4E4A", label: "Szmaragd" },
+                          { hex: "#20252B", label: "Grafit" },
+                        ].map((c) => (
+                          <button
+                            key={c.hex}
+                            type="button"
+                            onClick={() => setDocAccentColor(c.hex)}
+                            title={c.label}
+                            className={`h-6 w-6 rounded-full border-2 transition-transform cursor-pointer ${
+                              docAccentColor === c.hex
+                                ? "scale-110 border-[#20252B] ring-2 ring-[#E98636]/40"
+                                : "border-white shadow-xs"
+                            }`}
+                            style={{ backgroundColor: c.hex }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E0D8] pt-2">
+                      <label className="inline-flex items-center gap-2 text-[11px] font-extrabold text-[#20252B] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={customWatermarkEnabled}
+                          onChange={(e) => setCustomWatermarkEnabled(e.target.checked)}
+                          className="h-3.5 w-3.5 accent-[#E98636]"
+                        />
+                        <span>Własny znak wodny na A4</span>
+                      </label>
+                      {customWatermarkEnabled && (
+                        <input
+                          type="text"
+                          value={customWatermarkText}
+                          onChange={(e) => setCustomWatermarkText(e.target.value)}
+                          maxLength={28}
+                          placeholder="Np. POUFNE / KOPIA / NAZWA FIRMY"
+                          className="w-44 rounded-lg border border-[#D8D1C6] bg-white px-2.5 py-1 text-[11px] font-bold text-[#20252B] focus:border-[#E98636] focus:outline-none"
+                        />
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
-          )}
         </div>
 
         {/* RIGHT COLUMN: Multi-Page ScaledA4Preview + Legal Sheet */}
@@ -1879,9 +1903,11 @@ export function SmartContractFillerClient() {
                             className="mb-5 flex items-center justify-between border-b-2 pb-3"
                             style={{
                               borderColor:
-                                applyBrandingToA4 && companyBranding?.accentColor
-                                  ? companyBranding.accentColor
-                                  : "#E98636",
+                                docAccentColor !== "#E98636"
+                                  ? docAccentColor
+                                  : applyBrandingToA4 && companyBranding?.accentColor
+                                    ? companyBranding.accentColor
+                                    : "#E98636",
                             }}
                           >
                             <div className="flex items-center gap-3">
@@ -1928,14 +1954,14 @@ export function SmartContractFillerClient() {
                           </div>
                         )}
 
-                        {/* Watermark in DEMO mode */}
-                        {isDemoMode && (
+                        {/* Watermark in DEMO mode or Custom Watermark */}
+                        {(isDemoMode || (customWatermarkEnabled && customWatermarkText.trim())) && (
                           <div
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
                           >
-                            <span className="-rotate-45 select-none text-[84px] font-black tracking-widest text-[#E98636]/10">
-                              WZÓR DEMO
+                            <span className="-rotate-45 select-none text-[72px] font-black tracking-widest text-[#20252B]/[0.07]">
+                              {isDemoMode ? "WZÓR DEMO" : customWatermarkText.trim().toUpperCase()}
                             </span>
                           </div>
                         )}
