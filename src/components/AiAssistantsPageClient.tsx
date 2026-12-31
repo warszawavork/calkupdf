@@ -856,259 +856,364 @@ export function AiAssistantsPageClient() {
         ? "Twój Asystent Firmowy AI"
         : "Your Business AI Assistant";
 
+    const workNavItems = studioNavItems.filter((item) => item.group === "work");
+    const setupNavItems = studioNavItems.filter((item) => item.group === "setup");
+    const totalBotsCount = profileRecord
+      ? resolveEffectiveTeamBots(profileRecord.profile).length
+      : 0;
+
     return (
-      <div className="space-y-2">
-        {/* Compact Collapsible Studio Header + Integrated Navigation */}
-        <header className="relative overflow-hidden rounded-2xl border border-[#20252B]/10 bg-white shadow-[0_10px_28px_-24px_rgba(32,37,43,0.18)]">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#20252B] via-[#E98636] to-[#1F4E4A]"
-          />
-
-          {headerCollapsed ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#20252B]/10 bg-[#FAF8F4]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/assets/fox-ai-avatar.webp"
-                    alt={pl ? "Lisek CalcuPDF Studio AI" : "CalcuPDF AI Studio Fox"}
-                    width={64}
-                    height={64}
-                    className="h-full w-full object-cover object-center"
-                  />
-                </div>
-                <h1 className="truncate text-sm font-extrabold tracking-tight text-[#20252B]">
-                  {assistantDisplayName}
-                </h1>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-4">
+        {/* MOBILE (< lg): Compact Studio AI Top Bar + Pill Tabs */}
+        <header className="lg:hidden relative overflow-hidden rounded-2xl border border-[#20252B]/10 bg-white shadow-[0_10px_28px_-24px_rgba(32,37,43,0.18)]">
+          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#20252B]/12 bg-[#FAF8F4]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/fox-ai-avatar.webp"
+                  alt={pl ? "Lisek CalcuPDF Studio AI" : "CalcuPDF AI Studio Fox"}
+                  width={72}
+                  height={72}
+                  className="h-full w-full object-cover object-center"
+                />
               </div>
-
-              {showStudioTabs && (
-                <nav
-                  aria-label="Sekcje obszaru roboczego Asystenci AI"
-                  className="flex items-center gap-1 overflow-x-auto pb-0.5 calcu-scrollbar"
-                >
-                  <div className="inline-flex min-w-max items-center gap-0.5 rounded-full border border-[#20252B]/10 bg-[#FAF8F4] p-0.5">
-                    {studioNavItems.map((item, idx) => {
-                      const active = workspaceTab === item.id;
-                      const showDivider = idx > 0 && studioNavItems[idx - 1].group !== item.group;
-                      return (
-                        <React.Fragment key={item.id}>
-                          {showDivider && (
-                            <span
-                              aria-hidden="true"
-                              className="mx-1 h-4 w-px bg-[#20252B]/12"
-                            />
-                          )}
-                          <button
-                            type="button"
-                            aria-current={active ? "page" : undefined}
-                            onClick={() => setWorkspaceTab(item.id)}
-                            className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                              active
-                                ? "bg-[#FDF3E8] text-[#9A4B11] ring-1 ring-[#E98636]/45 shadow-2xs"
-                                : "text-[#4E5866] hover:bg-white hover:text-[#20252B]"
-                            }`}
-                          >
-                            <span className={active ? "text-[#A94D0E]" : "text-[#626C7A]"}>
-                              {item.icon}
-                            </span>
-                            <span>{item.shortLabel}</span>
-                          </button>
-                        </React.Fragment>
-                      );
-                    })}
-                  </div>
-                </nav>
-              )}
-
-              <div className="flex items-center gap-1.5">
-                <Link
-                  href="/asystenci-ai/sprawy"
-                  className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-[#E98636]/35 bg-[#FDF1E5] px-2.5 py-1 text-xs font-bold text-[#A94D0E] transition-colors hover:bg-[#FAE4CE]"
-                >
-                  <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">
-                    {pl ? "Skrzynka" : "Inbox"}
-                    {unreadInboxCount > 0 ? ` (${unreadInboxCount})` : ""}
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#20252B] px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider text-[#F5C184]">
+                    <Sparkles className="h-2.5 w-2.5 text-[#E98636]" aria-hidden="true" />
+                    <span>Studio AI</span>
                   </span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={toggleHeaderCollapsed}
-                  aria-expanded={false}
-                  data-testid="studio-header-toggle"
-                  className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-[#20252B]/14 bg-[#FAF8F4] px-2.5 py-1 text-xs font-bold text-[#20252B] transition-colors hover:border-[#A94D0E] cursor-pointer"
-                >
-                  <ChevronDown className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
-                  <span>{pl ? "Rozwiń" : "Expand"}</span>
-                </button>
+                  <h1 className="truncate text-sm font-extrabold text-[#20252B]">
+                    {assistantDisplayName}
+                  </h1>
+                </div>
               </div>
             </div>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-                <div className="flex min-w-0 items-center gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] shadow-[0_4px_12px_-6px_rgba(32,37,43,0.22)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/assets/fox-ai-avatar.webp"
-                      alt={pl ? "Lisek CalcuPDF Studio AI" : "CalcuPDF AI Studio Fox"}
-                      width={80}
-                      height={80}
-                      className="h-full w-full object-cover object-center"
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#20252B] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#F5C184]">
-                        <Sparkles className="h-2.5 w-2.5 text-[#E98636]" aria-hidden="true" />
-                        <span>{pl ? "Studio AI" : "AI Studio"}</span>
-                      </span>
-                      <h1 className="truncate text-base font-extrabold tracking-tight text-[#20252B] sm:text-lg">
-                        {assistantDisplayName}
-                      </h1>
-                      <span className="rounded-full border border-[#1F4E4A]/20 bg-[#E9F3F1] px-2 py-0.5 text-[10px] font-bold text-[#1F4E4A]">
-                        {planLabel}
-                      </span>
-                    </div>
-                    <p
-                      className="mt-0.5 truncate text-[11px] text-[#5B6470] tabular-nums"
-                      title={`UID: ${accessInfo.uid}`}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Link
+                href="/asystenci-ai/sprawy"
+                className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[#E98636]/40 bg-[#FDF1E5] px-2.5 py-1 text-[11px] font-extrabold text-[#A94D0E]"
+              >
+                <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
+                {unreadInboxCount > 0 ? <span>{unreadInboxCount}</span> : null}
+              </Link>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                disabled={busy}
+                className="inline-flex min-h-[30px] items-center justify-center rounded-full border border-[#20252B]/14 bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] cursor-pointer"
+                title={pl ? "Wyloguj" : "Sign out"}
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {showStudioTabs && (
+            <nav
+              aria-label="Sekcje Studio AI"
+              className="border-t border-[#20252B]/8 bg-[#FAF8F4] px-3 py-2"
+            >
+              <div className="flex items-center gap-1 overflow-x-auto pb-0.5 calcu-scrollbar">
+                {studioNavItems.map((item) => {
+                  const active = workspaceTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => setWorkspaceTab(item.id)}
+                      className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                        active
+                          ? "bg-[#20252B] text-white shadow-xs"
+                          : "bg-white text-[#4E5866] border border-[#20252B]/10"
+                      }`}
                     >
-                      {user.email || accessInfo.uid} · {slotText}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Link
-                    href="/asystenci-ai/sprawy"
-                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[#E98636]/40 bg-[#FDF1E5] px-3 py-1 text-xs font-extrabold text-[#A94D0E] transition-colors hover:bg-[#FAE4CE]"
-                  >
-                    <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>
-                      {pl ? "Skrzynka spraw" : "Cases Inbox"}
-                      {unreadInboxCount > 0 ? ` (${unreadInboxCount})` : ""}
-                    </span>
-                  </Link>
-
-                  {isAdminSession && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setShowFoundationTab((v) => !v)}
-                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[#20252B]/14 bg-[#FAF8F4] px-3 py-1 text-xs font-bold text-[#20252B] transition-colors hover:border-[#20252B]/35 cursor-pointer"
-                      >
-                        <Layers className="h-3.5 w-3.5 text-[#A94D0E]" aria-hidden="true" />
-                        <span>
-                          {showFoundationTab
-                            ? pl
-                              ? "Wróć do Studio"
-                              : "Back to Studio"
-                            : pl
-                              ? "Podgląd AI"
-                              : "AI Preview"}
-                        </span>
-                      </button>
-                      <Link
-                        href="/admin"
-                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-[#20252B] px-3 py-1 text-xs font-extrabold text-white transition-colors hover:bg-[#313840]"
-                      >
-                        <ShieldCheck className="h-3.5 w-3.5 text-[#E98636]" aria-hidden="true" />
-                        <span>{pl ? "Panel Admina" : "Admin"}</span>
-                      </Link>
-                    </>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => void handleSignOut()}
-                    disabled={busy}
-                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[#20252B]/14 bg-white px-3 py-1 text-xs font-bold text-[#4E5866] transition-colors hover:border-[#20252B]/30 hover:text-[#20252B] cursor-pointer"
-                  >
-                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{pl ? "Wyloguj" : "Sign out"}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={toggleHeaderCollapsed}
-                    aria-expanded={true}
-                    data-testid="studio-header-toggle"
-                    className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#20252B]/14 bg-[#FAF8F4] px-2.5 py-1 text-xs font-bold text-[#4E5866] transition-colors hover:border-[#A94D0E] hover:text-[#20252B] cursor-pointer"
-                    title={pl ? "Zwiń pasek nagłówka" : "Collapse studio header"}
-                  >
-                    <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{pl ? "Zwiń" : "Collapse"}</span>
-                  </button>
-                </div>
-              </div>
-
-              {showStudioTabs && (
-                <nav
-                  aria-label="Sekcje obszaru roboczego Studio AI"
-                  className="border-t border-[#20252B]/8 bg-[#FAF8F4]/80 px-4 py-2.5 sm:px-6"
-                >
-                  <div className="flex items-center justify-between gap-2 overflow-x-auto pb-0.5 calcu-scrollbar">
-                    <div className="inline-flex min-w-max items-center gap-1 rounded-full border border-[#20252B]/10 bg-[#EFEBE3]/85 p-1 shadow-[inset_0_1px_2px_rgba(32,37,43,0.06)]">
-                      {studioNavItems.map((item, idx) => {
-                        const active = workspaceTab === item.id;
-                        const isBln = item.id === "blnflow";
-                        const showDivider = idx > 0 && studioNavItems[idx - 1].group !== item.group;
-                        return (
-                          <React.Fragment key={item.id}>
-                            {showDivider && (
-                              <span
-                                aria-hidden="true"
-                                className="mx-1 h-4 w-px bg-[#20252B]/14"
-                              />
-                            )}
-                            <button
-                              type="button"
-                              aria-current={active ? "page" : undefined}
-                              onClick={() => setWorkspaceTab(item.id)}
-                              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap transition-all duration-150 cursor-pointer ${
-                                active
-                                  ? "bg-[#20252B] text-white shadow-[0_6px_16px_-6px_rgba(32,37,43,0.55)]"
-                                  : "text-[#4E5866] hover:bg-white/80 hover:text-[#20252B]"
-                              }`}
-                            >
-                              <span className={active ? "text-[#E98636]" : isBln ? "text-[#A94D0E]" : "text-[#626C7A]"}>
-                                {item.icon}
-                              </span>
-                              <span>{item.shortLabel}</span>
-                              {item.id === "knowledge" && activeTileCount > 0 && (
-                                <span
-                                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                                    active
-                                      ? "bg-white/15 text-[#F5C184]"
-                                      : "bg-white text-[#5B6472] border border-[#20252B]/10"
-                                  }`}
-                                >
-                                  {activeBookCount > 0
-                                    ? `${activeBookCount}+${activeTileCount}`
-                                    : activeTileCount}
-                                </span>
-                              )}
-                            </button>
-                          </React.Fragment>
-                        );
-                      })}
-                    </div>
-
-                    <span className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-[#20252B]/10 bg-white px-3 py-1 text-[11px] font-semibold text-[#5B6472] whitespace-nowrap shadow-[0_2px_8px_-6px_rgba(32,37,43,0.16)]">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                      <span>
-                        {profileRecord ? resolveEffectiveTeamBots(profileRecord.profile).length : 0}/{MAX_TEAM_BOTS} boty · {activeTileCount} reguł
+                      <span className={active ? "text-[#E98636]" : "text-[#626C7A]"}>
+                        {item.icon}
                       </span>
-                    </span>
-                  </div>
-                </nav>
-              )}
-            </>
+                      <span>{item.shortLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
           )}
         </header>
+
+        {/* DESKTOP (lg+): Modern Left Collapsible Studio AI Sidebar (Linear / Claude / Notion App Shell) */}
+        <aside
+          aria-label={pl ? "Menu boczne Studio AI" : "AI Studio sidebar navigation"}
+          className={`hidden lg:flex lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-100px)] shrink-0 flex-col overflow-hidden rounded-3xl border border-[#20252B]/10 bg-white shadow-[0_18px_44px_-28px_rgba(32,37,43,0.22)] transition-all duration-200 ${
+            headerCollapsed ? "w-[74px]" : "w-[254px]"
+          }`}
+        >
+          {/* Top Brand Identity */}
+          <div className="border-b border-[#20252B]/8 bg-gradient-to-b from-[#FAF8F4] to-white p-3.5">
+            <div className={`flex items-center ${headerCollapsed ? "justify-center" : "gap-3"}`}>
+              <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] shadow-[0_6px_14px_-8px_rgba(32,37,43,0.28)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/fox-ai-avatar.webp"
+                  alt={pl ? "Lisek CalcuPDF Studio AI" : "CalcuPDF AI Studio Fox"}
+                  width={80}
+                  height={80}
+                  className="h-full w-full object-cover object-center"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute right-0.5 bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500"
+                />
+              </div>
+
+              {!headerCollapsed && (
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#20252B] px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.12em] text-[#F5C184]">
+                      <Sparkles className="h-2.5 w-2.5 text-[#E98636]" aria-hidden="true" />
+                      <span>Studio AI</span>
+                    </span>
+                    <span className="rounded-full bg-[#E9F3F1] px-2 py-0.5 text-[9.5px] font-extrabold text-[#1F4E4A]">
+                      {planLabel}
+                    </span>
+                  </div>
+                  <h1 className="mt-1 truncate text-[14px] font-extrabold tracking-tight text-[#20252B]">
+                    {assistantDisplayName}
+                  </h1>
+                  <p className="truncate text-[10.5px] font-medium text-[#6B7482] tabular-nums">
+                    {totalBotsCount}/{MAX_TEAM_BOTS} boty · {activeTileCount} reguł
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Scrollable Grouped Navigation */}
+          <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4 calcu-scrollbar">
+            {showStudioTabs && (
+              <>
+                <div className="space-y-1">
+                  {!headerCollapsed && (
+                    <p className="px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#7E8794]">
+                      {pl ? "Praca z AI" : "AI Workspace"}
+                    </p>
+                  )}
+                  {workNavItems.map((item) => {
+                    const active = workspaceTab === item.id;
+                    const isBln = item.id === "blnflow";
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-current={active ? "page" : undefined}
+                        title={headerCollapsed ? item.label : undefined}
+                        onClick={() => setWorkspaceTab(item.id)}
+                        className={`group flex w-full items-center ${
+                          headerCollapsed ? "justify-center px-0" : "justify-between px-3"
+                        } min-h-[40px] rounded-2xl py-2 text-left text-[12.5px] font-bold transition-all duration-150 cursor-pointer ${
+                          active
+                            ? "bg-[#20252B] text-white shadow-[0_10px_22px_-12px_rgba(32,37,43,0.65)]"
+                            : "text-[#4E5866] hover:bg-[#FAF8F4] hover:text-[#20252B]"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                              active
+                                ? "bg-white/12 text-[#E98636]"
+                                : isBln
+                                  ? "bg-[#FDF1E5] text-[#A94D0E]"
+                                  : "bg-[#F4F0E8] text-[#4E5866] group-hover:bg-white group-hover:text-[#20252B]"
+                            }`}
+                          >
+                            {item.icon}
+                          </span>
+                          {!headerCollapsed && <span className="truncate">{item.label}</span>}
+                        </span>
+                        {!headerCollapsed && active && (
+                          <span
+                            aria-hidden="true"
+                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E98636]"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="space-y-1 border-t border-[#20252B]/8 pt-3">
+                  {!headerCollapsed && (
+                    <p className="px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#7E8794]">
+                      {pl ? "Baza i konfiguracja" : "Knowledge & setup"}
+                    </p>
+                  )}
+                  {setupNavItems.map((item) => {
+                    const active = workspaceTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-current={active ? "page" : undefined}
+                        title={headerCollapsed ? item.label : undefined}
+                        onClick={() => setWorkspaceTab(item.id)}
+                        className={`group flex w-full items-center ${
+                          headerCollapsed ? "justify-center px-0" : "justify-between px-3"
+                        } min-h-[40px] rounded-2xl py-2 text-left text-[12.5px] font-bold transition-all duration-150 cursor-pointer ${
+                          active
+                            ? "bg-[#20252B] text-white shadow-[0_10px_22px_-12px_rgba(32,37,43,0.65)]"
+                            : "text-[#4E5866] hover:bg-[#FAF8F4] hover:text-[#20252B]"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                              active
+                                ? "bg-white/12 text-[#E98636]"
+                                : "bg-[#F4F0E8] text-[#4E5866] group-hover:bg-white group-hover:text-[#20252B]"
+                            }`}
+                          >
+                            {item.icon}
+                          </span>
+                          {!headerCollapsed && <span className="truncate">{item.label}</span>}
+                        </span>
+                        {!headerCollapsed && item.id === "knowledge" && activeTileCount > 0 && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                              active
+                                ? "bg-white/15 text-[#F5C184]"
+                                : "bg-[#FAF8F4] text-[#5B6472] border border-[#20252B]/10"
+                            }`}
+                          >
+                            {activeBookCount > 0
+                              ? `${activeBookCount}+${activeTileCount}`
+                              : activeTileCount}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {/* Tools / Inbox / Admin */}
+            <div className="space-y-1 border-t border-[#20252B]/8 pt-3">
+              {!headerCollapsed && (
+                <p className="px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#7E8794]">
+                  {pl ? "Narzędzia" : "Tools"}
+                </p>
+              )}
+              <Link
+                href="/asystenci-ai/sprawy"
+                title={headerCollapsed ? (pl ? "Skrzynka spraw" : "Cases Inbox") : undefined}
+                className={`group flex w-full items-center ${
+                  headerCollapsed ? "justify-center px-0" : "justify-between px-3"
+                } min-h-[38px] rounded-2xl py-1.5 text-[12.5px] font-bold text-[#A94D0E] transition-colors hover:bg-[#FDF1E5]`}
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#FDF1E5] text-[#A94D0E]">
+                    <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  {!headerCollapsed && (
+                    <span className="truncate">{pl ? "Skrzynka spraw" : "Cases Inbox"}</span>
+                  )}
+                </span>
+                {!headerCollapsed && unreadInboxCount > 0 && (
+                  <span className="rounded-full bg-[#E98636] px-2 py-0.5 text-[10px] font-extrabold text-[#20252B] tabular-nums">
+                    {unreadInboxCount}
+                  </span>
+                )}
+              </Link>
+
+              {isAdminSession && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowFoundationTab((v) => !v)}
+                    title={headerCollapsed ? (pl ? "Podgląd AI" : "AI Preview") : undefined}
+                    className={`flex w-full items-center ${
+                      headerCollapsed ? "justify-center px-0" : "gap-2.5 px-3"
+                    } min-h-[38px] rounded-2xl py-1.5 text-left text-[12.5px] font-bold text-[#4E5866] transition-colors hover:bg-[#FAF8F4] hover:text-[#20252B] cursor-pointer`}
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#F4F0E8] text-[#A94D0E]">
+                      <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                    {!headerCollapsed && (
+                      <span className="truncate">
+                        {showFoundationTab
+                          ? pl
+                            ? "Wróć do Studio"
+                            : "Back to Studio"
+                          : pl
+                            ? "Podgląd AI"
+                            : "AI Preview"}
+                      </span>
+                    )}
+                  </button>
+                  <Link
+                    href="/admin"
+                    title={headerCollapsed ? (pl ? "Panel Admina" : "Admin") : undefined}
+                    className={`flex w-full items-center ${
+                      headerCollapsed ? "justify-center px-0" : "gap-2.5 px-3"
+                    } min-h-[38px] rounded-2xl py-1.5 text-[12.5px] font-bold text-[#20252B] transition-colors hover:bg-[#FAF8F4]`}
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
+                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                    {!headerCollapsed && (
+                      <span className="truncate">{pl ? "Panel Admina" : "Admin"}</span>
+                    )}
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Sidebar Account Footer */}
+          <div className="border-t border-[#20252B]/8 bg-[#FAF8F4]/80 p-2.5 space-y-1.5">
+            {!headerCollapsed && (
+              <p
+                className="truncate px-2 text-[10.5px] font-medium text-[#6B7482]"
+                title={`UID: ${accessInfo.uid}`}
+              >
+                {user.email || accessInfo.uid}
+              </p>
+            )}
+            <div className={`flex items-center ${headerCollapsed ? "flex-col gap-1.5" : "justify-between gap-1.5"}`}>
+              <button
+                type="button"
+                onClick={toggleHeaderCollapsed}
+                aria-expanded={!headerCollapsed}
+                data-testid="studio-header-toggle"
+                className="inline-flex min-h-[32px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] transition-colors hover:border-[#A94D0E] hover:text-[#20252B] cursor-pointer"
+                title={headerCollapsed ? (pl ? "Rozwiń menu" : "Expand sidebar") : (pl ? "Zwiń menu" : "Collapse sidebar")}
+              >
+                {headerCollapsed ? (
+                  <ChevronDown className="h-3.5 w-3.5 -rotate-90 text-[#A94D0E]" aria-hidden="true" />
+                ) : (
+                  <>
+                    <ChevronUp className="h-3.5 w-3.5 -rotate-90" aria-hidden="true" />
+                    <span>{pl ? "Zwiń" : "Collapse"}</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                disabled={busy}
+                className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-xl border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] transition-colors hover:border-[#9A2C22]/40 hover:text-[#9A2C22] cursor-pointer"
+                title={pl ? "Wyloguj" : "Sign out"}
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                {!headerCollapsed && <span>{pl ? "Wyloguj" : "Out"}</span>}
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* RIGHT MAIN WORKSPACE CANVAS */}
+        <div className="min-w-0 flex-1 space-y-3">
 
         {/* Notices */}
         {notice && (
@@ -2077,6 +2182,7 @@ export function AiAssistantsPageClient() {
             <StudioAdSlot lang={lang} />
           </div>
         )}
+        </div>
       </div>
     );
   }
