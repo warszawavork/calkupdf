@@ -11,10 +11,12 @@ import { extractContractFields } from "./smartContractFiller";
 
 test("polishContractTypography repairs broken PDF words, punctuation spacing, Polish NBSP orphans, and bullets", () => {
   const messy =
-    "§1.Przedmiot umowy\nWykonawca wykona reali-\nzację prac w  terminie , zgodnie z umową.\n• Zakres prac określony w {{Załącznik}}.\n* Termin:7 dni od podpisania.";
+    "§1.Przedmiot umowy\nWykonawca wykona reali-\nzację prac w  terminie , zgodnie z umową. 1.1. Szczegółowa reali- zacja.\n• Zakres prac określony w {{Załącznik}}.\n* Termin:7 dni od podpisania.";
   const clean = polishContractTypography(messy);
 
   assert.equal(clean.includes("realizację"), true);
+  assert.equal(clean.includes("realizacja"), true);
+  assert.equal(clean.includes("\n1.1."), true);
   assert.equal(clean.includes("terminie,"), true);
   assert.equal(clean.includes("w\u00a0terminie"), true);
   assert.equal(clean.includes("z\u00a0umową"), true);

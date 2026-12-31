@@ -289,26 +289,36 @@ export function SmartContractFillerClient() {
     if (!container) return;
     const raf = window.requestAnimationFrame(() => {
       const nodes = container.querySelectorAll<HTMLElement>("[data-measure-id]");
+      if (nodes.length === 0) return;
       const next: Record<string, number> = {};
-      let changed = false;
       nodes.forEach((el) => {
         const id = el.getAttribute("data-measure-id");
         if (!id) return;
+        const rectH = el.getBoundingClientRect().height;
+        if (rectH <= 0) return; // never cache hidden/zero DOM readings
         const style = window.getComputedStyle(el);
         const mt = parseFloat(style.marginTop || "0") || 0;
         const mb = parseFloat(style.marginBottom || "0") || 0;
-        const h = Math.ceil(el.getBoundingClientRect().height + mt + mb);
-        next[id] = Math.max(18, h);
-        if (Math.abs((measuredHeights[id] ?? 0) - next[id]) > 2) {
-          changed = true;
-        }
+        next[id] = Math.ceil(rectH + mt + mb);
       });
-      if (changed || Object.keys(next).length !== Object.keys(measuredHeights).length) {
-        setMeasuredHeights(next);
-      }
+      if (Object.keys(next).length === 0) return;
+      setMeasuredHeights((prev) => {
+        const prevKeys = Object.keys(prev);
+        const nextKeys = Object.keys(next);
+        let changed = prevKeys.length !== nextKeys.length;
+        if (!changed) {
+          for (const k of nextKeys) {
+            if (Math.abs((prev[k] ?? 0) - next[k]) > 2) {
+              changed = true;
+              break;
+            }
+          }
+        }
+        return changed ? next : prev;
+      });
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [layoutBlocks, values, measuredHeights]);
+  }, [layoutBlocks, values, mobilePane]);
 
   const totalFields = parsed.fields.length;
   const filledCount = useMemo(
@@ -1834,16 +1844,6 @@ export function SmartContractFillerClient() {
               </div>
             )}
 
-            {/* Offscreen exact-width DOM measurer for pixel-accurate A4 pagination */}
-            <div
-              ref={measureContainerRef}
-              aria-hidden="true"
-              className="pointer-events-none fixed -left-[99999px] top-0 -z-10 bg-white"
-              style={{ width: `${A4_CONTRACT_TEXT_WIDTH_PX}px` }}
-            >
-              {layoutBlocks.map((block) => renderContractBlock(block, false))}
-            </div>
-
             {/* Shared ScaledA4Preview wrapper with TRUE discrete 794x1123 stacked A4 sheets */}
             <ScaledA4Preview>
               <div
@@ -2009,6 +2009,16 @@ export function SmartContractFillerClient() {
             </ScaledA4Preview>
           </div>
         </div>
+      </div>
+
+      {/* Offscreen exact-width DOM measurer (always mounted outside hidden mobile panes) */}
+      <div
+        ref={measureContainerRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed -left-[99999px] top-0 -z-10 flex flex-col bg-white"
+        style={{ width: `${A4_CONTRACT_TEXT_WIDTH_PX}px` }}
+      >
+        {layoutBlocks.map((block) => renderContractBlock(block, false))}
       </div>
 
       {/* Template Source Editor Modal (Clean Dialog instead of pushing workspace down) */}

@@ -47,9 +47,9 @@ export const A4_CONTRACT_WIDTH_PX = 794;
 export const A4_CONTRACT_HEIGHT_PX = 1123;
 export const A4_CONTRACT_MARGIN_X_PX = 68; // ~18mm left/right -> 658px text column
 export const A4_CONTRACT_TEXT_WIDTH_PX = A4_CONTRACT_WIDTH_PX - A4_CONTRACT_MARGIN_X_PX * 2;
-export const A4_CONTRACT_PAGE1_BODY_PX = 890; // leaves room for branding/title header + footer + breathing
-export const A4_CONTRACT_CONT_BODY_PX = 935; // leaves room for subtle running header + footer + breathing
-export const A4_CONTRACT_SIGNATURE_HEIGHT_PX = 152;
+export const A4_CONTRACT_PAGE1_BODY_PX = 860; // conservative room for branding/title header + footer + safety cushion
+export const A4_CONTRACT_CONT_BODY_PX = 905; // conservative room for subtle running header + footer + safety cushion
+export const A4_CONTRACT_SIGNATURE_HEIGHT_PX = 160;
 
 const PLACEHOLDER_PROTECT_RX = /\{\{[^}]+\}\}|\[[^\]]+\]/g;
 const POLISH_ABBR_RX =
@@ -66,7 +66,7 @@ export function polishContractTypography(rawText: string): string {
     .replace(/\u00a0/g, " ")
     .replace(/\t/g, " ")
     // Join hyphenated words broken across PDF lines: "reali-\nzacja" -> "realizacja"
-    .replace(/([A-Za-zĄąĆćĘęŁłŃńÓóŚśŹźŻż])-\n([a-ząćęłńóśźż])/g, "$1$2");
+    .replace(/([A-Za-zĄąĆćĘęŁłŃńÓóŚśŹźŻż])-[ \t]*\n[ \t]*([a-ząćęłńóśźż])/g, "$1$2");
 
   // Protect {{...}} and [...] placeholders during punctuation cleanup
   text = text.replace(PLACEHOLDER_PROTECT_RX, (m) => {
@@ -78,6 +78,8 @@ export function polishContractTypography(rawText: string): string {
   const cleanedLines = text.split("\n").map((line) => {
     let l = line.replace(/[ ]{2,}/g, " ").trim();
     if (!l) return "";
+    // Also repair already-joined PDF hyphen breaks like "reali- zacja" -> "realizacja"
+    l = l.replace(/([A-Za-zĄąĆćĘęŁłŃńÓóŚśŹźŻż])-[ \t]+([a-ząćęłńóśźż])/g, "$1$2");
     // Remove space before comma, semicolon, closing paren, period (unless ellipses)
     l = l.replace(/\s+([,;:)\]])/g, "$1");
     l = l.replace(/\s+\.(?!\.)/g, ".");
@@ -92,14 +94,21 @@ export function polishContractTypography(rawText: string): string {
     l = l.replace(/^-\s+/, "- ");
     // Fix stray space inside `§1.` -> `§ 1.`
     l = l.replace(/^§(\d+)/, "§ $1");
+    // Split inline sub-clause numbering like "...częściowego. 1.1. Szczegółowa..." onto its own line
+    l = l.replace(/([.!?;:])\s+(\d+\.\d+(?:\.\d+)?\.?\s+)/g, "$1\n$2");
     // Bind single-letter Polish conjunctions/prepositions with non-breaking space
     l = l.replace(/(^|\s)([iIwWzZoOaAuU])\s+(?=\S)/g, "$1$2\u00a0");
     return l;
   });
 
+  // Flatten any newly introduced "\n" lines before structural merge
+  const flatCleanedLines = cleanedLines.flatMap((line) =>
+    line.includes("\n") ? line.split("\n").map((s) => s.trim()) : [line]
+  );
+
   // Rejoin mid-sentence PDF wrapped lines while keeping legal structure intact
   const merged: string[] = [];
-  for (const line of cleanedLines) {
+  for (const line of flatCleanedLines) {
     if (!line) {
       if (merged.length > 0 && merged[merged.length - 1] !== "") {
         merged.push("");
@@ -417,10 +426,14 @@ export function paginateContractSheets(
     return [{ pageNumber: 1, blocks: [], showSignatures: true }];
   }
 
-  const getH = (b: ContractLayoutBlock) =>
-    measuredHeightsPx && typeof measuredHeightsPx[b.id] === "number" && measuredHeightsPx[b.id] > 0
-      ? measuredHeightsPx[b.id]
-      : estimateLayoutBlockHeightPx(b);
+  const getH = (b: ContractLayoutBlock) => {
+    const est = estimateLayoutBlockHeightPx(b);
+    const measured = measuredHeightsPx?.[b.id];
+    // Never let a hidden/collapsed DOM measurement underpack a real A4 sheet and clip text!
+    return typeof measured === "number" && measured > 0
+      ? Math.max(measured, est)
+      : est;
+  };
 
   const sheets: PaginatedSheet[] = [];
   let currentBlocks: ContractLayoutBlock[] = [];

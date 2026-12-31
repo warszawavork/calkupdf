@@ -242,7 +242,7 @@ export function ScaledA4Preview({
         </div>
       </div>
 
-      <div className="w-full overflow-x-auto">
+      <div className={`w-full ${zoom > 1 ? "overflow-x-auto" : "overflow-x-hidden"}`}>
         <div
           data-a4-paper="true"
           data-a4-page-count={totalPages}
