@@ -88,6 +88,9 @@ export interface SavedDeskContract {
   rawTemplate: string;
   values: Record<string, string>;
   enabledClauses: Record<string, boolean>;
+  accentColor?: string;
+  watermarkEnabled?: boolean;
+  watermarkText?: string;
   filledCount: number;
   totalFields: number;
   updatedAt: string;

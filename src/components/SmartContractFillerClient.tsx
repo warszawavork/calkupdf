@@ -236,6 +236,13 @@ export function SmartContractFillerClient() {
             setRawTemplate(found.rawTemplate);
             setValues(found.values || {});
             setEnabledClauses(found.enabledClauses || {});
+            if (found.accentColor) setDocAccentColor(found.accentColor);
+            if (typeof found.watermarkEnabled === "boolean") {
+              setCustomWatermarkEnabled(found.watermarkEnabled);
+            }
+            if (typeof found.watermarkText === "string") {
+              setCustomWatermarkText(found.watermarkText);
+            }
             setIsDemoMode(false);
           }
         }
@@ -646,6 +653,9 @@ export function SmartContractFillerClient() {
       rawTemplate,
       values,
       enabledClauses,
+      accentColor: docAccentColor,
+      watermarkEnabled: customWatermarkEnabled,
+      watermarkText: customWatermarkText,
       filledCount,
       totalFields,
     });
