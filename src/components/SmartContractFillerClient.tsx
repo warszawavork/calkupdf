@@ -216,6 +216,7 @@ export function SmartContractFillerClient() {
   const measureContainerRef = useRef<HTMLDivElement | null>(null);
   const templateTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const activeTokenRef = useRef<HTMLElement | null>(null);
+  const userNavigatedStepRef = useRef(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -341,7 +342,8 @@ export function SmartContractFillerClient() {
   const currentFieldKey = currentField?.key ?? "";
 
   useEffect(() => {
-    if (!currentFieldKey) return;
+    if (!currentFieldKey || !userNavigatedStepRef.current) return;
+    userNavigatedStepRef.current = false;
     const node = activeTokenRef.current;
     if (node) {
       node.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -970,6 +972,7 @@ export function SmartContractFillerClient() {
   };
 
   const jumpToField = (idx: number) => {
+    userNavigatedStepRef.current = true;
     setSurveyMode("step");
     setStepIndex(idx);
     setMobilePane("survey");
@@ -2162,7 +2165,11 @@ export function SmartContractFillerClient() {
             <div className="flex items-center justify-end gap-2 border-t border-[#EFEAE2] bg-[#FAF8F4] px-5 py-3.5">
               <button
                 type="button"
-                onClick={() => setEditorModalOpen(false)}
+                onClick={() => {
+                  userNavigatedStepRef.current = false;
+                  setEditorModalOpen(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
                 className="rounded-xl bg-[#20252B] px-5 py-2 text-xs font-extrabold text-white hover:bg-[#A94D0E] cursor-pointer"
               >
                 Gotowe - wróć do ankiety
