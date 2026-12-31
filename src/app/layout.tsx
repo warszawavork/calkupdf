@@ -32,13 +32,13 @@ export const metadata: Metadata = {
   other: { "google-adsense-account": ADSENSE_CLIENT },
   icons: {
     icon: [
-      { url: "/icon-96.png?v=13", type: "image/png", sizes: "96x96" },
-      { url: "/icon-48.png?v=13", type: "image/png", sizes: "48x48" },
-      { url: "/icon-192.png?v=13", type: "image/png", sizes: "192x192" },
-      { url: "/favicon.ico?v=13", sizes: "any" },
+      { url: "/icon-96.png?v=14", type: "image/png", sizes: "96x96" },
+      { url: "/icon-48.png?v=14", type: "image/png", sizes: "48x48" },
+      { url: "/icon-192.png?v=14", type: "image/png", sizes: "192x192" },
+      { url: "/favicon.ico?v=14", sizes: "any" },
     ],
-    shortcut: "/favicon.ico?v=13",
-    apple: "/apple-icon.png?v=13",
+    shortcut: "/favicon.ico?v=14",
+    apple: "/apple-icon.png?v=14",
   },
   title: "CalcuPDF - Generator Ofert, Faktur PDF, Umów i Kalkulatory",
   description:
