@@ -47,8 +47,8 @@ export const A4_CONTRACT_WIDTH_PX = 794;
 export const A4_CONTRACT_HEIGHT_PX = 1123;
 export const A4_CONTRACT_MARGIN_X_PX = 68; // ~18mm left/right -> 658px text column
 export const A4_CONTRACT_TEXT_WIDTH_PX = A4_CONTRACT_WIDTH_PX - A4_CONTRACT_MARGIN_X_PX * 2;
-export const A4_CONTRACT_PAGE1_BODY_PX = 860; // conservative room for branding/title header + footer + safety cushion
-export const A4_CONTRACT_CONT_BODY_PX = 905; // conservative room for subtle running header + footer + safety cushion
+export const A4_CONTRACT_PAGE1_BODY_PX = 920; // balanced Word/Google Docs bottom margin (~18mm)
+export const A4_CONTRACT_CONT_BODY_PX = 960; // balanced continuation page margin (~18mm)
 export const A4_CONTRACT_SIGNATURE_HEIGHT_PX = 160;
 
 const PLACEHOLDER_PROTECT_RX = /\{\{[^}]+\}\}|\[[^\]]+\]/g;
@@ -284,11 +284,12 @@ export function buildContractLayoutBlocks(
       const plain = lineToPlainString(line);
       if (!plain) continue;
 
-      // 1. Document Title (first short uppercase line without placeholders)
+      // 1. Document Title (first short line without placeholders, and NOT already a §/Art./numbered clause)
       if (
         blocks.length === 0 &&
         plain.length <= 92 &&
-        !line.some((t) => t.type === "field")
+        !line.some((t) => t.type === "field") &&
+        !/^(§\s*\d+|Art\.\s*\d+|Rozdział\s+[IVX0-9]+|ZAŁĄCZNIK|\d+\.\s|[a-z]\)\s|-\s)/i.test(plain)
       ) {
         blocks.push({
           id: `lb_${blockSeq++}`,

@@ -97,3 +97,10 @@ test("paginateContractSheets prevents orphan headings and attaches atomic signat
   const totalRendered = sheets.reduce((sum, s) => sum + s.blocks.length, 0);
   assert.equal(totalRendered, blocks.length, "Zero blocks may be dropped during pagination");
 });
+
+test("buildContractLayoutBlocks keeps leading § 1. as heading (not centered title)", () => {
+  const parsed = extractContractFields("§ 1. Postanowienia ogólne\n1. Treść umowy.");
+  const blocks = buildContractLayoutBlocks(parsed);
+  assert.equal(blocks[0].kind, "heading");
+  assert.equal(blocks[0].outlineLabel, "§ 1. Postanowienia ogólne");
+});
