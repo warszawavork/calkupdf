@@ -16,8 +16,8 @@ export function LivingFoxStage({ lang }: LivingFoxStageProps) {
   const pl = lang === "pl";
 
   return (
-    <div className="relative mx-auto w-full max-w-[500px] lg:max-w-[580px] select-none">
-      <div className="relative aspect-[934/754] w-full mix-blend-multiply">
+    <div className="relative mx-auto w-full max-w-[440px] lg:max-w-[490px] xl:max-w-[520px] select-none">
+      <div className="relative aspect-[934/754] w-full max-h-[400px] xl:max-h-[430px] mix-blend-multiply">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/fox-hero-exact.webp"

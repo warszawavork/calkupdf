@@ -278,7 +278,7 @@ export function HomeClient({
         {/* 1. WELCOME PAGE (STRONA GŁÓWNA) - MODERN 3D LUXURY SAAS MESH */}
         {section === "home" && (
           <div className="relative overflow-hidden bg-luxury-mesh">
-            <div className="relative mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-9">
+            <div className="relative mx-auto max-w-[1440px] px-4 pt-3 pb-6 sm:px-8 sm:pt-4 sm:pb-8">
             {/* Interactive 3D Fox Hero - clean, zero clutter */}
             <InteractiveFoxHero
               lang={lang}
