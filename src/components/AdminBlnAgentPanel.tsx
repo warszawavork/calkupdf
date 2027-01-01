@@ -250,7 +250,7 @@ export function AdminBlnAgentPanel({
       return;
     }
     setInstallHint(
-      "Otwórz https://calcupdf.com/bln-agent w Chrome/Edge i kliknij ikonę instalacji po prawej stronie paska adresu (lub Udostępnij -> Do ekranu początkowego na telefonie)."
+      "Uwaga: w trybie Incognito Chrome blokuje instalację aplikacji na pulpit. Otwórz https://calcupdf.com/bln-agent w zwykłym oknie Chrome/Edge -> kliknij Dodaj na pulpit albo ikonę instalacji w pasku adresu (lub menu ⋮ -> Przesyłaj, zapisuj i udostępniaj -> Zainstaluj stronę jako aplikację)."
     );
   };
 
@@ -309,6 +309,8 @@ export function AdminBlnAgentPanel({
     setErrorMsg(null);
     setBusy(true);
 
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 28000);
     try {
       const token = await getAuthToken();
       if (!token) {
@@ -318,6 +320,7 @@ export function AdminBlnAgentPanel({
       const screenImageBase64 = captureScreenFrame();
       const res = await fetch("/api/admin/bln-agent", {
         method: "POST",
+        signal: controller.signal,
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
@@ -355,8 +358,13 @@ export function AdminBlnAgentPanel({
         },
       ]);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Błąd sieci.");
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setErrorMsg("Przekroczono czas oczekiwania (28s). Spróbuj wysłać krótsze zapytanie.");
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : "Błąd sieci.");
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setBusy(false);
     }
   };
