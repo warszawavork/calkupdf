@@ -2,8 +2,9 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/siteConfig";
 import { POLISH_DOC_TEMPLATES } from "@/data/polishDocuments";
 import { BLOG_ARTICLES } from "@/data/blogArticles";
+import { EN_SEO_TOOL_PAGES } from "@/data/enSeoToolPages";
 
-const LAST_MODIFIED = new Date("2026-12-25T00:00:00Z");
+const LAST_MODIFIED = new Date("2027-01-01T00:00:00Z");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = SITE_URL;
@@ -155,6 +156,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date(`${article.updatedAt}T00:00:00Z`),
       changeFrequency: "monthly" as const,
       priority: 0.85,
+    })),
+    ...EN_SEO_TOOL_PAGES.map((tool) => ({
+      url: `${baseUrl}/en/${tool.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.9,
+      alternates: {
+        languages: {
+          en: `${baseUrl}/en/${tool.slug}`,
+          pl: `${baseUrl}${tool.plPath}`,
+          "x-default": `${baseUrl}/en/${tool.slug}`,
+        },
+      },
     })),
     {
       url: `${baseUrl}/polityka-prywatnosci`,
