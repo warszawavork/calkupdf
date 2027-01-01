@@ -22,6 +22,12 @@ import {
   normalizeEdgeHtmlCacheHeaders,
   resolveCanonicalRedirect,
 } from "./src/lib/workerResponseHeaders";
+import {
+  DEFAULT_JOB_RADAR_PROFILE,
+  fetchPublicJobFeeds,
+  scoreJobAgainstProfile,
+  sendJobOfferToTelegram,
+} from "./src/lib/jobRadarEngine";
 
 interface WorkerExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
@@ -47,6 +53,36 @@ const worker = {
       /* ignore malformed URL */
     }
     return normalizeEdgeHtmlCacheHeaders(pathname, response);
+  },
+
+  async scheduled(
+    _controller: { cron: string; scheduledTime: number },
+    env: CloudflareEnv & { TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string },
+    ctx: WorkerExecutionContext
+  ): Promise<void> {
+    ctx.waitUntil(
+      (async () => {
+        const tgToken = (env.TELEGRAM_BOT_TOKEN || "").trim();
+        const tgChatId = (env.TELEGRAM_CHAT_ID || "").trim();
+        if (!tgToken || !tgChatId) return;
+
+        const rawJobs = await fetchPublicJobFeeds();
+        const cutoffMs = Date.now() - 35 * 60 * 1000; // Only jobs published in last 35 min
+        const freshOffers = rawJobs
+          .filter((j) => {
+            const ts = Date.parse(j.publishedAt);
+            return Number.isFinite(ts) && ts >= cutoffMs;
+          })
+          .map((j) => scoreJobAgainstProfile(j, DEFAULT_JOB_RADAR_PROFILE))
+          .filter((o): o is NonNullable<typeof o> => o !== null && o.matchScore >= 60)
+          .sort((a, b) => b.matchScore - a.matchScore)
+          .slice(0, 5);
+
+        for (const offer of freshOffers) {
+          await sendJobOfferToTelegram(offer, tgToken, tgChatId);
+        }
+      })()
+    );
   },
 };
 

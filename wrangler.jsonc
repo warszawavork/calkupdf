@@ -36,6 +36,11 @@
   "observability": {
     "enabled": true
   },
+  "triggers": {
+    "crons": [
+      "*/30 * * * *"
+    ]
+  },
   "routes": [
     {
       "pattern": "calcupdf.com",

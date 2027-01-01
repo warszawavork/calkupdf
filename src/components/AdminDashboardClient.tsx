@@ -103,6 +103,10 @@ const AdminConfiguratorBuilderTab = dynamic(
   () => import("./AdminConfiguratorBuilderTab").then((m) => m.AdminConfiguratorBuilderTab),
   { ssr: false, loading: AdminTabLoading }
 );
+const AdminJobRadarPanel = dynamic(
+  () => import("./AdminJobRadarPanel").then((m) => m.AdminJobRadarPanel),
+  { ssr: false, loading: AdminTabLoading }
+);
 const AdminConfiguratorAccessTab = dynamic(
   () => import("./AdminConfiguratorAccessTab").then((m) => m.AdminConfiguratorAccessTab),
   { ssr: false, loading: AdminTabLoading }
@@ -136,6 +140,7 @@ type AdminTab =
   | "storage"
   | "access_manager"
   | "ai_control_center"
+  | "job_radar"
   | "system";
 type ConfigFilter = "all" | "active" | "locked";
 
@@ -1097,6 +1102,13 @@ export function AdminDashboardClient() {
       group: "settings",
     },
     {
+      id: "job_radar",
+      label: "Radar Pracy AI",
+      icon: <Bot className="h-4 w-4" />,
+      visible: isAdmin,
+      group: "core",
+    },
+    {
       id: "system",
       label: "Ogólne, Bezpieczeństwo i Reguły",
       icon: <FileCode2 className="h-4 w-4" />,
@@ -1814,6 +1826,16 @@ export function AdminDashboardClient() {
             onNotice={showNotice}
           />
         )}
+
+      {/* ==================== TAB: AI JOB RADAR (TELEGRAM EVERY 30 MIN) ==================== */}
+      {activeTab === "job_radar" && isAdmin && (
+        <AdminJobRadarPanel
+          getAuthToken={async () => {
+            if (!user) return null;
+            return await user.getIdToken();
+          }}
+        />
+      )}
 
       {/* ==================== TAB 6: SYSTEM & RULES ==================== */}
       {activeTab === "system" && (
