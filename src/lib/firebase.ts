@@ -179,6 +179,50 @@ export async function signInWithGoogle(): Promise<User | null> {
   }
 }
 
+export async function signInWithEmailPassword(
+  email: string,
+  password: string
+): Promise<User> {
+  const auth = await getFirebaseAuth();
+  if (!auth) {
+    throw new Error("System kont nie jest jeszcze skonfigurowany.");
+  }
+  const { signInWithEmailAndPassword } = await import("firebase/auth");
+  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  return cred.user;
+}
+
+export async function registerWithEmailPassword(
+  email: string,
+  password: string,
+  displayName?: string
+): Promise<User> {
+  const auth = await getFirebaseAuth();
+  if (!auth) {
+    throw new Error("System kont nie jest jeszcze skonfigurowany.");
+  }
+  const { createUserWithEmailAndPassword, updateProfile } = await import("firebase/auth");
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  const cleanName = (displayName || "").trim();
+  if (cleanName) {
+    try {
+      await updateProfile(cred.user, { displayName: cleanName });
+    } catch {
+      /* ignore optional profile name failure */
+    }
+  }
+  return cred.user;
+}
+
+export async function resetPasswordByEmail(email: string): Promise<void> {
+  const auth = await getFirebaseAuth();
+  if (!auth) {
+    throw new Error("System kont nie jest jeszcze skonfigurowany.");
+  }
+  const { sendPasswordResetEmail } = await import("firebase/auth");
+  await sendPasswordResetEmail(auth, email.trim());
+}
+
 export async function signOutUser(): Promise<void> {
   const auth = await getFirebaseAuth();
   if (!auth) return;

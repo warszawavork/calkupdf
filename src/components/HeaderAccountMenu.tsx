@@ -46,6 +46,7 @@ import {
   loadCompanyEmployees,
   saveActiveEmployeeId,
 } from "@/lib/companyTeam";
+import { EmailPasswordAuthModal } from "@/components/EmailPasswordAuthModal";
 
 interface HeaderAccountMenuProps {
   lang?: "pl" | "en";
@@ -54,6 +55,7 @@ interface HeaderAccountMenuProps {
 export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
   const pl = lang === "pl";
   const [open, setOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [styles, setStyles] = useState<SavedStylePreset[]>([]);
   const [defaultStyleId, setDefaultStyleId] = useState<string | null>(null);
   const [employees, setEmployees] = useState<CompanyEmployee[]>([]);
@@ -377,15 +379,28 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
                   )}
                 </div>
               ) : (
-                <button
-                  type="button"
-                  disabled={authBusy}
-                  onClick={() => void handleGoogleLogin()}
-                  className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#20252B] px-3 py-1.5 text-[11.5px] font-bold text-white transition-colors hover:bg-[#313840] disabled:opacity-50 cursor-pointer"
-                >
-                  <LogIn className="h-3.5 w-3.5 text-[#E98636]" />
-                  <span>{authBusy ? "Logowanie..." : pl ? "Zaloguj się przez Google" : "Sign in with Google"}</span>
-                </button>
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    disabled={authBusy}
+                    onClick={() => {
+                      setOpen(false);
+                      setAuthModalOpen(true);
+                    }}
+                    className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#20252B] px-3 py-1.5 text-[11.5px] font-bold text-white transition-colors hover:bg-[#A94D0E] disabled:opacity-50 cursor-pointer"
+                  >
+                    <LogIn className="h-3.5 w-3.5 text-[#E98636]" />
+                    <span>{pl ? "Zaloguj się / Załóż konto" : "Sign in / Create account"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={authBusy}
+                    onClick={() => void handleGoogleLogin()}
+                    className="inline-flex min-h-[32px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#D8D1C6] bg-white px-3 py-1 text-[11px] font-bold text-[#20252B] transition-colors hover:border-[#E98636] disabled:opacity-50 cursor-pointer"
+                  >
+                    <span>{authBusy ? "Logowanie..." : pl ? "Kontynuuj przez Google" : "Continue with Google"}</span>
+                  </button>
+                </div>
               )
             )}
           </div>
@@ -558,6 +573,24 @@ export function HeaderAccountMenu({ lang = "pl" }: HeaderAccountMenuProps) {
           </div>
         </div>
       )}
+
+      <EmailPasswordAuthModal
+        open={authModalOpen}
+        lang={lang}
+        busy={authBusy}
+        onClose={() => setAuthModalOpen(false)}
+        onGoogleLogin={handleGoogleLogin}
+        onEmailAuthSuccess={async (uid, mode) => {
+          await reconcileCompanyOnSignIn(uid);
+          syncFromStorage();
+          setFeedback(
+            mode === "register"
+              ? pl ? "Konto utworzone i zalogowano!" : "Account created & signed in!"
+              : pl ? "Zalogowano pomyślnie!" : "Signed in successfully!"
+          );
+          window.setTimeout(() => setFeedback(null), 2800);
+        }}
+      />
     </div>
   );
 }
