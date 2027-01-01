@@ -110,8 +110,107 @@ export function BlnFlowStudio({
   const companyLabel =
     profileRecord.profile.companyName || profileRecord.profile.name || "Twoja firma";
 
-  // Top mode switcher (Zapier Build | Runs style) + progressive disclosure panels
-  const [studioView, setStudioView] = useState<"flow" | "history">("flow");
+  // Top mode switcher (Zapier Build | Runs | Settings) + progressive disclosure panels
+  const [studioView, setStudioView] = useState<"flow" | "history" | "settings">("flow");
+  const [geminiApiKeyInput, setGeminiApiKeyInput] = useState("");
+  const [groqApiKeyInput, setGroqApiKeyInput] = useState("");
+  const [testingProvider, setTestingProvider] = useState<"gemini" | "groq" | null>(null);
+  const [apiKeyTestResult, setApiKeyTestResult] = useState<{
+    ok: boolean;
+    provider: string;
+    message: string;
+  } | null>(null);
+  const [apiKeysSavedNotice, setApiKeysSavedNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        const raw = localStorage.getItem("calcupdf_bln_flow_api_keys_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw) as { gemini?: string; groq?: string };
+          if (typeof parsed.gemini === "string") setGeminiApiKeyInput(parsed.gemini);
+          if (typeof parsed.groq === "string") setGroqApiKeyInput(parsed.groq);
+        }
+      } catch {
+        /* ignore */
+      }
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const handleSaveBlnFlowKeys = () => {
+    try {
+      localStorage.setItem(
+        "calcupdf_bln_flow_api_keys_v1",
+        JSON.stringify({
+          gemini: geminiApiKeyInput.trim(),
+          groq: groqApiKeyInput.trim(),
+        })
+      );
+      setApiKeysSavedNotice("Zapisano klucze API lokalnie dla BLN FLOW.");
+      window.setTimeout(() => setApiKeysSavedNotice(null), 2600);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const handleTestBlnFlowKey = async (provider: "gemini" | "groq") => {
+    const keyVal = (provider === "gemini" ? geminiApiKeyInput : groqApiKeyInput).trim();
+    if (!keyVal) {
+      setApiKeyTestResult({
+        ok: false,
+        provider: provider.toUpperCase(),
+        message: `Wklej najpierw klucz API ${provider.toUpperCase()} przed testem.`,
+      });
+      return;
+    }
+    setTestingProvider(provider);
+    setApiKeyTestResult(null);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/admin/test-ai-key", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          provider,
+          apiKey: keyVal,
+          useServerEnv: false,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+        model?: string;
+      };
+      if (res.ok && data.ok) {
+        setApiKeyTestResult({
+          ok: true,
+          provider: provider.toUpperCase(),
+          message:
+            data.message ||
+            `Połączenie OK! Klucz ${provider.toUpperCase()} działa poprawnie${data.model ? ` (${data.model})` : ""}.`,
+        });
+      } else {
+        setApiKeyTestResult({
+          ok: false,
+          provider: provider.toUpperCase(),
+          message: data.error || data.message || "Test klucza nie powiódł się.",
+        });
+      }
+    } catch (err) {
+      setApiKeyTestResult({
+        ok: false,
+        provider: provider.toUpperCase(),
+        message: err instanceof Error ? err.message : "Błąd sieci podczas testu klucza.",
+      });
+    } finally {
+      setTestingProvider(null);
+    }
+  };
   const [commandDrawerOpen, setCommandDrawerOpen] = useState(false);
   const [contactEditorOpen, setContactEditorOpen] = useState(false);
 
@@ -685,6 +784,18 @@ export function BlnFlowStudio({
                 <History className="h-3 w-3 text-[#A94D0E]" />
                 <span>Historia ({history.length})</span>
               </button>
+              <button
+                type="button"
+                onClick={() => setStudioView("settings")}
+                className={`inline-flex min-h-[30px] items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold transition cursor-pointer ${
+                  studioView === "settings"
+                    ? "bg-[#20252B] text-[#F2D078] shadow-2xs"
+                    : "text-[#5B6472] hover:text-[#20252B]"
+                }`}
+              >
+                <ShieldCheck className="h-3 w-3" />
+                <span>Ustawienia API</span>
+              </button>
             </div>
           </div>
         </div>
@@ -826,8 +937,117 @@ export function BlnFlowStudio({
         )}
       </div>
 
-      {/* 2. HISTORY VIEW (Local-First Runs Log) */}
-      {studioView === "history" ? (
+      {/* 2. API SETTINGS VIEW (Gemini & Groq Keys + Live Test) */}
+      {studioView === "settings" ? (
+        <div className="rounded-3xl border border-[#D4AF37]/30 bg-white p-5 sm:p-6 shadow-[0_14px_34px_-24px_rgba(32,37,43,0.16)] space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-4">
+            <div>
+              <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#A94D0E]">
+                BLN FLOW · Konfiguracja silników AI
+              </p>
+              <h3 className="mt-0.5 text-base sm:text-lg font-extrabold text-[#20252B]">
+                Klucze API i test połączenia (Gemini &amp; Groq)
+              </h3>
+              <p className="mt-0.5 text-xs text-[#5B6472]">
+                Wklej własne klucze API i przetestuj je 1 kliknięciem przed uruchomieniem przepływu.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleSaveBlnFlowKeys}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#20252B] px-4 py-2 text-xs font-extrabold text-[#F2D078] transition hover:bg-[#A94D0E] hover:text-white cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Zapisz klucze</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {/* Gemini Key Card */}
+            <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-[#20252B]">
+                  1. Klucz API Gemini (Google AI Studio)
+                </span>
+                <span className="rounded-full bg-white border border-[#20252B]/10 px-2 py-0.5 text-[10px] font-bold text-[#1F4E4A]">
+                  Główny
+                </span>
+              </div>
+              <input
+                type="password"
+                value={geminiApiKeyInput}
+                onChange={(e) => setGeminiApiKeyInput(e.target.value)}
+                placeholder="AIzaSy..."
+                className="w-full rounded-xl border border-[#20252B]/14 bg-white px-3 py-2 text-xs font-mono text-[#20252B] focus:border-[#D4AF37] focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={testingProvider !== null}
+                onClick={() => void handleTestBlnFlowKey("gemini")}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#20252B]/15 bg-white px-3.5 py-1.5 text-xs font-bold text-[#20252B] transition hover:border-[#A94D0E] hover:text-[#A94D0E] disabled:opacity-50 cursor-pointer"
+              >
+                {testingProvider === "gemini" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5 text-[#A94D0E]" />
+                )}
+                <span>{testingProvider === "gemini" ? "Testuję Gemini..." : "Testuj klucz Gemini"}</span>
+              </button>
+            </div>
+
+            {/* Groq Key Card */}
+            <div className="rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4] p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-[#20252B]">
+                  2. Klucz API Groq (Zapasowy / Ultra-szybki)
+                </span>
+                <span className="rounded-full bg-white border border-[#20252B]/10 px-2 py-0.5 text-[10px] font-bold text-[#A94D0E]">
+                  Failover
+                </span>
+              </div>
+              <input
+                type="password"
+                value={groqApiKeyInput}
+                onChange={(e) => setGroqApiKeyInput(e.target.value)}
+                placeholder="gsk_..."
+                className="w-full rounded-xl border border-[#20252B]/14 bg-white px-3 py-2 text-xs font-mono text-[#20252B] focus:border-[#D4AF37] focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={testingProvider !== null}
+                onClick={() => void handleTestBlnFlowKey("groq")}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#20252B]/15 bg-white px-3.5 py-1.5 text-xs font-bold text-[#20252B] transition hover:border-[#1F4E4A] hover:text-[#1F4E4A] disabled:opacity-50 cursor-pointer"
+              >
+                {testingProvider === "groq" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#1F4E4A]" />
+                )}
+                <span>{testingProvider === "groq" ? "Testuję Groq..." : "Testuj klucz Groq"}</span>
+              </button>
+            </div>
+          </div>
+
+          {apiKeysSavedNotice && (
+            <div className="flex items-center gap-2 rounded-2xl border border-[#1F4E4A]/25 bg-[#E9F3F1] px-4 py-2.5 text-xs font-bold text-[#1F4E4A]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{apiKeysSavedNotice}</span>
+            </div>
+          )}
+
+          {apiKeyTestResult && (
+            <div
+              className={`rounded-2xl border px-4 py-3 text-xs font-bold ${
+                apiKeyTestResult.ok
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                  : "border-rose-200 bg-rose-50 text-rose-700"
+              }`}
+            >
+              <strong>[{apiKeyTestResult.provider}]</strong> {apiKeyTestResult.message}
+            </div>
+          )}
+        </div>
+      ) : studioView === "history" ? (
         <div className="rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#20252B]/8 pb-3">
             <div>
