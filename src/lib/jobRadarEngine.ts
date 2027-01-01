@@ -18,6 +18,9 @@ export interface JobRadarProfile {
   cvText: string;
   targetRoles: string[];
   skills: string[];
+  requiredKeywords?: string[]; // 100% mandatory keywords in offer
+  companyCareerUrls?: string[]; // Direct company /careers URLs to scan
+  focusPolandEu?: boolean;
   minSalary: number;
   currency: JobCurrency;
   workMode: JobWorkMode;
@@ -73,6 +76,9 @@ export const DEFAULT_JOB_RADAR_PROFILE: JobRadarProfile = {
   cvText: "",
   targetRoles: ["Product Manager", "Project Manager", "Full-Stack Developer", "AI Specialist"],
   skills: ["TypeScript", "Next.js", "React", "AI", "SaaS", "Automation", "Cloudflare", "PDF"],
+  requiredKeywords: [],
+  companyCareerUrls: [],
+  focusPolandEu: true,
   minSalary: 12000,
   currency: "PLN",
   workMode: "remote",
@@ -272,12 +278,26 @@ export function scoreJobAgainstProfile(
   const hayTitle = norm(job.title);
   const hayFull = norm(`${job.title} ${job.company} ${job.tags.join(" ")} ${job.description}`);
 
+  // Hard 100% mandatory keywords check
+  const mandatory = (profile.requiredKeywords ?? []).map((k) => norm(k.trim())).filter((k) => k.length >= 2);
+  if (mandatory.length > 0) {
+    const allPresent = mandatory.every((kw) => hayFull.includes(kw));
+    if (!allPresent) return null;
+  }
+
   // Hard exclude filter
   for (const ex of profile.excludedKeywords) {
     const cleanEx = norm(ex.trim());
     if (cleanEx.length >= 2 && hayTitle.includes(cleanEx)) {
       return null;
     }
+  }
+
+  // Poland & Central Europe priority bonus
+  const locNorm = norm(`${job.location} ${job.source}`);
+  const isPlOrEu = /(poland|polska|warsaw|warszawa|krakow|wroclaw|gdansk|poznan|europe|eu|emea|germany|czech|arbeitnow|worldwide)/.test(locNorm);
+  if (profile.focusPolandEu && !isPlOrEu && !job.remote) {
+    return null;
   }
 
   // Work mode filter

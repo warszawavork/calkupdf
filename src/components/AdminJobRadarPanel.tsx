@@ -45,6 +45,7 @@ export function AdminJobRadarPanel({ getAuthToken }: AdminJobRadarPanelProps) {
   const [profile, setProfile] = useState<JobRadarProfile>(DEFAULT_JOB_RADAR_PROFILE);
   const [rolesInput, setRolesInput] = useState(DEFAULT_JOB_RADAR_PROFILE.targetRoles.join(", "));
   const [skillsInput, setSkillsInput] = useState(DEFAULT_JOB_RADAR_PROFILE.skills.join(", "));
+  const [requiredInput, setRequiredInput] = useState("");
   const [excludedInput, setExcludedInput] = useState(
     DEFAULT_JOB_RADAR_PROFILE.excludedKeywords.join(", ")
   );
@@ -70,6 +71,7 @@ export function AdminJobRadarPanel({ getAuthToken }: AdminJobRadarPanelProps) {
           setProfile(merged);
           setRolesInput(merged.targetRoles.join(", "));
           setSkillsInput(merged.skills.join(", "));
+          setRequiredInput((merged.requiredKeywords ?? []).join(", "));
           setExcludedInput(merged.excludedKeywords.join(", "));
         }
         const rawO = localStorage.getItem(STORAGE_KEY_OFFERS);
@@ -161,6 +163,7 @@ export function AdminJobRadarPanel({ getAuthToken }: AdminJobRadarPanelProps) {
         ...profile,
         targetRoles: parseList(rolesInput),
         skills: parseList(skillsInput),
+        requiredKeywords: parseList(requiredInput),
         excludedKeywords: parseList(excludedInput),
       });
 
@@ -388,6 +391,22 @@ export function AdminJobRadarPanel({ getAuthToken }: AdminJobRadarPanelProps) {
                 onBlur={() => persistProfile({ ...profile, targetRoles: parseList(rolesInput) })}
                 placeholder="Product Manager, Full-Stack Developer, AI Specialist"
                 className="w-full rounded-xl border border-[#20252B]/14 bg-white px-3 py-2 text-xs text-[#20252B] focus:border-[#E98636] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-[#20252B] mb-1">
+                Słowa obowiązkowe 100% w ofercie (bez nich oferta jest odrzucana)
+              </label>
+              <input
+                type="text"
+                value={requiredInput}
+                onChange={(e) => setRequiredInput(e.target.value)}
+                onBlur={() =>
+                  persistProfile({ ...profile, requiredKeywords: parseList(requiredInput) })
+                }
+                placeholder="Np. remote, typescript (puste = bez twardego wymogu)"
+                className="w-full rounded-xl border border-[#D4AF37]/45 bg-[#FFFDF8] px-3 py-2 text-xs font-semibold text-[#20252B] focus:border-[#A94D0E] focus:outline-none"
               />
             </div>
 

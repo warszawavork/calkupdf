@@ -1,0 +1,437 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Check,
+  Code2,
+  Copy,
+  Download,
+  FileCode2,
+  FolderOpen,
+  Send,
+  Sparkles,
+  Terminal,
+  Trash2,
+  X,
+} from "lucide-react";
+
+interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  engine?: string;
+}
+
+interface AttachedLocalFile {
+  name: string;
+  content: string;
+}
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+interface AdminBlnAgentPanelProps {
+  getAuthToken: () => Promise<string | null>;
+}
+
+type AgentMode = "coding" | "architecture" | "audit" | "strategy";
+
+export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: "welcome",
+      role: "assistant",
+      content:
+        "Cześć! Jestem **BLN Agent** - Twój osobisty asystent programistyczny i strategiczny w Panelu Admina (Gemini + automatyczny fallback Groq).\n\nMożesz podłączyć lokalny folder projektu (`Podłącz folder`), wybrać dowolny plik i poprosić mnie o napisanie kodu, audyt lub nową funkcję.",
+    },
+  ]);
+  const [input, setInput] = useState("");
+  const [mode, setMode] = useState<AgentMode>("coding");
+  const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Local Device Folder Access (Browser File System Access API)
+  const [folderName, setFolderName] = useState<string | null>(null);
+  const [localFiles, setLocalFiles] = useState<Array<{ name: string; handle: FileSystemFileHandle }>>([]);
+  const [attachedFile, setAttachedFile] = useState<AttachedLocalFile | null>(null);
+
+  // PWA Install to Desktop / Home Screen
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installHint, setInstallHint] = useState<string | null>(null);
+  const endRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, busy]);
+
+  const handleInstallToDesktop = async () => {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      setInstallPrompt(null);
+      if (choice.outcome === "accepted") {
+        setInstallHint("Dodano BLN Agent / CalcuPDF na pulpit!");
+      }
+      return;
+    }
+    setInstallHint(
+      "Aby dodać BLN Agent na pulpit: w Chrome/Edge kliknij ikonę instalacji w pasku adresu (prawa strona) -> Zainstaluj, a na telefonie: Udostępnij -> Do ekranu początkowego."
+    );
+  };
+
+  const handleConnectLocalFolder = async () => {
+    setErrorMsg(null);
+    const picker = (window as unknown as {
+      showDirectoryPicker?: () => Promise<FileSystemDirectoryHandle>;
+    }).showDirectoryPicker;
+
+    if (!picker) {
+      setErrorMsg(
+        "Twoja przeglądarka nie obsługuje bezpośredniego dostępu do folderu. Użyj Chrome lub Edge na komputerze."
+      );
+      return;
+    }
+
+    try {
+      const dirHandle = await picker();
+      setFolderName(dirHandle.name);
+      const collected: Array<{ name: string; handle: FileSystemFileHandle }> = [];
+      const entries = (
+        dirHandle as unknown as {
+          values: () => AsyncIterable<FileSystemHandle>;
+        }
+      ).values();
+
+      for await (const entry of entries) {
+        if (entry.kind === "file") {
+          collected.push({
+            name: entry.name,
+            handle: entry as FileSystemFileHandle,
+          });
+          if (collected.length >= 40) break;
+        }
+      }
+      collected.sort((a, b) => a.name.localeCompare(b.name));
+      setLocalFiles(collected);
+    } catch {
+      /* user cancelled picker */
+    }
+  };
+
+  const handleSelectLocalFile = async (entry: { name: string; handle: FileSystemFileHandle }) => {
+    try {
+      const file = await entry.handle.getFile();
+      const text = await file.text();
+      setAttachedFile({ name: entry.name, content: text.slice(0, 12000) });
+    } catch {
+      setErrorMsg(`Nie udało się odczytać pliku ${entry.name}.`);
+    }
+  };
+
+  const handleSend = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const prompt = input.trim();
+    if (!prompt || busy) return;
+
+    const userMsg: ChatMessage = {
+      id: `u_${Date.now()}`,
+      role: "user",
+      content: prompt,
+    };
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
+    setInput("");
+    setErrorMsg(null);
+    setBusy(true);
+
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        setErrorMsg("Brak aktywnej sesji administratora.");
+        return;
+      }
+      const res = await fetch("/api/admin/bln-agent", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          mode,
+          attachedFile,
+          messages: nextHistory
+            .filter((m) => m.id !== "welcome")
+            .map((m) => ({ role: m.role, content: m.content })),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        reply?: string;
+        engine?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.reply) {
+        setErrorMsg(data.error || "BLN Agent nie odpowiedział.");
+        return;
+      }
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a_${Date.now()}`,
+          role: "assistant",
+          content: data.reply || "",
+          engine: data.engine,
+        },
+      ]);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Błąd sieci.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Executive Dark-Gold Header */}
+      <section className="relative overflow-hidden rounded-3xl border border-[#D4AF37]/35 bg-gradient-to-r from-[#1A1E24] via-[#242A33] to-[#171B20] p-5 text-white shadow-lg">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#B8860B] via-[#F2D078] to-[#C98930]"
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[#E9C37E]/45 bg-[#20252B] text-[#F2D078]">
+              <Terminal className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-extrabold tracking-tight text-white">
+                  BLN Agent
+                </h2>
+                <span className="rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/40 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#F2D078]">
+                  Gemini + Groq Auto-Failover
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-[#C5CCD6]">
+                Twój prywatny agent AI do programowania, audytu i pracy z plikami z komputera.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleConnectLocalFolder()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E9C37E]/40 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-white/20 cursor-pointer"
+            >
+              <FolderOpen className="h-3.5 w-3.5 text-[#F2D078]" aria-hidden="true" />
+              <span>{folderName ? `Folder: ${folderName}` : "Podłącz folder z dysku"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleInstallToDesktop()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#E9C37E] px-4 py-2 text-xs font-extrabold text-[#1A1E24] transition hover:brightness-105 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Dodaj na pulpit</span>
+            </button>
+          </div>
+        </div>
+
+        {installHint && (
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#F2D078]/30 bg-white/10 px-3.5 py-2 text-xs text-[#F7DF9C]">
+            <span>{installHint}</span>
+            <button
+              type="button"
+              onClick={() => setInstallHint(null)}
+              className="text-white/70 hover:text-white cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* Main Agent Workspace */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left: Connected Local Files (when folder attached) + Modes */}
+        <aside className="lg:col-span-3 space-y-3">
+          <div className="rounded-2xl border border-[#20252B]/10 bg-white p-3.5 space-y-2">
+            <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#6B7482]">
+              Tryb pracy agenta
+            </p>
+            <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-1">
+              {(
+                [
+                  { id: "coding", label: "Programowanie", icon: Code2 },
+                  { id: "architecture", label: "Architektura", icon: Sparkles },
+                  { id: "audit", label: "Audyt kodu", icon: FileCode2 },
+                  { id: "strategy", label: "Strategia", icon: Terminal },
+                ] as const
+              ).map((m) => {
+                const Icon = m.icon;
+                const active = mode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setMode(m.id)}
+                    className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
+                      active
+                        ? "bg-[#20252B] text-[#F2D078]"
+                        : "bg-[#FAF8F4] text-[#4E5866] hover:text-[#20252B]"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{m.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {localFiles.length > 0 && (
+            <div className="rounded-2xl border border-[#20252B]/10 bg-white p-3.5 space-y-2">
+              <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#6B7482]">
+                Pliki z folderu ({localFiles.length})
+              </p>
+              <div className="max-h-[260px] space-y-1 overflow-y-auto calcu-scrollbar">
+                {localFiles.map((f) => {
+                  const active = attachedFile?.name === f.name;
+                  return (
+                    <button
+                      key={f.name}
+                      type="button"
+                      onClick={() => void handleSelectLocalFile(f)}
+                      className={`flex w-full items-center gap-2 truncate rounded-lg px-2.5 py-1.5 text-left text-[11.5px] font-semibold transition cursor-pointer ${
+                        active
+                          ? "bg-[#FAF6EE] text-[#A94D0E] border border-[#D4AF37]/40"
+                          : "text-[#4E5866] hover:bg-[#FAF8F4]"
+                      }`}
+                    >
+                      <FileCode2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{f.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </aside>
+
+        {/* Right: Chat Stream & Composer */}
+        <section className="lg:col-span-9 flex flex-col rounded-3xl border border-[#20252B]/10 bg-white shadow-sm overflow-hidden">
+          <div className="flex-1 min-h-[380px] max-h-[540px] overflow-y-auto p-4 sm:p-5 space-y-3 calcu-scrollbar">
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+              >
+                <div
+                  className={`max-w-[88%] rounded-2xl px-4 py-3 text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap ${
+                    msg.role === "user"
+                      ? "bg-[#20252B] text-white"
+                      : "border border-[#20252B]/10 bg-[#FAF8F4] text-[#20252B]"
+                  }`}
+                >
+                  <div>{msg.content}</div>
+                  {msg.role === "assistant" && msg.id !== "welcome" && (
+                    <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#20252B]/8 pt-2 text-[10.5px] text-[#6B7482]">
+                      <span>{msg.engine ? `Silnik: ${msg.engine.toUpperCase()}` : "BLN Agent"}</span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(msg.content);
+                          setCopiedId(msg.id);
+                          setTimeout(() => setCopiedId(null), 1500);
+                        }}
+                        className="inline-flex items-center gap-1 font-bold text-[#A94D0E] hover:underline cursor-pointer"
+                      >
+                        {copiedId === msg.id ? (
+                          <>
+                            <Check className="h-3 w-3" /> Skopiowano
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" /> Kopiuj
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+            {busy && (
+              <div className="text-xs font-bold text-[#A94D0E] animate-pulse">
+                BLN Agent analizuje i pisze odpowiedź...
+              </div>
+            )}
+            <div ref={endRef} />
+          </div>
+
+          {errorMsg && (
+            <div className="mx-4 mb-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+              {errorMsg}
+            </div>
+          )}
+
+          <form onSubmit={(e) => void handleSend(e)} className="border-t border-[#20252B]/8 bg-[#FAF8F4] p-3 space-y-2">
+            {attachedFile && (
+              <div className="flex items-center justify-between rounded-xl border border-[#D4AF37]/40 bg-white px-3 py-1.5 text-[11px] font-bold text-[#20252B]">
+                <span className="truncate">Załączony plik: {attachedFile.name}</span>
+                <button
+                  type="button"
+                  onClick={() => setAttachedFile(null)}
+                  className="text-[#6B7482] hover:text-rose-600 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Napisz zadanie dla BLN Agent (np. napisz funkcję, sprawdź plik, zrób plan)..."
+                className="flex-1 rounded-xl border border-[#20252B]/14 bg-white px-3.5 py-2.5 text-xs text-[#20252B] focus:border-[#D4AF37] focus:outline-none"
+              />
+              {messages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setMessages(messages.slice(0, 1))}
+                  title="Wyczyść czat"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#20252B]/12 bg-white text-[#6B7482] hover:text-rose-600 cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={busy || !input.trim()}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#20252B] px-4 text-xs font-extrabold text-[#F2D078] transition hover:bg-[#A94D0E] hover:text-white disabled:opacity-50 cursor-pointer"
+              >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Wyślij</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+  );
+}

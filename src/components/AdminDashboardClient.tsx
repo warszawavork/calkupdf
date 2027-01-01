@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Bot,
+  Sparkles,
   Building2,
   Check,
   Copy,
@@ -107,6 +108,10 @@ const AdminJobRadarPanel = dynamic(
   () => import("./AdminJobRadarPanel").then((m) => m.AdminJobRadarPanel),
   { ssr: false, loading: AdminTabLoading }
 );
+const AdminBlnAgentPanel = dynamic(
+  () => import("./AdminBlnAgentPanel").then((m) => m.AdminBlnAgentPanel),
+  { ssr: false, loading: AdminTabLoading }
+);
 const AdminConfiguratorAccessTab = dynamic(
   () => import("./AdminConfiguratorAccessTab").then((m) => m.AdminConfiguratorAccessTab),
   { ssr: false, loading: AdminTabLoading }
@@ -141,6 +146,7 @@ type AdminTab =
   | "access_manager"
   | "ai_control_center"
   | "job_radar"
+  | "bln_agent"
   | "system";
 type ConfigFilter = "all" | "active" | "locked";
 
@@ -1117,6 +1123,13 @@ export function AdminDashboardClient() {
       group: "core",
     },
     {
+      id: "bln_agent",
+      label: "BLN Agent",
+      icon: <Sparkles className="h-4 w-4 text-amber-400" />,
+      visible: isAdmin,
+      group: "core",
+    },
+    {
       id: "system",
       label: "Ogólne, Bezpieczeństwo i Reguły",
       icon: <FileCode2 className="h-4 w-4" />,
@@ -1838,6 +1851,16 @@ export function AdminDashboardClient() {
       {/* ==================== TAB: AI JOB RADAR (TELEGRAM EVERY 30 MIN) ==================== */}
       {activeTab === "job_radar" && isAdmin && (
         <AdminJobRadarPanel
+          getAuthToken={async () => {
+            if (!user) return null;
+            return await user.getIdToken();
+          }}
+        />
+      )}
+
+      {/* ==================== TAB: BLN AGENT (PERSONAL CODING & WORKSPACE AI) ==================== */}
+      {activeTab === "bln_agent" && isAdmin && (
+        <AdminBlnAgentPanel
           getAuthToken={async () => {
             if (!user) return null;
             return await user.getIdToken();
