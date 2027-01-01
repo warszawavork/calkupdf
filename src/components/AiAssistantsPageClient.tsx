@@ -947,21 +947,21 @@ export function AiAssistantsPageClient() {
           )}
         </header>
 
-        {/* DESKTOP (lg+): Executive Premium Gold & Alternating Compact Left Sidebar */}
+        {/* DESKTOP (lg+): Clean Single-Color Executive Left Sidebar (Zero Zebra Stripes, Zero Scrollbar Clipping) */}
         <aside
           aria-label={pl ? "Menu boczne Studio AI" : "AI Studio sidebar navigation"}
-          className={`hidden lg:flex lg:sticky lg:top-[86px] lg:max-h-[calc(100vh-104px)] shrink-0 flex-col overflow-hidden rounded-3xl border border-[#D4AF37]/30 bg-white shadow-[0_18px_44px_-28px_rgba(32,37,43,0.24)] transition-all duration-200 ${
-            headerCollapsed ? "w-[68px]" : "w-[232px]"
+          className={`hidden lg:flex lg:sticky lg:top-[82px] shrink-0 flex-col overflow-hidden rounded-3xl border border-[#20252B]/10 bg-white shadow-[0_14px_36px_-26px_rgba(32,37,43,0.18)] transition-all duration-200 ${
+            headerCollapsed ? "w-[66px]" : "w-[228px]"
           }`}
         >
-          {/* Premium Rich Gold Executive Header */}
-          <div className="relative overflow-hidden border-b border-[#D4AF37]/35 bg-gradient-to-br from-[#1C2026] via-[#252B33] to-[#171B20] px-3.5 py-3.5 text-white">
+          {/* Crisp Executive Header (Zero Text Clipping) */}
+          <div className="relative border-b border-[#D4AF37]/30 bg-gradient-to-br from-[#1C2026] via-[#252B33] to-[#171B20] px-3.5 py-3 text-white">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#B8860B] via-[#F2D078] to-[#C98930]"
             />
             <div className={`flex items-center ${headerCollapsed ? "justify-center" : "gap-2.5"}`}>
-              <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-[#E9C37E]/55 bg-[#20252B] shadow-[0_4px_14px_-4px_rgba(233,195,126,0.4)]">
+              <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-[#E9C37E]/50 bg-[#20252B]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/assets/fox-ai-avatar.webp"
@@ -978,13 +978,13 @@ export function AiAssistantsPageClient() {
 
               {!headerCollapsed && (
                 <div className="min-w-0 flex-1">
-                  <p className="text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[#F2D078]">
-                    {pl ? "Studio AI · Premium" : "AI Studio · Premium"}
+                  <p className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#F2D078] leading-none">
+                    {pl ? "Studio AI" : "AI Studio"}
                   </p>
-                  <h1 className="mt-0.5 truncate text-[13.5px] font-extrabold tracking-tight text-white leading-tight">
+                  <h1 className="mt-1 truncate text-[13.5px] font-extrabold tracking-tight text-white leading-tight">
                     {assistantDisplayName}
                   </h1>
-                  <p className="mt-0.5 truncate text-[10px] font-medium text-[#C5CCD6] tabular-nums">
+                  <p className="mt-0.5 truncate text-[10px] font-medium text-[#C5CCD6] leading-tight tabular-nums">
                     {pl
                       ? `${totalBotsCount}/${MAX_TEAM_BOTS} boty · ${activeTileCount} ${ruleWordPl}`
                       : `${totalBotsCount}/${MAX_TEAM_BOTS} bots · ${activeTileCount} rules`}
@@ -994,19 +994,18 @@ export function AiAssistantsPageClient() {
             </div>
           </div>
 
-          {/* Compact Alternating Color Tiles Navigation */}
-          <div className="flex-1 overflow-y-auto px-2 py-2.5 space-y-3.5 calcu-scrollbar">
+          {/* Clean Single-Color Navigation (No Zebra Stripes, Compact Fit) */}
+          <div className="px-2 py-2.5 space-y-2.5">
             {showStudioTabs && (
               <>
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   {!headerCollapsed && (
-                    <p className="px-2.5 pb-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-[#A97C24]">
+                    <p className="px-2.5 pb-1 text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-[#8A929E]">
                       {pl ? "Praca z AI" : "Workspace"}
                     </p>
                   )}
-                  {workNavItems.map((item, idx) => {
+                  {workNavItems.map((item) => {
                     const active = workspaceTab === item.id;
-                    const isAlt = idx % 2 === 1;
                     return (
                       <button
                         key={item.id}
@@ -1014,14 +1013,12 @@ export function AiAssistantsPageClient() {
                         aria-current={active ? "page" : undefined}
                         title={headerCollapsed ? item.label : undefined}
                         onClick={() => setWorkspaceTab(item.id)}
-                        className={`relative group flex w-full items-center ${
+                        className={`group flex w-full items-center ${
                           headerCollapsed ? "justify-center px-0" : "justify-between px-2.5"
-                        } min-h-[33px] rounded-xl py-1.5 text-left text-[12px] transition-all duration-150 cursor-pointer ${
+                        } min-h-[32px] rounded-xl py-1.5 text-left text-[12px] transition-colors duration-150 cursor-pointer ${
                           active
-                            ? "bg-gradient-to-r from-[#20252B] to-[#2B323B] font-bold text-[#F7DF9C] shadow-[0_6px_14px_-8px_rgba(32,37,43,0.65)] ring-1 ring-[#D4AF37]/45"
-                            : isAlt
-                              ? "bg-[#FAF6EE] border border-[#E6D6B8]/55 font-semibold text-[#3C444F] hover:border-[#D4AF37]/70 hover:bg-[#FDF5E6] hover:text-[#20252B]"
-                              : "bg-white border border-[#20252B]/8 font-semibold text-[#4E5866] hover:border-[#D4AF37]/60 hover:bg-[#FAF8F4] hover:text-[#20252B]"
+                            ? "bg-[#20252B] font-bold text-[#F2D078] shadow-[0_6px_14px_-8px_rgba(32,37,43,0.6)]"
+                            : "bg-transparent font-semibold text-[#4E5866] hover:bg-[#FAF8F4] hover:text-[#20252B]"
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-2">
@@ -1029,9 +1026,7 @@ export function AiAssistantsPageClient() {
                             className={`shrink-0 transition-colors ${
                               active
                                 ? "text-[#F2D078]"
-                                : isAlt
-                                  ? "text-[#A97C24]"
-                                  : "text-[#6B7482] group-hover:text-[#A94D0E]"
+                                : "text-[#8A929E] group-hover:text-[#A94D0E]"
                             }`}
                           >
                             {item.icon}
@@ -1043,15 +1038,14 @@ export function AiAssistantsPageClient() {
                   })}
                 </div>
 
-                <div className="space-y-1 border-t border-[#D4AF37]/20 pt-3">
+                <div className="space-y-0.5 border-t border-[#20252B]/8 pt-2.5">
                   {!headerCollapsed && (
-                    <p className="px-2.5 pb-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-[#A97C24]">
+                    <p className="px-2.5 pb-1 text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-[#8A929E]">
                       {pl ? "Baza i ustawienia" : "Setup"}
                     </p>
                   )}
-                  {setupNavItems.map((item, idx) => {
+                  {setupNavItems.map((item) => {
                     const active = workspaceTab === item.id;
-                    const isAlt = idx % 2 === 1;
                     return (
                       <button
                         key={item.id}
@@ -1059,14 +1053,12 @@ export function AiAssistantsPageClient() {
                         aria-current={active ? "page" : undefined}
                         title={headerCollapsed ? item.label : undefined}
                         onClick={() => setWorkspaceTab(item.id)}
-                        className={`relative group flex w-full items-center ${
+                        className={`group flex w-full items-center ${
                           headerCollapsed ? "justify-center px-0" : "justify-between px-2.5"
-                        } min-h-[33px] rounded-xl py-1.5 text-left text-[12px] transition-all duration-150 cursor-pointer ${
+                        } min-h-[32px] rounded-xl py-1.5 text-left text-[12px] transition-colors duration-150 cursor-pointer ${
                           active
-                            ? "bg-gradient-to-r from-[#20252B] to-[#2B323B] font-bold text-[#F7DF9C] shadow-[0_6px_14px_-8px_rgba(32,37,43,0.65)] ring-1 ring-[#D4AF37]/45"
-                            : isAlt
-                              ? "bg-[#FAF6EE] border border-[#E6D6B8]/55 font-semibold text-[#3C444F] hover:border-[#D4AF37]/70 hover:bg-[#FDF5E6] hover:text-[#20252B]"
-                              : "bg-white border border-[#20252B]/8 font-semibold text-[#4E5866] hover:border-[#D4AF37]/60 hover:bg-[#FAF8F4] hover:text-[#20252B]"
+                            ? "bg-[#20252B] font-bold text-[#F2D078] shadow-[0_6px_14px_-8px_rgba(32,37,43,0.6)]"
+                            : "bg-transparent font-semibold text-[#4E5866] hover:bg-[#FAF8F4] hover:text-[#20252B]"
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-2">
@@ -1074,9 +1066,7 @@ export function AiAssistantsPageClient() {
                             className={`shrink-0 transition-colors ${
                               active
                                 ? "text-[#F2D078]"
-                                : isAlt
-                                  ? "text-[#A97C24]"
-                                  : "text-[#6B7482] group-hover:text-[#A94D0E]"
+                                : "text-[#8A929E] group-hover:text-[#A94D0E]"
                             }`}
                           >
                             {item.icon}
@@ -1088,7 +1078,7 @@ export function AiAssistantsPageClient() {
                             className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                               active
                                 ? "bg-white/15 text-[#F2D078]"
-                                : "bg-[#FAF6EE] text-[#8A6118]"
+                                : "bg-[#FAF8F4] text-[#5B6472]"
                             }`}
                           >
                             {activeBookCount > 0
@@ -1399,24 +1389,28 @@ export function AiAssistantsPageClient() {
                     aria-label="Przegląd Studio AI"
                     className="space-y-4 scroll-mt-32"
                   >
-                    <div className="rounded-3xl border border-[#20252B]/10 bg-white p-5 sm:p-6 shadow-[0_18px_46px_-34px_rgba(32,37,43,0.12)] space-y-6">
-                      {/* 1. Full-Width Executive Gold Header ("Co chcesz dziś przygotować?") */}
-                      <div className="relative overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-gradient-to-r from-[#1E232A] via-[#272D36] to-[#1C2128] px-5 py-4 sm:px-6 sm:py-5 text-white shadow-[0_14px_32px_-22px_rgba(32,37,43,0.45)]">
+                    <div className="rounded-3xl border border-[#20252B]/10 bg-white p-4 sm:p-5 shadow-[0_18px_46px_-34px_rgba(32,37,43,0.12)] space-y-4">
+                      {/* 1. Compact Full-Width Executive Gold Header ("Co chcesz dziś przygotować?") */}
+                      <div className="relative overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-gradient-to-r from-[#1E232A] via-[#272D36] to-[#1C2128] px-5 py-3.5 text-white shadow-[0_12px_28px_-20px_rgba(32,37,43,0.45)]">
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#B8860B] via-[#F2D078] to-[#C98930]"
                         />
-                        <p className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#F2D078]">
-                          {pl ? "Studio AI · Centrum dowodzenia" : "AI Studio · Executive workspace"}
-                        </p>
-                        <h2 className="mt-1 text-xl font-extrabold tracking-tight text-white sm:text-[26px]">
-                          {pl ? "Co chcesz dziś przygotować?" : "What would you like to work on today?"}
-                        </h2>
-                        <p className="mt-1 text-xs sm:text-[13px] text-[#C8CFD9]">
-                          {pl
-                            ? "Wybierz narzędzie poniżej - wszystkie dokumenty, reguły i odpowiedzi zapisują się bezpiecznie wyłącznie na Twoim koncie."
-                            : "Choose a workspace below - all documents, rules, and replies stay securely inside your account."}
-                        </p>
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <div>
+                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F2D078]">
+                              {pl ? "Studio AI · Centrum dowodzenia" : "AI Studio · Executive workspace"}
+                            </p>
+                            <h2 className="mt-0.5 text-lg font-extrabold tracking-tight text-white sm:text-[22px]">
+                              {pl ? "Co chcesz dziś przygotować?" : "What would you like to work on today?"}
+                            </h2>
+                          </div>
+                          <p className="text-xs text-[#C8CFD9]">
+                            {pl
+                              ? "Wybierz narzędzie poniżej - wszystko zapisuje się na Twoim koncie."
+                              : "Pick a workspace below - everything saves to your account."}
+                          </p>
+                        </div>
                       </div>
 
                       {/* 2. UNIFIED 3x2 EXECUTIVE GRID (All 6 Studio AI Tools in 1 Standardized Card Style) */}
@@ -1554,7 +1548,7 @@ export function AiAssistantsPageClient() {
                         <button
                           type="button"
                           onClick={() => setWorkspaceTab("blnflow")}
-                          className="group flex h-full flex-col justify-between rounded-2xl border border-[#D4AF37]/35 bg-[#FFFDF8] p-4 sm:p-5 text-left shadow-[0_6px_20px_-14px_rgba(212,175,55,0.22)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#D4AF37] hover:bg-white hover:shadow-[0_16px_32px_-20px_rgba(212,175,55,0.34)] cursor-pointer"
+                          className="group flex h-full flex-col justify-between rounded-2xl border border-[#D4AF37]/25 bg-white p-4 sm:p-5 text-left shadow-[0_6px_20px_-14px_rgba(32,37,43,0.14)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#D4AF37] hover:shadow-[0_16px_32px_-20px_rgba(212,175,55,0.32)] cursor-pointer"
                         >
                           <div>
                             <div className="flex items-start justify-between gap-3">
