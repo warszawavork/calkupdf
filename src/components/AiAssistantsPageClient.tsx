@@ -861,14 +861,22 @@ export function AiAssistantsPageClient() {
     const totalBotsCount = profileRecord
       ? resolveEffectiveTeamBots(profileRecord.profile).length
       : 0;
+    const ruleWordPl =
+      activeTileCount === 1
+        ? "reguła"
+        : activeTileCount % 10 >= 2 &&
+            activeTileCount % 10 <= 4 &&
+            (activeTileCount % 100 < 12 || activeTileCount % 100 > 14)
+          ? "reguły"
+          : "reguł";
 
     return (
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-4">
-        {/* MOBILE (< lg): Compact Studio AI Top Bar + Pill Tabs */}
-        <header className="lg:hidden relative overflow-hidden rounded-2xl border border-[#20252B]/10 bg-white shadow-[0_10px_28px_-24px_rgba(32,37,43,0.18)]">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-5">
+        {/* MOBILE (< lg): Compact Scandinavian Studio AI Top Bar + Pill Tabs */}
+        <header className="lg:hidden relative overflow-hidden rounded-2xl border border-[#20252B]/10 bg-white shadow-[0_8px_24px_-20px_rgba(32,37,43,0.16)]">
           <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#20252B]/12 bg-[#FAF8F4]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#20252B]/10 bg-[#FAF8F4]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/assets/fox-ai-avatar.webp"
@@ -879,21 +887,18 @@ export function AiAssistantsPageClient() {
                 />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#20252B] px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider text-[#F5C184]">
-                    <Sparkles className="h-2.5 w-2.5 text-[#E98636]" aria-hidden="true" />
-                    <span>Studio AI</span>
-                  </span>
-                  <h1 className="truncate text-sm font-extrabold text-[#20252B]">
-                    {assistantDisplayName}
-                  </h1>
-                </div>
+                <h1 className="truncate text-sm font-extrabold text-[#20252B] leading-tight">
+                  {assistantDisplayName}
+                </h1>
+                <p className="truncate text-[10.5px] font-medium text-[#6B7482]">
+                  {pl ? `Studio AI · ${totalBotsCount}/${MAX_TEAM_BOTS} boty` : `AI Studio · ${totalBotsCount}/${MAX_TEAM_BOTS} bots`}
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <Link
                 href="/asystenci-ai/sprawy"
-                className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[#E98636]/40 bg-[#FDF1E5] px-2.5 py-1 text-[11px] font-extrabold text-[#A94D0E]"
+                className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[#E98636]/35 bg-[#FDF5EC] px-2.5 py-1 text-[11px] font-bold text-[#A94D0E]"
               >
                 <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
                 {unreadInboxCount > 0 ? <span>{unreadInboxCount}</span> : null}
@@ -902,7 +907,7 @@ export function AiAssistantsPageClient() {
                 type="button"
                 onClick={() => void handleSignOut()}
                 disabled={busy}
-                className="inline-flex min-h-[30px] items-center justify-center rounded-full border border-[#20252B]/14 bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] cursor-pointer"
+                className="inline-flex min-h-[30px] items-center justify-center rounded-full border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] cursor-pointer"
                 title={pl ? "Wyloguj" : "Sign out"}
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -924,13 +929,13 @@ export function AiAssistantsPageClient() {
                       type="button"
                       aria-current={active ? "page" : undefined}
                       onClick={() => setWorkspaceTab(item.id)}
-                      className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                      className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                         active
-                          ? "bg-[#20252B] text-white shadow-xs"
-                          : "bg-white text-[#4E5866] border border-[#20252B]/10"
+                          ? "bg-[#20252B] text-white"
+                          : "bg-white text-[#4E5866] border border-[#20252B]/8"
                       }`}
                     >
-                      <span className={active ? "text-[#E98636]" : "text-[#626C7A]"}>
+                      <span className={active ? "text-[#E98636]" : "text-[#6B7482]"}>
                         {item.icon}
                       </span>
                       <span>{item.shortLabel}</span>
@@ -942,66 +947,58 @@ export function AiAssistantsPageClient() {
           )}
         </header>
 
-        {/* DESKTOP (lg+): Modern Left Collapsible Studio AI Sidebar (Linear / Claude / Notion App Shell) */}
+        {/* DESKTOP (lg+): Minimalist Scandinavian Left Sidebar (Linear / Notion / Calm Craft) */}
         <aside
           aria-label={pl ? "Menu boczne Studio AI" : "AI Studio sidebar navigation"}
-          className={`hidden lg:flex lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-100px)] shrink-0 flex-col overflow-hidden rounded-3xl border border-[#20252B]/10 bg-white shadow-[0_18px_44px_-28px_rgba(32,37,43,0.22)] transition-all duration-200 ${
-            headerCollapsed ? "w-[74px]" : "w-[254px]"
+          className={`hidden lg:flex lg:sticky lg:top-[86px] lg:max-h-[calc(100vh-104px)] shrink-0 flex-col overflow-hidden rounded-3xl border border-[#20252B]/8 bg-white/95 shadow-[0_12px_32px_-26px_rgba(32,37,43,0.16)] backdrop-blur-sm transition-all duration-200 ${
+            headerCollapsed ? "w-[68px]" : "w-[238px]"
           }`}
         >
-          {/* Top Brand Identity */}
-          <div className="border-b border-[#20252B]/8 bg-gradient-to-b from-[#FAF8F4] to-white p-3.5">
+          {/* Minimalist Brand Header - zero cramped wrapping badges */}
+          <div className="border-b border-[#20252B]/6 px-4 py-4">
             <div className={`flex items-center ${headerCollapsed ? "justify-center" : "gap-3"}`}>
-              <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-[#20252B]/12 bg-[#FAF8F4] shadow-[0_6px_14px_-8px_rgba(32,37,43,0.28)]">
+              <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-[#20252B]/10 bg-[#FAF8F4]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/assets/fox-ai-avatar.webp"
                   alt={pl ? "Lisek CalcuPDF Studio AI" : "CalcuPDF AI Studio Fox"}
-                  width={80}
-                  height={80}
+                  width={72}
+                  height={72}
                   className="h-full w-full object-cover object-center"
                 />
                 <span
                   aria-hidden="true"
-                  className="absolute right-0.5 bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500"
+                  className="absolute right-0.5 bottom-0.5 h-2 w-2 rounded-full border border-white bg-emerald-500"
                 />
               </div>
 
               {!headerCollapsed && (
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#20252B] px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.12em] text-[#F5C184]">
-                      <Sparkles className="h-2.5 w-2.5 text-[#E98636]" aria-hidden="true" />
-                      <span>Studio AI</span>
-                    </span>
-                    <span className="rounded-full bg-[#E9F3F1] px-2 py-0.5 text-[9.5px] font-extrabold text-[#1F4E4A]">
-                      {planLabel}
-                    </span>
-                  </div>
-                  <h1 className="mt-1 truncate text-[14px] font-extrabold tracking-tight text-[#20252B]">
+                  <h1 className="truncate text-[14px] font-extrabold tracking-tight text-[#20252B] leading-tight">
                     {assistantDisplayName}
                   </h1>
-                  <p className="truncate text-[10.5px] font-medium text-[#6B7482] tabular-nums">
-                    {totalBotsCount}/{MAX_TEAM_BOTS} boty · {activeTileCount} reguł
+                  <p className="mt-0.5 truncate text-[11px] font-medium text-[#6B7482] tabular-nums">
+                    {pl
+                      ? `Studio AI · ${totalBotsCount}/${MAX_TEAM_BOTS} boty · ${activeTileCount} ${ruleWordPl}`
+                      : `AI Studio · ${totalBotsCount}/${MAX_TEAM_BOTS} bots · ${activeTileCount}`}
                   </p>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Scrollable Grouped Navigation */}
-          <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4 calcu-scrollbar">
+          {/* Airy Grouped Navigation */}
+          <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5 calcu-scrollbar">
             {showStudioTabs && (
               <>
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   {!headerCollapsed && (
-                    <p className="px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#7E8794]">
-                      {pl ? "Praca z AI" : "AI Workspace"}
+                    <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8A929E]">
+                      {pl ? "Praca" : "Workspace"}
                     </p>
                   )}
                   {workNavItems.map((item) => {
                     const active = workspaceTab === item.id;
-                    const isBln = item.id === "blnflow";
                     return (
                       <button
                         key={item.id}
@@ -1009,43 +1006,41 @@ export function AiAssistantsPageClient() {
                         aria-current={active ? "page" : undefined}
                         title={headerCollapsed ? item.label : undefined}
                         onClick={() => setWorkspaceTab(item.id)}
-                        className={`group flex w-full items-center ${
+                        className={`relative group flex w-full items-center ${
                           headerCollapsed ? "justify-center px-0" : "justify-between px-3"
-                        } min-h-[40px] rounded-2xl py-2 text-left text-[12.5px] font-bold transition-all duration-150 cursor-pointer ${
+                        } min-h-[38px] rounded-xl py-2 text-left text-[13px] transition-colors duration-150 cursor-pointer ${
                           active
-                            ? "bg-[#20252B] text-white shadow-[0_10px_22px_-12px_rgba(32,37,43,0.65)]"
-                            : "text-[#4E5866] hover:bg-[#FAF8F4] hover:text-[#20252B]"
+                            ? "bg-[#F4F1EC] font-bold text-[#20252B]"
+                            : "font-medium text-[#5B6472] hover:bg-[#FAF8F5] hover:text-[#20252B]"
                         }`}
                       >
+                        {active && !headerCollapsed && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#A94D0E]"
+                          />
+                        )}
                         <span className="flex min-w-0 items-center gap-2.5">
                           <span
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                            className={`shrink-0 transition-colors ${
                               active
-                                ? "bg-white/12 text-[#E98636]"
-                                : isBln
-                                  ? "bg-[#FDF1E5] text-[#A94D0E]"
-                                  : "bg-[#F4F0E8] text-[#4E5866] group-hover:bg-white group-hover:text-[#20252B]"
+                                ? "text-[#A94D0E]"
+                                : "text-[#8A929E] group-hover:text-[#20252B]"
                             }`}
                           >
                             {item.icon}
                           </span>
                           {!headerCollapsed && <span className="truncate">{item.label}</span>}
                         </span>
-                        {!headerCollapsed && active && (
-                          <span
-                            aria-hidden="true"
-                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E98636]"
-                          />
-                        )}
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="space-y-1 border-t border-[#20252B]/8 pt-3">
+                <div className="space-y-0.5 border-t border-[#20252B]/6 pt-4">
                   {!headerCollapsed && (
-                    <p className="px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#7E8794]">
-                      {pl ? "Baza i konfiguracja" : "Knowledge & setup"}
+                    <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8A929E]">
+                      {pl ? "Baza i ustawienia" : "Setup"}
                     </p>
                   )}
                   {setupNavItems.map((item) => {
@@ -1057,20 +1052,26 @@ export function AiAssistantsPageClient() {
                         aria-current={active ? "page" : undefined}
                         title={headerCollapsed ? item.label : undefined}
                         onClick={() => setWorkspaceTab(item.id)}
-                        className={`group flex w-full items-center ${
+                        className={`relative group flex w-full items-center ${
                           headerCollapsed ? "justify-center px-0" : "justify-between px-3"
-                        } min-h-[40px] rounded-2xl py-2 text-left text-[12.5px] font-bold transition-all duration-150 cursor-pointer ${
+                        } min-h-[38px] rounded-xl py-2 text-left text-[13px] transition-colors duration-150 cursor-pointer ${
                           active
-                            ? "bg-[#20252B] text-white shadow-[0_10px_22px_-12px_rgba(32,37,43,0.65)]"
-                            : "text-[#4E5866] hover:bg-[#FAF8F4] hover:text-[#20252B]"
+                            ? "bg-[#F4F1EC] font-bold text-[#20252B]"
+                            : "font-medium text-[#5B6472] hover:bg-[#FAF8F5] hover:text-[#20252B]"
                         }`}
                       >
+                        {active && !headerCollapsed && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#A94D0E]"
+                          />
+                        )}
                         <span className="flex min-w-0 items-center gap-2.5">
                           <span
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                            className={`shrink-0 transition-colors ${
                               active
-                                ? "bg-white/12 text-[#E98636]"
-                                : "bg-[#F4F0E8] text-[#4E5866] group-hover:bg-white group-hover:text-[#20252B]"
+                                ? "text-[#A94D0E]"
+                                : "text-[#8A929E] group-hover:text-[#20252B]"
                             }`}
                           >
                             {item.icon}
@@ -1078,13 +1079,7 @@ export function AiAssistantsPageClient() {
                           {!headerCollapsed && <span className="truncate">{item.label}</span>}
                         </span>
                         {!headerCollapsed && item.id === "knowledge" && activeTileCount > 0 && (
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
-                              active
-                                ? "bg-white/15 text-[#F5C184]"
-                                : "bg-[#FAF8F4] text-[#5B6472] border border-[#20252B]/10"
-                            }`}
-                          >
+                          <span className="rounded-full bg-[#FAF8F4] px-2 py-0.5 text-[10.5px] font-semibold text-[#5B6472] tabular-nums">
                             {activeBookCount > 0
                               ? `${activeBookCount}+${activeTileCount}`
                               : activeTileCount}
@@ -1097,10 +1092,10 @@ export function AiAssistantsPageClient() {
               </>
             )}
 
-            {/* Tools / Inbox / Admin */}
-            <div className="space-y-1 border-t border-[#20252B]/8 pt-3">
+            {/* Minimal Tools */}
+            <div className="space-y-0.5 border-t border-[#20252B]/6 pt-4">
               {!headerCollapsed && (
-                <p className="px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#7E8794]">
+                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8A929E]">
                   {pl ? "Narzędzia" : "Tools"}
                 </p>
               )}
@@ -1109,18 +1104,16 @@ export function AiAssistantsPageClient() {
                 title={headerCollapsed ? (pl ? "Skrzynka spraw" : "Cases Inbox") : undefined}
                 className={`group flex w-full items-center ${
                   headerCollapsed ? "justify-center px-0" : "justify-between px-3"
-                } min-h-[38px] rounded-2xl py-1.5 text-[12.5px] font-bold text-[#A94D0E] transition-colors hover:bg-[#FDF1E5]`}
+                } min-h-[36px] rounded-xl py-1.5 text-[13px] font-medium text-[#5B6472] transition-colors hover:bg-[#FDF5EC] hover:text-[#A94D0E]`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#FDF1E5] text-[#A94D0E]">
-                    <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
+                  <Inbox className="h-3.5 w-3.5 shrink-0 text-[#A94D0E]" aria-hidden="true" />
                   {!headerCollapsed && (
                     <span className="truncate">{pl ? "Skrzynka spraw" : "Cases Inbox"}</span>
                   )}
                 </span>
                 {!headerCollapsed && unreadInboxCount > 0 && (
-                  <span className="rounded-full bg-[#E98636] px-2 py-0.5 text-[10px] font-extrabold text-[#20252B] tabular-nums">
+                  <span className="rounded-full bg-[#FDF1E5] px-2 py-0.5 text-[10.5px] font-bold text-[#A94D0E] tabular-nums">
                     {unreadInboxCount}
                   </span>
                 )}
@@ -1134,11 +1127,9 @@ export function AiAssistantsPageClient() {
                     title={headerCollapsed ? (pl ? "Podgląd AI" : "AI Preview") : undefined}
                     className={`flex w-full items-center ${
                       headerCollapsed ? "justify-center px-0" : "gap-2.5 px-3"
-                    } min-h-[38px] rounded-2xl py-1.5 text-left text-[12.5px] font-bold text-[#4E5866] transition-colors hover:bg-[#FAF8F4] hover:text-[#20252B] cursor-pointer`}
+                    } min-h-[36px] rounded-xl py-1.5 text-left text-[13px] font-medium text-[#5B6472] transition-colors hover:bg-[#FAF8F5] hover:text-[#20252B] cursor-pointer`}
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#F4F0E8] text-[#A94D0E]">
-                      <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
+                    <Layers className="h-3.5 w-3.5 shrink-0 text-[#8A929E]" aria-hidden="true" />
                     {!headerCollapsed && (
                       <span className="truncate">
                         {showFoundationTab
@@ -1156,11 +1147,9 @@ export function AiAssistantsPageClient() {
                     title={headerCollapsed ? (pl ? "Panel Admina" : "Admin") : undefined}
                     className={`flex w-full items-center ${
                       headerCollapsed ? "justify-center px-0" : "gap-2.5 px-3"
-                    } min-h-[38px] rounded-2xl py-1.5 text-[12.5px] font-bold text-[#20252B] transition-colors hover:bg-[#FAF8F4]`}
+                    } min-h-[36px] rounded-xl py-1.5 text-[13px] font-medium text-[#5B6472] transition-colors hover:bg-[#FAF8F5] hover:text-[#20252B]`}
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
-                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#8A929E]" aria-hidden="true" />
                     {!headerCollapsed && (
                       <span className="truncate">{pl ? "Panel Admina" : "Admin"}</span>
                     )}
@@ -1170,30 +1159,35 @@ export function AiAssistantsPageClient() {
             </div>
           </div>
 
-          {/* Sidebar Account Footer */}
-          <div className="border-t border-[#20252B]/8 bg-[#FAF8F4]/80 p-2.5 space-y-1.5">
+          {/* Calm Account Footer */}
+          <div className="border-t border-[#20252B]/6 px-3 py-3 space-y-2">
             {!headerCollapsed && (
-              <p
-                className="truncate px-2 text-[10.5px] font-medium text-[#6B7482]"
-                title={`UID: ${accessInfo.uid}`}
-              >
-                {user.email || accessInfo.uid}
-              </p>
+              <div className="px-1">
+                <p className="truncate text-[10.5px] font-semibold text-[#1F4E4A]">
+                  {planLabel}
+                </p>
+                <p
+                  className="truncate text-[10.5px] text-[#7E8794]"
+                  title={`UID: ${accessInfo.uid}`}
+                >
+                  {user.email || accessInfo.uid}
+                </p>
+              </div>
             )}
-            <div className={`flex items-center ${headerCollapsed ? "flex-col gap-1.5" : "justify-between gap-1.5"}`}>
+            <div className={`flex items-center ${headerCollapsed ? "flex-col gap-1.5" : "gap-1.5"}`}>
               <button
                 type="button"
                 onClick={toggleHeaderCollapsed}
                 aria-expanded={!headerCollapsed}
                 data-testid="studio-header-toggle"
-                className="inline-flex min-h-[32px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] transition-colors hover:border-[#A94D0E] hover:text-[#20252B] cursor-pointer"
+                className="inline-flex min-h-[30px] flex-1 items-center justify-center gap-1 rounded-lg border border-[#20252B]/10 bg-[#FAF8F5] px-2 py-1 text-[11px] font-semibold text-[#5B6472] transition-colors hover:border-[#20252B]/25 hover:text-[#20252B] cursor-pointer"
                 title={headerCollapsed ? (pl ? "Rozwiń menu" : "Expand sidebar") : (pl ? "Zwiń menu" : "Collapse sidebar")}
               >
                 {headerCollapsed ? (
                   <ChevronDown className="h-3.5 w-3.5 -rotate-90 text-[#A94D0E]" aria-hidden="true" />
                 ) : (
                   <>
-                    <ChevronUp className="h-3.5 w-3.5 -rotate-90" aria-hidden="true" />
+                    <ChevronUp className="h-3 w-3 -rotate-90" aria-hidden="true" />
                     <span>{pl ? "Zwiń" : "Collapse"}</span>
                   </>
                 )}
@@ -1202,10 +1196,10 @@ export function AiAssistantsPageClient() {
                 type="button"
                 onClick={() => void handleSignOut()}
                 disabled={busy}
-                className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-xl border border-[#20252B]/12 bg-white px-2.5 py-1 text-[11px] font-bold text-[#4E5866] transition-colors hover:border-[#9A2C22]/40 hover:text-[#9A2C22] cursor-pointer"
+                className="inline-flex min-h-[30px] items-center justify-center gap-1 rounded-lg border border-[#20252B]/10 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5B6472] transition-colors hover:border-[#9A2C22]/35 hover:text-[#9A2C22] cursor-pointer"
                 title={pl ? "Wyloguj" : "Sign out"}
               >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <LogOut className="h-3 w-3" aria-hidden="true" />
                 {!headerCollapsed && <span>{pl ? "Wyloguj" : "Out"}</span>}
               </button>
             </div>

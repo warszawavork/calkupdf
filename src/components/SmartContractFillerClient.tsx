@@ -1417,8 +1417,15 @@ export function SmartContractFillerClient() {
                   {currentField.sectionLabel} · Pytanie {safeStepIndex + 1} z {totalFields}
                 </span>
                 {currentField.occurrences > 1 && (
-                  <span className="text-[11px] font-semibold text-[#2D7A74]">
-                    Wypełni {currentField.occurrences} miejsca naraz
+                  <span className="text-[11px] font-semibold text-[#1F4E4A]">
+                    Wypełnia {currentField.occurrences}{" "}
+                    {currentField.occurrences % 10 >= 2 &&
+                    currentField.occurrences % 10 <= 4 &&
+                    (currentField.occurrences % 100 < 12 ||
+                      currentField.occurrences % 100 > 14)
+                      ? "miejsca"
+                      : "miejsc"}{" "}
+                    naraz
                   </span>
                 )}
               </div>

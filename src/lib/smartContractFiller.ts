@@ -131,20 +131,33 @@ function inferInputType(label: string): ContractField["inputType"] {
 }
 
 function inferSectionId(key: string): ContractSectionId {
-  if (/^(data_zawarcia|data_wystawienia|miejscowosc|data|miasto)/.test(key)) {
-    return "meta";
-  }
   if (
-    /(zleceniodawc|zleceniobiorc|zamawiajac|wykonawc|ujawniaj|otrzymuj|mocodawc|pelnomocnik|wynajmuj|najemc|sprzedaj|kupuj|strona|pesel|nip|regon|dowod|adres)/.test(
+    /^(data_zawarcia|data_wystawienia|miejscowosc|data|miasto|nr_umowy|numer_umowy|dzien|rok|egzemplarz)/.test(
       key
     )
   ) {
+    return "meta";
+  }
+  if (
+    /(zleceniodawc|zleceniobiorc|zamawiajac|wykonawc|ujawniaj|otrzymuj|mocodawc|pelnomocnik|wynajmuj|najemc|sprzedaj|kupuj|strona|firma|spolka|reprezent|prezes|imie|nazwisko|pesel|nip|regon|krs|dowod|adres|siedzib|email|e_mail|telefon|tel\b|osoba)/.test(
+      key
+    ) &&
+    !/(adres_inwestycj|adres_budow|adres_dzialk)/.test(key)
+  ) {
     return "parties";
   }
-  if (/(kwot|wynagrodzen|cena|czynsz|kaucj|kara|wysokosc_kary|konto|rachunk|iban)/.test(key)) {
+  if (
+    /(kwot|wynagrodzen|cena|czynsz|kaucj|zalicz|zadat|rata|kapital|kara|odsetk|konto|rachunk|iban|bank|vat|netto|brutto|platnos|proforma|faktura|koszt|stawk)/.test(
+      key
+    )
+  ) {
     return "finance";
   }
-  if (/(zakres|przedmiot|projekt|dzielo|termin|okres|waznosci|etap|prace)/.test(key)) {
+  if (
+    /(zakres|przedmiot|projekt|dzielo|termin|okres|waznosci|etap|prace|inwestycj|dzialk|obreb|powierzchni|budyn|model|modul|lokal|mieszk|nieruchom|gwarancj|harmonogram|zalacznik|budow|wysokosc_zabud)/.test(
+      key
+    )
+  ) {
     return "scope";
   }
   return "other";
@@ -463,10 +476,13 @@ export function autoDetectContractFields(rawText: string): {
   let detectedCount = 0;
   let deduplicatedCount = 0;
 
-  const counters = {
+  const counters: Record<string, number> = {
     data: 0,
     nip: 0,
     pesel: 0,
+    krs: 0,
+    regon: 0,
+    umowa: 0,
     konto: 0,
     kwota: 0,
     email: 0,
@@ -475,6 +491,40 @@ export function autoDetectContractFields(rawText: string): {
 
   // Deduplicate identical values across the whole document so the user NEVER types the same value twice
   const valueToTag = new Map<string, string>();
+  const labelCounts = new Map<string, number>();
+
+  const inferAmountLabelFromContext = (beforeSnippet: string): string => {
+    const low = beforeSnippet
+      .toLowerCase()
+      .replace(/ł/g, "l")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    if (/kapital\w*\s+zakladow\w*/.test(low)) return "Kapitał zakładowy";
+    if (/zaliczk/.test(low)) return "Zaliczka";
+    if (/zadat/.test(low)) return "Zadatek";
+    if (/kaucj/.test(low)) return "Kaucja";
+    if (/kar[aey]\s+umown|kare/.test(low)) return "Kara umowna";
+    if (/czynsz/.test(low)) return "Czynsz";
+    if (/wynagrodzen/.test(low)) return "Wynagrodzenie";
+    if (/modul\s*2/.test(low)) return "Kwota - Moduł 2";
+    if (/modul\s*1/.test(low)) return "Kwota - Moduł 1";
+    if (/rat[ay]/.test(low)) return "Rata";
+    if (/koszt/.test(low)) return "Koszt";
+    if (/cen[aey]/.test(low)) return "Cena";
+    return "Kwota";
+  };
+
+  const inferDateLabelFromContext = (beforeSnippet: string): string => {
+    const low = beforeSnippet
+      .toLowerCase()
+      .replace(/ł/g, "l")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    if (/zawart\w*\s+w\s+dniu|sporzadz\w*\s+w\s+dniu/.test(low)) return "Data zawarcia";
+    if (/termin\w*\s+do|nie\s+pozniej\s+niz/.test(low)) return "Termin wykonania";
+    if (/obowiazuj\w*\s+od|rozpocz\w*/.test(low)) return "Data rozpoczęcia";
+    return "Data";
+  };
 
   const tagForValue = (
     base: string,
@@ -487,10 +537,12 @@ export function autoDetectContractFields(rawText: string): {
       deduplicatedCount += 1;
       return existing;
     }
-    counters[key] += 1;
+    counters[key] = (counters[key] ?? 0) + 1;
     detectedCount += 1;
+    const countForLabel = (labelCounts.get(base) ?? 0) + 1;
+    labelCounts.set(base, countForLabel);
     const token =
-      counters[key] === 1 ? `{{${base}}}` : `{{${base} ${counters[key]}}}`;
+      countForLabel === 1 ? `{{${base}}}` : `{{${base} ${countForLabel}}}`;
     valueToTag.set(norm, token);
     return token;
   };
@@ -515,32 +567,59 @@ export function autoDetectContractFields(rawText: string): {
       `${prefix}${tagForValue("NIP", "nip", val)}`
   );
 
-  // 3. PESEL (11 digits after PESEL label)
+  // 3. KRS (10 digits after KRS label)
+  text = text.replace(
+    /\b(KRS\s*:?\s*)(\d{10})\b/gi,
+    (_m, prefix: string, val: string) =>
+      `${prefix}${tagForValue("KRS", "krs", val)}`
+  );
+
+  // 4. REGON (9 or 14 digits after REGON label)
+  text = text.replace(
+    /\b(REGON\s*:?\s*)(\d{14}|\d{9})\b/gi,
+    (_m, prefix: string, val: string) =>
+      `${prefix}${tagForValue("REGON", "regon", val)}`
+  );
+
+  // 5. PESEL (11 digits after PESEL label)
   text = text.replace(
     /\b(PESEL\s*:?\s*)(\d{11})\b/gi,
     (_m, prefix: string, val: string) =>
       `${prefix}${tagForValue("PESEL", "pesel", val)}`
   );
 
-  // 4. Dates (YYYY-MM-DD or DD.MM.YYYY)
+  // 6. Contract number (e.g. "nr GI/2026/12/01-P")
+  text = text.replace(
+    /\b((?:nr|numer)\s+umowy\s*:?\s*|umowa\s+nr\s*:?\s*)([A-Z0-9][A-Z0-9/._-]{3,28})\b/gi,
+    (_m, prefix: string, val: string) =>
+      `${prefix}${tagForValue("Numer umowy", "umowa", val)}`
+  );
+
+  // 7. Dates (YYYY-MM-DD or DD.MM.YYYY) with context-aware Polish labels
   text = text.replace(
     /\b(?:\d{4}-\d{2}-\d{2}|\d{2}\.\d{2}\.\d{4})\b/g,
-    (m) => tagForValue("Data", "data", m)
+    (m, offset: number) => {
+      const ctx = text.slice(Math.max(0, offset - 45), offset);
+      return tagForValue(inferDateLabelFromContext(ctx), "data", m);
+    }
   );
 
-  // 5. Amounts in PLN / zł / EUR (Polish-safe boundary after ł)
+  // 8. Amounts in PLN / zł / EUR with context-aware Polish labels (safe after ł)
   text = text.replace(
     /\b\d{1,3}(?:[\s ]\d{3})*(?:[.,]\d{2})?\s*(?:zł|PLN|EUR)(?![A-Za-zĄąĆćĘęŁłŃńÓóŚśŹźŻż])/gi,
-    (m) => tagForValue("Kwota", "kwota", m)
+    (m, offset: number) => {
+      const ctx = text.slice(Math.max(0, offset - 50), offset);
+      return tagForValue(inferAmountLabelFromContext(ctx), "kwota", m);
+    }
   );
 
-  // 6. Emails
+  // 9. Emails
   text = text.replace(
     /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
     (m) => tagForValue("Adres e-mail", "email", m)
   );
 
-  // 7. Polish phone numbers
+  // 10. Polish phone numbers
   text = text.replace(
     /(?:\+48[\s-]?)?\b\d{3}[\s-]\d{3}[\s-]\d{3}\b/g,
     (m) => tagForValue("Telefon", "tel", m)
