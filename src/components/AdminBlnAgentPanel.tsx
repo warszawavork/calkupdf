@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Check,
   Code2,
   Copy,
   Download,
+  ExternalLink,
   FileCode2,
   FolderOpen,
   KeyRound,
@@ -40,17 +42,23 @@ interface BeforeInstallPromptEvent extends Event {
 
 interface AdminBlnAgentPanelProps {
   getAuthToken: () => Promise<string | null>;
+  standalone?: boolean;
+  userEmail?: string;
 }
 
 type AgentMode = "coding" | "architecture" | "audit" | "strategy";
 
-export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
+export function AdminBlnAgentPanel({
+  getAuthToken,
+  standalone = false,
+  userEmail,
+}: AdminBlnAgentPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome",
       role: "assistant",
       content:
-        "Cześć! Jestem **BLN Agent** - Twój osobisty asystent programistyczny i strategiczny w Panelu Admina (Gemini + automatyczny fallback Groq).\n\nMożesz podłączyć lokalny folder projektu (`Podłącz folder`), wybrać dowolny plik i poprosić mnie o napisanie kodu, audyt lub nową funkcję.",
+        "Cześć! Jestem BLN Agent (Gemini Vision + automatyczny fallback Groq).\n\nPodłącz folder projektu po lewej lub kliknij Udostępnij ekran u góry - pomogę Ci programować, poprawiać interfejs i analizować błędy krok po kroku.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -59,14 +67,10 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Local Device Folder Access (Browser File System Access API)
+  // Local Device Folder Access
   const [folderName, setFolderName] = useState<string | null>(null);
   const [localFiles, setLocalFiles] = useState<Array<{ name: string; handle: FileSystemFileHandle }>>([]);
   const [attachedFile, setAttachedFile] = useState<AttachedLocalFile | null>(null);
-
-  // PWA Install to Desktop / Home Screen
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installHint, setInstallHint] = useState<string | null>(null);
 
   // Shared API Keys (synced with BLN FLOW)
   const [keysOpen, setKeysOpen] = useState(false);
@@ -75,7 +79,11 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
   const [testingKey, setTestingKey] = useState<"gemini" | "groq" | null>(null);
   const [keyStatus, setKeyStatus] = useState<{ ok: boolean; msg: string } | null>(null);
 
-  // Live Screen Share (Vision Mode via getDisplayMedia)
+  // PWA Install to Desktop / Home Screen
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installHint, setInstallHint] = useState<string | null>(null);
+
+  // Live Screen Share (Vision Mode)
   const [screenSharing, setScreenSharing] = useState(false);
   const screenStreamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -100,6 +108,35 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
       }
     }, 0);
     return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_BLN_HISTORY, JSON.stringify(messages.slice(-30)));
+    } catch {
+      /* ignore */
+    }
+  }, [messages]);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, busy]);
+
+  useEffect(() => {
+    return () => {
+      if (screenStreamRef.current) {
+        screenStreamRef.current.getTracks().forEach((tr) => tr.stop());
+      }
+    };
   }, []);
 
   const saveSharedKeys = (nextGemini: string, nextGroq: string) => {
@@ -146,14 +183,6 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
     }
   };
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_BLN_HISTORY, JSON.stringify(messages.slice(-30)));
-    } catch {
-      /* ignore */
-    }
-  }, [messages]);
-
   const stopScreenShare = () => {
     if (screenStreamRef.current) {
       screenStreamRef.current.getTracks().forEach((tr) => tr.stop());
@@ -190,7 +219,7 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
         }
       }, 60);
     } catch {
-      /* user cancelled screen share */
+      /* user cancelled */
     }
   };
 
@@ -210,39 +239,18 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
     return canvas.toDataURL("image/jpeg", 0.72);
   };
 
-  useEffect(() => {
-    return () => {
-      if (screenStreamRef.current) {
-        screenStreamRef.current.getTracks().forEach((tr) => tr.stop());
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
-  }, []);
-
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, busy]);
-
   const handleInstallToDesktop = async () => {
     if (installPrompt) {
       await installPrompt.prompt();
       const choice = await installPrompt.userChoice;
       setInstallPrompt(null);
       if (choice.outcome === "accepted") {
-        setInstallHint("Dodano BLN Agent / CalcuPDF na pulpit!");
+        setInstallHint("Zainstalowano BLN Agent na pulpicie!");
       }
       return;
     }
     setInstallHint(
-      "Aby dodać BLN Agent na pulpit: w Chrome/Edge kliknij ikonę instalacji w pasku adresu (prawa strona) -> Zainstaluj, a na telefonie: Udostępnij -> Do ekranu początkowego."
+      "Otwórz https://calcupdf.com/bln-agent w Chrome/Edge i kliknij ikonę instalacji po prawej stronie paska adresu (lub Udostępnij -> Do ekranu początkowego na telefonie)."
     );
   };
 
@@ -251,37 +259,27 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
     const picker = (window as unknown as {
       showDirectoryPicker?: () => Promise<FileSystemDirectoryHandle>;
     }).showDirectoryPicker;
-
     if (!picker) {
-      setErrorMsg(
-        "Twoja przeglądarka nie obsługuje bezpośredniego dostępu do folderu. Użyj Chrome lub Edge na komputerze."
-      );
+      setErrorMsg("Użyj Chrome lub Edge na komputerze, aby podłączyć lokalny folder.");
       return;
     }
-
     try {
       const dirHandle = await picker();
       setFolderName(dirHandle.name);
       const collected: Array<{ name: string; handle: FileSystemFileHandle }> = [];
       const entries = (
-        dirHandle as unknown as {
-          values: () => AsyncIterable<FileSystemHandle>;
-        }
+        dirHandle as unknown as { values: () => AsyncIterable<FileSystemHandle> }
       ).values();
-
       for await (const entry of entries) {
         if (entry.kind === "file") {
-          collected.push({
-            name: entry.name,
-            handle: entry as FileSystemFileHandle,
-          });
+          collected.push({ name: entry.name, handle: entry as FileSystemFileHandle });
           if (collected.length >= 40) break;
         }
       }
       collected.sort((a, b) => a.name.localeCompare(b.name));
       setLocalFiles(collected);
     } catch {
-      /* user cancelled picker */
+      /* cancelled */
     }
   };
 
@@ -364,175 +362,188 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Executive Dark-Gold Header */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#D4AF37]/35 bg-gradient-to-r from-[#1A1E24] via-[#242A33] to-[#171B20] p-5 text-white shadow-lg">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#B8860B] via-[#F2D078] to-[#C98930]"
-        />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[#E9C37E]/45 bg-[#20252B] text-[#F2D078]">
-              <Terminal className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-extrabold tracking-tight text-white">
-                  BLN Agent
-                </h2>
-                <span className="rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/40 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#F2D078]">
-                  Gemini + Groq Auto-Failover
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs text-[#C5CCD6]">
-                Twój prywatny agent AI do programowania, audytu i pracy z plikami z komputera.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void toggleScreenShare()}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
-                screenSharing
-                  ? "bg-emerald-500 text-[#1A1E24] shadow-[0_0_16px_rgba(16,185,129,0.45)]"
-                  : "border border-emerald-400/45 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
-              }`}
-            >
-              {screenSharing ? (
-                <MonitorOff className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span>{screenSharing ? "Zatrzymaj ekran (LIVE)" : "Udostępnij ekran"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleConnectLocalFolder()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E9C37E]/40 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-white/20 cursor-pointer"
-            >
-              <FolderOpen className="h-3.5 w-3.5 text-[#F2D078]" aria-hidden="true" />
-              <span>{folderName ? `Folder: ${folderName}` : "Podłącz folder"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setKeysOpen((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
-                keysOpen
-                  ? "bg-[#F2D078] text-[#1A1E24]"
-                  : "border border-[#E9C37E]/40 bg-white/10 text-white hover:bg-white/20"
-              }`}
-            >
-              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Klucze API</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleInstallToDesktop()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#E9C37E] px-4 py-2 text-xs font-extrabold text-[#1A1E24] transition hover:brightness-105 cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Dodaj na pulpit</span>
-            </button>
-          </div>
+    <div
+      className={`flex flex-col bg-[#0E1014] text-zinc-100 ${
+        standalone
+          ? "min-h-screen"
+          : "overflow-hidden rounded-2xl border border-white/[0.08] shadow-2xl min-h-[680px]"
+      }`}
+    >
+      {/* ANTIGRAVITY-STYLE TOP IDE TITLEBAR */}
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#111318] px-4 py-2.5">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/20 border border-indigo-400/30 text-indigo-300">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <span className="text-sm font-bold tracking-tight text-white">BLN Agent</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[10.5px] font-semibold text-zinc-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span>Gemini + Groq</span>
+          </span>
+          {standalone && userEmail && (
+            <span className="hidden md:inline text-[11px] text-zinc-500">{userEmail}</span>
+          )}
         </div>
 
-        {keysOpen && (
-          <div className="mt-4 rounded-2xl border border-[#F2D078]/30 bg-white/10 p-3.5 space-y-3">
-            <div className="flex items-center justify-between text-xs font-bold text-[#F7DF9C]">
-              <span>Wspólne klucze API (działają w BLN Agent i BLN FLOW)</span>
-              <button
-                type="button"
-                onClick={() => setKeysOpen(false)}
-                className="text-white/70 hover:text-white cursor-pointer"
-              >
-                Zamknij
-              </button>
-            </div>
-            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-              <div className="flex gap-1.5">
-                <input
-                  type="password"
-                  value={geminiKey}
-                  onChange={(e) => saveSharedKeys(e.target.value, groqKey)}
-                  placeholder="Klucz Gemini (AIzaSy...)"
-                  className="flex-1 rounded-xl border border-white/15 bg-[#1A1E24] px-3 py-2 text-xs font-mono text-white placeholder:text-white/40 focus:border-[#F2D078] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={testingKey !== null}
-                  onClick={() => void testSharedKey("gemini")}
-                  className="rounded-xl bg-[#F2D078] px-3 py-2 text-xs font-extrabold text-[#1A1E24] disabled:opacity-50 cursor-pointer"
-                >
-                  {testingKey === "gemini" ? "..." : "Test"}
-                </button>
-              </div>
-              <div className="flex gap-1.5">
-                <input
-                  type="password"
-                  value={groqKey}
-                  onChange={(e) => saveSharedKeys(geminiKey, e.target.value)}
-                  placeholder="Klucz Groq (gsk_...)"
-                  className="flex-1 rounded-xl border border-white/15 bg-[#1A1E24] px-3 py-2 text-xs font-mono text-white placeholder:text-white/40 focus:border-[#F2D078] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={testingKey !== null}
-                  onClick={() => void testSharedKey("groq")}
-                  className="rounded-xl bg-emerald-400 px-3 py-2 text-xs font-extrabold text-[#1A1E24] disabled:opacity-50 cursor-pointer"
-                >
-                  {testingKey === "groq" ? "..." : "Test"}
-                </button>
-              </div>
-            </div>
-            {keyStatus && (
-              <div
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
-                  keyStatus.ok
-                    ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/30"
-                    : "bg-rose-500/20 text-rose-200 border border-rose-400/30"
-                }`}
-              >
-                {keyStatus.msg}
-              </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => void toggleScreenShare()}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11.5px] font-semibold transition cursor-pointer ${
+              screenSharing
+                ? "bg-emerald-500 text-zinc-950"
+                : "border border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.09]"
+            }`}
+          >
+            {screenSharing ? (
+              <MonitorOff className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Monitor className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
             )}
-          </div>
-        )}
+            <span>{screenSharing ? "Ekran LIVE" : "Udostępnij ekran"}</span>
+          </button>
 
-        {installHint && (
-          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#F2D078]/30 bg-white/10 px-3.5 py-2 text-xs text-[#F7DF9C]">
-            <span>{installHint}</span>
+          <button
+            type="button"
+            onClick={() => void handleConnectLocalFolder()}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 text-[11.5px] font-semibold text-zinc-200 transition hover:bg-white/[0.09] cursor-pointer"
+          >
+            <FolderOpen className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
+            <span>{folderName ? folderName : "Otwórz folder"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setKeysOpen((v) => !v)}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11.5px] font-semibold transition cursor-pointer ${
+              keysOpen
+                ? "bg-indigo-500 text-white"
+                : "border border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.09]"
+            }`}
+          >
+            <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Klucze API</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleInstallToDesktop()}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white text-zinc-950 px-3 text-[11.5px] font-bold transition hover:bg-zinc-200 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Dodaj na pulpit</span>
+          </button>
+
+          {!standalone ? (
+            <a
+              href="/bln-agent"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 text-[11px] font-semibold text-zinc-300 hover:text-white"
+              title="Otwórz pełnoekranową aplikację /bln-agent"
+            >
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          ) : (
+            <Link
+              href="/admin"
+              className="inline-flex h-8 items-center rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 text-[11px] font-semibold text-zinc-300 hover:text-white"
+            >
+              Admin
+            </Link>
+          )}
+        </div>
+      </header>
+
+      {/* Collapsible Shared API Keys Drawer */}
+      {keysOpen && (
+        <div className="border-b border-white/[0.08] bg-[#14171D] px-4 py-3 space-y-2.5">
+          <div className="flex items-center justify-between text-xs font-semibold text-zinc-300">
+            <span>Wspólne klucze API (BLN Agent + BLN FLOW)</span>
             <button
               type="button"
-              onClick={() => setInstallHint(null)}
-              className="text-white/70 hover:text-white cursor-pointer"
+              onClick={() => setKeysOpen(false)}
+              className="text-zinc-500 hover:text-white cursor-pointer"
             >
-              <X className="h-3.5 w-3.5" />
+              Zamknij
             </button>
           </div>
-        )}
-      </section>
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            <div className="flex gap-1.5">
+              <input
+                type="password"
+                value={geminiKey}
+                onChange={(e) => saveSharedKeys(e.target.value, groqKey)}
+                placeholder="Gemini API Key (AIzaSy...)"
+                className="flex-1 rounded-lg border border-white/[0.1] bg-[#0E1014] px-3 py-1.5 text-xs font-mono text-white placeholder:text-zinc-500 focus:border-indigo-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={testingKey !== null}
+                onClick={() => void testSharedKey("gemini")}
+                className="rounded-lg bg-indigo-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-400 disabled:opacity-50 cursor-pointer"
+              >
+                {testingKey === "gemini" ? "..." : "Test"}
+              </button>
+            </div>
+            <div className="flex gap-1.5">
+              <input
+                type="password"
+                value={groqKey}
+                onChange={(e) => saveSharedKeys(geminiKey, e.target.value)}
+                placeholder="Groq API Key (gsk_...)"
+                className="flex-1 rounded-lg border border-white/[0.1] bg-[#0E1014] px-3 py-1.5 text-xs font-mono text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={testingKey !== null}
+                onClick={() => void testSharedKey("groq")}
+                className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
+              >
+                {testingKey === "groq" ? "..." : "Test"}
+              </button>
+            </div>
+          </div>
+          {keyStatus && (
+            <div
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                keyStatus.ok
+                  ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                  : "bg-rose-500/15 text-rose-300 border border-rose-500/30"
+              }`}
+            >
+              {keyStatus.msg}
+            </div>
+          )}
+        </div>
+      )}
 
-      {/* Main Agent Workspace */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left: Live Screen Preview + Connected Local Files + Modes */}
-        <aside className="lg:col-span-3 space-y-3">
+      {installHint && (
+        <div className="flex items-center justify-between gap-2 border-b border-indigo-400/20 bg-indigo-500/10 px-4 py-2 text-xs text-indigo-200">
+          <span>{installHint}</span>
+          <button
+            type="button"
+            onClick={() => setInstallHint(null)}
+            className="text-indigo-300 hover:text-white cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* 2-COLUMN ANTIGRAVITY IDE BODY */}
+      <div className="flex flex-1 flex-col lg:flex-row min-h-0">
+        {/* Left Explorer & Mode Rail */}
+        <aside className="w-full lg:w-60 shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#111318] p-3 space-y-4">
           {screenSharing && (
-            <div className="overflow-hidden rounded-2xl border border-emerald-400/50 bg-[#1A1E24] p-2.5 space-y-2">
-              <div className="flex items-center justify-between text-[10.5px] font-extrabold text-emerald-300">
+            <div className="overflow-hidden rounded-xl border border-emerald-500/40 bg-[#0E1014] p-2 space-y-1.5">
+              <div className="flex items-center justify-between text-[10px] font-bold text-emerald-400">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                  EKRAN NA ŻYWO (VISION)
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  VISION LIVE
                 </span>
                 <button
                   type="button"
                   onClick={stopScreenShare}
-                  className="text-white/70 hover:text-white cursor-pointer"
+                  className="text-zinc-400 hover:text-white cursor-pointer"
                 >
                   Stop
                 </button>
@@ -541,19 +552,16 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
                 ref={videoRef}
                 muted
                 playsInline
-                className="w-full rounded-xl border border-white/10 bg-black aspect-video object-cover"
+                className="w-full rounded-lg bg-black aspect-video object-cover"
               />
-              <p className="text-[10px] text-white/70">
-                Każda Twoja wiadomość automatycznie wysyła aktualny podgląd ekranu do BLN Agent.
-              </p>
             </div>
           )}
 
-          <div className="rounded-2xl border border-[#20252B]/10 bg-white p-3.5 space-y-2">
-            <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#6B7482]">
-              Tryb pracy agenta
+          <div className="space-y-1">
+            <p className="px-2 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+              Tryb Agenta
             </p>
-            <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-1">
+            <div className="grid grid-cols-2 gap-1 lg:grid-cols-1">
               {(
                 [
                   { id: "coding", label: "Programowanie", icon: Code2 },
@@ -569,13 +577,13 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
                     key={m.id}
                     type="button"
                     onClick={() => setMode(m.id)}
-                    className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
+                    className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
                       active
-                        ? "bg-[#20252B] text-[#F2D078]"
-                        : "bg-[#FAF8F4] text-[#4E5866] hover:text-[#20252B]"
+                        ? "bg-white/[0.1] text-white font-semibold"
+                        : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Icon className={`h-3.5 w-3.5 ${active ? "text-indigo-400" : "text-zinc-500"}`} aria-hidden="true" />
                     <span>{m.label}</span>
                   </button>
                 );
@@ -583,12 +591,16 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
             </div>
           </div>
 
-          {localFiles.length > 0 && (
-            <div className="rounded-2xl border border-[#20252B]/10 bg-white p-3.5 space-y-2">
-              <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#6B7482]">
-                Pliki z folderu ({localFiles.length})
+          <div className="space-y-1 border-t border-white/[0.06] pt-3">
+            <p className="px-2 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+              Explorer {folderName ? `· ${folderName}` : ""}
+            </p>
+            {localFiles.length === 0 ? (
+              <p className="px-2 py-1 text-[11px] text-zinc-500">
+                Kliknij „Otwórz folder”, aby przeglądać pliki z dysku.
               </p>
-              <div className="max-h-[260px] space-y-1 overflow-y-auto calcu-scrollbar">
+            ) : (
+              <div className="max-h-[300px] space-y-0.5 overflow-y-auto calcu-scrollbar">
                 {localFiles.map((f) => {
                   const active = attachedFile?.name === f.name;
                   return (
@@ -596,41 +608,51 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
                       key={f.name}
                       type="button"
                       onClick={() => void handleSelectLocalFile(f)}
-                      className={`flex w-full items-center gap-2 truncate rounded-lg px-2.5 py-1.5 text-left text-[11.5px] font-semibold transition cursor-pointer ${
+                      className={`flex w-full items-center gap-2 truncate rounded-lg px-2 py-1.5 text-left text-[11.5px] transition cursor-pointer ${
                         active
-                          ? "bg-[#FAF6EE] text-[#A94D0E] border border-[#D4AF37]/40"
-                          : "text-[#4E5866] hover:bg-[#FAF8F4]"
+                          ? "bg-indigo-500/20 text-indigo-200 font-semibold"
+                          : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
                       }`}
                     >
-                      <FileCode2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <FileCode2 className="h-3.5 w-3.5 shrink-0 text-zinc-500" aria-hidden="true" />
                       <span className="truncate">{f.name}</span>
                     </button>
                   );
                 })}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </aside>
 
-        {/* Right: Chat Stream & Composer */}
-        <section className="lg:col-span-9 flex flex-col rounded-3xl border border-[#20252B]/10 bg-white shadow-sm overflow-hidden">
-          <div className="flex-1 min-h-[380px] max-h-[540px] overflow-y-auto p-4 sm:p-5 space-y-3 calcu-scrollbar">
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-              >
+        {/* Right Centered Antigravity Agent Conversation Canvas */}
+        <section className="flex flex-1 flex-col min-w-0 bg-[#0E1014]">
+          <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 calcu-scrollbar">
+            <div className="mx-auto max-w-3xl space-y-5">
+              {messages.map((msg) => (
                 <div
-                  className={`max-w-[88%] rounded-2xl px-4 py-3 text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap ${
+                  key={msg.id}
+                  className={
                     msg.role === "user"
-                      ? "bg-[#20252B] text-white"
-                      : "border border-[#20252B]/10 bg-[#FAF8F4] text-[#20252B]"
-                  }`}
+                      ? "ml-auto max-w-[85%] rounded-2xl border border-white/[0.08] bg-[#1A1E26] px-4 py-3 text-[13px] leading-relaxed text-zinc-100 whitespace-pre-wrap"
+                      : "space-y-2 text-[13.5px] leading-relaxed text-zinc-200 whitespace-pre-wrap"
+                  }
                 >
-                  <div>{msg.content}</div>
+                  {msg.role === "assistant" && (
+                    <div className="flex items-center gap-2 text-[11px] font-semibold text-zinc-400">
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-indigo-500/20 text-indigo-300">
+                        <Sparkles className="h-3 w-3" aria-hidden="true" />
+                      </span>
+                      <span>BLN Agent</span>
+                      {msg.engine && (
+                        <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                          {msg.engine}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <div className={msg.role === "assistant" ? "pl-7" : ""}>{msg.content}</div>
                   {msg.role === "assistant" && msg.id !== "welcome" && (
-                    <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#20252B]/8 pt-2 text-[10.5px] text-[#6B7482]">
-                      <span>{msg.engine ? `Silnik: ${msg.engine.toUpperCase()}` : "BLN Agent"}</span>
+                    <div className="pl-7 pt-1">
                       <button
                         type="button"
                         onClick={async () => {
@@ -638,78 +660,86 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
                           setCopiedId(msg.id);
                           setTimeout(() => setCopiedId(null), 1500);
                         }}
-                        className="inline-flex items-center gap-1 font-bold text-[#A94D0E] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 hover:text-zinc-200 cursor-pointer"
                       >
                         {copiedId === msg.id ? (
                           <>
-                            <Check className="h-3 w-3" /> Skopiowano
+                            <Check className="h-3 w-3 text-emerald-400" /> Skopiowano
                           </>
                         ) : (
                           <>
-                            <Copy className="h-3 w-3" /> Kopiuj
+                            <Copy className="h-3 w-3" /> Kopiuj odpowiedź
                           </>
                         )}
                       </button>
                     </div>
                   )}
                 </div>
-              </div>
-            ))}
-            {busy && (
-              <div className="text-xs font-bold text-[#A94D0E] animate-pulse">
-                BLN Agent analizuje i pisze odpowiedź...
-              </div>
-            )}
-            <div ref={endRef} />
+              ))}
+              {busy && (
+                <div className="pl-7 text-xs font-medium text-indigo-400 animate-pulse">
+                  BLN Agent myśli i analizuje...
+                </div>
+              )}
+              <div ref={endRef} />
+            </div>
           </div>
 
           {errorMsg && (
-            <div className="mx-4 mb-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
-              {errorMsg}
+            <div className="mx-auto w-full max-w-3xl px-4 pb-2">
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300">
+                {errorMsg}
+              </div>
             </div>
           )}
 
-          <form onSubmit={(e) => void handleSend(e)} className="border-t border-[#20252B]/8 bg-[#FAF8F4] p-3 space-y-2">
-            {attachedFile && (
-              <div className="flex items-center justify-between rounded-xl border border-[#D4AF37]/40 bg-white px-3 py-1.5 text-[11px] font-bold text-[#20252B]">
-                <span className="truncate">Załączony plik: {attachedFile.name}</span>
+          {/* Floating Bottom Antigravity Composer */}
+          <div className="border-t border-white/[0.06] bg-[#0E1014] px-4 py-4 sm:px-8">
+            <form
+              onSubmit={(e) => void handleSend(e)}
+              className="mx-auto max-w-3xl rounded-2xl border border-white/[0.1] bg-[#161920] p-2.5 shadow-lg focus-within:border-indigo-400/50 transition"
+            >
+              {attachedFile && (
+                <div className="mb-2 flex items-center justify-between rounded-lg border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-[11px] font-semibold text-indigo-200">
+                  <span className="truncate">Załączony plik: {attachedFile.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAttachedFile(null)}
+                    className="text-indigo-300 hover:text-white cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Napisz zadanie dla BLN Agent..."
+                  className="flex-1 bg-transparent px-2 py-1.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none"
+                />
+                {messages.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setMessages(messages.slice(0, 1))}
+                    title="Wyczyść rozmowę"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/[0.06] hover:text-rose-400 cursor-pointer"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
                 <button
-                  type="button"
-                  onClick={() => setAttachedFile(null)}
-                  className="text-[#6B7482] hover:text-rose-600 cursor-pointer"
+                  type="submit"
+                  disabled={busy || !input.trim()}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-indigo-500 px-3.5 text-xs font-bold text-white transition hover:bg-indigo-400 disabled:opacity-40 cursor-pointer"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Wyślij</span>
                 </button>
               </div>
-            )}
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Napisz zadanie dla BLN Agent (np. napisz funkcję, sprawdź plik, zrób plan)..."
-                className="flex-1 rounded-xl border border-[#20252B]/14 bg-white px-3.5 py-2.5 text-xs text-[#20252B] focus:border-[#D4AF37] focus:outline-none"
-              />
-              {messages.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setMessages(messages.slice(0, 1))}
-                  title="Wyczyść czat"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#20252B]/12 bg-white text-[#6B7482] hover:text-rose-600 cursor-pointer"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
-              <button
-                type="submit"
-                disabled={busy || !input.trim()}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#20252B] px-4 text-xs font-extrabold text-[#F2D078] transition hover:bg-[#A94D0E] hover:text-white disabled:opacity-50 cursor-pointer"
-              >
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Wyślij</span>
-              </button>
-            </div>
-          </form>
+            </form>
+          </div>
         </section>
       </div>
     </div>
