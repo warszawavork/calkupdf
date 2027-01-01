@@ -8,12 +8,16 @@ import {
   Download,
   FileCode2,
   FolderOpen,
+  Monitor,
+  MonitorOff,
   Send,
   Sparkles,
   Terminal,
   Trash2,
   X,
 } from "lucide-react";
+
+const STORAGE_KEY_BLN_HISTORY = "calcupdf_bln_agent_history_v1";
 
 interface ChatMessage {
   id: string;
@@ -61,7 +65,99 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
   // PWA Install to Desktop / Home Screen
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installHint, setInstallHint] = useState<string | null>(null);
+
+  // Live Screen Share (Vision Mode via getDisplayMedia)
+  const [screenSharing, setScreenSharing] = useState(false);
+  const screenStreamRef = useRef<MediaStream | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_BLN_HISTORY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as ChatMessage[];
+          if (Array.isArray(parsed) && parsed.length > 0) setMessages(parsed);
+        }
+      } catch {
+        /* ignore */
+      }
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_BLN_HISTORY, JSON.stringify(messages.slice(-30)));
+    } catch {
+      /* ignore */
+    }
+  }, [messages]);
+
+  const stopScreenShare = () => {
+    if (screenStreamRef.current) {
+      screenStreamRef.current.getTracks().forEach((tr) => tr.stop());
+      screenStreamRef.current = null;
+    }
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setScreenSharing(false);
+  };
+
+  const toggleScreenShare = async () => {
+    setErrorMsg(null);
+    if (screenSharing) {
+      stopScreenShare();
+      return;
+    }
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      setErrorMsg("Twoja przeglądarka nie obsługuje udostępniania ekranu (użyj Chrome/Edge).");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 5 },
+        audio: false,
+      });
+      screenStreamRef.current = stream;
+      setScreenSharing(true);
+      stream.getVideoTracks()[0]?.addEventListener("ended", () => {
+        stopScreenShare();
+      });
+      window.setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play().catch(() => {});
+        }
+      }, 60);
+    } catch {
+      /* user cancelled screen share */
+    }
+  };
+
+  const captureScreenFrame = (): string | null => {
+    const video = videoRef.current;
+    if (!screenSharing || !video || video.videoWidth === 0 || video.videoHeight === 0) {
+      return null;
+    }
+    const maxW = 1280;
+    const scale = Math.min(1, maxW / video.videoWidth);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.72);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (screenStreamRef.current) {
+        screenStreamRef.current.getTracks().forEach((tr) => tr.stop());
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -162,6 +258,7 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
         setErrorMsg("Brak aktywnej sesji administratora.");
         return;
       }
+      const screenImageBase64 = captureScreenFrame();
       const res = await fetch("/api/admin/bln-agent", {
         method: "POST",
         headers: {
@@ -171,6 +268,7 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
         body: JSON.stringify({
           mode,
           attachedFile,
+          screenImageBase64,
           messages: nextHistory
             .filter((m) => m.id !== "welcome")
             .map((m) => ({ role: m.role, content: m.content })),
@@ -233,11 +331,28 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={() => void toggleScreenShare()}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
+                screenSharing
+                  ? "bg-emerald-500 text-[#1A1E24] shadow-[0_0_16px_rgba(16,185,129,0.45)]"
+                  : "border border-emerald-400/45 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+              }`}
+            >
+              {screenSharing ? (
+                <MonitorOff className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{screenSharing ? "Zatrzymaj ekran (LIVE)" : "Udostępnij ekran"}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => void handleConnectLocalFolder()}
               className="inline-flex items-center gap-1.5 rounded-full border border-[#E9C37E]/40 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-white/20 cursor-pointer"
             >
               <FolderOpen className="h-3.5 w-3.5 text-[#F2D078]" aria-hidden="true" />
-              <span>{folderName ? `Folder: ${folderName}` : "Podłącz folder z dysku"}</span>
+              <span>{folderName ? `Folder: ${folderName}` : "Podłącz folder"}</span>
             </button>
 
             <button
@@ -267,8 +382,35 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
 
       {/* Main Agent Workspace */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left: Connected Local Files (when folder attached) + Modes */}
+        {/* Left: Live Screen Preview + Connected Local Files + Modes */}
         <aside className="lg:col-span-3 space-y-3">
+          {screenSharing && (
+            <div className="overflow-hidden rounded-2xl border border-emerald-400/50 bg-[#1A1E24] p-2.5 space-y-2">
+              <div className="flex items-center justify-between text-[10.5px] font-extrabold text-emerald-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                  EKRAN NA ŻYWO (VISION)
+                </span>
+                <button
+                  type="button"
+                  onClick={stopScreenShare}
+                  className="text-white/70 hover:text-white cursor-pointer"
+                >
+                  Stop
+                </button>
+              </div>
+              <video
+                ref={videoRef}
+                muted
+                playsInline
+                className="w-full rounded-xl border border-white/10 bg-black aspect-video object-cover"
+              />
+              <p className="text-[10px] text-white/70">
+                Każda Twoja wiadomość automatycznie wysyła aktualny podgląd ekranu do BLN Agent.
+              </p>
+            </div>
+          )}
+
           <div className="rounded-2xl border border-[#20252B]/10 bg-white p-3.5 space-y-2">
             <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#6B7482]">
               Tryb pracy agenta

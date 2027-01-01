@@ -12,22 +12,38 @@ interface BlnAgentRequestBody {
   messages?: AgentMessage[];
   mode?: "coding" | "architecture" | "audit" | "strategy";
   attachedFile?: { name: string; content: string } | null;
+  screenImageBase64?: string | null;
 }
 
 const SYSTEM_PROMPT = `Jesteś BLN Agent - prywatnym, elitarnym asystentem AI administratora CalcuPDF (Next.js, TypeScript, Cloudflare Workers, Firebase, SaaS, AI).
 Odpowiadaj po polsku, konkretnie, technicznie i rzeczowo.
+Jeśli użytkownik udostępnia ekran (zrzut ekranu), dokładnie opisz co widzisz, wskaż konkretne błędy lub ulepszenia krok po kroku i podaj gotowe rozwiązania.
 Jeśli użytkownik dołącza kod pliku, analizuj go dokładnie i podawaj gotowe, czyste poprawki.
 Używaj prostych myślników ASCII (-). Nie wymyślaj nieistniejących plików ani funkcji.`;
 
-async function callGemini(apiKey: string, prompt: string): Promise<string | null> {
+async function callGemini(
+  apiKey: string,
+  prompt: string,
+  screenImageBase64?: string | null
+): Promise<string | null> {
   try {
+    const parts: Array<Record<string, unknown>> = [{ text: prompt }];
+    if (screenImageBase64 && screenImageBase64.length > 100) {
+      const cleanBase64 = screenImageBase64.replace(/^data:image\/[a-z]+;base64,/i, "");
+      parts.push({
+        inlineData: {
+          mimeType: "image/jpeg",
+          data: cleanBase64,
+        },
+      });
+    }
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          contents: [{ role: "user", parts }],
           generationConfig: { temperature: 0.35, maxOutputTokens: 2048 },
         }),
       }
@@ -108,14 +124,17 @@ export async function POST(req: Request) {
   let reply: string | null = null;
   let engine = "none";
 
-  // 1. Try Gemini primary
+  // 1. Try Gemini primary (with Vision if screen is shared)
   if (geminiKey) {
     const transcript = history
       .map((m) => `${m.role === "user" ? "Admin" : "BLN Agent"}: ${m.content}`)
       .join("\n\n");
-    const fullPrompt = `${SYSTEM_PROMPT}\n${modeHint}${fileContext}\n\n${transcript}\n\nBLN Agent:`;
-    reply = await callGemini(geminiKey, fullPrompt);
-    if (reply) engine = "gemini";
+    const screenNote = body.screenImageBase64
+      ? "\n[UŻYTKOWNIK UDOSTĘPNIA EKRAN NA ŻYWO - PRZEANALIZUJ ZAŁĄCZONY ZRZUT EKRANU]"
+      : "";
+    const fullPrompt = `${SYSTEM_PROMPT}\n${modeHint}${screenNote}${fileContext}\n\n${transcript}\n\nBLN Agent:`;
+    reply = await callGemini(geminiKey, fullPrompt, body.screenImageBase64);
+    if (reply) engine = body.screenImageBase64 ? "gemini-vision" : "gemini";
   }
 
   // 2. Automatic failover to Groq
