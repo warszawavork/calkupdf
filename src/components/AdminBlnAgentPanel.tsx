@@ -8,6 +8,7 @@ import {
   Download,
   FileCode2,
   FolderOpen,
+  KeyRound,
   Monitor,
   MonitorOff,
   Send,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 
 const STORAGE_KEY_BLN_HISTORY = "calcupdf_bln_agent_history_v1";
+const SHARED_API_KEYS_STORAGE = "calcupdf_bln_flow_api_keys_v1";
 
 interface ChatMessage {
   id: string;
@@ -66,6 +68,13 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installHint, setInstallHint] = useState<string | null>(null);
 
+  // Shared API Keys (synced with BLN FLOW)
+  const [keysOpen, setKeysOpen] = useState(false);
+  const [geminiKey, setGeminiKey] = useState("");
+  const [groqKey, setGroqKey] = useState("");
+  const [testingKey, setTestingKey] = useState<"gemini" | "groq" | null>(null);
+  const [keyStatus, setKeyStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+
   // Live Screen Share (Vision Mode via getDisplayMedia)
   const [screenSharing, setScreenSharing] = useState(false);
   const screenStreamRef = useRef<MediaStream | null>(null);
@@ -80,12 +89,62 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
           const parsed = JSON.parse(raw) as ChatMessage[];
           if (Array.isArray(parsed) && parsed.length > 0) setMessages(parsed);
         }
+        const rawKeys = localStorage.getItem(SHARED_API_KEYS_STORAGE);
+        if (rawKeys) {
+          const pk = JSON.parse(rawKeys) as { gemini?: string; groq?: string };
+          if (typeof pk.gemini === "string") setGeminiKey(pk.gemini);
+          if (typeof pk.groq === "string") setGroqKey(pk.groq);
+        }
       } catch {
         /* ignore */
       }
     }, 0);
     return () => window.clearTimeout(t);
   }, []);
+
+  const saveSharedKeys = (nextGemini: string, nextGroq: string) => {
+    setGeminiKey(nextGemini);
+    setGroqKey(nextGroq);
+    try {
+      localStorage.setItem(
+        SHARED_API_KEYS_STORAGE,
+        JSON.stringify({ gemini: nextGemini.trim(), groq: nextGroq.trim() })
+      );
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const testSharedKey = async (provider: "gemini" | "groq") => {
+    const val = (provider === "gemini" ? geminiKey : groqKey).trim();
+    if (!val) {
+      setKeyStatus({ ok: false, msg: `Wklej najpierw klucz ${provider.toUpperCase()}.` });
+      return;
+    }
+    setTestingKey(provider);
+    setKeyStatus(null);
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        setKeyStatus({ ok: false, msg: "Brak aktywnej sesji administratora." });
+        return;
+      }
+      const res = await fetch("/api/admin/test-ai-key", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ provider, apiKey: val, useServerEnv: false }),
+      });
+      const data = (await res.json()) as { ok?: boolean; message?: string; error?: string };
+      setKeyStatus({
+        ok: Boolean(res.ok && data.ok),
+        msg: data.message || data.error || (res.ok ? "Klucz działa poprawnie!" : "Błąd testu klucza."),
+      });
+    } catch (err) {
+      setKeyStatus({ ok: false, msg: err instanceof Error ? err.message : "Błąd sieci." });
+    } finally {
+      setTestingKey(null);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -269,6 +328,10 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
           mode,
           attachedFile,
           screenImageBase64,
+          customKeys: {
+            gemini: geminiKey.trim() || undefined,
+            groq: groqKey.trim() || undefined,
+          },
           messages: nextHistory
             .filter((m) => m.id !== "welcome")
             .map((m) => ({ role: m.role, content: m.content })),
@@ -357,6 +420,19 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
 
             <button
               type="button"
+              onClick={() => setKeysOpen((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                keysOpen
+                  ? "bg-[#F2D078] text-[#1A1E24]"
+                  : "border border-[#E9C37E]/40 bg-white/10 text-white hover:bg-white/20"
+              }`}
+            >
+              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Klucze API</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => void handleInstallToDesktop()}
               className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#E9C37E] px-4 py-2 text-xs font-extrabold text-[#1A1E24] transition hover:brightness-105 cursor-pointer"
             >
@@ -365,6 +441,68 @@ export function AdminBlnAgentPanel({ getAuthToken }: AdminBlnAgentPanelProps) {
             </button>
           </div>
         </div>
+
+        {keysOpen && (
+          <div className="mt-4 rounded-2xl border border-[#F2D078]/30 bg-white/10 p-3.5 space-y-3">
+            <div className="flex items-center justify-between text-xs font-bold text-[#F7DF9C]">
+              <span>Wspólne klucze API (działają w BLN Agent i BLN FLOW)</span>
+              <button
+                type="button"
+                onClick={() => setKeysOpen(false)}
+                className="text-white/70 hover:text-white cursor-pointer"
+              >
+                Zamknij
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              <div className="flex gap-1.5">
+                <input
+                  type="password"
+                  value={geminiKey}
+                  onChange={(e) => saveSharedKeys(e.target.value, groqKey)}
+                  placeholder="Klucz Gemini (AIzaSy...)"
+                  className="flex-1 rounded-xl border border-white/15 bg-[#1A1E24] px-3 py-2 text-xs font-mono text-white placeholder:text-white/40 focus:border-[#F2D078] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={testingKey !== null}
+                  onClick={() => void testSharedKey("gemini")}
+                  className="rounded-xl bg-[#F2D078] px-3 py-2 text-xs font-extrabold text-[#1A1E24] disabled:opacity-50 cursor-pointer"
+                >
+                  {testingKey === "gemini" ? "..." : "Test"}
+                </button>
+              </div>
+              <div className="flex gap-1.5">
+                <input
+                  type="password"
+                  value={groqKey}
+                  onChange={(e) => saveSharedKeys(geminiKey, e.target.value)}
+                  placeholder="Klucz Groq (gsk_...)"
+                  className="flex-1 rounded-xl border border-white/15 bg-[#1A1E24] px-3 py-2 text-xs font-mono text-white placeholder:text-white/40 focus:border-[#F2D078] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={testingKey !== null}
+                  onClick={() => void testSharedKey("groq")}
+                  className="rounded-xl bg-emerald-400 px-3 py-2 text-xs font-extrabold text-[#1A1E24] disabled:opacity-50 cursor-pointer"
+                >
+                  {testingKey === "groq" ? "..." : "Test"}
+                </button>
+              </div>
+            </div>
+            {keyStatus && (
+              <div
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
+                  keyStatus.ok
+                    ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/30"
+                    : "bg-rose-500/20 text-rose-200 border border-rose-400/30"
+                }`}
+              >
+                {keyStatus.msg}
+              </div>
+            )}
+          </div>
+        )}
 
         {installHint && (
           <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#F2D078]/30 bg-white/10 px-3.5 py-2 text-xs text-[#F7DF9C]">

@@ -13,6 +13,7 @@ interface BlnAgentRequestBody {
   mode?: "coding" | "architecture" | "audit" | "strategy";
   attachedFile?: { name: string; content: string } | null;
   screenImageBase64?: string | null;
+  customKeys?: { gemini?: string; groq?: string } | null;
 }
 
 const SYSTEM_PROMPT = `Jesteś BLN Agent - prywatnym, elitarnym asystentem AI administratora CalcuPDF (Next.js, TypeScript, Cloudflare Workers, Firebase, SaaS, AI).
@@ -116,10 +117,14 @@ export async function POST(req: Request) {
       : "";
 
   const geminiKey =
+    body.customKeys?.gemini?.trim() ||
     process.env.GEMINI_API_KEY?.trim() ||
     process.env.GOOGLE_AI_API_KEY?.trim() ||
     "";
-  const groqKey = process.env.GROQ_API_KEY?.trim() || "";
+  const groqKey =
+    body.customKeys?.groq?.trim() ||
+    process.env.GROQ_API_KEY?.trim() ||
+    "";
 
   let reply: string | null = null;
   let engine = "none";
