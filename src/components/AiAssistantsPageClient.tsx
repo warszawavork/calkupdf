@@ -1419,176 +1419,149 @@ export function AiAssistantsPageClient() {
                         </p>
                       </div>
 
-                      {/* 2. ROW 1: CODZIENNA PRACA (3 Equal-Height Flagship Cards, Unified White Surface) */}
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between px-0.5">
-                          <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#6B7482]">
-                            {pl ? "01. Codzienna praca z klientem i dokumentem" : "01. Daily client & document work"}
-                          </h3>
-                          <span className="hidden sm:inline text-[11px] font-semibold text-[#7E8794]">
-                            {pl ? "Kliknij, aby od razu rozpocząć" : "Click to jump straight in"}
-                          </span>
-                        </div>
+                      {/* 2. UNIFIED 3x2 EXECUTIVE GRID (All 6 Studio AI Tools in 1 Standardized Card Style) */}
+                      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+                        {/* Tile 1: Asystent Odpowiedzi */}
+                        <button
+                          type="button"
+                          onClick={openReplyMode}
+                          className="group flex h-full flex-col justify-between rounded-2xl border border-[#D4AF37]/25 bg-white p-4 sm:p-5 text-left shadow-[0_6px_20px_-14px_rgba(32,37,43,0.14)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#D4AF37] hover:shadow-[0_16px_32px_-20px_rgba(212,175,55,0.32)] cursor-pointer"
+                        >
+                          <div>
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF3E8] text-[#A94D0E]">
+                                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                              </div>
+                              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#20252B]/8 bg-[#FAF8F4] p-1">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src="/assets/fox-scenes/fox-scene-phone.jpg"
+                                  alt=""
+                                  width={80}
+                                  height={80}
+                                  loading="lazy"
+                                  className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
+                                />
+                              </div>
+                            </div>
+                            <h4 className="mt-3 text-[15.5px] font-extrabold tracking-tight text-[#20252B]">
+                              {pl ? "Asystent Odpowiedzi" : "Reply Assistant"}
+                            </h4>
+                            <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
+                              {pl
+                                ? "Odpowiada klientowi po imieniu zgodnie z Twoim skryptem - gotowe pod WhatsApp i e-mail."
+                                : "Replies to clients by name using your script - ready for WhatsApp and email."}
+                            </p>
+                          </div>
+                          <div className="mt-4 flex items-center justify-between border-t border-[#20252B]/8 pt-3 text-xs font-extrabold text-[#A94D0E] group-hover:text-[#20252B]">
+                            <span>{pl ? "Otwórz czat" : "Open chat"}</span>
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                          </div>
+                        </button>
 
-                        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
-                          {/* Card 1: Asystent Odpowiedzi */}
-                          <button
-                            type="button"
-                            onClick={openReplyMode}
-                            className="group flex h-full flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-white p-4 sm:p-5 text-left shadow-[0_2px_10px_-6px_rgba(32,37,43,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636]/75 hover:shadow-[0_16px_32px_-20px_rgba(233,134,54,0.28)] cursor-pointer"
-                          >
-                            <div>
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF3E8] text-[#A94D0E]">
-                                  <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                                </div>
-                                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#20252B]/8 bg-[#FAF8F4] p-1">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src="/assets/fox-scenes/fox-scene-phone.jpg"
-                                    alt=""
-                                    width={80}
-                                    height={80}
-                                    loading="lazy"
-                                    className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
-                                  />
-                                </div>
+                        {/* Tile 2: Asystent Kalkulacji */}
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={openCalcMode}
+                          className="group flex h-full flex-col justify-between rounded-2xl border border-[#D4AF37]/25 bg-white p-4 sm:p-5 text-left shadow-[0_6px_20px_-14px_rgba(32,37,43,0.14)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1F4E4A] hover:shadow-[0_16px_32px_-20px_rgba(31,78,74,0.25)] disabled:opacity-60 cursor-pointer"
+                        >
+                          <div>
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E9F3F1] text-[#1F4E4A]">
+                                <Calculator className="h-4 w-4" aria-hidden="true" />
                               </div>
-                              <div className="mt-3 flex items-center gap-2">
-                                <h4 className="text-[16px] font-extrabold tracking-tight text-[#20252B]">
-                                  {pl ? "Asystent Odpowiedzi" : "Reply Assistant"}
-                                </h4>
+                              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#20252B]/8 bg-[#F4F8F7] p-1">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src="/assets/fox-scenes/fox-scene-calculators.jpg"
+                                  alt=""
+                                  width={80}
+                                  height={80}
+                                  loading="lazy"
+                                  className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
+                                />
                               </div>
-                              <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
-                                {pl
-                                  ? "Odpowiada klientowi po imieniu zgodnie z Twoim skryptem - gotowe pod WhatsApp i e-mail."
-                                  : "Replies to clients by name using your script - ready for WhatsApp and email."}
-                              </p>
-                              <p className="mt-2.5 text-[11px] font-bold text-[#1F4E4A]">
-                                {pl ? "Efekt: gotowa wiadomość do wysłania" : "Output: ready-to-send reply"}
-                              </p>
                             </div>
-                            <div className="mt-4 flex items-center justify-between border-t border-[#20252B]/8 pt-3 text-xs font-extrabold text-[#A94D0E] group-hover:text-[#20252B]">
-                              <span>{pl ? "Otwórz czat" : "Open chat"}</span>
-                              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                            </div>
-                          </button>
-
-                          {/* Card 2: Asystent Kalkulacji */}
-                          <button
-                            type="button"
-                            disabled={saving}
-                            onClick={openCalcMode}
-                            className="group flex h-full flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-white p-4 sm:p-5 text-left shadow-[0_2px_10px_-6px_rgba(32,37,43,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1F4E4A]/70 hover:shadow-[0_16px_32px_-20px_rgba(31,78,74,0.24)] disabled:opacity-60 cursor-pointer"
-                          >
-                            <div>
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E9F3F1] text-[#1F4E4A]">
-                                  <Calculator className="h-4 w-4" aria-hidden="true" />
-                                </div>
-                                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#20252B]/8 bg-[#F4F8F7] p-1">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src="/assets/fox-scenes/fox-scene-calculators.jpg"
-                                    alt=""
-                                    width={80}
-                                    height={80}
-                                    loading="lazy"
-                                    className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
-                                  />
-                                </div>
-                              </div>
-                              <div className="mt-3 flex flex-wrap items-center gap-2">
-                                <h4 className="text-[16px] font-extrabold tracking-tight text-[#20252B]">
-                                  {pl ? "Asystent Kalkulacji" : "Calculation Assistant"}
-                                </h4>
-                                <span className="rounded-full bg-[#E9F3F1] px-2 py-0.5 text-[10px] font-bold text-[#1F4E4A]">
-                                  {calcBot ? (pl ? "Aktywny" : "Active") : (pl ? "1 klik" : "1 click")}
-                                </span>
-                              </div>
-                              <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
-                                {pl
-                                  ? "Pobiera stawki z Twoich cenników i PDF-ów, liczy netto / VAT / brutto i wskazuje braki."
-                                  : "Pulls rates from your price lists and PDFs, calculates net / VAT / gross, flags gaps."}
-                              </p>
-                              <p className="mt-2.5 text-[11px] font-bold text-[#1F4E4A]">
-                                {pl ? "Efekt: tabela wyceny bez pomyłek" : "Output: accurate estimate table"}
-                              </p>
-                            </div>
-                            <div className="mt-4 flex items-center justify-between border-t border-[#20252B]/8 pt-3 text-xs font-extrabold text-[#1F4E4A] group-hover:text-[#20252B]">
-                              <span>
-                                {calcBot
-                                  ? pl ? "Otwórz kalkulacje" : "Open calculator"
-                                  : pl ? "Uruchom asystenta" : "Launch assistant"}
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                              <h4 className="text-[15.5px] font-extrabold tracking-tight text-[#20252B]">
+                                {pl ? "Asystent Kalkulacji" : "Calculation Assistant"}
+                              </h4>
+                              <span className="rounded-full bg-[#E9F3F1] px-2 py-0.5 text-[10px] font-bold text-[#1F4E4A]">
+                                {calcBot ? (pl ? "Aktywny" : "Active") : (pl ? "1 klik" : "1 click")}
                               </span>
-                              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                             </div>
-                          </button>
+                            <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
+                              {pl
+                                ? "Pobiera stawki z Twoich cenników i PDF-ów, liczy netto / VAT / brutto i wskazuje braki."
+                                : "Pulls rates from your price lists and PDFs, calculates net / VAT / gross, flags gaps."}
+                            </p>
+                          </div>
+                          <div className="mt-4 flex items-center justify-between border-t border-[#20252B]/8 pt-3 text-xs font-extrabold text-[#1F4E4A] group-hover:text-[#20252B]">
+                            <span>
+                              {calcBot
+                                ? pl ? "Otwórz kalkulacje" : "Open calculator"
+                                : pl ? "Uruchom asystenta" : "Launch assistant"}
+                            </span>
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                          </div>
+                        </button>
 
-                          {/* Card 3: Wypełniacz Umów AI */}
-                          <button
-                            type="button"
-                            onClick={() => setWorkspaceTab("contracts")}
-                            className="group flex h-full flex-col justify-between rounded-2xl border border-[#20252B]/10 bg-white p-4 sm:p-5 text-left shadow-[0_2px_10px_-6px_rgba(32,37,43,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#20252B]/45 hover:shadow-[0_16px_32px_-20px_rgba(32,37,43,0.2)] cursor-pointer"
-                          >
-                            <div>
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#E98636]">
-                                  <BookOpen className="h-4 w-4" aria-hidden="true" />
-                                </div>
-                                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#20252B]/8 bg-[#FAF8F4] p-1">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src="/assets/fox-scenes/fox-scene-documents.jpg"
-                                    alt=""
-                                    width={80}
-                                    height={80}
-                                    loading="lazy"
-                                    className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
-                                  />
-                                </div>
+                        {/* Tile 3: Wypełniacz Umów */}
+                        <button
+                          type="button"
+                          onClick={() => setWorkspaceTab("contracts")}
+                          className="group flex h-full flex-col justify-between rounded-2xl border border-[#D4AF37]/25 bg-white p-4 sm:p-5 text-left shadow-[0_6px_20px_-14px_rgba(32,37,43,0.14)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#20252B] hover:shadow-[0_16px_32px_-20px_rgba(32,37,43,0.22)] cursor-pointer"
+                        >
+                          <div>
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#20252B] text-[#F2D078]">
+                                <BookOpen className="h-4 w-4" aria-hidden="true" />
                               </div>
-                              <div className="mt-3 flex flex-wrap items-center gap-2">
-                                <h4 className="text-[16px] font-extrabold tracking-tight text-[#20252B]">
-                                  {pl ? "Wypełniacz Umów" : "Contract Filler"}
-                                </h4>
-                                <span className="rounded-full bg-[#FDF3E8] px-2 py-0.5 text-[10px] font-bold text-[#A94D0E]">
-                                  {pl ? "Bez dubli" : "No dupes"}
-                                </span>
+                              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#20252B]/8 bg-[#FAF8F4] p-1">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src="/assets/fox-scenes/fox-scene-documents.jpg"
+                                  alt=""
+                                  width={80}
+                                  height={80}
+                                  loading="lazy"
+                                  className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
+                                />
                               </div>
-                              <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
-                                {pl
-                                  ? "Wgraj PDF/DOCX lub szablon -> odpowiadasz raz na pytania -> równy dokument A4 z podpisem."
-                                  : "Upload PDF/DOCX or template -> answer once -> clean paginated A4 with signature."}
-                              </p>
-                              <p className="mt-2.5 text-[11px] font-bold text-[#1F4E4A]">
-                                {pl ? "Efekt: czysta umowa PDF A4" : "Output: signed A4 PDF contract"}
-                              </p>
                             </div>
-                            <div className="mt-4 flex items-center justify-between border-t border-[#20252B]/8 pt-3 text-xs font-extrabold text-[#20252B] group-hover:text-[#A94D0E]">
-                              <span>{pl ? "Otwórz Wypełniacz" : "Open Filler"}</span>
-                              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                              <h4 className="text-[15.5px] font-extrabold tracking-tight text-[#20252B]">
+                                {pl ? "Wypełniacz Umów" : "Contract Filler"}
+                              </h4>
+                              <span className="rounded-full bg-[#FAF6EE] border border-[#D4AF37]/40 px-2 py-0.5 text-[10px] font-bold text-[#8A6118]">
+                                {pl ? "Bez dubli" : "No dupes"}
+                              </span>
                             </div>
-                          </button>
-                        </div>
-                      </div>
+                            <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
+                              {pl
+                                ? "Wgraj PDF/DOCX lub szablon -> odpowiadasz raz na pytania -> równy dokument A4 z podpisem."
+                                : "Upload PDF/DOCX or template -> answer once -> clean paginated A4 with signature."}
+                            </p>
+                          </div>
+                          <div className="mt-4 flex items-center justify-between border-t border-[#20252B]/8 pt-3 text-xs font-extrabold text-[#20252B] group-hover:text-[#A94D0E]">
+                            <span>{pl ? "Otwórz Wypełniacz" : "Open Filler"}</span>
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                          </div>
+                        </button>
 
-                      {/* 3. ROW 2: BLN FLOW - Clean Signature Automation Band */}
-                      <div className="space-y-3">
-                        <div className="px-0.5">
-                          <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#6B7482]">
-                            {pl ? "02. Automatyczny przepływ pracy" : "02. Automated workflow"}
-                          </h3>
-                        </div>
-
+                        {/* Tile 4: BLN FLOW */}
                         <button
                           type="button"
                           onClick={() => setWorkspaceTab("blnflow")}
-                          className="group w-full flex flex-col gap-4 rounded-2xl border border-[#E98636]/40 bg-gradient-to-r from-[#FFFDF9] via-white to-[#FDF4E9] p-4 sm:p-5 text-left shadow-[0_10px_28px_-22px_rgba(233,134,54,0.35)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E98636] cursor-pointer"
+                          className="group flex h-full flex-col justify-between rounded-2xl border border-[#D4AF37]/35 bg-[#FFFDF8] p-4 sm:p-5 text-left shadow-[0_6px_20px_-14px_rgba(212,175,55,0.22)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#D4AF37] hover:bg-white hover:shadow-[0_16px_32px_-20px_rgba(212,175,55,0.34)] cursor-pointer"
                         >
-                          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                            <div className="flex items-center gap-3.5">
-                              <div className="hidden sm:flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#E98636]/25 bg-white p-1 shadow-xs">
+                          <div>
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FAF1DF] text-[#9A6E1B]">
+                                <Workflow className="h-4 w-4" aria-hidden="true" />
+                              </div>
+                              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#D4AF37]/25 bg-white p-1">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src="/assets/fox-scenes/fox-scene-inbox.jpg"
@@ -1596,124 +1569,92 @@ export function AiAssistantsPageClient() {
                                   width={80}
                                   height={80}
                                   loading="lazy"
-                                  className="h-full w-full object-contain mix-blend-multiply"
+                                  className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
                                 />
                               </div>
-                              <div>
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <h4 className="text-[17px] font-extrabold tracking-tight text-[#20252B]">
-                                    BLN FLOW
-                                  </h4>
-                                  <span className="rounded-full bg-[#FDF3E8] border border-[#E98636]/35 px-2.5 py-0.5 text-[10px] font-extrabold text-[#9A4B11]">
-                                    {pl ? "Scenariusz warunkowy" : "Conditional flow"}
-                                  </span>
-                                  <span className="rounded-full bg-[#E9F3F1] px-2.5 py-0.5 text-[10px] font-bold text-[#1F4E4A]">
-                                    {pl ? "Zawsze z Twoim OK" : "Human approval"}
-                                  </span>
-                                </div>
-                                <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#4E5866]">
-                                  {pl
-                                    ? "Jeden proces od wiadomości klienta do wysyłki: system sam rozpoznaje dane, decyduje czy potrzebna jest kalkulacja i daje gotowy szkic do zatwierdzenia."
-                                    : "One flow from inquiry to send: extracts details, decides whether calculation is needed, and drafts a reply for your final approval."}
-                                </p>
-                              </div>
                             </div>
-                            <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#20252B] px-5 py-2.5 text-xs font-extrabold text-white transition group-hover:bg-[#A94D0E]">
-                              <span>{pl ? "Otwórz BLN FLOW" : "Open BLN FLOW"}</span>
-                              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                            </span>
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                              <h4 className="text-[15.5px] font-extrabold tracking-tight text-[#20252B]">
+                                BLN FLOW
+                              </h4>
+                              <span className="rounded-full bg-[#FAF6EE] border border-[#D4AF37]/40 px-2 py-0.5 text-[10px] font-bold text-[#8A6118]">
+                                {pl ? "Przepływ AI" : "AI Flow"}
+                              </span>
+                            </div>
+                            <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
+                              {pl
+                                ? "Wklej wiadomość -> automatyczny wybór ścieżki z kalkulacją lub bez -> szkic do Twojego OK."
+                                : "Paste inquiry -> automatic routing with or without calc -> draft ready for your approval."}
+                            </p>
                           </div>
+                          <div className="mt-4 flex items-center justify-between border-t border-[#D4AF37]/20 pt-3 text-xs font-extrabold text-[#9A6E1B] group-hover:text-[#20252B]">
+                            <span>{pl ? "Otwórz BLN FLOW" : "Open BLN FLOW"}</span>
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                          </div>
+                        </button>
 
-                          <div className="flex flex-wrap items-center gap-1.5 border-t border-[#E98636]/20 pt-3 text-[10.5px] font-bold text-[#4E5866]">
-                            {[
-                              pl ? "1. Wiadomość" : "1. Inquiry",
-                              pl ? "2. Dane (0 AI)" : "2. Data (0 AI)",
-                              pl ? "3. Kalkulacja?" : "3. Calc?",
-                              pl ? "4. Szkic AI" : "4. AI draft",
-                              pl ? "5. Twoje OK" : "5. Approve",
-                              pl ? "6. Wysyłka" : "6. Send",
-                            ].map((label, i, arr) => (
-                              <React.Fragment key={label}>
-                                <span className="rounded-full border border-[#20252B]/10 bg-white px-2.5 py-0.5 text-[#20252B]">
-                                  {label}
-                                </span>
-                                {i < arr.length - 1 && (
-                                  <ArrowRight className="h-3 w-3 text-[#E98636]" aria-hidden="true" />
-                                )}
-                              </React.Fragment>
-                            ))}
+                        {/* Tile 5: Baza Wiedzy i Logika */}
+                        <button
+                          type="button"
+                          onClick={() => setWorkspaceTab("knowledge")}
+                          className="group flex h-full flex-col justify-between rounded-2xl border border-[#D4AF37]/25 bg-white p-4 sm:p-5 text-left shadow-[0_6px_20px_-14px_rgba(32,37,43,0.14)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#D4AF37] hover:shadow-[0_16px_32px_-20px_rgba(212,175,55,0.3)] cursor-pointer"
+                        >
+                          <div>
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF3E8] text-[#A94D0E]">
+                                <Database className="h-4 w-4" aria-hidden="true" />
+                              </div>
+                              <span className="rounded-full border border-[#D4AF37]/30 bg-[#FAF6EE] px-2.5 py-1 text-[10.5px] font-bold text-[#8A6118] tabular-nums">
+                                {activeTileCount} {ruleWordPl} · {activeBookCount} PDF
+                              </span>
+                            </div>
+                            <h4 className="mt-3 text-[15.5px] font-extrabold tracking-tight text-[#20252B]">
+                              {pl ? "Baza Wiedzy i Logika" : "Knowledge & Logic"}
+                            </h4>
+                            <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
+                              {pl
+                                ? "Wgraj cenniki, książki PDF oraz reguły warunkowe JEŚLI -> TO z symulatorem na żywo."
+                                : "Upload price lists, PDF books, and IF -> THEN conditional rules with live simulator."}
+                            </p>
+                          </div>
+                          <div className="mt-4 flex items-center justify-between border-t border-[#20252B]/8 pt-3 text-xs font-extrabold text-[#A94D0E] group-hover:text-[#20252B]">
+                            <span>{pl ? "Otwórz Bazę Wiedzy" : "Open Knowledge"}</span>
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                          </div>
+                        </button>
+
+                        {/* Tile 6: Ustawienia i Zespół */}
+                        <button
+                          type="button"
+                          onClick={() => setWorkspaceTab("settings")}
+                          className="group flex h-full flex-col justify-between rounded-2xl border border-[#D4AF37]/25 bg-white p-4 sm:p-5 text-left shadow-[0_6px_20px_-14px_rgba(32,37,43,0.14)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#20252B] hover:shadow-[0_16px_32px_-20px_rgba(32,37,43,0.2)] cursor-pointer"
+                        >
+                          <div>
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F4F1EC] text-[#20252B]">
+                                <Settings2 className="h-4 w-4" aria-hidden="true" />
+                              </div>
+                              <span className="rounded-full border border-[#20252B]/12 bg-[#FAF8F4] px-2.5 py-1 text-[10.5px] font-bold text-[#4E5866] tabular-nums">
+                                {teamBots.length}/{MAX_TEAM_BOTS} boty
+                              </span>
+                            </div>
+                            <h4 className="mt-3 text-[15.5px] font-extrabold tracking-tight text-[#20252B]">
+                              {pl ? "Ustawienia i Zespół" : "Settings & Team"}
+                            </h4>
+                            <p className="mt-1.5 text-xs leading-relaxed text-[#4E5866]">
+                              {pl
+                                ? "Role botów, 5-krokowy skrypt pierwszej odpowiedzi, głos Firmy lub Doradcy i granice AI."
+                                : "Bot roles, 5-step first-reply script, Company vs Advisor voice, and AI boundaries."}
+                            </p>
+                          </div>
+                          <div className="mt-4 flex items-center justify-between border-t border-[#20252B]/8 pt-3 text-xs font-extrabold text-[#20252B] group-hover:text-[#A94D0E]">
+                            <span>{pl ? "Otwórz ustawienia" : "Open settings"}</span>
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                           </div>
                         </button>
                       </div>
 
-                      {/* 4. ROW 3: BAZA I KONFIGURACJA (2 Clean Compact Utility Tiles) */}
-                      <div className="space-y-3">
-                        <div className="px-0.5">
-                          <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#6B7482]">
-                            {pl ? "03. Wiedza i ustawienia Twojego zespołu" : "03. Knowledge & team settings"}
-                          </h3>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                          <button
-                            type="button"
-                            onClick={() => setWorkspaceTab("knowledge")}
-                            className="group flex items-center justify-between gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/70 px-4 py-3.5 text-left transition-all hover:border-[#E98636]/65 hover:bg-white cursor-pointer"
-                          >
-                            <div className="flex min-w-0 items-center gap-3">
-                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E98636]/30 bg-white text-[#A94D0E]">
-                                <Database className="h-4 w-4" aria-hidden="true" />
-                              </span>
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <h4 className="text-sm font-extrabold text-[#20252B]">
-                                    {pl ? "Baza Wiedzy i Logika" : "Knowledge & Logic"}
-                                  </h4>
-                                  <span className="rounded-full bg-white border border-[#20252B]/10 px-2 py-0.5 text-[10px] font-bold text-[#5B6472] tabular-nums">
-                                    {activeTileCount} reguł · {activeBookCount} PDF
-                                  </span>
-                                </div>
-                                <p className="mt-0.5 truncate text-xs text-[#5B6472]">
-                                  {pl
-                                    ? "Wgraj cenniki, książki PDF i reguły JEŚLI -> TO."
-                                    : "Upload price lists, PDF books, and IF -> THEN rules."}
-                                </p>
-                              </div>
-                            </div>
-                            <ArrowRight className="h-4 w-4 shrink-0 text-[#A94D0E] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setWorkspaceTab("settings")}
-                            className="group flex items-center justify-between gap-3 rounded-2xl border border-[#20252B]/10 bg-[#FAF8F4]/70 px-4 py-3.5 text-left transition-all hover:border-[#20252B]/35 hover:bg-white cursor-pointer"
-                          >
-                            <div className="flex min-w-0 items-center gap-3">
-                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#20252B]/12 bg-white text-[#20252B]">
-                                <Settings2 className="h-4 w-4" aria-hidden="true" />
-                              </span>
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <h4 className="text-sm font-extrabold text-[#20252B]">
-                                    {pl ? "Ustawienia i Zespół" : "Settings & Team"}
-                                  </h4>
-                                  <span className="rounded-full bg-white border border-[#20252B]/10 px-2 py-0.5 text-[10px] font-bold text-[#5B6472] tabular-nums">
-                                    {teamBots.length}/{MAX_TEAM_BOTS} boty
-                                  </span>
-                                </div>
-                                <p className="mt-0.5 truncate text-xs text-[#5B6472]">
-                                  {pl
-                                    ? "Role botów, skrypt odpowiedzi i głos Firmy."
-                                    : "Bot roles, reply script, and company voice."}
-                                </p>
-                              </div>
-                            </div>
-                            <ArrowRight className="h-4 w-4 shrink-0 text-[#20252B] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* 5. Compact Bottom Knowledge Readiness Progress Strip (0 -> 100%) */}
+                      {/* 3. Compact Bottom Knowledge Readiness Progress Strip (0 -> 100%) */}
                       <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#FAF6EE] px-4 py-3 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                           <div className="flex items-center gap-2">
@@ -1747,22 +1688,6 @@ export function AiAssistantsPageClient() {
                             className="h-full rounded-full bg-gradient-to-r from-[#B8860B] via-[#E9C37E] to-[#1F4E4A] transition-all duration-300"
                             style={{ width: `${Math.max(10, readinessPct)}%` }}
                           />
-                        </div>
-                      </div>
-
-                      {/* 6. Calm 3-Pillar Trust & Safety Strip ("Od razu zaufanie") */}
-                      <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-[#1F4E4A]/15 bg-[#F4F8F7] px-4 py-3 text-[11.5px] font-semibold text-[#1F4E4A] sm:grid-cols-3">
-                        <div className="flex items-center gap-2">
-                          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          <span>{pl ? "Dane wyłącznie na Twoim koncie" : "Data stays inside your account"}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          <span>{pl ? "Nic nie wychodzi bez Twojego OK" : "Nothing sends without approval"}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#A94D0E]" aria-hidden="true" />
-                          <span>{pl ? "0 zużycia AI przed kliknięciem Uruchom" : "0 AI usage before you click Run"}</span>
                         </div>
                       </div>
                     </div>
