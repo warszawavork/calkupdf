@@ -9,6 +9,8 @@ export type JobCurrency = "PLN" | "USD" | "EUR";
 export type JobWorkMode = "remote" | "hybrid" | "onsite" | "any";
 export type JobOfferStatus = "new" | "saved" | "applied" | "dismissed";
 
+export type JobDeliveryMode = "instant_30m" | "daily_digest_12" | "both";
+
 export interface JobRadarProfile {
   fullName: string;
   linkedinUrl: string;
@@ -24,6 +26,11 @@ export interface JobRadarProfile {
   minMatchScore: number; // 0-100 threshold for Telegram & feed
   autoScanEnabled: boolean;
   telegramEnabled: boolean;
+  deliveryMode?: JobDeliveryMode;
+  digestHour?: string; // e.g. "12:00"
+  useAiDeepScoring?: boolean;
+  customTelegramChatId?: string;
+  customTelegramBotToken?: string;
   updatedAt: string;
 }
 
@@ -74,6 +81,11 @@ export const DEFAULT_JOB_RADAR_PROFILE: JobRadarProfile = {
   minMatchScore: 55,
   autoScanEnabled: true,
   telegramEnabled: true,
+  deliveryMode: "daily_digest_12",
+  digestHour: "12:00",
+  useAiDeepScoring: true,
+  customTelegramChatId: "",
+  customTelegramBotToken: "",
   updatedAt: new Date(0).toISOString(),
 };
 
@@ -333,6 +345,42 @@ export function scoreJobAgainstProfile(
     status: "new",
     notifiedTelegram: false,
   };
+}
+
+export async function sendJobDigestToTelegram(
+  offers: JobRadarOffer[],
+  tgToken: string,
+  tgChatId: string,
+  digestLabel = "12:00"
+): Promise<boolean> {
+  if (!tgToken || !tgChatId || offers.length === 0) return false;
+  const top = offers.slice(0, 8);
+  const header = [
+    `📦 *Codzienna paczka ofert pracy (${digestLabel})*`,
+    `Znaleziono *${offers.length}* dopasowanych ofert:`,
+    ``,
+  ];
+  const body = top.map(
+    (o, i) =>
+      `${i + 1}. *${o.title}* (${o.matchScore}%)\n🏢 ${o.company} · 💰 ${o.salaryText} · 📍 ${o.location}\n🔗 ${o.url}`
+  );
+  const text = [...header, ...body].join("\n\n").slice(0, 3900);
+
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: tgChatId,
+        text,
+        parse_mode: "Markdown",
+        disable_web_page_preview: true,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function sendJobOfferToTelegram(

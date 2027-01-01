@@ -4,6 +4,7 @@ import {
   DEFAULT_JOB_RADAR_PROFILE,
   fetchPublicJobFeeds,
   scoreJobAgainstProfile,
+  sendJobDigestToTelegram,
   sendJobOfferToTelegram,
   type JobRadarOffer,
   type JobRadarProfile,
@@ -15,6 +16,8 @@ interface ScanRequestBody {
   profile?: Partial<JobRadarProfile>;
   seenIds?: string[];
   sendTelegram?: boolean;
+  sendAsDigest?: boolean;
+  digestOffers?: JobRadarOffer[];
   maxResults?: number;
 }
 
@@ -72,16 +75,39 @@ export async function POST(req: Request) {
   const maxResults = Math.min(25, Math.max(1, Number(body.maxResults ?? 15)));
   const topNewOffers = scored.slice(0, maxResults);
 
-  // Dispatch every new matching offer to Telegram (capped at 5 per scan to avoid Telegram flood)
+  // Dispatch every new matching offer (or daily 12:00 digest packet) to Telegram
   const shouldSendTelegram =
     body.sendTelegram !== false && profile.telegramEnabled !== false;
-  const tgToken = process.env.TELEGRAM_BOT_TOKEN?.trim() || "";
-  const tgChatId = process.env.TELEGRAM_CHAT_ID?.trim() || "";
+  const tgToken =
+    profile.customTelegramBotToken?.trim() ||
+    process.env.TELEGRAM_BOT_TOKEN?.trim() ||
+    "";
+  const tgChatId =
+    profile.customTelegramChatId?.trim() ||
+    process.env.TELEGRAM_CHAT_ID?.trim() ||
+    "";
 
   let telegramSentCount = 0;
   let telegramWarning: string | null = null;
 
-  if (shouldSendTelegram && topNewOffers.length > 0) {
+  if (body.sendAsDigest) {
+    const packet =
+      Array.isArray(body.digestOffers) && body.digestOffers.length > 0
+        ? body.digestOffers
+        : topNewOffers;
+    if (!tgToken || !tgChatId) {
+      telegramWarning =
+        "Brak tokenu lub Chat ID Telegrama (uzupełnij w Ustawieniach Radaru lub Cloudflare).";
+    } else if (packet.length > 0) {
+      const ok = await sendJobDigestToTelegram(
+        packet,
+        tgToken,
+        tgChatId,
+        profile.digestHour || "12:00"
+      );
+      if (ok) telegramSentCount = packet.length;
+    }
+  } else if (shouldSendTelegram && topNewOffers.length > 0) {
     if (!tgToken || !tgChatId) {
       telegramWarning =
         "Brak TELEGRAM_BOT_TOKEN lub TELEGRAM_CHAT_ID w zmiennych Cloudflare Workers.";

@@ -1104,7 +1104,15 @@ export function AdminDashboardClient() {
     {
       id: "job_radar",
       label: "Radar Pracy AI",
-      icon: <Bot className="h-4 w-4" />,
+      icon: (
+        <span className="relative inline-flex items-center justify-center">
+          <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
+          <Bot className="h-4 w-4" />
+        </span>
+      ),
       visible: isAdmin,
       group: "core",
     },

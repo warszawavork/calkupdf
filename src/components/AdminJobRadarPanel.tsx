@@ -4,11 +4,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Briefcase,
   Check,
+  Clock,
   ExternalLink,
   FileUp,
   Globe,
   RefreshCw,
   Send,
+  Settings2,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -17,6 +19,7 @@ import {
   DEFAULT_JOB_RADAR_PROFILE,
   extractProfileSignalsFromText,
   type JobCurrency,
+  type JobDeliveryMode,
   type JobOfferStatus,
   type JobRadarOffer,
   type JobRadarProfile,
@@ -47,6 +50,8 @@ export function AdminJobRadarPanel({ getAuthToken }: AdminJobRadarPanelProps) {
   );
   const [offers, setOffers] = useState<JobRadarOffer[]>([]);
   const [statusFilter, setStatusFilter] = useState<"all" | JobOfferStatus>("all");
+  const [settingsOpen, setSettingsOpen] = useState(true);
+  const [sendingDigest, setSendingDigest] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [uploadingCv, setUploadingCv] = useState(false);
   const [lastScanAt, setLastScanAt] = useState<string | null>(null);
@@ -222,6 +227,53 @@ export function AdminJobRadarPanel({ getAuthToken }: AdminJobRadarPanelProps) {
     }, AUTO_SCAN_INTERVAL_MS);
     return () => window.clearInterval(id);
   }, [profile.autoScanEnabled, handleRunScan]);
+
+  const handleSendDigestNow = async () => {
+    if (sendingDigest) return;
+    setSendingDigest(true);
+    setErrorMsg(null);
+    setNotice(null);
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        setErrorMsg("Brak aktywnej sesji administratora.");
+        return;
+      }
+      const res = await fetch("/api/admin/job-radar/scan", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          profile,
+          sendAsDigest: true,
+          digestOffers: offers.filter((o) => o.status !== "dismissed").slice(0, 8),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        telegramSentCount?: number;
+        telegramWarning?: string | null;
+      };
+      if (!res.ok || !data.ok) {
+        setErrorMsg(data.error || "Nie udało się wysłać paczki na Telegram.");
+        return;
+      }
+      if (data.telegramWarning) {
+        setErrorMsg(data.telegramWarning);
+      } else {
+        setNotice(
+          `Wysłano paczkę (${data.telegramSentCount ?? 0} ofert) na Twój Telegram!`
+        );
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Błąd wysyłki paczki.");
+    } finally {
+      setSendingDigest(false);
+    }
+  };
 
   const updateOfferStatus = (id: string, status: JobOfferStatus) => {
     persistOffers(offers.map((o) => (o.id === id ? { ...o, status } : o)));
@@ -477,6 +529,137 @@ export function AdminJobRadarPanel({ getAuthToken }: AdminJobRadarPanelProps) {
         {errorMsg && (
           <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700">
             {errorMsg}
+          </div>
+        )}
+      </section>
+
+      {/* Dedicated Settings Section: Separate Telegram Group + Daily 12:00 Digest + AI Mode */}
+      <section className="rounded-3xl border border-[#D4AF37]/30 bg-white p-5 sm:p-6 shadow-[0_14px_34px_-26px_rgba(32,37,43,0.14)] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FAF6EE] text-[#A97C24] border border-[#D4AF37]/30">
+              <Settings2 className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h3 className="text-sm font-extrabold text-[#20252B]">
+                Ustawienia grupy Telegram, harmonogramu (12:00) i oceny AI
+              </h3>
+              <p className="text-[11px] text-[#5B6472]">
+                Podepnij osobną grupę/kanał Telegram wyłącznie pod oferty pracy oraz ustaw codzienną paczkę o 12:00.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen((v) => !v)}
+            className="rounded-full border border-[#20252B]/14 bg-[#FAF8F4] px-3 py-1 text-[11px] font-bold text-[#20252B] cursor-pointer"
+          >
+            {settingsOpen ? "Zwiń ustawienia" : "Rozwiń ustawienia"}
+          </button>
+        </div>
+
+        {settingsOpen && (
+          <div className="space-y-4 border-t border-[#20252B]/8 pt-4">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#20252B] mb-1">
+                  Tryb wysyłki na Telegram
+                </label>
+                <select
+                  value={profile.deliveryMode || "daily_digest_12"}
+                  onChange={(e) =>
+                    persistProfile({ ...profile, deliveryMode: e.target.value as JobDeliveryMode })
+                  }
+                  className="w-full rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] px-3 py-2 text-xs font-bold text-[#20252B]"
+                >
+                  <option value="daily_digest_12">Codzienna paczka o 12:00 (skan co 30 min)</option>
+                  <option value="instant_30m">Natychmiast co 30 min (każda nowa)</option>
+                  <option value="both">Oba: pilne od razu + paczka o 12:00</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#20252B] mb-1">
+                  Godzina dziennej paczki
+                </label>
+                <div className="relative">
+                  <Clock className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A97C24]" aria-hidden="true" />
+                  <input
+                    type="time"
+                    value={profile.digestHour || "12:00"}
+                    onChange={(e) => persistProfile({ ...profile, digestHour: e.target.value })}
+                    className="w-full rounded-xl border border-[#20252B]/14 bg-[#FAF8F4] pl-9 pr-3 py-2 text-xs font-bold text-[#20252B]"
+                  />
+                </div>
+              </div>
+              <div className="flex items-end">
+                <button
+                  type="button"
+                  onClick={() =>
+                    persistProfile({
+                      ...profile,
+                      useAiDeepScoring: !(profile.useAiDeepScoring ?? true),
+                    })
+                  }
+                  className={`w-full rounded-xl px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
+                    profile.useAiDeepScoring !== false
+                      ? "bg-[#20252B] text-[#F2D078]"
+                      : "border border-[#20252B]/14 bg-white text-[#5B6472]"
+                  }`}
+                >
+                  Głęboka analiza AI: {profile.useAiDeepScoring !== false ? "WŁĄCZONA" : "WYŁĄCZONA"}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label className="block text-[11px] font-bold text-[#20252B] mb-1">
+                  Chat ID osobnej grupy Telegram (opcjonalnie)
+                </label>
+                <input
+                  type="text"
+                  value={profile.customTelegramChatId || ""}
+                  onChange={(e) =>
+                    persistProfile({ ...profile, customTelegramChatId: e.target.value })
+                  }
+                  placeholder="Np. -1001234567890 (puste = domyślny Chat ID)"
+                  className="w-full rounded-xl border border-[#20252B]/14 bg-white px-3 py-2 text-xs font-mono text-[#20252B] focus:border-[#D4AF37] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#20252B] mb-1">
+                  Token osobnego bota Telegram (opcjonalnie)
+                </label>
+                <input
+                  type="password"
+                  value={profile.customTelegramBotToken || ""}
+                  onChange={(e) =>
+                    persistProfile({ ...profile, customTelegramBotToken: e.target.value })
+                  }
+                  placeholder="Puste = używa głównego bota CalcuPDF"
+                  className="w-full rounded-xl border border-[#20252B]/14 bg-white px-3 py-2 text-xs font-mono text-[#20252B] focus:border-[#D4AF37] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <p className="text-[11px] text-[#5B6472]">
+                Wskazówka: Dodaj swojego bota do nowej grupy Telegram, wpisz jej Chat ID powyżej i kliknij test paczki.
+              </p>
+              <button
+                type="button"
+                disabled={sendingDigest}
+                onClick={() => void handleSendDigestNow()}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#1F4E4A] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#20252B] disabled:opacity-50 cursor-pointer"
+              >
+                <Send className="h-3.5 w-3.5 text-[#F2D078]" aria-hidden="true" />
+                <span>
+                  {sendingDigest
+                    ? "Wysyłam paczkę..."
+                    : `Wyślij paczkę (${profile.digestHour || "12:00"}) teraz na Telegram`}
+                </span>
+              </button>
+            </div>
           </div>
         )}
       </section>
