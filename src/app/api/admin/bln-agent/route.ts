@@ -22,21 +22,50 @@ Jeśli użytkownik udostępnia ekran (zrzut ekranu), dokładnie opisz co widzisz
 Jeśli użytkownik dołącza kod pliku, analizuj go dokładnie i podawaj gotowe, czyste poprawki.
 Używaj prostych myślników ASCII (-). Nie wymyślaj nieistniejących plików ani funkcji.`;
 
-function collectKeys(custom: string | undefined, envNames: string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  const add = (v?: string) => {
-    const clean = (v || "").trim();
-    if (clean.length > 8 && !seen.has(clean)) {
-      seen.add(clean);
-      out.push(clean);
+function collectKeysByProvider(customKeys?: { gemini?: string; groq?: string } | null): {
+  geminiKeys: string[];
+  groqKeys: string[];
+} {
+  const geminiSet = new Set<string>();
+  const groqSet = new Set<string>();
+
+  const pushAuto = (raw?: string, fallbackProvider?: "gemini" | "groq") => {
+    const clean = (raw || "").trim();
+    if (clean.length < 10) return;
+    if (clean.startsWith("AIza")) {
+      geminiSet.add(clean);
+    } else if (clean.startsWith("gsk_")) {
+      groqSet.add(clean);
+    } else if (fallbackProvider === "gemini") {
+      geminiSet.add(clean);
+    } else if (fallbackProvider === "groq") {
+      groqSet.add(clean);
     }
   };
-  add(custom);
-  for (const name of envNames) {
-    add(process.env[name]);
+
+  // Custom keys from UI (auto-routed by prefix even if pasted in the other box!)
+  pushAuto(customKeys?.gemini, "gemini");
+  pushAuto(customKeys?.groq, "groq");
+
+  // Server env keys
+  for (const name of [
+    "GEMINI_API_KEY",
+    "GEMINI_API_KEY_1",
+    "GEMINI_API_KEY_2",
+    "GEMINI_API_KEY_3",
+    "GOOGLE_AI_API_KEY",
+    "GOOGLE_GENERATIVE_AI_API_KEY",
+  ]) {
+    pushAuto(process.env[name], "gemini");
   }
-  return out;
+  for (const name of ["GROQ_API_KEY", "GROQ_API_KEY_1", "GROQ_API_KEY_2", "GROQ_API_KEY_3"]) {
+    pushAuto(process.env[name], "groq");
+  }
+
+  return {
+    geminiKeys: Array.from(geminiSet),
+    groqKeys: Array.from(groqSet),
+  };
 }
 
 async function callGemini(
@@ -44,7 +73,7 @@ async function callGemini(
   model: string,
   prompt: string,
   screenImageBase64?: string | null
-): Promise<{ text: string | null; error?: string }> {
+): Promise<{ text: string | null; status: number; error?: string }> {
   try {
     const parts: Array<Record<string, unknown>> = [{ text: prompt }];
     if (screenImageBase64 && screenImageBase64.length > 100) {
@@ -57,10 +86,13 @@ async function callGemini(
       });
     }
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
         body: JSON.stringify({
           contents: [{ role: "user", parts }],
           generationConfig: { temperature: 0.35, maxOutputTokens: 2048 },
@@ -68,15 +100,34 @@ async function callGemini(
       }
     );
     if (!res.ok) {
-      return { text: null, error: `HTTP ${res.status}` };
+      const rawErr = (await res.text().catch(() => "")).slice(0, 120);
+      return { text: null, status: res.status, error: `HTTP ${res.status} ${rawErr}`.trim() };
     }
     const data = (await res.json()) as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
     };
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
-    return { text, error: text ? undefined : "Pusta odpowiedź" };
+    return { text, status: res.status, error: text ? undefined : "Pusta odpowiedź" };
   } catch (err) {
-    return { text: null, error: err instanceof Error ? err.message : "Network error" };
+    return { text: null, status: 0, error: err instanceof Error ? err.message : "Network error" };
+  }
+}
+
+async function discoverLiveGroqModel(apiKey: string): Promise<string | null> {
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/models", {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { data?: Array<{ id?: string }> };
+    const ids = (data.data ?? []).map((m) => String(m.id || "")).filter(Boolean);
+    const preferred =
+      ids.find((id) => /llama-3\.3-70b/i.test(id)) ||
+      ids.find((id) => /llama-4|llama-3\.1|qwen|mixtral/i.test(id) && !/whisper|guard|tts/i.test(id)) ||
+      ids.find((id) => !/whisper|guard|tts/i.test(id));
+    return preferred || null;
+  } catch {
+    return null;
   }
 }
 
@@ -84,7 +135,7 @@ async function callGroq(
   apiKey: string,
   model: string,
   messages: Array<{ role: string; content: unknown }>
-): Promise<{ text: string | null; error?: string }> {
+): Promise<{ text: string | null; status: number; error?: string }> {
   try {
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -100,15 +151,16 @@ async function callGroq(
       }),
     });
     if (!res.ok) {
-      return { text: null, error: `HTTP ${res.status}` };
+      const rawErr = (await res.text().catch(() => "")).slice(0, 120);
+      return { text: null, status: res.status, error: `HTTP ${res.status} ${rawErr}`.trim() };
     }
     const data = (await res.json()) as {
       choices?: Array<{ message?: { content?: string } }>;
     };
     const text = data.choices?.[0]?.message?.content?.trim() || null;
-    return { text, error: text ? undefined : "Pusta odpowiedź" };
+    return { text, status: res.status, error: text ? undefined : "Pusta odpowiedź" };
   } catch (err) {
-    return { text: null, error: err instanceof Error ? err.message : "Network error" };
+    return { text: null, status: 0, error: err instanceof Error ? err.message : "Network error" };
   }
 }
 
@@ -144,21 +196,7 @@ export async function POST(req: Request) {
       ? `\n\n[ZAŁĄCZONY PLIK LOKALNY: ${body.attachedFile.name}]\n\`\`\`\n${body.attachedFile.content.slice(0, 12000)}\n\`\`\``
       : "";
 
-  const geminiKeys = collectKeys(body.customKeys?.gemini, [
-    "GEMINI_API_KEY",
-    "GEMINI_API_KEY_1",
-    "GEMINI_API_KEY_2",
-    "GEMINI_API_KEY_3",
-    "GOOGLE_AI_API_KEY",
-    "GOOGLE_GENERATIVE_AI_API_KEY",
-  ]);
-  const groqKeys = collectKeys(body.customKeys?.groq, [
-    "GROQ_API_KEY",
-    "GROQ_API_KEY_1",
-    "GROQ_API_KEY_2",
-    "GROQ_API_KEY_3",
-  ]);
-
+  const { geminiKeys, groqKeys } = collectKeysByProvider(body.customKeys);
   const diagnostics: string[] = [];
   let reply: string | null = null;
   let engine = "none";
@@ -174,7 +212,7 @@ export async function POST(req: Request) {
 
   for (let i = 0; i < geminiKeys.length && !reply; i += 1) {
     const key = geminiKeys[i];
-    for (const model of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
+    for (const model of ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"]) {
       const res = await callGemini(key, model, fullPrompt, body.screenImageBase64);
       if (res.text) {
         reply = res.text;
@@ -182,10 +220,11 @@ export async function POST(req: Request) {
         break;
       }
       diagnostics.push(`Gemini#${i + 1}(${model}): ${res.error}`);
+      if (res.status === 401 || res.status === 403) break;
     }
   }
 
-  // 2. Try all Groq keys (Vision model first if screen shared, then Llama 3.3 70B text)
+  // 2. Try all Groq keys (Vision first if screen shared, then Llama 3.3 70B, then dynamic live model discovery)
   const hasScreen = Boolean(body.screenImageBase64 && body.screenImageBase64.length > 100);
   const dataUrl =
     hasScreen && body.screenImageBase64
@@ -226,13 +265,30 @@ export async function POST(req: Request) {
       break;
     }
     diagnostics.push(`Groq#${i + 1}(llama-3.3): ${textRes.error}`);
+
+    // Dynamic fallback: query Groq /v1/models and use the first live chat model
+    if (textRes.status === 404 || textRes.status === 400) {
+      const liveModel = await discoverLiveGroqModel(key);
+      if (liveModel) {
+        const dynRes = await callGroq(key, liveModel, [
+          { role: "system", content: `${SYSTEM_PROMPT}\n${modeHint}${fileContext}` },
+          ...history.map((m) => ({ role: m.role, content: m.content })),
+        ]);
+        if (dynRes.text) {
+          reply = dynRes.text;
+          engine = `groq-${liveModel}`;
+          break;
+        }
+        diagnostics.push(`Groq#${i + 1}(${liveModel}): ${dynRes.error}`);
+      }
+    }
   }
 
   if (!reply) {
     const summary =
       geminiKeys.length === 0 && groqKeys.length === 0
-        ? "Nie wykryto żadnych kluczy API (wklej klucz Gemini lub Groq w przycisku „Klucze API” u góry albo w Cloudflare Workers)."
-        : `Wszystkie klucze zawiodły (${diagnostics.slice(0, 4).join(" | ")}). Sprawdź klucz w przycisku „Klucze API” -> Test.`;
+        ? "Nie wykryto żadnych kluczy API (wklej klucz Gemini AIza... lub Groq gsk_... w przycisku „Klucze API” u góry)."
+        : `Wszystkie klucze zawiodły (${diagnostics.slice(0, 3).join(" | ")}).`;
     return NextResponse.json({ ok: false, error: summary }, { status: 503 });
   }
 
