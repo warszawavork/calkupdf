@@ -3,36 +3,45 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  Camera,
   Check,
-  Code2,
   Copy,
   Download,
-  ExternalLink,
-  FileCode2,
-  FolderOpen,
+  Image as ImageIcon,
   KeyRound,
+  Menu,
+  MessageSquarePlus,
+  Mic,
+  MicOff,
   Monitor,
   MonitorOff,
+  Paperclip,
   Send,
+  Settings,
   Sparkles,
-  Terminal,
   Trash2,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 
-const STORAGE_KEY_BLN_HISTORY = "calcupdf_bln_agent_history_v1";
+const STORAGE_KEY_CHATS = "calcupdf_bln_agent_chats_v2";
 const SHARED_API_KEYS_STORAGE = "calcupdf_bln_flow_api_keys_v1";
 
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+  imageUrl?: string;
+  userImagePreview?: string;
   engine?: string;
 }
 
-interface AttachedLocalFile {
-  name: string;
-  content: string;
+interface ChatSession {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messages: ChatMessage[];
 }
 
 interface BeforeInstallPromptEvent extends Event {
@@ -48,54 +57,63 @@ interface AdminBlnAgentPanelProps {
 
 type AgentMode = "coding" | "architecture" | "audit" | "strategy";
 
+const makeId = () => `id_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+
 export function AdminBlnAgentPanel({
   getAuthToken,
   standalone = false,
   userEmail,
 }: AdminBlnAgentPanelProps) {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      content:
-        "Cześć! Jestem BLN Agent (Gemini Vision + automatyczny fallback Groq).\n\nPodłącz folder projektu po lewej lub kliknij Udostępnij ekran u góry - pomogę Ci programować, poprawiać interfejs i analizować błędy krok po kroku.",
-    },
-  ]);
+  // Multi-chat sessions (ChatGPT-style sidebar history)
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string>("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  // Composer & Modes
   const [input, setInput] = useState("");
-  const [mode, setMode] = useState<AgentMode>("coding");
+  const [mode, setMode] = useState<AgentMode>("strategy");
+  const [imageGenMode, setImageGenMode] = useState(false);
+  const [voiceReplyEnabled, setVoiceReplyEnabled] = useState(false);
+  const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Local Device Folder Access
-  const [folderName, setFolderName] = useState<string | null>(null);
-  const [localFiles, setLocalFiles] = useState<Array<{ name: string; handle: FileSystemFileHandle }>>([]);
-  const [attachedFile, setAttachedFile] = useState<AttachedLocalFile | null>(null);
+  // Photo / File Attachment
+  const [attachedPhoto, setAttachedPhoto] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Live Camera or Screen Share (Video Chat Mode)
+  const [videoMode, setVideoMode] = useState<"off" | "camera" | "screen">("off");
+  const streamRef = useRef<MediaStream | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   // Shared API Keys (synced with BLN FLOW)
-  const [keysOpen, setKeysOpen] = useState(false);
   const [geminiKey, setGeminiKey] = useState("");
   const [groqKey, setGroqKey] = useState("");
   const [testingKey, setTestingKey] = useState<"gemini" | "groq" | null>(null);
   const [keyStatus, setKeyStatus] = useState<{ ok: boolean; msg: string } | null>(null);
 
-  // PWA Install to Desktop / Home Screen
+  // PWA Install
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installHint, setInstallHint] = useState<string | null>(null);
-
-  // Live Screen Share (Vision Mode)
-  const [screenSharing, setScreenSharing] = useState(false);
-  const screenStreamRef = useRef<MediaStream | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
+  const activeSession = sessions.find((s) => s.id === activeSessionId) ?? null;
+  const messages = activeSession?.messages ?? [];
+
+  // Hydrate sessions & keys
   useEffect(() => {
     const t = window.setTimeout(() => {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY_BLN_HISTORY);
+        const raw = localStorage.getItem(STORAGE_KEY_CHATS);
         if (raw) {
-          const parsed = JSON.parse(raw) as ChatMessage[];
-          if (Array.isArray(parsed) && parsed.length > 0) setMessages(parsed);
+          const parsed = JSON.parse(raw) as ChatSession[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setSessions(parsed);
+            setActiveSessionId(parsed[0].id);
+          }
         }
         const rawKeys = localStorage.getItem(SHARED_API_KEYS_STORAGE);
         if (rawKeys) {
@@ -110,13 +128,15 @@ export function AdminBlnAgentPanel({
     return () => window.clearTimeout(t);
   }, []);
 
-  useEffect(() => {
+  const persistSessions = (next: ChatSession[]) => {
+    const trimmed = next.slice(0, 25);
+    setSessions(trimmed);
     try {
-      localStorage.setItem(STORAGE_KEY_BLN_HISTORY, JSON.stringify(messages.slice(-30)));
+      localStorage.setItem(STORAGE_KEY_CHATS, JSON.stringify(trimmed));
     } catch {
       /* ignore */
     }
-  }, [messages]);
+  };
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -129,12 +149,13 @@ export function AdminBlnAgentPanel({
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, busy]);
+  }, [messages.length, busy]);
 
   useEffect(() => {
     return () => {
-      if (screenStreamRef.current) {
-        screenStreamRef.current.getTracks().forEach((tr) => tr.stop());
+      if (streamRef.current) streamRef.current.getTracks().forEach((tr) => tr.stop());
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
       }
     };
   }, []);
@@ -163,7 +184,7 @@ export function AdminBlnAgentPanel({
     try {
       const token = await getAuthToken();
       if (!token) {
-        setKeyStatus({ ok: false, msg: "Brak aktywnej sesji administratora." });
+        setKeyStatus({ ok: false, msg: "Brak aktywnej sesji." });
         return;
       }
       const res = await fetch("/api/admin/test-ai-key", {
@@ -183,35 +204,92 @@ export function AdminBlnAgentPanel({
     }
   };
 
-  const stopScreenShare = () => {
-    if (screenStreamRef.current) {
-      screenStreamRef.current.getTracks().forEach((tr) => tr.stop());
-      screenStreamRef.current = null;
+  const speakPolish = (text: string) => {
+    if (!voiceReplyEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const clean = text.replace(/[*#`_]/g, "").slice(0, 600);
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = "pl-PL";
+      utter.rate = 1.04;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      /* ignore */
     }
-    if (videoRef.current) videoRef.current.srcObject = null;
-    setScreenSharing(false);
   };
 
-  const toggleScreenShare = async () => {
-    setErrorMsg(null);
-    if (screenSharing) {
-      stopScreenShare();
+  const toggleVoiceMic = () => {
+    const SpeechRec =
+      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
+        .SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      setErrorMsg("Rozpoznawanie mowy działa w Chrome, Edge i Safari.");
       return;
     }
-    if (!navigator.mediaDevices?.getDisplayMedia) {
-      setErrorMsg("Twoja przeglądarka nie obsługuje udostępniania ekranu (użyj Chrome/Edge).");
+
+    if (listening) {
+      setListening(false);
       return;
     }
+
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: 5 },
-        audio: false,
-      });
-      screenStreamRef.current = stream;
-      setScreenSharing(true);
-      stream.getVideoTracks()[0]?.addEventListener("ended", () => {
-        stopScreenShare();
-      });
+      const rec = new SpeechRec() as {
+        lang: string;
+        interimResults: boolean;
+        onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+        onerror: () => void;
+        onend: () => void;
+        start: () => void;
+      };
+      rec.lang = "pl-PL";
+      rec.interimResults = false;
+      rec.onresult = (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript || "";
+        if (transcript) {
+          setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+        }
+      };
+      rec.onerror = () => setListening(false);
+      rec.onend = () => setListening(false);
+      setListening(true);
+      rec.start();
+    } catch {
+      setListening(false);
+    }
+  };
+
+  const stopVideo = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setVideoMode("off");
+  };
+
+  const startLiveVideo = async (kind: "camera" | "screen") => {
+    setErrorMsg(null);
+    if (videoMode === kind) {
+      stopVideo();
+      return;
+    }
+    stopVideo();
+    try {
+      const stream =
+        kind === "camera"
+          ? await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: "environment" },
+              audio: false,
+            })
+          : await navigator.mediaDevices.getDisplayMedia({
+              video: { frameRate: 5 },
+              audio: false,
+            });
+      streamRef.current = stream;
+      setVideoMode(kind);
+      stream.getVideoTracks()[0]?.addEventListener("ended", stopVideo);
       window.setTimeout(() => {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -223,12 +301,13 @@ export function AdminBlnAgentPanel({
     }
   };
 
-  const captureScreenFrame = (): string | null => {
+  const captureLiveFrame = (): string | null => {
+    if (attachedPhoto) return attachedPhoto;
     const video = videoRef.current;
-    if (!screenSharing || !video || video.videoWidth === 0 || video.videoHeight === 0) {
+    if (videoMode === "off" || !video || video.videoWidth === 0 || video.videoHeight === 0) {
       return null;
     }
-    const maxW = 1280;
+    const maxW = 1024;
     const scale = Math.min(1, maxW / video.videoWidth);
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(video.videoWidth * scale);
@@ -239,103 +318,119 @@ export function AdminBlnAgentPanel({
     return canvas.toDataURL("image/jpeg", 0.72);
   };
 
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setAttachedPhoto(reader.result);
+    };
+    reader.readAsDataURL(file);
+    if (photoInputRef.current) photoInputRef.current.value = "";
+  };
+
+  const handleNewChat = () => {
+    setActiveSessionId("");
+    setSidebarOpen(false);
+    setErrorMsg(null);
+  };
+
   const handleInstallToDesktop = async () => {
     if (installPrompt) {
       await installPrompt.prompt();
       const choice = await installPrompt.userChoice;
       setInstallPrompt(null);
-      if (choice.outcome === "accepted") {
-        setInstallHint("Zainstalowano BLN Agent na pulpicie!");
-      }
+      if (choice.outcome === "accepted") setInstallHint("Dodano BLN Agent na ekran główny!");
       return;
     }
     setInstallHint(
-      "Uwaga: w trybie Incognito Chrome blokuje instalację aplikacji na pulpit. Otwórz https://calcupdf.com/bln-agent w zwykłym oknie Chrome/Edge -> kliknij Dodaj na pulpit albo ikonę instalacji w pasku adresu (lub menu ⋮ -> Przesyłaj, zapisuj i udostępniaj -> Zainstaluj stronę jako aplikację)."
+      "Otwórz https://calcupdf.com/bln-agent w zwykłym oknie Chrome/Safari (nie Incognito) -> menu ⋮ -> Zainstaluj / Dodaj do ekranu głównego."
     );
   };
 
-  const handleConnectLocalFolder = async () => {
-    setErrorMsg(null);
-    const picker = (window as unknown as {
-      showDirectoryPicker?: () => Promise<FileSystemDirectoryHandle>;
-    }).showDirectoryPicker;
-    if (!picker) {
-      setErrorMsg("Użyj Chrome lub Edge na komputerze, aby podłączyć lokalny folder.");
-      return;
-    }
-    try {
-      const dirHandle = await picker();
-      setFolderName(dirHandle.name);
-      const collected: Array<{ name: string; handle: FileSystemFileHandle }> = [];
-      const entries = (
-        dirHandle as unknown as { values: () => AsyncIterable<FileSystemHandle> }
-      ).values();
-      for await (const entry of entries) {
-        if (entry.kind === "file") {
-          collected.push({ name: entry.name, handle: entry as FileSystemFileHandle });
-          if (collected.length >= 40) break;
-        }
-      }
-      collected.sort((a, b) => a.name.localeCompare(b.name));
-      setLocalFiles(collected);
-    } catch {
-      /* cancelled */
+  const appendToSession = (sessionId: string, titleSeed: string, newMsgs: ChatMessage[]) => {
+    const existing = sessions.find((s) => s.id === sessionId);
+    if (existing) {
+      const updated = sessions.map((s) =>
+        s.id === sessionId
+          ? { ...s, updatedAt: new Date().toISOString(), messages: [...s.messages, ...newMsgs] }
+          : s
+      );
+      persistSessions(updated);
+    } else {
+      const created: ChatSession = {
+        id: sessionId,
+        title: titleSeed.slice(0, 42) || "Nowa rozmowa",
+        updatedAt: new Date().toISOString(),
+        messages: newMsgs,
+      };
+      persistSessions([created, ...sessions]);
+      setActiveSessionId(sessionId);
     }
   };
 
-  const handleSelectLocalFile = async (entry: { name: string; handle: FileSystemFileHandle }) => {
-    try {
-      const file = await entry.handle.getFile();
-      const text = await file.text();
-      setAttachedFile({ name: entry.name, content: text.slice(0, 12000) });
-    } catch {
-      setErrorMsg(`Nie udało się odczytać pliku ${entry.name}.`);
-    }
-  };
-
-  const handleSend = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const prompt = input.trim();
+  const handleSend = async (customPrompt?: string) => {
+    const prompt = (customPrompt ?? input).trim();
     if (!prompt || busy) return;
 
+    const currentSid = activeSessionId || makeId();
+    const frame = captureLiveFrame();
     const userMsg: ChatMessage = {
-      id: `u_${Date.now()}`,
+      id: makeId(),
       role: "user",
       content: prompt,
+      userImagePreview: frame || undefined,
     };
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
-    setInput("");
-    setErrorMsg(null);
-    setBusy(true);
 
+    const prevMsgs = activeSession?.messages ?? [];
+    appendToSession(currentSid, prompt, [userMsg]);
+    setInput("");
+    setAttachedPhoto(null);
+    setErrorMsg(null);
+
+    // 1. Instant Image Generation Mode (ChatGPT DALL-E / Gemini Imagen style)
+    if (imageGenMode || /^(wygeneruj obraz|narysuj|stworz obraz|stwórz obraz|generate image)/i.test(prompt)) {
+      const seed = Math.floor(Math.random() * 999999);
+      const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
+        prompt
+      )}?width=1024&height=1024&seed=${seed}&nologo=true`;
+      const imgMsg: ChatMessage = {
+        id: makeId(),
+        role: "assistant",
+        content: `Gotowe! Oto wygenerowany obraz dla: „${prompt}”`,
+        imageUrl,
+        engine: "image-gen",
+      };
+      appendToSession(currentSid, prompt, [imgMsg]);
+      setImageGenMode(false);
+      return;
+    }
+
+    // 2. Live AI Chat / Vision / Voice
+    setBusy(true);
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 28000);
     try {
       const token = await getAuthToken();
       if (!token) {
-        setErrorMsg("Brak aktywnej sesji administratora.");
+        setErrorMsg("Zaloguj się ponownie, aby korzystać z BLN Agent.");
         return;
       }
-      const screenImageBase64 = captureScreenFrame();
       const res = await fetch("/api/admin/bln-agent", {
         method: "POST",
         signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           mode,
-          attachedFile,
-          screenImageBase64,
+          screenImageBase64: frame,
           customKeys: {
             gemini: geminiKey.trim() || undefined,
             groq: groqKey.trim() || undefined,
           },
-          messages: nextHistory
-            .filter((m) => m.id !== "welcome")
-            .map((m) => ({ role: m.role, content: m.content })),
+          messages: [...prevMsgs, userMsg].slice(-12).map((m) => ({
+            role: m.role,
+            content: m.content,
+          })),
         }),
       });
       const data = (await res.json()) as {
@@ -348,20 +443,19 @@ export function AdminBlnAgentPanel({
         setErrorMsg(data.error || "BLN Agent nie odpowiedział.");
         return;
       }
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `a_${Date.now()}`,
-          role: "assistant",
-          content: data.reply || "",
-          engine: data.engine,
-        },
-      ]);
+      const assistantMsg: ChatMessage = {
+        id: makeId(),
+        role: "assistant",
+        content: data.reply,
+        engine: data.engine,
+      };
+      appendToSession(currentSid, prompt, [assistantMsg]);
+      speakPolish(data.reply);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
-        setErrorMsg("Przekroczono czas oczekiwania (28s). Spróbuj wysłać krótsze zapytanie.");
+        setErrorMsg("Przekroczono czas odpowiedzi (28s). Spróbuj ponownie.");
       } else {
-        setErrorMsg(err instanceof Error ? err.message : "Błąd sieci.");
+        setErrorMsg(err instanceof Error ? err.message : "Błąd połączenia.");
       }
     } finally {
       window.clearTimeout(timeoutId);
@@ -371,384 +465,538 @@ export function AdminBlnAgentPanel({
 
   return (
     <div
-      className={`flex flex-col bg-[#0E1014] text-zinc-100 ${
+      className={`relative flex flex-col bg-[#0E1014] text-zinc-100 ${
         standalone
-          ? "min-h-screen"
-          : "overflow-hidden rounded-2xl border border-white/[0.08] shadow-2xl min-h-[680px]"
+          ? "h-[100dvh] overflow-hidden"
+          : "h-[720px] overflow-hidden rounded-2xl border border-white/[0.08] shadow-2xl"
       }`}
     >
-      {/* ANTIGRAVITY-STYLE TOP IDE TITLEBAR */}
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#111318] px-4 py-2.5">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/20 border border-indigo-400/30 text-indigo-300">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          </span>
-          <span className="text-sm font-bold tracking-tight text-white">BLN Agent</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[10.5px] font-semibold text-zinc-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            <span>Gemini + Groq</span>
-          </span>
-          {standalone && userEmail && (
-            <span className="hidden md:inline text-[11px] text-zinc-500">{userEmail}</span>
-          )}
+      {/* CHATGPT-STYLE MOBILE & DESKTOP TOP BAR */}
+      <header className="flex h-13 shrink-0 items-center justify-between border-b border-white/[0.08] bg-[#111318] px-3 sm:px-4">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((v) => !v)}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-zinc-300 hover:bg-white/[0.08] cursor-pointer"
+            aria-label="Menu rozmów"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white hover:bg-white/[0.06] cursor-pointer"
+          >
+            <Sparkles className="h-4 w-4 text-indigo-400" aria-hidden="true" />
+            <span>BLN Agent</span>
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => void toggleScreenShare()}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11.5px] font-semibold transition cursor-pointer ${
-              screenSharing
-                ? "bg-emerald-500 text-zinc-950"
-                : "border border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.09]"
-            }`}
-          >
-            {screenSharing ? (
-              <MonitorOff className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Monitor className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-            )}
-            <span>{screenSharing ? "Ekran LIVE" : "Udostępnij ekran"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleConnectLocalFolder()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 text-[11.5px] font-semibold text-zinc-200 transition hover:bg-white/[0.09] cursor-pointer"
-          >
-            <FolderOpen className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
-            <span>{folderName ? folderName : "Otwórz folder"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setKeysOpen((v) => !v)}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11.5px] font-semibold transition cursor-pointer ${
-              keysOpen
+            onClick={() => setVoiceReplyEnabled((v) => !v)}
+            title={voiceReplyEnabled ? "Wyłącz głos odpowiedzi" : "Włącz głos odpowiedzi (Lektor)"}
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-xl transition cursor-pointer ${
+              voiceReplyEnabled
                 ? "bg-indigo-500 text-white"
-                : "border border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.09]"
+                : "text-zinc-400 hover:bg-white/[0.08] hover:text-white"
             }`}
           >
-            <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Klucze API</span>
+            {voiceReplyEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
-
           <button
             type="button"
-            onClick={() => void handleInstallToDesktop()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white text-zinc-950 px-3 text-[11.5px] font-bold transition hover:bg-zinc-200 cursor-pointer"
+            onClick={() => setSettingsOpen(true)}
+            title="Ustawienia i klucze API"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.08] hover:text-white cursor-pointer"
           >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Dodaj na pulpit</span>
+            <Settings className="h-4 w-4" aria-hidden="true" />
           </button>
-
-          {!standalone ? (
-            <a
-              href="/bln-agent"
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 text-[11px] font-semibold text-zinc-300 hover:text-white"
-              title="Otwórz pełnoekranową aplikację /bln-agent"
-            >
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-          ) : (
-            <Link
-              href="/admin"
-              className="inline-flex h-8 items-center rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 text-[11px] font-semibold text-zinc-300 hover:text-white"
-            >
-              Admin
-            </Link>
-          )}
+          <button
+            type="button"
+            onClick={handleNewChat}
+            title="Nowy czat"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-zinc-300 hover:bg-white/[0.08] hover:text-white cursor-pointer"
+          >
+            <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       </header>
 
-      {/* Collapsible Shared API Keys Drawer */}
-      {keysOpen && (
-        <div className="border-b border-white/[0.08] bg-[#14171D] px-4 py-3 space-y-2.5">
-          <div className="flex items-center justify-between text-xs font-semibold text-zinc-300">
-            <span>Wspólne klucze API (BLN Agent + BLN FLOW)</span>
-            <button
-              type="button"
-              onClick={() => setKeysOpen(false)}
-              className="text-zinc-500 hover:text-white cursor-pointer"
-            >
-              Zamknij
-            </button>
-          </div>
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-            <div className="flex gap-1.5">
-              <input
-                type="password"
-                value={geminiKey}
-                onChange={(e) => saveSharedKeys(e.target.value, groqKey)}
-                placeholder="Gemini API Key (AIzaSy...)"
-                className="flex-1 rounded-lg border border-white/[0.1] bg-[#0E1014] px-3 py-1.5 text-xs font-mono text-white placeholder:text-zinc-500 focus:border-indigo-400 focus:outline-none"
-              />
+      {/* CHATGPT-STYLE SLIDE-OVER DRAWER SIDEBAR */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            onClick={() => setSidebarOpen(false)}
+          />
+          <aside className="relative z-10 flex w-72 max-w-[82vw] flex-col bg-[#14171D] border-r border-white/[0.08] p-3 text-zinc-200">
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
               <button
                 type="button"
-                disabled={testingKey !== null}
-                onClick={() => void testSharedKey("gemini")}
-                className="rounded-lg bg-indigo-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-400 disabled:opacity-50 cursor-pointer"
+                onClick={handleNewChat}
+                className="flex flex-1 items-center gap-2 rounded-xl bg-white/[0.08] px-3 py-2 text-xs font-bold text-white hover:bg-white/[0.12] cursor-pointer"
               >
-                {testingKey === "gemini" ? "..." : "Test"}
+                <MessageSquarePlus className="h-4 w-4 text-indigo-400" />
+                <span>Nowy czat</span>
               </button>
-            </div>
-            <div className="flex gap-1.5">
-              <input
-                type="password"
-                value={groqKey}
-                onChange={(e) => saveSharedKeys(geminiKey, e.target.value)}
-                placeholder="Groq API Key (gsk_...)"
-                className="flex-1 rounded-lg border border-white/[0.1] bg-[#0E1014] px-3 py-1.5 text-xs font-mono text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
-              />
               <button
                 type="button"
-                disabled={testingKey !== null}
-                onClick={() => void testSharedKey("groq")}
-                className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
+                onClick={() => setSidebarOpen(false)}
+                className="ml-2 inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:text-white cursor-pointer"
               >
-                {testingKey === "groq" ? "..." : "Test"}
+                <X className="h-4 w-4" />
               </button>
             </div>
-          </div>
-          {keyStatus && (
-            <div
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                keyStatus.ok
-                  ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                  : "bg-rose-500/15 text-rose-300 border border-rose-500/30"
-              }`}
-            >
-              {keyStatus.msg}
+
+            <div className="flex-1 overflow-y-auto py-3 space-y-1 calcu-scrollbar">
+              <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                Twoje rozmowy ({sessions.length})
+              </p>
+              {sessions.length === 0 ? (
+                <p className="px-2 text-xs text-zinc-500">Brak zapisanych rozmów.</p>
+              ) : (
+                sessions.map((s) => (
+                  <div
+                    key={s.id}
+                    className={`group flex items-center justify-between rounded-xl px-2.5 py-2 text-xs cursor-pointer ${
+                      s.id === activeSessionId
+                        ? "bg-white/[0.1] font-bold text-white"
+                        : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100"
+                    }`}
+                    onClick={() => {
+                      setActiveSessionId(s.id);
+                      setSidebarOpen(false);
+                    }}
+                  >
+                    <span className="truncate">{s.title}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const next = sessions.filter((x) => x.id !== s.id);
+                        persistSessions(next);
+                        if (activeSessionId === s.id) setActiveSessionId(next[0]?.id || "");
+                      }}
+                      className="opacity-60 hover:text-rose-400 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
             </div>
-          )}
+
+            <div className="border-t border-white/[0.08] pt-3 space-y-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSidebarOpen(false);
+                  void handleInstallToDesktop();
+                }}
+                className="flex w-full items-center gap-2 rounded-xl bg-indigo-500 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-400 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Dodaj na telefon / pulpit</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSidebarOpen(false);
+                  setSettingsOpen(true);
+                }}
+                className="flex w-full items-center gap-2 rounded-xl border border-white/[0.1] px-3 py-2 text-xs font-semibold text-zinc-300 hover:bg-white/[0.06] cursor-pointer"
+              >
+                <KeyRound className="h-3.5 w-3.5 text-indigo-400" />
+                <span>Ustawienia i klucze API</span>
+              </button>
+              {standalone && (
+                <Link
+                  href="/admin"
+                  className="block px-3 py-1.5 text-[11px] font-semibold text-zinc-500 hover:text-zinc-200"
+                >
+                  {userEmail || "Panel Administratora"}
+                </Link>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* SETTINGS MODAL (API Keys, Voice, Mode) */}
+      {settingsOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-white/[0.1] bg-[#14171D] p-5 text-zinc-100 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Ustawienia BLN Agent</h3>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                className="text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              <label className="block text-[11px] font-bold text-zinc-400">
+                Klucz API Gemini (AIzaSy...)
+              </label>
+              <div className="flex gap-1.5">
+                <input
+                  type="password"
+                  value={geminiKey}
+                  onChange={(e) => saveSharedKeys(e.target.value, groqKey)}
+                  placeholder="AIzaSy..."
+                  className="flex-1 rounded-xl border border-white/[0.1] bg-[#0E1014] px-3 py-2 text-xs font-mono text-white"
+                />
+                <button
+                  type="button"
+                  disabled={testingKey !== null}
+                  onClick={() => void testSharedKey("gemini")}
+                  className="rounded-xl bg-indigo-500 px-3 py-2 text-xs font-bold text-white cursor-pointer"
+                >
+                  {testingKey === "gemini" ? "..." : "Test"}
+                </button>
+              </div>
+
+              <label className="block text-[11px] font-bold text-zinc-400 pt-1">
+                Klucz API Groq (gsk_...)
+              </label>
+              <div className="flex gap-1.5">
+                <input
+                  type="password"
+                  value={groqKey}
+                  onChange={(e) => saveSharedKeys(geminiKey, e.target.value)}
+                  placeholder="gsk_..."
+                  className="flex-1 rounded-xl border border-white/[0.1] bg-[#0E1014] px-3 py-2 text-xs font-mono text-white"
+                />
+                <button
+                  type="button"
+                  disabled={testingKey !== null}
+                  onClick={() => void testSharedKey("groq")}
+                  className="rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-zinc-950 cursor-pointer"
+                >
+                  {testingKey === "groq" ? "..." : "Test"}
+                </button>
+              </div>
+
+              {keyStatus && (
+                <div
+                  className={`rounded-xl px-3 py-2 text-xs font-semibold ${
+                    keyStatus.ok
+                      ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                      : "bg-rose-500/15 text-rose-300 border border-rose-500/30"
+                  }`}
+                >
+                  {keyStatus.msg}
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-white/[0.08] pt-3 space-y-2">
+              <label className="block text-[11px] font-bold text-zinc-400">Tryb rozmowy</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(
+                  [
+                    { id: "strategy", label: "Rodzinny / Ogólny" },
+                    { id: "coding", label: "Programowanie" },
+                    { id: "architecture", label: "Nauka i Plany" },
+                    { id: "audit", label: "Analiza i Audyt" },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setMode(m.id)}
+                    className={`rounded-xl py-2 text-xs font-bold cursor-pointer ${
+                      mode === m.id
+                        ? "bg-indigo-500 text-white"
+                        : "bg-white/[0.05] text-zinc-400 hover:text-white"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
       {installHint && (
-        <div className="flex items-center justify-between gap-2 border-b border-indigo-400/20 bg-indigo-500/10 px-4 py-2 text-xs text-indigo-200">
+        <div className="flex items-center justify-between gap-2 border-b border-indigo-400/20 bg-indigo-500/15 px-4 py-2 text-xs text-indigo-200">
           <span>{installHint}</span>
-          <button
-            type="button"
-            onClick={() => setInstallHint(null)}
-            className="text-indigo-300 hover:text-white cursor-pointer"
-          >
+          <button type="button" onClick={() => setInstallHint(null)} className="cursor-pointer">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
 
-      {/* 2-COLUMN ANTIGRAVITY IDE BODY */}
-      <div className="flex flex-1 flex-col lg:flex-row min-h-0">
-        {/* Left Explorer & Mode Rail */}
-        <aside className="w-full lg:w-60 shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#111318] p-3 space-y-4">
-          {screenSharing && (
-            <div className="overflow-hidden rounded-xl border border-emerald-500/40 bg-[#0E1014] p-2 space-y-1.5">
-              <div className="flex items-center justify-between text-[10px] font-bold text-emerald-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  VISION LIVE
-                </span>
+      {/* LIVE CAMERA / SCREEN VIDEO BAR */}
+      {videoMode !== "off" && (
+        <div className="border-b border-emerald-500/30 bg-[#14171D] px-4 py-2.5">
+          <div className="mx-auto flex max-w-2xl items-center gap-3">
+            <video
+              ref={videoRef}
+              muted
+              playsInline
+              className="h-16 w-28 rounded-xl border border-emerald-400/40 bg-black object-cover"
+            />
+            <div className="flex-1 text-xs">
+              <p className="font-bold text-emerald-400">
+                {videoMode === "camera" ? "Kamera na żywo (Wideo AI)" : "Udostępnianie ekranu LIVE"}
+              </p>
+              <p className="text-zinc-400">
+                Zadaj pytanie głosowo lub tekstowo - agent widzi obraz na żywo.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={stopVideo}
+              className="rounded-lg bg-rose-500/20 px-3 py-1.5 text-xs font-bold text-rose-300 cursor-pointer"
+            >
+              Zakończ
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* MAIN CHATGPT-STYLE CONVERSATION AREA */}
+      <div className="flex-1 overflow-y-auto px-4 py-6 calcu-scrollbar">
+        <div className="mx-auto max-w-2xl space-y-5">
+          {messages.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-14 text-center space-y-6">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-400/30 bg-indigo-500/15 text-indigo-300">
+                <Sparkles className="h-7 w-7" aria-hidden="true" />
+              </div>
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                  W czym mogę Ci dziś pomóc?
+                </h1>
+                <p className="mt-1.5 text-xs sm:text-sm text-zinc-400">
+                  Czat AI, generowanie obrazów, rozmowa głosowa i kamera wideo w jednej aplikacji.
+                </p>
+              </div>
+              <div className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4">
                 <button
                   type="button"
-                  onClick={stopScreenShare}
-                  className="text-zinc-400 hover:text-white cursor-pointer"
+                  onClick={() => {
+                    setImageGenMode(true);
+                    setInput("Wygeneruj obraz: ");
+                  }}
+                  className="rounded-2xl border border-white/[0.08] bg-[#161920] p-3 text-left hover:border-indigo-400/50 cursor-pointer"
                 >
-                  Stop
+                  <ImageIcon className="h-4 w-4 text-amber-400 mb-1.5" />
+                  <p className="text-xs font-bold text-white">Stwórz obraz</p>
+                  <p className="text-[10.5px] text-zinc-400">Grafika AI z opisu</p>
                 </button>
-              </div>
-              <video
-                ref={videoRef}
-                muted
-                playsInline
-                className="w-full rounded-lg bg-black aspect-video object-cover"
-              />
-            </div>
-          )}
-
-          <div className="space-y-1">
-            <p className="px-2 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">
-              Tryb Agenta
-            </p>
-            <div className="grid grid-cols-2 gap-1 lg:grid-cols-1">
-              {(
-                [
-                  { id: "coding", label: "Programowanie", icon: Code2 },
-                  { id: "architecture", label: "Architektura", icon: Sparkles },
-                  { id: "audit", label: "Audyt kodu", icon: FileCode2 },
-                  { id: "strategy", label: "Strategia", icon: Terminal },
-                ] as const
-              ).map((m) => {
-                const Icon = m.icon;
-                const active = mode === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setMode(m.id)}
-                    className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
-                      active
-                        ? "bg-white/[0.1] text-white font-semibold"
-                        : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
-                    }`}
-                  >
-                    <Icon className={`h-3.5 w-3.5 ${active ? "text-indigo-400" : "text-zinc-500"}`} aria-hidden="true" />
-                    <span>{m.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-1 border-t border-white/[0.06] pt-3">
-            <p className="px-2 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">
-              Explorer {folderName ? `· ${folderName}` : ""}
-            </p>
-            {localFiles.length === 0 ? (
-              <p className="px-2 py-1 text-[11px] text-zinc-500">
-                Kliknij „Otwórz folder”, aby przeglądać pliki z dysku.
-              </p>
-            ) : (
-              <div className="max-h-[300px] space-y-0.5 overflow-y-auto calcu-scrollbar">
-                {localFiles.map((f) => {
-                  const active = attachedFile?.name === f.name;
-                  return (
-                    <button
-                      key={f.name}
-                      type="button"
-                      onClick={() => void handleSelectLocalFile(f)}
-                      className={`flex w-full items-center gap-2 truncate rounded-lg px-2 py-1.5 text-left text-[11.5px] transition cursor-pointer ${
-                        active
-                          ? "bg-indigo-500/20 text-indigo-200 font-semibold"
-                          : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
-                      }`}
-                    >
-                      <FileCode2 className="h-3.5 w-3.5 shrink-0 text-zinc-500" aria-hidden="true" />
-                      <span className="truncate">{f.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </aside>
-
-        {/* Right Centered Antigravity Agent Conversation Canvas */}
-        <section className="flex flex-1 flex-col min-w-0 bg-[#0E1014]">
-          <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 calcu-scrollbar">
-            <div className="mx-auto max-w-3xl space-y-5">
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={
-                    msg.role === "user"
-                      ? "ml-auto max-w-[85%] rounded-2xl border border-white/[0.08] bg-[#1A1E26] px-4 py-3 text-[13px] leading-relaxed text-zinc-100 whitespace-pre-wrap"
-                      : "space-y-2 text-[13.5px] leading-relaxed text-zinc-200 whitespace-pre-wrap"
-                  }
-                >
-                  {msg.role === "assistant" && (
-                    <div className="flex items-center gap-2 text-[11px] font-semibold text-zinc-400">
-                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-indigo-500/20 text-indigo-300">
-                        <Sparkles className="h-3 w-3" aria-hidden="true" />
-                      </span>
-                      <span>BLN Agent</span>
-                      {msg.engine && (
-                        <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
-                          {msg.engine}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  <div className={msg.role === "assistant" ? "pl-7" : ""}>{msg.content}</div>
-                  {msg.role === "assistant" && msg.id !== "welcome" && (
-                    <div className="pl-7 pt-1">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await navigator.clipboard.writeText(msg.content);
-                          setCopiedId(msg.id);
-                          setTimeout(() => setCopiedId(null), 1500);
-                        }}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 hover:text-zinc-200 cursor-pointer"
-                      >
-                        {copiedId === msg.id ? (
-                          <>
-                            <Check className="h-3 w-3 text-emerald-400" /> Skopiowano
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3 w-3" /> Kopiuj odpowiedź
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ))}
-              {busy && (
-                <div className="pl-7 text-xs font-medium text-indigo-400 animate-pulse">
-                  BLN Agent myśli i analizuje...
-                </div>
-              )}
-              <div ref={endRef} />
-            </div>
-          </div>
-
-          {errorMsg && (
-            <div className="mx-auto w-full max-w-3xl px-4 pb-2">
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300">
-                {errorMsg}
-              </div>
-            </div>
-          )}
-
-          {/* Floating Bottom Antigravity Composer */}
-          <div className="border-t border-white/[0.06] bg-[#0E1014] px-4 py-4 sm:px-8">
-            <form
-              onSubmit={(e) => void handleSend(e)}
-              className="mx-auto max-w-3xl rounded-2xl border border-white/[0.1] bg-[#161920] p-2.5 shadow-lg focus-within:border-indigo-400/50 transition"
-            >
-              {attachedFile && (
-                <div className="mb-2 flex items-center justify-between rounded-lg border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-[11px] font-semibold text-indigo-200">
-                  <span className="truncate">Załączony plik: {attachedFile.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => setAttachedFile(null)}
-                    className="text-indigo-300 hover:text-white cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Napisz zadanie dla BLN Agent..."
-                  className="flex-1 bg-transparent px-2 py-1.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none"
-                />
-                {messages.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setMessages(messages.slice(0, 1))}
-                    title="Wyczyść rozmowę"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/[0.06] hover:text-rose-400 cursor-pointer"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                )}
                 <button
-                  type="submit"
-                  disabled={busy || !input.trim()}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-indigo-500 px-3.5 text-xs font-bold text-white transition hover:bg-indigo-400 disabled:opacity-40 cursor-pointer"
+                  type="button"
+                  onClick={() => {
+                    setVoiceReplyEnabled(true);
+                    toggleVoiceMic();
+                  }}
+                  className="rounded-2xl border border-white/[0.08] bg-[#161920] p-3 text-left hover:border-indigo-400/50 cursor-pointer"
                 >
-                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Wyślij</span>
+                  <Mic className="h-4 w-4 text-emerald-400 mb-1.5" />
+                  <p className="text-xs font-bold text-white">Czat głosowy</p>
+                  <p className="text-[10.5px] text-zinc-400">Mów i słuchaj</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void startLiveVideo("camera")}
+                  className="rounded-2xl border border-white/[0.08] bg-[#161920] p-3 text-left hover:border-indigo-400/50 cursor-pointer"
+                >
+                  <Camera className="h-4 w-4 text-sky-400 mb-1.5" />
+                  <p className="text-xs font-bold text-white">Czat wideo</p>
+                  <p className="text-[10.5px] text-zinc-400">Pokaż kamerą</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleSend("Zaproponuj szybki, zdrowy obiad dla rodziny w 20 minut")}
+                  className="rounded-2xl border border-white/[0.08] bg-[#161920] p-3 text-left hover:border-indigo-400/50 cursor-pointer"
+                >
+                  <Sparkles className="h-4 w-4 text-indigo-400 mb-1.5" />
+                  <p className="text-xs font-bold text-white">Pomysł na dzień</p>
+                  <p className="text-[10.5px] text-zinc-400">Rodzina i dom</p>
                 </button>
               </div>
-            </form>
+            </div>
+          ) : (
+            messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={
+                  msg.role === "user"
+                    ? "ml-auto max-w-[85%] rounded-2xl bg-[#222732] px-4 py-3 text-sm leading-relaxed text-white whitespace-pre-wrap space-y-2"
+                    : "space-y-2 text-sm leading-relaxed text-zinc-200 whitespace-pre-wrap"
+                }
+              >
+                {msg.userImagePreview && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={msg.userImagePreview}
+                    alt="Załączone zdjęcie"
+                    className="max-h-48 rounded-xl border border-white/10 object-cover"
+                  />
+                )}
+                <div>{msg.content}</div>
+                {msg.imageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={msg.imageUrl}
+                    alt={msg.content}
+                    className="mt-2 w-full max-w-md rounded-2xl border border-white/10 shadow-lg"
+                  />
+                )}
+                {msg.role === "assistant" && (
+                  <div className="flex items-center gap-3 pt-1 text-[11px] text-zinc-500">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(msg.content);
+                        setCopiedId(msg.id);
+                        setTimeout(() => setCopiedId(null), 1400);
+                      }}
+                      className="inline-flex items-center gap-1 hover:text-zinc-200 cursor-pointer"
+                    >
+                      {copiedId === msg.id ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                      <span>{copiedId === msg.id ? "Skopiowano" : "Kopiuj"}</span>
+                    </button>
+                    {msg.engine && <span className="font-mono text-[10px]">{msg.engine}</span>}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+          {busy && (
+            <div className="text-xs font-semibold text-indigo-400 animate-pulse">
+              BLN Agent odpowiada...
+            </div>
+          )}
+          <div ref={endRef} />
+        </div>
+      </div>
+
+      {errorMsg && (
+        <div className="mx-auto w-full max-w-2xl px-4 pb-2">
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300">
+            {errorMsg}
           </div>
-        </section>
+        </div>
+      )}
+
+      {/* CHATGPT-STYLE FLOATING BOTTOM COMPOSER */}
+      <div className="shrink-0 bg-[#0E1014] px-3 pb-4 pt-2 sm:px-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleSend();
+          }}
+          className="mx-auto max-w-2xl rounded-3xl border border-white/[0.12] bg-[#161920] p-2 shadow-xl focus-within:border-indigo-400/50"
+        >
+          {attachedPhoto && (
+            <div className="mb-2 flex items-center gap-2 px-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={attachedPhoto} alt="" className="h-12 w-12 rounded-lg object-cover border border-white/15" />
+              <span className="text-xs text-zinc-300 flex-1">Załączono zdjęcie</span>
+              <button type="button" onClick={() => setAttachedPhoto(null)} className="text-zinc-400 hover:text-white cursor-pointer">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5">
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoUpload}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => photoInputRef.current?.click()}
+              title="Dodaj zdjęcie"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-white/[0.08] hover:text-white cursor-pointer"
+            >
+              <Paperclip className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setImageGenMode((v) => !v)}
+              title="Tryb generowania obrazu"
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition cursor-pointer ${
+                imageGenMode
+                  ? "bg-amber-400 text-zinc-950"
+                  : "text-zinc-400 hover:bg-white/[0.08] hover:text-amber-300"
+              }`}
+            >
+              <ImageIcon className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void startLiveVideo("camera")}
+              title="Czat wideo (Kamera)"
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition cursor-pointer ${
+                videoMode === "camera"
+                  ? "bg-emerald-500 text-zinc-950"
+                  : "text-zinc-400 hover:bg-white/[0.08] hover:text-emerald-300"
+              }`}
+            >
+              <Camera className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void startLiveVideo("screen")}
+              title="Udostępnij ekran"
+              className={`hidden sm:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition cursor-pointer ${
+                videoMode === "screen"
+                  ? "bg-emerald-500 text-zinc-950"
+                  : "text-zinc-400 hover:bg-white/[0.08] hover:text-emerald-300"
+              }`}
+            >
+              {videoMode === "screen" ? <MonitorOff className="h-4 w-4" /> : <Monitor className="h-4 w-4" />}
+            </button>
+
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={
+                imageGenMode
+                  ? "Opisz obraz do wygenerowania..."
+                  : listening
+                    ? "Słucham Cię..."
+                    : "Zapytaj BLN Agent o cokolwiek..."
+              }
+              className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none"
+            />
+
+            <button
+              type="button"
+              onClick={toggleVoiceMic}
+              title="Mów głosowo (PL)"
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition cursor-pointer ${
+                listening
+                  ? "bg-rose-500 text-white animate-pulse"
+                  : "text-zinc-300 hover:bg-white/[0.08] hover:text-white"
+              }`}
+            >
+              {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+            </button>
+            <button
+              type="submit"
+              disabled={busy || !input.trim()}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-zinc-950 transition hover:bg-zinc-200 disabled:opacity-35 cursor-pointer"
+              aria-label="Wyślij"
+            >
+              <Send className="h-4 w-4" />
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
