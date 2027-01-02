@@ -140,6 +140,62 @@ async function callGemini(
   }
 }
 
+async function discoverLiveGeminiModels(apiKey: string): Promise<string[]> {
+  try {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", {
+      headers: { "x-goog-api-key": apiKey },
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+    };
+    const candidates = (data.models ?? [])
+      .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+      .map((m) => String(m.name || "").replace(/^models\//, ""))
+      .filter((id) => {
+        if (!id || !/^gemini/i.test(id)) return false;
+        if (/embedding|aqa|imagen|veo|tts|robotics|computer-use|audio|lyria|thinking-exp|deep-research/i.test(id)) {
+          return false;
+        }
+        return true;
+      });
+
+    const score = (id: string): number => {
+      let s = 0;
+      if (/gemini-3\.5/i.test(id)) s += 500;
+      else if (/gemini-3\.0|gemini-3-/i.test(id)) s += 400;
+      else if (/gemini-2\.5/i.test(id)) s += 300;
+      else if (/gemini-2\.0/i.test(id)) s += 200;
+      else if (/gemini-flash-latest/i.test(id)) s += 350;
+      else if (/gemini-pro-latest/i.test(id)) s += 320;
+      if (/flash/i.test(id)) s += 60;
+      if (/lite/i.test(id)) s -= 15;
+      if (/pro/i.test(id)) s += 30;
+      if (/preview|exp/i.test(id)) s -= 5;
+      return s;
+    };
+
+    const unique = Array.from(new Set(candidates)).sort((a, b) => score(b) - score(a));
+    return unique.slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+async function discoverLiveGroqVisionModels(apiKey: string): Promise<string[]> {
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/models", {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { data?: Array<{ id?: string }> };
+    const ids = (data.data ?? []).map((m) => String(m.id || "")).filter(Boolean);
+    return ids.filter((id) => /llama-4-scout|llama-4-maverick|vision/i.test(id) && !/guard|whisper|tts/i.test(id));
+  } catch {
+    return [];
+  }
+}
+
 async function discoverLiveGroqModel(apiKey: string): Promise<string | null> {
   try {
     const res = await fetch("https://api.groq.com/openai/v1/models", {
@@ -239,7 +295,13 @@ export async function POST(req: Request) {
 
   for (let i = 0; i < geminiKeys.length && !reply; i += 1) {
     const key = geminiKeys[i];
-    for (const model of ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"]) {
+    const discovered = await discoverLiveGeminiModels(key);
+    const modelsToTry =
+      discovered.length > 0
+        ? discovered
+        : ["gemini-3-flash-preview", "gemini-flash-latest", "gemini-2.5-flash"];
+
+    for (const model of modelsToTry) {
       const res = await callGemini(key, model, fullPrompt, body.screenImageBase64);
       if (res.text) {
         reply = res.text;
@@ -264,22 +326,32 @@ export async function POST(req: Request) {
     const key = groqKeys[i];
     if (dataUrl) {
       const lastUser = history[history.length - 1]?.content || "Przeanalizuj mój ekran.";
-      const visionRes = await callGroq(key, "meta-llama/llama-4-scout-17b-16e-instruct", [
-        { role: "system", content: `${SYSTEM_PROMPT}\n${modeHint}${fileContext}` },
-        {
-          role: "user",
-          content: [
-            { type: "text", text: lastUser },
-            { type: "image_url", image_url: { url: dataUrl } },
-          ],
-        },
-      ]);
-      if (visionRes.text) {
-        reply = visionRes.text;
-        engine = "groq-vision";
-        break;
+      const discoveredVision = await discoverLiveGroqVisionModels(key);
+      const visionModels =
+        discoveredVision.length > 0
+          ? discoveredVision.slice(0, 3)
+          : ["meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct"];
+
+      for (const vModel of visionModels) {
+        const visionRes = await callGroq(key, vModel, [
+          { role: "system", content: `${SYSTEM_PROMPT}\n${modeHint}${fileContext}` },
+          {
+            role: "user",
+            content: [
+              { type: "text", text: lastUser },
+              { type: "image_url", image_url: { url: dataUrl } },
+            ],
+          },
+        ]);
+        if (visionRes.text) {
+          reply = visionRes.text;
+          engine = `groq-${vModel}`;
+          break;
+        }
+        diagnostics.push(`Groq#${i + 1}(${vModel}): ${visionRes.error}`);
+        if (visionRes.status === 401 || visionRes.status === 403) break;
       }
-      diagnostics.push(`Groq#${i + 1}(vision): ${visionRes.error}`);
+      if (reply) break;
     }
 
     if (dataUrl) {
