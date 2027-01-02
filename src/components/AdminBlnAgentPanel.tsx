@@ -143,9 +143,10 @@ export function AdminBlnAgentPanel({
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
   // Shared API Keys (synced with BLN FLOW)
+  const [githubKey, setGithubKey] = useState("");
   const [geminiKey, setGeminiKey] = useState("");
   const [groqKey, setGroqKey] = useState("");
-  const [testingKey, setTestingKey] = useState<"gemini" | "groq" | null>(null);
+  const [testingKey, setTestingKey] = useState<"github" | "gemini" | "groq" | null>(null);
   const [keyStatus, setKeyStatus] = useState<{ ok: boolean; msg: string } | null>(null);
 
   // Embedded AI Browser Pane
@@ -176,7 +177,8 @@ export function AdminBlnAgentPanel({
         }
         const rawKeys = localStorage.getItem(SHARED_API_KEYS_STORAGE);
         if (rawKeys) {
-          const pk = JSON.parse(rawKeys) as { gemini?: string; groq?: string };
+          const pk = JSON.parse(rawKeys) as { github?: string; gemini?: string; groq?: string };
+          if (typeof pk.github === "string") setGithubKey(pk.github);
           if (typeof pk.gemini === "string") setGeminiKey(pk.gemini);
           if (typeof pk.groq === "string") setGroqKey(pk.groq);
         }
@@ -236,21 +238,28 @@ export function AdminBlnAgentPanel({
     };
   }, []);
 
-  const saveSharedKeys = (nextGemini: string, nextGroq: string) => {
+  const saveSharedKeys = (nextGithub: string, nextGemini: string, nextGroq: string) => {
+    setGithubKey(nextGithub);
     setGeminiKey(nextGemini);
     setGroqKey(nextGroq);
     try {
       localStorage.setItem(
         SHARED_API_KEYS_STORAGE,
-        JSON.stringify({ gemini: nextGemini.trim(), groq: nextGroq.trim() })
+        JSON.stringify({
+          github: nextGithub.trim(),
+          gemini: nextGemini.trim(),
+          groq: nextGroq.trim(),
+        })
       );
     } catch {
       /* ignore */
     }
   };
 
-  const testSharedKey = async (provider: "gemini" | "groq") => {
-    const val = (provider === "gemini" ? geminiKey : groqKey).trim();
+  const testSharedKey = async (provider: "github" | "gemini" | "groq") => {
+    const val = (
+      provider === "github" ? githubKey : provider === "gemini" ? geminiKey : groqKey
+    ).trim();
     if (!val) {
       setKeyStatus({ ok: false, msg: `Wklej najpierw klucz ${provider.toUpperCase()}.` });
       return;
@@ -631,6 +640,7 @@ export function AdminBlnAgentPanel({
             ? { name: `STRONA WWW: ${browserPage.url} (${browserPage.title})`, content: browserPage.text }
             : null,
           customKeys: {
+            github: githubKey.trim() || undefined,
             gemini: geminiKey.trim() || undefined,
             groq: groqKey.trim() || undefined,
           },
@@ -868,14 +878,35 @@ export function AdminBlnAgentPanel({
             </div>
 
             <div className="space-y-2.5">
-              <label className="block text-[11px] font-bold text-zinc-400">
+              <label className="block text-[11px] font-bold text-sky-300">
+                Token GitHub Models (GPT-4.1 / GPT-4o Vision) - zalecane
+              </label>
+              <div className="flex gap-1.5">
+                <input
+                  type="password"
+                  value={githubKey}
+                  onChange={(e) => saveSharedKeys(e.target.value, geminiKey, groqKey)}
+                  placeholder="github_pat_..."
+                  className="flex-1 rounded-xl border border-sky-400/35 bg-[#0E1014] px-3 py-2 text-xs font-mono text-white"
+                />
+                <button
+                  type="button"
+                  disabled={testingKey !== null}
+                  onClick={() => void testSharedKey("github")}
+                  className="rounded-xl bg-sky-500 px-3 py-2 text-xs font-bold text-zinc-950 cursor-pointer"
+                >
+                  {testingKey === "github" ? "..." : "Test"}
+                </button>
+              </div>
+
+              <label className="block text-[11px] font-bold text-zinc-400 pt-1">
                 Klucz API Gemini (AIzaSy...)
               </label>
               <div className="flex gap-1.5">
                 <input
                   type="password"
                   value={geminiKey}
-                  onChange={(e) => saveSharedKeys(e.target.value, groqKey)}
+                  onChange={(e) => saveSharedKeys(githubKey, e.target.value, groqKey)}
                   placeholder="AIzaSy..."
                   className="flex-1 rounded-xl border border-white/[0.1] bg-[#0E1014] px-3 py-2 text-xs font-mono text-white"
                 />
@@ -896,7 +927,7 @@ export function AdminBlnAgentPanel({
                 <input
                   type="password"
                   value={groqKey}
-                  onChange={(e) => saveSharedKeys(geminiKey, e.target.value)}
+                  onChange={(e) => saveSharedKeys(githubKey, geminiKey, e.target.value)}
                   placeholder="gsk_..."
                   className="flex-1 rounded-xl border border-white/[0.1] bg-[#0E1014] px-3 py-2 text-xs font-mono text-white"
                 />

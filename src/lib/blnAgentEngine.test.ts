@@ -205,4 +205,34 @@ describe("blnAgentEngine", () => {
     assert.equal(result.engine, "groq-qwen/qwen3.8-27b");
     assert.deepEqual(groqModelsCalled, ["qwen/qwen3.8-27b"]);
   });
+
+  it("prioritizes GitHub Models (GPT-4.1 Vision) when github_pat_ token is provided", async () => {
+    let calledUrl = "";
+    let sentModel = "";
+    const mockFetch: typeof fetch = async (input, init) => {
+      calledUrl = typeof input === "string" ? input : input.toString();
+      const body = JSON.parse(String(init?.body || "{}")) as { model?: string };
+      sentModel = String(body.model || "");
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: "GitHub Models GPT-4.1 widzi cały Twój ekran!" } }],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    };
+
+    const result = await runBlnAgentCompletion({
+      messages: [{ role: "user", content: "Co widzisz na ekranie?" }],
+      screenImageBase64: `data:image/jpeg;base64,${"D".repeat(140)}`,
+      customKeys: { github: "github_pat_TestToken1234567890" },
+      env: {},
+      fetchImpl: mockFetch,
+    });
+
+    assert.equal(result.ok, true);
+    assert.equal(result.visionUsed, true);
+    assert.equal(calledUrl, "https://models.github.ai/inference/chat/completions");
+    assert.equal(sentModel, "openai/gpt-4.1");
+    assert.equal(result.engine, "github-openai/gpt-4.1-vision");
+  });
 });

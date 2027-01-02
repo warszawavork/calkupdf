@@ -14,6 +14,7 @@ export interface BlnAgentAttachedFile {
 }
 
 export interface BlnAgentCustomKeys {
+  github?: string;
   gemini?: string;
   groq?: string;
 }
@@ -67,19 +68,25 @@ export function collectKeysByProvider(
   customKeys?: BlnAgentCustomKeys | null,
   env: Record<string, string | undefined> = process.env
 ): {
+  githubKeys: string[];
   geminiKeys: string[];
   groqKeys: string[];
 } {
+  const githubSet = new Set<string>();
   const geminiSet = new Set<string>();
   const groqSet = new Set<string>();
 
-  const pushAuto = (raw?: string, fallbackProvider?: "gemini" | "groq") => {
+  const pushAuto = (raw?: string, fallbackProvider?: "github" | "gemini" | "groq") => {
     const clean = sanitizeApiKey(raw);
     if (clean.length < 10) return;
-    if (clean.startsWith("AIza")) {
+    if (clean.startsWith("github_pat_") || clean.startsWith("ghp_")) {
+      githubSet.add(clean);
+    } else if (clean.startsWith("AIza")) {
       geminiSet.add(clean);
     } else if (clean.startsWith("gsk_")) {
       groqSet.add(clean);
+    } else if (fallbackProvider === "github") {
+      githubSet.add(clean);
     } else if (fallbackProvider === "gemini") {
       geminiSet.add(clean);
     } else if (fallbackProvider === "groq") {
@@ -87,11 +94,15 @@ export function collectKeysByProvider(
     }
   };
 
-  // Custom keys pasted in UI first (auto-routed by key prefix even if pasted into the other box)
+  // Custom keys pasted in UI first (auto-routed by key prefix even if pasted into another box)
+  pushAuto(customKeys?.github, "github");
   pushAuto(customKeys?.gemini, "gemini");
   pushAuto(customKeys?.groq, "groq");
 
   // Server env key pools
+  for (const name of ["GITHUB_MODELS_TOKEN", "GITHUB_TOKEN"]) {
+    pushAuto(env[name], "github");
+  }
   for (const name of [
     "GEMINI_API_KEY",
     "GEMINI_API_KEY_1",
@@ -112,6 +123,7 @@ export function collectKeysByProvider(
   }
 
   return {
+    githubKeys: Array.from(githubSet),
     geminiKeys: Array.from(geminiSet),
     groqKeys: Array.from(groqSet),
   };
@@ -469,6 +481,72 @@ export async function callGeminiGenerate(params: {
   }
 }
 
+export const GITHUB_MODELS_CANDIDATES = [
+  "openai/gpt-4.1",
+  "openai/gpt-4o",
+  "openai/gpt-4o-mini",
+];
+
+export async function callGitHubModels(params: {
+  token: string;
+  model: string;
+  messages: Array<{ role: string; content: unknown }>;
+  maxTokens?: number;
+  fetchImpl?: typeof fetch;
+}): Promise<{ text: string | null; status: number; error?: string }> {
+  const url = "https://models.github.ai/inference/chat/completions";
+  const check = validateTrustedHttpsUrl(url, "models.github.ai");
+  if (!check.ok) {
+    return { text: null, status: 400, error: "Niezaufany adres GitHub Models API" };
+  }
+
+  try {
+    const res = await fetchWithTimeout(
+      check.url.toString(),
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${params.token}`,
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+        body: JSON.stringify({
+          model: params.model,
+          messages: params.messages,
+          temperature: 0.35,
+          max_tokens: params.maxTokens ?? 2048,
+        }),
+        timeoutMs: GENERATION_TIMEOUT_MS,
+      },
+      params.fetchImpl ?? fetch
+    );
+
+    if (!res.ok) {
+      const rawErr = await res.text().catch(() => "");
+      return {
+        text: null,
+        status: res.status,
+        error: extractApiErrorMessage(res.status, rawErr),
+      };
+    }
+
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const text = data.choices?.[0]?.message?.content?.trim() || null;
+    return { text, status: res.status, error: text ? undefined : "Pusta odpowiedź" };
+  } catch (err) {
+    const msg =
+      err instanceof Error && err.name === "AbortError"
+        ? "Timeout (16s)"
+        : err instanceof Error
+          ? err.message
+          : "Network error";
+    return { text: null, status: 0, error: msg };
+  }
+}
+
 export async function callGroqChat(params: {
   apiKey: string;
   model: string;
@@ -561,13 +639,13 @@ export async function runBlnAgentCompletion(params: {
 
   const fetchImpl = params.fetchImpl ?? fetch;
   const image = parseImageInput(params.screenImageBase64);
-  const { geminiKeys, groqKeys } = collectKeysByProvider(params.customKeys, params.env);
+  const { githubKeys, geminiKeys, groqKeys } = collectKeysByProvider(params.customKeys, params.env);
 
-  if (geminiKeys.length === 0 && groqKeys.length === 0) {
+  if (githubKeys.length === 0 && geminiKeys.length === 0 && groqKeys.length === 0) {
     return {
       ok: false,
       error:
-        "Nie wykryto żadnych kluczy API (wklej klucz Gemini AIza... lub Groq gsk_... w Ustawieniach -> Klucze API).",
+        "Nie wykryto żadnych kluczy API (wklej token GitHub Models github_pat_..., klucz Gemini AIza... lub Groq gsk_... w Ustawieniach).",
     };
   }
 
@@ -586,6 +664,51 @@ export async function runBlnAgentCompletion(params: {
 
   const diagnostics: string[] = [];
   const triedModels: string[] = [];
+
+  // 0. Try GitHub Models first (GPT-4.1 / GPT-4o / GPT-4o-mini with native Vision)
+  for (let i = 0; i < githubKeys.length; i += 1) {
+    const token = githubKeys[i];
+    const ghMessages: Array<{ role: string; content: unknown }> = [
+      { role: "system", content: systemInstruction },
+    ];
+    if (image) {
+      const prior = history.slice(0, -1).map((m) => ({ role: m.role, content: m.content }));
+      const lastUser =
+        [...history].reverse().find((m) => m.role === "user")?.content ||
+        "Opisz dokładnie co widzisz na moim ekranie.";
+      ghMessages.push(...prior, {
+        role: "user",
+        content: [
+          { type: "text", text: lastUser },
+          { type: "image_url", image_url: { url: image.dataUrl } },
+        ],
+      });
+    } else {
+      ghMessages.push(...history.map((m) => ({ role: m.role, content: m.content })));
+    }
+
+    for (const ghModel of GITHUB_MODELS_CANDIDATES) {
+      triedModels.push(`github:${ghModel}`);
+      const ghRes = await callGitHubModels({
+        token,
+        model: ghModel,
+        messages: ghMessages,
+        fetchImpl,
+      });
+      if (ghRes.text) {
+        return {
+          ok: true,
+          reply: ghRes.text,
+          engine: image ? `github-${ghModel}-vision` : `github-${ghModel}`,
+          visionUsed: Boolean(image),
+          diagnostics,
+          triedModels,
+        };
+      }
+      diagnostics.push(`GitHub#${i + 1}(${ghModel}): ${ghRes.error || "Błąd"}`);
+      if (ghRes.status === 401 || ghRes.status === 403) break;
+    }
+  }
 
   // 1. Try all Gemini keys with dynamic live model discovery (supports text + native vision)
   for (let i = 0; i < geminiKeys.length; i += 1) {

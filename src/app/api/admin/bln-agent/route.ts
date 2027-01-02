@@ -5,8 +5,10 @@ import {
   type BlnAgentCustomKeys,
   type BlnAgentMessage,
   type BlnAgentMode,
+  callGitHubModels,
   discoverLiveGeminiModels,
   discoverLiveGroqModels,
+  GITHUB_MODELS_CANDIDATES,
   runBlnAgentCompletion,
   sanitizeApiKey,
 } from "@/lib/blnAgentEngine";
@@ -15,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 interface BlnAgentRequestBody {
   action?: "chat" | "test_key";
-  provider?: "gemini" | "groq";
+  provider?: "github" | "gemini" | "groq";
   apiKey?: string;
   messages?: BlnAgentMessage[];
   mode?: BlnAgentMode;
@@ -41,7 +43,7 @@ export async function POST(req: Request) {
   if (body.action === "test_key") {
     const provider = body.provider;
     const key = sanitizeApiKey(body.apiKey);
-    if (!provider || (provider !== "gemini" && provider !== "groq")) {
+    if (!provider || (provider !== "github" && provider !== "gemini" && provider !== "groq")) {
       return NextResponse.json({ ok: false, error: "Nieprawidłowy dostawca API." }, { status: 400 });
     }
     if (key.length < 10) {
@@ -49,6 +51,28 @@ export async function POST(req: Request) {
         { ok: false, error: `Wklej poprawny klucz ${provider.toUpperCase()}.` },
         { status: 400 }
       );
+    }
+    if (provider === "github") {
+      const testRes = await callGitHubModels({
+        token: key,
+        model: "openai/gpt-4o-mini",
+        messages: [{ role: "user", content: "Reply with one word: OK" }],
+        maxTokens: 10,
+      });
+      if (!testRes.text) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Token GitHub Models nie zadziałał (${testRes.error || "sprawdź uprawnienie Models: Read-only"}).`,
+          },
+          { status: 200 }
+        );
+      }
+      return NextResponse.json({
+        ok: true,
+        models: GITHUB_MODELS_CANDIDATES,
+        message: `Token GitHub Models działa! Aktywne modele Vision + Czat: ${GITHUB_MODELS_CANDIDATES.join(", ")}.`,
+      });
     }
     if (provider === "gemini") {
       const models = await discoverLiveGeminiModels(key);
