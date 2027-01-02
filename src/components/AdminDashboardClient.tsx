@@ -1391,7 +1391,13 @@ export function AdminDashboardClient() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  if (tab.id === "bln_agent") {
+                    window.location.assign("/bln-agent");
+                    return;
+                  }
+                  setActiveTab(tab.id);
+                }}
                 className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-[13px] font-extrabold transition-all cursor-pointer ${
                   active
                     ? "bg-slate-950 text-white shadow-xs"
@@ -1424,7 +1430,13 @@ export function AdminDashboardClient() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {
+                  if (tab.id === "bln_agent") {
+                    window.location.assign("/bln-agent");
+                    return;
+                  }
+                  setActiveTab(tab.id);
+                }}
                   className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-all cursor-pointer ${
                     active
                       ? "bg-[#20252B] text-white shadow-xs"
@@ -1858,14 +1870,18 @@ export function AdminDashboardClient() {
         />
       )}
 
-      {/* ==================== TAB: BLN AGENT (PERSONAL CODING & WORKSPACE AI) ==================== */}
+      {/* ==================== TAB: BLN AGENT (FULLSCREEN WORKSPACE) ==================== */}
       {activeTab === "bln_agent" && isAdmin && (
-        <AdminBlnAgentPanel
-          getAuthToken={async () => {
-            if (!user) return null;
-            return await user.getIdToken();
-          }}
-        />
+        <div className="fixed inset-0 z-50 bg-[#0E1014]">
+          <AdminBlnAgentPanel
+            standalone
+            userEmail={user?.email || undefined}
+            getAuthToken={async () => {
+              if (!user) return null;
+              return await user.getIdToken();
+            }}
+          />
+        </div>
       )}
 
       {/* ==================== TAB 6: SYSTEM & RULES ==================== */}
