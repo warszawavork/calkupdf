@@ -94,6 +94,7 @@ describe("Phase 16 / 16.1 Pre-Release Security, Indexing, Assets & Typography Ga
       "assets/blog/ile-farby-gruntu.webp",
       "assets/blog/rentownosc-jdg.webp",
       "assets/blog/oferta-handlowa-pdf.webp",
+      "bln-agent-manifest.webmanifest",
     ]);
 
     const actual = walkFiles(publicDir)
@@ -187,10 +188,11 @@ describe("Phase 16 / 16.1 Pre-Release Security, Indexing, Assets & Typography Ga
         "admin/page.tsx",
         "asystenci-ai/page.tsx",
         "asystenci-ai/sprawy/page.tsx",
+        "bln-agent/page.tsx",
         "konfiguratory/page.tsx",
         "ustawienia-firmy/page.tsx",
       ],
-      "Only /a/[publicId], /admin, /asystenci-ai, /asystenci-ai/sprawy, /konfiguratory, and /ustawienia-firmy should declare noindex"
+      "Only /a/[publicId], /admin, /asystenci-ai, /asystenci-ai/sprawy, /bln-agent, /konfiguratory, and /ustawienia-firmy should declare noindex"
     );
   });
 

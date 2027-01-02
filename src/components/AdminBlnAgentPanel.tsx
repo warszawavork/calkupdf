@@ -36,6 +36,7 @@ interface ChatMessage {
   imageUrl?: string;
   userImagePreview?: string;
   engine?: string;
+  visionUsed?: boolean;
 }
 
 interface ChatSession {
@@ -59,6 +60,56 @@ interface AdminBlnAgentPanelProps {
 type AgentMode = "coding" | "architecture" | "audit" | "strategy";
 
 const makeId = () => `id_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+const makeSeed = () => Math.floor(Math.random() * 999999);
+
+async function parseJsonSafe<T>(res: Response): Promise<T | null> {
+  try {
+    const text = await res.text();
+    if (!text) return null;
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
+}
+
+function saveSessionsToStorage(sessions: ChatSession[]) {
+  const trimmed = sessions.slice(0, 20);
+  // Keep only the 2 most recent screenshot previews per chat so localStorage (5 MB) never overflows
+  const compact = trimmed.map((session) => {
+    let previewCount = 0;
+    const reversed = [...session.messages].reverse().map((m) => {
+      if (m.userImagePreview) {
+        previewCount += 1;
+        if (previewCount > 2) {
+          const rest = { ...m };
+          delete rest.userImagePreview;
+          return rest;
+        }
+      }
+      return m;
+    });
+    return { ...session, messages: reversed.reverse() };
+  });
+
+  try {
+    localStorage.setItem(STORAGE_KEY_CHATS, JSON.stringify(compact));
+  } catch {
+    // Fallback on QuotaExceededError: strip all base64 previews so text history is always saved
+    try {
+      const textOnly = compact.map((s) => ({
+        ...s,
+        messages: s.messages.map((m) => {
+          const rest = { ...m };
+          delete rest.userImagePreview;
+          return rest;
+        }),
+      }));
+      localStorage.setItem(STORAGE_KEY_CHATS, JSON.stringify(textOnly));
+    } catch {
+      /* ignore if storage is completely unavailable */
+    }
+  }
+}
 
 export function AdminBlnAgentPanel({
   getAuthToken,
@@ -89,6 +140,7 @@ export function AdminBlnAgentPanel({
   const [videoMode, setVideoMode] = useState<"off" | "camera" | "screen">("off");
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
   // Shared API Keys (synced with BLN FLOW)
   const [geminiKey, setGeminiKey] = useState("");
@@ -136,13 +188,9 @@ export function AdminBlnAgentPanel({
   }, []);
 
   const persistSessions = (next: ChatSession[]) => {
-    const trimmed = next.slice(0, 25);
+    const trimmed = next.slice(0, 20);
     setSessions(trimmed);
-    try {
-      localStorage.setItem(STORAGE_KEY_CHATS, JSON.stringify(trimmed));
-    } catch {
-      /* ignore */
-    }
+    saveSessionsToStorage(trimmed);
   };
 
   useEffect(() => {
@@ -158,9 +206,30 @@ export function AdminBlnAgentPanel({
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, busy]);
 
+  // Reliably bind active MediaStream whenever the preview <video> mounts
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    const stream = streamRef.current;
+    if (videoMode !== "off" && videoEl && stream) {
+      if (videoEl.srcObject !== stream) {
+        videoEl.srcObject = stream;
+      }
+      void videoEl.play().catch(() => {
+        /* autoplay policy fallback - video element is muted+playsInline */
+      });
+    }
+  }, [videoMode]);
+
   useEffect(() => {
     return () => {
       if (streamRef.current) streamRef.current.getTracks().forEach((tr) => tr.stop());
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          /* ignore */
+        }
+      }
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -191,15 +260,19 @@ export function AdminBlnAgentPanel({
     try {
       const token = await getAuthToken();
       if (!token) {
-        setKeyStatus({ ok: false, msg: "Brak aktywnej sesji." });
+        setKeyStatus({ ok: false, msg: "Brak aktywnej sesji. Zaloguj się ponownie." });
         return;
       }
-      const res = await fetch("/api/admin/test-ai-key", {
+      const res = await fetch("/api/admin/bln-agent", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ provider, apiKey: val, useServerEnv: false }),
+        body: JSON.stringify({ action: "test_key", provider, apiKey: val }),
       });
-      const data = (await res.json()) as { ok?: boolean; message?: string; error?: string };
+      const data = await parseJsonSafe<{ ok?: boolean; message?: string; error?: string }>(res);
+      if (!data) {
+        setKeyStatus({ ok: false, msg: `Serwer zwrócił nieprawidłową odpowiedź (HTTP ${res.status}).` });
+        return;
+      }
       setKeyStatus({
         ok: Boolean(res.ok && data.ok),
         msg: data.message || data.error || (res.ok ? "Klucz działa poprawnie!" : "Błąd testu klucza."),
@@ -237,6 +310,12 @@ export function AdminBlnAgentPanel({
     }
 
     if (listening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        /* ignore */
+      }
+      recognitionRef.current = null;
       setListening(false);
       return;
     }
@@ -249,6 +328,7 @@ export function AdminBlnAgentPanel({
         onerror: () => void;
         onend: () => void;
         start: () => void;
+        stop: () => void;
       };
       rec.lang = "pl-PL";
       rec.interimResults = false;
@@ -258,12 +338,21 @@ export function AdminBlnAgentPanel({
           setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
         }
       };
-      rec.onerror = () => setListening(false);
-      rec.onend = () => setListening(false);
+      rec.onerror = () => {
+        recognitionRef.current = null;
+        setListening(false);
+      };
+      rec.onend = () => {
+        recognitionRef.current = null;
+        setListening(false);
+      };
+      recognitionRef.current = rec;
       setListening(true);
       rec.start();
     } catch {
+      recognitionRef.current = null;
       setListening(false);
+      setErrorMsg("Nie udało się uruchomić mikrofonu. Sprawdź uprawnienia przeglądarki.");
     }
   };
 
@@ -283,6 +372,12 @@ export function AdminBlnAgentPanel({
       return;
     }
     stopVideo();
+
+    if (typeof navigator === "undefined" || !navigator.mediaDevices) {
+      setErrorMsg("Twoja przeglądarka nie obsługuje kamery ani udostępniania ekranu.");
+      return;
+    }
+
     try {
       const stream =
         kind === "camera"
@@ -295,24 +390,50 @@ export function AdminBlnAgentPanel({
               audio: false,
             });
       streamRef.current = stream;
+      const track = stream.getVideoTracks()[0];
+      if (track) {
+        track.addEventListener("ended", () => {
+          if (streamRef.current === stream) {
+            streamRef.current = null;
+            if (videoRef.current) videoRef.current.srcObject = null;
+            setVideoMode("off");
+          }
+        });
+      }
       setVideoMode(kind);
-      stream.getVideoTracks()[0]?.addEventListener("ended", stopVideo);
-      window.setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          void videoRef.current.play().catch(() => {});
-        }
-      }, 60);
-    } catch {
-      /* user cancelled */
+    } catch (err) {
+      const name = err instanceof DOMException ? err.name : "";
+      if (name === "AbortError") return;
+      if (name === "NotAllowedError") {
+        setErrorMsg(
+          kind === "camera"
+            ? "Brak dostępu do kamery. Zezwól na dostęp w ustawieniach przeglądarki."
+            : "Udostępnianie ekranu zostało anulowane lub zablokowane przez przeglądarkę."
+        );
+      } else if (name === "NotSupportedError") {
+        setErrorMsg(
+          kind === "camera"
+            ? "Kamera nie jest obsługiwana na tym urządzeniu."
+            : "Udostępnianie ekranu nie jest obsługiwane na tym urządzeniu (użyj Chrome/Edge na komputerze)."
+        );
+      } else if (name === "NotFoundError") {
+        setErrorMsg("Nie wykryto podłączonej kamery.");
+      } else {
+        setErrorMsg(
+          err instanceof Error
+            ? `Błąd podglądu wideo: ${err.message}`
+            : "Nie udało się uruchomić podglądu na żywo."
+        );
+      }
     }
   };
 
-  const captureLiveFrame = (): string | null => {
-    if (attachedPhoto) return attachedPhoto;
+  const captureLiveFrame = (): { frame: string | null; notReady?: boolean } => {
+    if (attachedPhoto) return { frame: attachedPhoto };
+    if (videoMode === "off") return { frame: null };
     const video = videoRef.current;
-    if (videoMode === "off" || !video || video.videoWidth === 0 || video.videoHeight === 0) {
-      return null;
+    if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
+      return { frame: null, notReady: true };
     }
     const maxW = 1024;
     const scale = Math.min(1, maxW / video.videoWidth);
@@ -320,17 +441,41 @@ export function AdminBlnAgentPanel({
     canvas.width = Math.round(video.videoWidth * scale);
     canvas.height = Math.round(video.videoHeight * scale);
     const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
+    if (!ctx) return { frame: null, notReady: true };
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.72);
+    return { frame: canvas.toDataURL("image/jpeg", 0.72) };
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setErrorMsg("Wybierz plik graficzny (JPG, PNG, WEBP).");
+      if (photoInputRef.current) photoInputRef.current.value = "";
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string") setAttachedPhoto(reader.result);
+      const dataUrl = typeof reader.result === "string" ? reader.result : null;
+      if (!dataUrl) return;
+      // Downscale large photos cleanly so Vision requests stay fast under Cloudflare limits
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1280;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          setAttachedPhoto(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setAttachedPhoto(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      img.onerror = () => setAttachedPhoto(dataUrl);
+      img.src = dataUrl;
     };
     reader.readAsDataURL(file);
     if (photoInputRef.current) photoInputRef.current.value = "";
@@ -356,24 +501,28 @@ export function AdminBlnAgentPanel({
   };
 
   const appendToSession = (sessionId: string, titleSeed: string, newMsgs: ChatMessage[]) => {
-    const existing = sessions.find((s) => s.id === sessionId);
-    if (existing) {
-      const updated = sessions.map((s) =>
-        s.id === sessionId
-          ? { ...s, updatedAt: new Date().toISOString(), messages: [...s.messages, ...newMsgs] }
-          : s
-      );
-      persistSessions(updated);
-    } else {
-      const created: ChatSession = {
-        id: sessionId,
-        title: titleSeed.slice(0, 42) || "Nowa rozmowa",
-        updatedAt: new Date().toISOString(),
-        messages: newMsgs,
-      };
-      persistSessions([created, ...sessions]);
-      setActiveSessionId(sessionId);
-    }
+    setSessions((prev) => {
+      const existing = prev.find((s) => s.id === sessionId);
+      const next = existing
+        ? prev.map((s) =>
+            s.id === sessionId
+              ? { ...s, updatedAt: new Date().toISOString(), messages: [...s.messages, ...newMsgs] }
+              : s
+          )
+        : [
+            {
+              id: sessionId,
+              title: titleSeed.slice(0, 42) || "Nowa rozmowa",
+              updatedAt: new Date().toISOString(),
+              messages: newMsgs,
+            },
+            ...prev,
+          ];
+      const trimmed = next.slice(0, 20);
+      saveSessionsToStorage(trimmed);
+      return trimmed;
+    });
+    setActiveSessionId(sessionId);
   };
 
   const handleBrowseUrl = async (e?: React.FormEvent) => {
@@ -393,13 +542,17 @@ export function AdminBlnAgentPanel({
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ url: target }),
       });
-      const data = (await res.json()) as {
+      const data = await parseJsonSafe<{
         ok?: boolean;
         url?: string;
         title?: string;
         text?: string;
         error?: string;
-      };
+      }>(res);
+      if (!data) {
+        setErrorMsg(`Serwer zwrócił nieprawidłową odpowiedź (HTTP ${res.status}).`);
+        return;
+      }
       if (!res.ok || !data.ok || !data.url) {
         setErrorMsg(data.error || "Nie udało się otworzyć tej strony.");
         return;
@@ -417,8 +570,14 @@ export function AdminBlnAgentPanel({
     const prompt = (customPrompt ?? input).trim();
     if (!prompt || busy) return;
 
+    const captured = captureLiveFrame();
+    if (captured.notReady) {
+      setErrorMsg("Podgląd ekranu lub kamery jeszcze się ładuje. Poczekaj sekundę i wyślij ponownie.");
+      return;
+    }
+
+    const frame = captured.frame;
     const currentSid = activeSessionId || makeId();
-    const frame = captureLiveFrame();
     const userMsg: ChatMessage = {
       id: makeId(),
       role: "user",
@@ -429,31 +588,31 @@ export function AdminBlnAgentPanel({
     const prevMsgs = activeSession?.messages ?? [];
     appendToSession(currentSid, prompt, [userMsg]);
     setInput("");
-    setAttachedPhoto(null);
     setErrorMsg(null);
 
     // 1. Instant Image Generation Mode (ChatGPT DALL-E / Gemini Imagen style)
     if (imageGenMode || /^(wygeneruj obraz|narysuj|stworz obraz|stwórz obraz|generate image)/i.test(prompt)) {
-      const seed = Math.floor(Math.random() * 999999);
+      const seed = makeSeed();
       const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
         prompt
       )}?width=1024&height=1024&seed=${seed}&nologo=true`;
       const imgMsg: ChatMessage = {
         id: makeId(),
         role: "assistant",
-        content: `Gotowe! Oto wygenerowany obraz dla: „${prompt}”`,
+        content: `Gotowe! Oto wygenerowany obraz dla: "${prompt}"`,
         imageUrl,
         engine: "image-gen",
       };
       appendToSession(currentSid, prompt, [imgMsg]);
       setImageGenMode(false);
+      setAttachedPhoto(null);
       return;
     }
 
     // 2. Live AI Chat / Vision / Voice
     setBusy(true);
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 28000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 45000);
     try {
       const token = await getAuthToken();
       if (!token) {
@@ -465,6 +624,7 @@ export function AdminBlnAgentPanel({
         signal: controller.signal,
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
+          action: "chat",
           mode,
           screenImageBase64: frame,
           attachedFile: browserPage
@@ -480,27 +640,34 @@ export function AdminBlnAgentPanel({
           })),
         }),
       });
-      const data = (await res.json()) as {
+      const data = await parseJsonSafe<{
         ok?: boolean;
         reply?: string;
         engine?: string;
+        visionUsed?: boolean;
         error?: string;
-      };
-      if (!res.ok || !data.ok || !data.reply) {
-        setErrorMsg(data.error || "BLN Agent nie odpowiedział.");
+      }>(res);
+      if (!data) {
+        setErrorMsg(`Serwer zwrócił błąd HTTP ${res.status} (nieprawidłowa odpowiedź). Spróbuj ponownie.`);
         return;
       }
+      if (!res.ok || !data.ok || !data.reply) {
+        setErrorMsg(data.error || `BLN Agent nie odpowiedział (HTTP ${res.status}).`);
+        return;
+      }
+      setAttachedPhoto(null);
       const assistantMsg: ChatMessage = {
         id: makeId(),
         role: "assistant",
         content: data.reply,
         engine: data.engine,
+        visionUsed: Boolean(data.visionUsed),
       };
       appendToSession(currentSid, prompt, [assistantMsg]);
       speakPolish(data.reply);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
-        setErrorMsg("Przekroczono czas odpowiedzi (28s). Spróbuj ponownie.");
+        setErrorMsg("Przekroczono czas odpowiedzi (45s). Spróbuj ponownie.");
       } else {
         setErrorMsg(err instanceof Error ? err.message : "Błąd połączenia.");
       }
@@ -628,6 +795,7 @@ export function AdminBlnAgentPanel({
                     onClick={() => {
                       setActiveSessionId(s.id);
                       setSidebarOpen(false);
+                      setErrorMsg(null);
                     }}
                   >
                     <span className="truncate">{s.title}</span>
@@ -829,14 +997,23 @@ export function AdminBlnAgentPanel({
               <span className="truncate">
                 Wczytano do pamięci AI: <strong>{browserPage.title}</strong> ({browserPage.text.length} znaków)
               </span>
-              <a
-                href={browserPage.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 font-bold text-white underline"
-              >
-                Otwórz w karcie
-              </a>
+              <div className="flex shrink-0 items-center gap-2">
+                <a
+                  href={browserPage.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-white underline"
+                >
+                  Otwórz w karcie
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setBrowserPage(null)}
+                  className="font-semibold text-sky-200/80 hover:text-white cursor-pointer"
+                >
+                  Wyczyść
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -976,6 +1153,11 @@ export function AdminBlnAgentPanel({
                       {copiedId === msg.id ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
                       <span>{copiedId === msg.id ? "Skopiowano" : "Kopiuj"}</span>
                     </button>
+                    {msg.visionUsed && (
+                      <span className="rounded-md border border-sky-400/35 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">
+                        Vision
+                      </span>
+                    )}
                     {msg.engine && <span className="font-mono text-[10px]">{msg.engine}</span>}
                   </div>
                 )}
@@ -993,8 +1175,16 @@ export function AdminBlnAgentPanel({
 
       {errorMsg && (
         <div className="mx-auto w-full max-w-2xl px-4 pb-2">
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300">
-            {errorMsg}
+          <div className="flex items-start justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300">
+            <span className="break-words">{errorMsg}</span>
+            <button
+              type="button"
+              onClick={() => setErrorMsg(null)}
+              aria-label="Zamknij komunikat błędu"
+              className="shrink-0 text-rose-300/80 hover:text-white cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       )}
