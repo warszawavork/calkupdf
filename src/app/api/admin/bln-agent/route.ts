@@ -1,7 +1,34 @@
 import { NextResponse } from "next/server";
-import { requireAdminAuth } from "@/lib/adminAuth";
+import { extractBearerToken, requireAdminAuth, verifyFirebaseIdToken } from "@/lib/adminAuth";
 
 export const dynamic = "force-dynamic";
+
+async function isAuthorizedFamilyOrAdmin(req: Request): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const adminCheck = await requireAdminAuth(req);
+  if (adminCheck.ok) return { ok: true };
+
+  const familyRaw = (process.env.BLN_AGENT_FAMILY_EMAILS || "").trim();
+  if (!familyRaw) {
+    return { ok: false, status: adminCheck.status, error: adminCheck.error };
+  }
+  const allowedEmails = new Set(
+    familyRaw
+      .split(/[,;\s]+/)
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const token = extractBearerToken(req);
+  const projectId = process.env.FIREBASE_PROJECT_ID || "calcupdf-d0a22";
+  if (!token) {
+    return { ok: false, status: 401, error: "Wymagane logowanie." };
+  }
+  const verified = await verifyFirebaseIdToken(token, projectId);
+  const email = verified.ok ? (verified.claims.email || "").toLowerCase() : "";
+  if (email && allowedEmails.has(email)) {
+    return { ok: true };
+  }
+  return { ok: false, status: 403, error: "Brak dostępu do BLN Agent dla tego konta." };
+}
 
 interface AgentMessage {
   role: "user" | "assistant";
@@ -165,7 +192,7 @@ async function callGroq(
 }
 
 export async function POST(req: Request) {
-  const auth = await requireAdminAuth(req);
+  const auth = await isAuthorizedFamilyOrAdmin(req);
   if (!auth.ok) {
     return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
   }
@@ -253,6 +280,11 @@ export async function POST(req: Request) {
         break;
       }
       diagnostics.push(`Groq#${i + 1}(vision): ${visionRes.error}`);
+    }
+
+    if (dataUrl) {
+      // Strict Vision mode: never silently fall back to text-only model when screen/camera is shared
+      continue;
     }
 
     const textRes = await callGroq(key, "llama-3.3-70b-versatile", [

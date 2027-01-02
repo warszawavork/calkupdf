@@ -734,28 +734,31 @@ export function AdminBlnAgentPanel({
         </div>
       )}
 
-      {/* LIVE CAMERA / SCREEN VIDEO BAR */}
+      {/* LIVE BLUE VISION BAR (Camera / Screen) */}
       {videoMode !== "off" && (
-        <div className="border-b border-emerald-500/30 bg-[#14171D] px-4 py-2.5">
+        <div className="border-b border-sky-400/50 bg-gradient-to-r from-[#0C1D36] via-[#10294D] to-[#0C1D36] px-4 py-2.5 shadow-[0_0_24px_rgba(56,189,248,0.2)]">
           <div className="mx-auto flex max-w-2xl items-center gap-3">
             <video
               ref={videoRef}
               muted
               playsInline
-              className="h-16 w-28 rounded-xl border border-emerald-400/40 bg-black object-cover"
+              className="h-16 w-28 rounded-xl border-2 border-sky-400 bg-black object-cover shadow-[0_0_14px_rgba(56,189,248,0.45)]"
             />
             <div className="flex-1 text-xs">
-              <p className="font-bold text-emerald-400">
-                {videoMode === "camera" ? "Kamera na żywo (Wideo AI)" : "Udostępnianie ekranu LIVE"}
+              <p className="inline-flex items-center gap-1.5 font-extrabold text-sky-300">
+                <span className="h-2 w-2 rounded-full bg-sky-400 animate-ping" />
+                {videoMode === "camera"
+                  ? "VISION LIVE AKTYWNY · Kamera widzi obraz"
+                  : "VISION LIVE AKTYWNY · AI widzi Twój ekran"}
               </p>
-              <p className="text-zinc-400">
-                Zadaj pytanie głosowo lub tekstowo - agent widzi obraz na żywo.
+              <p className="text-sky-100/75">
+                Tryb ścisłego Vision: zapytania trafiają wyłącznie do modeli widzących obraz.
               </p>
             </div>
             <button
               type="button"
               onClick={stopVideo}
-              className="rounded-lg bg-rose-500/20 px-3 py-1.5 text-xs font-bold text-rose-300 cursor-pointer"
+              className="rounded-lg bg-white/15 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-500/40 cursor-pointer"
             >
               Zakończ
             </button>
