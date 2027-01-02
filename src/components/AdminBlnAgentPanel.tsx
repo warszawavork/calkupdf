@@ -7,6 +7,7 @@ import {
   Check,
   Copy,
   Download,
+  Globe,
   Image as ImageIcon,
   KeyRound,
   Menu,
@@ -94,6 +95,12 @@ export function AdminBlnAgentPanel({
   const [groqKey, setGroqKey] = useState("");
   const [testingKey, setTestingKey] = useState<"gemini" | "groq" | null>(null);
   const [keyStatus, setKeyStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  // Embedded AI Browser Pane
+  const [browserOpen, setBrowserOpen] = useState(false);
+  const [browserUrl, setBrowserUrl] = useState("https://calcupdf.com");
+  const [browserLoading, setBrowserLoading] = useState(false);
+  const [browserPage, setBrowserPage] = useState<{ url: string; title: string; text: string } | null>(null);
 
   // PWA Install
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -369,6 +376,43 @@ export function AdminBlnAgentPanel({
     }
   };
 
+  const handleBrowseUrl = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const target = browserUrl.trim();
+    if (!target || browserLoading) return;
+    setBrowserLoading(true);
+    setErrorMsg(null);
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        setErrorMsg("Zaloguj się ponownie.");
+        return;
+      }
+      const res = await fetch("/api/admin/bln-agent/browse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ url: target }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        url?: string;
+        title?: string;
+        text?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.url) {
+        setErrorMsg(data.error || "Nie udało się otworzyć tej strony.");
+        return;
+      }
+      setBrowserUrl(data.url);
+      setBrowserPage({ url: data.url, title: data.title || data.url, text: data.text || "" });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Błąd sieci.");
+    } finally {
+      setBrowserLoading(false);
+    }
+  };
+
   const handleSend = async (customPrompt?: string) => {
     const prompt = (customPrompt ?? input).trim();
     if (!prompt || busy) return;
@@ -423,6 +467,9 @@ export function AdminBlnAgentPanel({
         body: JSON.stringify({
           mode,
           screenImageBase64: frame,
+          attachedFile: browserPage
+            ? { name: `STRONA WWW: ${browserPage.url} (${browserPage.title})`, content: browserPage.text }
+            : null,
           customKeys: {
             gemini: geminiKey.trim() || undefined,
             groq: groqKey.trim() || undefined,
@@ -493,6 +540,19 @@ export function AdminBlnAgentPanel({
         </div>
 
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setBrowserOpen((v) => !v)}
+            title="Przeglądarka AI (czytaj strony WWW)"
+            className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold transition cursor-pointer ${
+              browserOpen
+                ? "bg-sky-500 text-zinc-950"
+                : "text-zinc-300 hover:bg-white/[0.08] hover:text-white"
+            }`}
+          >
+            <Globe className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Browser</span>
+          </button>
           <button
             type="button"
             onClick={() => setVoiceReplyEnabled((v) => !v)}
@@ -731,6 +791,54 @@ export function AdminBlnAgentPanel({
           <button type="button" onClick={() => setInstallHint(null)} className="cursor-pointer">
             <X className="h-3.5 w-3.5" />
           </button>
+        </div>
+      )}
+
+      {/* EMBEDDED AI BROWSER BAR */}
+      {browserOpen && (
+        <div className="border-b border-sky-400/35 bg-[#121822] px-4 py-3 space-y-2.5">
+          <form onSubmit={(e) => void handleBrowseUrl(e)} className="mx-auto flex max-w-2xl items-center gap-2">
+            <Globe className="h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
+            <input
+              type="text"
+              value={browserUrl}
+              onChange={(e) => setBrowserUrl(e.target.value)}
+              placeholder="Wpisz adres strony, np. https://calcupdf.com"
+              className="flex-1 rounded-xl border border-white/[0.12] bg-[#0E1014] px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={browserLoading}
+              className="rounded-xl bg-sky-500 px-3.5 py-1.5 text-xs font-extrabold text-zinc-950 hover:bg-sky-400 disabled:opacity-50 cursor-pointer"
+            >
+              {browserLoading ? "Czytam..." : "Wczytaj dla AI"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setBrowserOpen(false);
+                setBrowserPage(null);
+              }}
+              className="text-zinc-400 hover:text-white cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </form>
+          {browserPage && (
+            <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 rounded-xl border border-sky-400/25 bg-sky-500/10 px-3 py-1.5 text-[11px] text-sky-200">
+              <span className="truncate">
+                Wczytano do pamięci AI: <strong>{browserPage.title}</strong> ({browserPage.text.length} znaków)
+              </span>
+              <a
+                href={browserPage.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 font-bold text-white underline"
+              >
+                Otwórz w karcie
+              </a>
+            </div>
+          )}
         </div>
       )}
 
